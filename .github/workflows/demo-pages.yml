@@ -7,9 +7,11 @@
 #
 # It runs on every push to main that touches the demo (so the site follows
 # main), and when someone starts it (Actions → Demo Pages → Run workflow) to
-# pick other inputs. Nothing is published until the owner enables Pages in the
-# repository settings; from then on every run makes the site reachable for
-# everyone who has its address.
+# pick other inputs. The site is served from the gh-pages branch (Settings →
+# Pages → Deploy from a branch): the publish job writes the root of that
+# branch with scripts/demo-pages/publish-gh-pages.mjs and keeps the demo
+# lanes in their folders (demo-lane.yml). Every run makes the site reachable
+# for everyone who has its address.
 name: Demo Pages
 
 on:
@@ -22,6 +24,7 @@ on:
       - scripts/demo-pages/**
       - scripts/offline-html/**
       - .github/workflows/demo-pages.yml
+      - .github/demo-lanes.json
   workflow_dispatch:
     inputs:
       prebuilt_release:
@@ -66,7 +69,6 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-      pages: read
     env:
       CI: 'true'
       WASM_PKG_CACHE_DIR: /home/runner/.cache/wasm-pkgs-demo
@@ -150,45 +152,61 @@ jobs:
             --model=qwen2.5-0.5b --variants="$variants"
         env:
           MODELS: ${{ inputs.models || 'none' }}
-      - id: pages
-        name: Configure Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Pack the site
         run: |
           set -euo pipefail
-          args=("--base-path=${BASE_PATH}/")
+          args=("--base-path=/${REPOSITORY_NAME}/")
           if [ "$MODELS" != "none" ]; then args+=("--models=$RUNNER_TEMP/models"); fi
           if [ "$VIDEOS" != "true" ]; then args+=("--no-videos"); fi
           if [ -n "$SOURCE_URL" ]; then args+=("--source-url=$SOURCE_URL"); fi
           node scripts/demo-pages/pack.mjs apps/web/dist "$RUNNER_TEMP/site" "${args[@]}"
           cat "$RUNNER_TEMP/site.report.json" >> "$GITHUB_STEP_SUMMARY"
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
           MODELS: ${{ inputs.models || 'none' }}
           VIDEOS: ${{ github.event_name == 'push' || inputs.videos }}
           SOURCE_URL: ${{ inputs.source_url || format('{0}/{1}', github.server_url, github.repository) }}
       - name: Upload the site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
+          name: demo-root
           path: ${{ runner.temp }}/site
           # .nojekyll starts with a dot.
           include-hidden-files: true
+          retention-days: 1
       - name: Teardown Nix
         if: always() && inputs.prebuilt_release == ''
         uses: ./.github/actions/teardown-nix
 
-  deploy:
+  publish:
     name: Publish
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    # Only this job writes, and it runs this ref's publisher on packed files.
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
-      - id: deployment
-        name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: 'false'
+          sparse-checkout: |
+            .github/demo-lanes.json
+            scripts/demo-pages
+      - name: Download the site
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: demo-root
+          path: ${{ runner.temp }}/site
+      # The root of gh-pages; the lanes' folders stay (demo-lane.yml).
+      - name: Publish into gh-pages
+        run: |
+          set -euo pipefail
+          node scripts/demo-pages/publish-gh-pages.mjs --site="$RUNNER_TEMP/site" --root \
+            --remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            --message="Publish demo root (run $GITHUB_RUN_ID)" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
