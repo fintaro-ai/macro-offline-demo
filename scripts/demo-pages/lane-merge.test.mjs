@@ -1,11 +1,11 @@
 // node --test scripts/demo-pages/lane-merge.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { fingerprint, lanePulls, lanesFor, merge, plan, readConfig } from './lane-merge.mjs';
+import { fingerprint, lanePulls, lanesFor, merge, plan, planRun, readConfig } from './lane-merge.mjs';
 
 const REPO = 'owner/demo';
 let work;
@@ -68,7 +68,7 @@ function setup() {
       pull(16, 'team-a/from-fork', heads[12], 'someone/fork'),
     ])
   );
-  return { clone, config, pulls, heads, options: { lane: 'team-a', repo: REPO, config, pulls, cwd: clone } };
+  return { remote, seed, clone, config, pulls, heads, options: { lane: 'team-a', repo: REPO, config, pulls, cwd: clone } };
 }
 
 beforeEach(() => {
@@ -111,6 +111,34 @@ test('the plan reports a change only when main or a head moved', () => {
   moved[0].head.sha = '0'.repeat(40);
   writeFileSync(options.pulls, JSON.stringify(moved));
   assert.equal(plan({ ...options, published }).changed, true);
+});
+
+test('the run plan needs no history and lists only the lanes to build', () => {
+  const { remote, seed, config, pulls } = setup();
+  // An empty repository stands in for the plan job's sparse checkout.
+  const empty = join(work, 'empty');
+  git(['init', '--quiet', empty]);
+  const publishedDir = join(work, 'published');
+  const run = { repo: REPO, config, pulls, cwd: empty, remote, publishedDir, event: 'schedule' };
+
+  const first = planRun(run);
+  assert.deepEqual(first.lanes, ['team-a']);
+  assert.equal(first.plans[0].main, git(['rev-parse', 'main'], seed));
+  assert.equal(git(['rev-list', '--all'], empty), '');
+
+  mkdirSync(join(publishedDir, 'team-a'), { recursive: true });
+  writeFileSync(join(publishedDir, 'team-a', 'lane.json'), JSON.stringify({ fingerprint: first.plans[0].fingerprint }));
+  const unchanged = planRun(run);
+  assert.deepEqual(unchanged.lanes, []);
+  assert.equal(unchanged.plans[0].changed, false);
+  assert.deepEqual(planRun({ ...run, force: 'true' }).lanes, ['team-a']);
+
+  // A push to main moves the fingerprint.
+  writeFileSync(join(seed, 'a.txt'), 'later\n');
+  git(['commit', '--quiet', '-am', 'later'], seed);
+  git(['push', '--quiet', remote, 'main'], seed);
+  assert.deepEqual(planRun(run).lanes, ['team-a']);
+  assert.deepEqual(planRun({ ...run, event: 'push', ref: 'other/work' }).plans, []);
 });
 
 test('only this repository’s branches with the prefix enter a lane', () => {

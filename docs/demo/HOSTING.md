@@ -244,18 +244,27 @@ beginnt, zusammengeführt. Die Wurzel bleibt, wie sie ist.
 `main` (`gh api repos/<repository>/pulls`), nimmt nur Branches dieses Repositorys mit dem Präfix (Forks nie), holt je
 Pull Request `refs/pull/<n>/head` und führt sie in Nummernreihenfolge mit `--no-ff` auf `main` zusammen. Ein Pull
 Request mit Konflikt wird abgebrochen, ausgelassen und in `lane.json` unter `skipped` vermerkt; die Lane enthält dann
-die übrigen. `lane-merge.mjs plan` berechnet den Fingerabdruck (`main`-Commit, Commits der Pull Requests, Einstellungen
-der Lane) und vergleicht ihn mit dem `lane.json` auf `gh-pages`.
+die übrigen. `lane-merge.mjs plan` berechnet je Lane den Fingerabdruck (`main`-Commit über `git ls-remote`, Commits
+der Pull Requests, Einstellungen der Lane), vergleicht ihn mit dem `lane.json` auf `gh-pages` (über die GitHub-API)
+und nennt die Lanes, die neu zu bauen sind. Es braucht dafür keine Historie und kein Auschecken der Lane.
 
 **Workflow `demo-lane.yml`.** Alle 30 Minuten (aus `main`, also auch für Branches ohne diese Datei), bei einem Push
 auf `main` oder auf einen Branch einer Lane (Pfadfilter wie Demo Pages) und von Hand (Eingaben `lane`, `force`,
-`runner`). Der Job „Pick the lanes“ liest die Konfiguration aus `main`; ein Push auf einen Branch baut nur die Lanes,
-deren Präfix passt. Je Lane läuft dann ein Build-Job (nur Leserechte, eine Lane zur Zeit, ein neuer Lauf bricht den
-älteren ab): Plan, bei gleichem Fingerabdruck Schluss; sonst Zusammenführen, dieselbe Nix-, Bun- und WASM-Einrichtung
-wie Demo Pages, Build mit `VITE_DEMO_BASE=./`, `VITE_DEMO_STORAGE_SCOPE=<lane>` und der Adresse der Lane, `pack.mjs
---base-path=/<repository>/<lane>/` (ohne Videos, wenn `"videos": false`), `lane.json` dazu. Erst der Publish-Job darf
-schreiben; er führt `publish-gh-pages.mjs --lane=<lane>` aus `main` auf den gepackten Dateien aus. Kein
-`pull_request_target`, kein Code aus Forks.
+`runner`). Der leichte Job „Plan the lanes“ (Sparse-Checkout von `main` ohne Historie) liest die Konfiguration, wählt
+die Lanes des Ereignisses (ein Push auf einen Branch nur die, deren Präfix passt) und behält davon die mit neuem
+Fingerabdruck, mit `force` alle. Eine unveränderte Lane kostet also keinen Build-Runner und keinen Klon. Nur für die
+übrigen läuft je ein Build-Job (nur Leserechte): vollständiger Checkout von `main`, Zusammenführen, dieselbe Nix-,
+Bun- und WASM-Einrichtung wie Demo Pages, Build mit `VITE_DEMO_BASE=./`, `VITE_DEMO_STORAGE_SCOPE=<lane>` und der
+Adresse der Lane, `pack.mjs --base-path=/<repository>/<lane>/` (ohne Videos, wenn `"videos": false`), `lane.json`
+dazu. Erst der Publish-Job darf schreiben; er führt `publish-gh-pages.mjs --lane=<lane>` aus `main` auf den gepackten
+Dateien aus. Kein `pull_request_target`, kein Code aus Forks.
+
+Es läuft immer nur ein Lauf des Workflows, und keiner wird abgebrochen (`concurrency: demo-lane`,
+`cancel-in-progress: false`). Ein Lauf, der während eines Builds startet, wartet und plant erst, wenn der frühere
+veröffentlicht hat; er findet dann meist nichts zu tun. Ein Abbruch würde dagegen jeden Build verwerfen, den ein
+Zeitplan-Lauf oder Push einholt, und ein Build über 30 Minuten käme nie bis zur Veröffentlichung. GitHub hält höchstens
+einen wartenden Lauf und ersetzt ihn durch den jeweils neueren; ein wartender Lauf von Hand mit `force` kann so
+entfallen und ist dann neu zu starten.
 
 **Getrennter Speicher.** Ein Lane-Build (`VITE_DEMO_STORAGE_SCOPE=<lane>`) bekommt als erstes Skript im `<head>`
 `installStorageScope` (`apps/web/src/demo/runtime/storage-scope.ts`). Danach liegt jeder Name, den die Seite verwendet,

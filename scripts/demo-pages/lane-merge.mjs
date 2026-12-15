@@ -3,12 +3,14 @@
 // repository whose branch starts with the lane's prefix, merged in PR order.
 // See docs/demo/HOSTING.md („Lanes“) and .github/workflows/demo-lane.yml.
 //
-//   node scripts/demo-pages/lane-merge.mjs lanes [--event=push --ref=BRANCH | --lane=NAME]
-//     Prints the lanes a run builds as a JSON array (all of them by default;
-//     those whose prefix matches BRANCH for a push to a branch other than main).
-//   node scripts/demo-pages/lane-merge.mjs plan --lane=NAME [--published=FILE]
-//     Lists the pull requests and prints the lane's fingerprint, and whether it
-//     differs from the lane.json at FILE (the one on gh-pages; missing: changed).
+//   node scripts/demo-pages/lane-merge.mjs plan [--event=push --ref=BRANCH | --lane=NAME] [--force]
+//     Picks the lanes a run feeds (all of them by default; those whose prefix
+//     matches BRANCH for a push to a branch other than main), computes each
+//     one's fingerprint and prints, as `lanes`, those whose fingerprint differs
+//     from the lane.json published on gh-pages (all of them with --force).
+//     Needs no checkout history: main's head comes from `git ls-remote`, the
+//     published lane.json from the GitHub API (--published-dir=DIR reads
+//     DIR/<lane>/lane.json instead; --pages-branch, default gh-pages).
 //   node scripts/demo-pages/lane-merge.mjs merge --lane=NAME --out=FILE
 //     Checks out main (detached), merges each pull request with --no-ff, skips
 //     one that conflicts, and writes the lane.json the site carries to FILE.
@@ -16,11 +18,11 @@
 // Common options: --config (default .github/demo-lanes.json), --repo=OWNER/NAME
 // (default $GITHUB_REPOSITORY), --remote (default origin), --base (default
 // main), --pulls=FILE (a pull request list instead of asking the GitHub API).
-// With $GITHUB_OUTPUT set, `lanes` and `plan` also write their results there.
+// With $GITHUB_OUTPUT set, `plan` and `merge` also write their results there.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LANE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -97,6 +99,13 @@ function listPulls({ repo, base, pullsFile }) {
     .map((line) => JSON.parse(line));
 }
 
+/** main's head on the remote, without fetching any objects. */
+function remoteHead({ remote, base, cwd }) {
+  const sha = git(['ls-remote', '--heads', remote, `refs/heads/${base}`], { cwd }).split(/\s+/)[0];
+  if (!sha) throw new Error(`${remote} has no branch ${base}`);
+  return sha;
+}
+
 function fetchMain({ remote, base, cwd }) {
   git(['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${base}:refs/lane/base`], { cwd });
   return git(['rev-parse', 'refs/lane/base'], { cwd });
@@ -112,8 +121,12 @@ function setOutputs(values) {
   );
 }
 
+function configOf(options) {
+  return readConfig(options.config ?? resolve(repoRoot, '.github/demo-lanes.json'));
+}
+
 function context(options) {
-  const config = readConfig(options.config ?? resolve(repoRoot, '.github/demo-lanes.json'));
+  const config = configOf(options);
   const lane = options.lane;
   if (!lane || !(lane in config)) throw new Error(`--lane must name a lane of the configuration (${Object.keys(config).join(', ')})`);
   const repo = options.repo ?? process.env.GITHUB_REPOSITORY;
@@ -129,20 +142,61 @@ function context(options) {
   return { lane, settings, repo, base, remote, pulls, cwd: options.cwd ?? process.cwd() };
 }
 
-/** The lane's fingerprint and whether the published lane.json has another. */
+/** The fingerprint in a lane.json file; none when it is missing or unreadable. */
+function fingerprintIn(path) {
+  if (!path || !existsSync(path)) return undefined;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')).fingerprint;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The fingerprint of the lane.json on the pages branch, read through the GitHub API. */
+function publishedFingerprint({ repo, lane, pagesBranch }) {
+  try {
+    const raw = execFileSync(
+      'gh',
+      ['api', '-H', 'Accept: application/vnd.github.raw', `repos/${repo}/contents/${lane}/lane.json?ref=${encodeURIComponent(pagesBranch)}`],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    return JSON.parse(raw).fingerprint;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The lane's fingerprint and whether the published lane.json (the file at
+ * `published`, or the fingerprint `publishedFingerprint`) has another.
+ */
 export function plan(options) {
   const { lane, settings, remote, base, pulls, cwd } = context(options);
-  const main = fetchMain({ remote, base, cwd });
+  const main = remoteHead({ remote, base, cwd });
   const print = fingerprint({ lane, settings, main, pulls });
-  let published;
-  if (options.published && existsSync(options.published)) {
-    try {
-      published = JSON.parse(readFileSync(options.published, 'utf8')).fingerprint;
-    } catch {
-      published = undefined;
-    }
-  }
+  const published = 'publishedFingerprint' in options ? options.publishedFingerprint : fingerprintIn(options.published);
   return { lane, main, pulls, fingerprint: print, changed: print !== published };
+}
+
+/**
+ * The plan of one run: each lane its event feeds, and as `lanes` those to
+ * build (changed, or all of them with `force`). Runs before any build job, so
+ * an unchanged lane costs no build runner and no clone.
+ */
+export function planRun(options) {
+  const config = configOf(options);
+  const plans = lanesFor(config, options).map((lane) => {
+    const published = options.publishedDir
+      ? fingerprintIn(join(options.publishedDir, lane, 'lane.json'))
+      : publishedFingerprint({
+          repo: options.repo ?? process.env.GITHUB_REPOSITORY,
+          lane,
+          pagesBranch: options.pagesBranch ?? 'gh-pages',
+        });
+    return plan({ ...options, lane, publishedFingerprint: published });
+  });
+  const force = options.force === true || options.force === 'true';
+  return { plans, lanes: plans.filter((each) => force || each.changed).map((each) => each.lane) };
 }
 
 /** Merges the lane onto main in the working tree and describes the result. */
@@ -207,22 +261,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [command, ...rest] = process.argv.slice(2);
   const options = parseArgs(rest);
   try {
-    if (command === 'lanes') {
-      const config = readConfig(options.config ?? resolve(repoRoot, '.github/demo-lanes.json'));
-      const lanes = lanesFor(config, options);
-      setOutputs({ lanes: JSON.stringify(lanes), any: String(lanes.length > 0) });
-      console.log(JSON.stringify(lanes));
-    } else if (command === 'plan') {
-      const result = plan(options);
-      setOutputs({ fingerprint: result.fingerprint, changed: String(result.changed), videos: String(readConfig(options.config ?? resolve(repoRoot, '.github/demo-lanes.json'))[result.lane].videos !== false) });
-      console.log(JSON.stringify({ ...result, pulls: result.pulls.map((pull) => pull.number) }));
+    if (command === 'plan') {
+      const result = planRun(options);
+      setOutputs({ lanes: JSON.stringify(result.lanes), any: String(result.lanes.length > 0) });
+      for (const each of result.plans) {
+        console.log(JSON.stringify({ ...each, pulls: each.pulls.map((pull) => pull.number) }));
+      }
+      console.log(`build: ${JSON.stringify(result.lanes)}`);
     } else if (command === 'merge') {
       const result = merge(options);
+      setOutputs({ videos: String(result.videos) });
       const list = (pulls) => pulls.map((pull) => `#${pull.number}`).join(', ') || 'none';
       console.log(`lane ${result.lane}: main ${result.main.sha.slice(0, 7)}, merged ${list(result.merged)}, skipped ${list(result.skipped)}`);
       for (const pull of result.skipped) console.log(`  skipped #${pull.number}: ${pull.reason}`);
     } else {
-      throw new Error('Usage: lane-merge.mjs lanes|plan|merge [options] (see the header of this file)');
+      throw new Error('Usage: lane-merge.mjs plan|merge [options] (see the header of this file)');
     }
   } catch (error) {
     console.error(error.message);

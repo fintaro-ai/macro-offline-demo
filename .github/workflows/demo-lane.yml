@@ -4,9 +4,15 @@
 # docs/demo/HOSTING.md („Lanes“).
 #
 # Hand-written like demo-pages.yml. The schedule runs from main, so a lane
-# follows its pull requests even when their branches lack this file. A run
-# whose lane is unchanged (same main, same pull request heads, same settings
-# as the lane.json on gh-pages) stops after the plan.
+# follows its pull requests even when their branches lack this file. The plan
+# (job `plan`, a sparse checkout without history) builds only the lanes that
+# changed: another main, other pull request heads or other settings than the
+# lane.json on gh-pages. An unchanged lane takes no build runner and no clone.
+#
+# One run at a time, never cancelled: a run that starts while another is
+# building waits (GitHub keeps the newest waiting run), then plans against
+# what the earlier run published. Cancelling would throw away a build longer
+# than the schedule's interval every time, so the lane would never publish.
 #
 # Pull requests from forks never enter a lane, and nothing runs on
 # pull_request_target. The build job, which runs the merged pull requests'
@@ -19,7 +25,7 @@ on:
     - cron: '*/30 * * * *'
   push:
     # main and every branch a lane may take: which lanes a push feeds comes
-    # from .github/demo-lanes.json on main (job `lanes`).
+    # from .github/demo-lanes.json on main (job `plan`).
     branches-ignore: [gh-pages]
     paths:
       - apps/web/**
@@ -47,39 +53,50 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: demo-lane
+  cancel-in-progress: false
+
 jobs:
-  lanes:
-    name: Pick the lanes
+  plan:
+    name: Plan the lanes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      lanes: ${{ steps.pick.outputs.lanes }}
-      any: ${{ steps.pick.outputs.any }}
+      lanes: ${{ steps.plan.outputs.lanes }}
+      any: ${{ steps.plan.outputs.any }}
     steps:
+      # Main's own scripts only. The read-only token stays in the checkout for
+      # `git ls-remote` (main's head without fetching history).
       - name: Checkout main
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           ref: main
-          persist-credentials: 'false'
           sparse-checkout: |
             .github/demo-lanes.json
             scripts/demo-pages
-      - id: pick
-        name: Lanes this run feeds
+      - id: plan
+        name: Lanes this run feeds that changed
         run: |
           set -euo pipefail
           args=("--event=$EVENT" "--ref=$REF")
           if [ -n "$LANE" ]; then args+=("--lane=$LANE"); fi
-          node scripts/demo-pages/lane-merge.mjs lanes "${args[@]}"
+          if [ "$FORCE" = "true" ]; then args+=("--force"); fi
+          node scripts/demo-pages/lane-merge.mjs plan "${args[@]}"
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref_name }}
           LANE: ${{ inputs.lane || '' }}
+          FORCE: ${{ inputs.force || false }}
 
   build:
     name: Build lane ${{ matrix.lane }}
-    needs: lanes
-    if: needs.lanes.outputs.any == 'true'
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 180
     permissions:
@@ -88,37 +105,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: ${{ fromJSON(needs.lanes.outputs.lanes) }}
-    concurrency:
-      group: demo-lane-${{ matrix.lane }}
-      cancel-in-progress: true
+        lane: ${{ fromJSON(needs.plan.outputs.lanes) }}
     env:
       CI: 'true'
       WASM_PKG_CACHE_DIR: /home/runner/.cache/wasm-pkgs-demo
       LANE: ${{ matrix.lane }}
     steps:
       # The token stays in the checkout (read-only) to fetch the pull
-      # requests' heads.
+      # requests' heads; the merge needs main's history.
       - name: Checkout main
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           ref: main
           fetch-depth: 0
-      - id: plan
-        name: Plan (skip an unchanged lane)
-        run: |
-          set -euo pipefail
-          published="$RUNNER_TEMP/published-lane.json"
-          gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$GITHUB_REPOSITORY/contents/$LANE/lane.json?ref=gh-pages" \
-            > "$published" 2>/dev/null || rm -f "$published"
-          node scripts/demo-pages/lane-merge.mjs plan --lane="$LANE" --published="$published"
-          if [ "$FORCE" = "true" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force || false }}
-      - name: Merge the lane's pull requests
-        if: steps.plan.outputs.changed == 'true'
+      - id: merge
+        name: Merge the lane's pull requests
         run: |
           set -euo pipefail
           node scripts/demo-pages/lane-merge.mjs merge --lane="$LANE" --out="$RUNNER_TEMP/lane.json"
@@ -128,14 +129,11 @@ jobs:
 
       # --- The repository's own web build recipe (as demo-pages.yml) -------
       - name: Setup Nix
-        if: steps.plan.outputs.changed == 'true'
         uses: ./.github/actions/setup-nix
       - name: Setup
-        if: steps.plan.outputs.changed == 'true'
         uses: ./.github/actions/setup-reqs-web
       - id: restore-wasm
         name: Restore wasm packages
-        if: steps.plan.outputs.changed == 'true'
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: /home/runner/.cache/wasm-pkgs-demo
@@ -144,7 +142,6 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
       - name: Build wasm packages
-        if: steps.plan.outputs.changed == 'true'
         run: |
           set -euo pipefail
           if [ -z "${RESTORED_KEY:-}" ]; then
@@ -156,7 +153,7 @@ jobs:
           RESTORED_KEY: ${{ steps.restore-wasm.outputs.cache-matched-key }}
         working-directory: apps/web
       - name: Save wasm packages
-        if: steps.plan.outputs.changed == 'true' && steps.restore-wasm.outputs.cache-hit != 'true'
+        if: steps.restore-wasm.outputs.cache-hit != 'true'
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: /home/runner/.cache/wasm-pkgs-demo
@@ -164,7 +161,6 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
       - name: Build the lane
-        if: steps.plan.outputs.changed == 'true'
         # demo:pages:build with the lane's address and storage scope.
         run: bunx vite build -c vite.config.ts --mode demo
         env:
@@ -175,7 +171,6 @@ jobs:
           VITE_DEMO_STORAGE_SCOPE: ${{ matrix.lane }}
         working-directory: apps/web
       - name: Pack the lane
-        if: steps.plan.outputs.changed == 'true'
         run: |
           set -euo pipefail
           args=("--base-path=/$REPOSITORY_NAME/$LANE/" "--source-url=$SOURCE_URL")
@@ -185,10 +180,9 @@ jobs:
           cat "$RUNNER_TEMP/site.report.json" >> "$GITHUB_STEP_SUMMARY"
         env:
           REPOSITORY_NAME: ${{ github.event.repository.name }}
-          VIDEOS: ${{ steps.plan.outputs.videos }}
+          VIDEOS: ${{ steps.merge.outputs.videos }}
           SOURCE_URL: ${{ format('{0}/{1}', github.server_url, github.repository) }}
       - name: Upload the lane
-        if: steps.plan.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: demo-lane-${{ matrix.lane }}
@@ -197,14 +191,14 @@ jobs:
           include-hidden-files: true
           retention-days: 1
       - name: Teardown Nix
-        if: always() && steps.plan.outputs.changed == 'true'
+        if: always()
         uses: ./.github/actions/teardown-nix
 
   publish:
     name: Publish lane ${{ matrix.lane }}
-    needs: [lanes, build]
+    needs: [plan, build]
     # One lane's failed build must not hold back the others.
-    if: ${{ !cancelled() && needs.lanes.outputs.any == 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -212,10 +206,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: ${{ fromJSON(needs.lanes.outputs.lanes) }}
-    concurrency:
-      group: demo-lane-publish-${{ matrix.lane }}
-      cancel-in-progress: true
+        lane: ${{ fromJSON(needs.plan.outputs.lanes) }}
     steps:
       - name: Checkout main
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
@@ -225,7 +216,7 @@ jobs:
           sparse-checkout: |
             .github/demo-lanes.json
             scripts/demo-pages
-      # An unchanged lane uploaded nothing.
+      # A lane whose build failed uploaded nothing.
       - id: download
         name: Download the lane
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
