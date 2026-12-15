@@ -66,13 +66,20 @@ export function createNarration(
     : speechSynthesis
 ): Narration {
   let enabled = false;
+  let generation = 0;
+
+  // A voice list can arrive after cancellation, even after re-enabling.
+  const cancel = () => {
+    generation++;
+    synthesis?.cancel();
+  };
 
   return {
     supported: () => synthesis !== undefined,
     enabled: () => enabled,
     setEnabled(next) {
       enabled = next;
-      if (!next) synthesis?.cancel();
+      if (!next) cancel();
     },
     async available(language) {
       if (!synthesis) return false;
@@ -80,8 +87,9 @@ export function createNarration(
     },
     async speak(text, language, options) {
       if (!enabled || !synthesis || !text.trim()) return false;
+      const request = generation;
       const voice = pickLocalVoice(await loadVoices(synthesis), language);
-      if (!voice) return false;
+      if (!voice || !enabled || request !== generation) return false;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.voice = voice;
       utterance.lang = voice.lang;
@@ -95,6 +103,6 @@ export function createNarration(
         synthesis.speak(utterance);
       });
     },
-    cancel: () => synthesis?.cancel(),
+    cancel,
   };
 }

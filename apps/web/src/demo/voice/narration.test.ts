@@ -74,6 +74,32 @@ describe('narration', () => {
     vi.unstubAllGlobals();
   });
 
+  it('drops pending speech on cancellation or disable, even after re-enabling', async () => {
+    const { synthesis, spoken } = fakeSynthesis(VOICES);
+    const narration = createNarration(synthesis);
+    narration.setEnabled(true);
+
+    vi.useFakeTimers();
+    try {
+      const voices = vi.spyOn(synthesis, 'getVoices');
+      voices.mockReturnValueOnce([]);
+      const cancelled = narration.speak('First sample', 'en');
+      narration.cancel();
+      await vi.runAllTimersAsync();
+      expect(await cancelled).toBe(false);
+
+      voices.mockReturnValueOnce([]);
+      const revoked = narration.speak('Second sample', 'en');
+      narration.setEnabled(false);
+      narration.setEnabled(true);
+      await vi.runAllTimersAsync();
+      expect(await revoked).toBe(false);
+      expect(spoken).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('reports no support without speech synthesis', async () => {
     const narration = createNarration(undefined);
     expect(narration.supported()).toBe(false);
