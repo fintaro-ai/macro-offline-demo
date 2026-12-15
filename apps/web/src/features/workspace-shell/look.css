@@ -192,7 +192,7 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
   border: 1px solid var(--ws-line); border-radius: 14px; transition: border-color .18s var(--ws-ease), box-shadow .18s var(--ws-ease), background .18s var(--ws-ease); }
 .ws-input::placeholder { color: var(--ws-muted); }
 .ws-input:hover { border-color: color-mix(in srgb, var(--ws-ink) 24%, transparent); }
-.ws-input:focus { outline: 2px solid var(--ws-focus); outline-offset: -1px; border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ws-focus) 18%, transparent); }
+.ws-input:focus, .ws-input:has(> input:focus-visible) { outline: 2px solid var(--ws-focus); outline-offset: -1px; border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ws-focus) 18%, transparent); }
 .ws-pill { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 600; line-height: 1.3; padding: .2rem .65rem; border-radius: 999px;
   background: var(--ws-accent-soft); color: var(--ws-accent-readable); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-accent) 28%, transparent);
   transition: background .18s var(--ws-ease), color .18s var(--ws-ease); }

@@ -3,7 +3,8 @@
  * matches it against the order and shows what is missing or extra; a person
  * checks, corrects and books the goods receipt.
  */
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
+import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
 import CubeIcon from '@icon/system/regular/cube.svg';
@@ -48,10 +49,17 @@ export type DeliveryNotesProps = {
 
 type Note = DeliveryNotesState['liste'][number];
 
-const dateDisplay = (date: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(date)
-    ? `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`
-    : date;
+/** A `YYYY-MM-DD` date in the interface language (`18.11.2026` in German). */
+function dateDisplay(date: string): string {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!parts) return date;
+  const [, year, month, day] = parts;
+  return new Intl.DateTimeFormat(formatLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(Number(year), Number(month) - 1, Number(day)));
+}
 
 function statusPill(note: DeliveryNote): { label: string; tone: string } {
   return match(note.status)
@@ -379,9 +387,8 @@ function Detail(props: {
             change={(value) => setDraft('nummer', value)}
             open={open()}
           />
-          <Field
+          <DateField
             label={t('workspaceWork.notesDate')}
-            type="date"
             value={draft.datum}
             change={(value) => setDraft('datum', value)}
             open={open()}
@@ -702,7 +709,34 @@ function Field(props: {
   value: string;
   change: (value: string) => void;
   open: boolean;
-  type?: string;
+}): JSX.Element {
+  return (
+    <label class="block text-sm">
+      <span class="text-ws-muted">{props.label}</span>
+      <Show
+        when={props.open}
+        fallback={<span class="mt-1 block font-medium">{props.value}</span>}
+      >
+        <input
+          class="ws-input mt-1"
+          value={props.value}
+          onInput={(event) => props.change(event.currentTarget.value)}
+        />
+      </Show>
+    </label>
+  );
+}
+
+/**
+ * A date written in the interface language. A native date field writes the
+ * browser's language instead, so it lies invisible over the written date and
+ * only opens the device's date picker.
+ */
+function DateField(props: {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  open: boolean;
 }): JSX.Element {
   return (
     <label class="block text-sm">
@@ -710,17 +744,20 @@ function Field(props: {
       <Show
         when={props.open}
         fallback={
-          <span class="mt-1 block font-medium">
-            {props.type === 'date' ? dateDisplay(props.value) : props.value}
-          </span>
+          <span class="mt-1 block font-medium">{dateDisplay(props.value)}</span>
         }
       >
-        <input
-          class="ws-input mt-1"
-          type={props.type ?? 'text'}
-          value={props.value}
-          onInput={(event) => props.change(event.currentTarget.value)}
-        />
+        <span class="ws-input relative mt-1 flex items-center justify-between">
+          {dateDisplay(props.value)}
+          <CalendarIcon class="size-4 text-ws-muted" aria-hidden="true" />
+          <input
+            class="absolute inset-0 opacity-0"
+            type="date"
+            value={props.value}
+            onClick={(event) => event.currentTarget.showPicker()}
+            onInput={(event) => props.change(event.currentTarget.value)}
+          />
+        </span>
       </Show>
     </label>
   );
