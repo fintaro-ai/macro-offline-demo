@@ -20,6 +20,14 @@
             ? '/' + path.split('/')[1] + '/'
             : '/';
         }
+        // Demo lanes in folders of the site (`<site>/<lane>/`), written by
+        // scripts/demo-pages/publish-gh-pages.mjs: Pages answers a lane's
+        // missing paths with this page too, so a lane's web path returns
+        // to that lane.
+        var lanes = '__DEMO_LANES__';
+        if (typeof lanes === 'string') lanes = [];
+        var lane = path.indexOf(base) === 0 ? path.slice(base.length).split('/')[0] : '';
+        if (lane && lanes.indexOf(lane) >= 0) base = base + lane + '/';
         var route = path.indexOf(base) === 0 ? path.slice(base.length - 1) : '/';
         route =
           route.replace(/^\/app(?=\/|$)/, '').replace(/\/index\.html$/, '/') ||
