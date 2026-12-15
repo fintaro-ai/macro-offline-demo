@@ -8,6 +8,9 @@ it('keeps dates and numbers whole in a note title', () => {
   expect(notizTitel('Das Fest ist am 3. Juli. Alle sind eingeladen.')).toBe(
     'Das Fest ist am 3. Juli'
   );
+  expect(notizTitel('Der Umzug ist im März 2027. Bitte packen.')).toBe(
+    'Der Umzug ist im März 2027'
+  );
   expect(notizTitel('Der Preis steigt auf 4.50 €! Ab sofort.')).toBe(
     'Der Preis steigt auf 4.50 €'
   );
