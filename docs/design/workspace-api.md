@@ -34,7 +34,7 @@ workspace gateway (new service) ──────────────► Ma
 
 | Topic | Rule |
 | --- | --- |
-| Base path | `${SERVER_HOSTS['document-storage-service']}/workspace` today (`apps/web/src/lib/service-clients/service-storage/workspace.ts`). A separate gateway needs its own host entry and typed service URL (see open questions). |
+| Base path | `SERVER_HOSTS['workspace-gateway']` (`apps/web/src/lib/service-clients/service-storage/workspace.ts`): `/workspace` on the gateway host (hosted), on the page's origin (self-hosted `same-origin` bundles), `/dss/workspace` in the offline demo. The gateway serves the `/workspace` prefix itself, so a proxy forwards it unstripped. The typed service URL follows when the gateway is registered (see open questions). |
 | Auth | The signed-in Macro session: cookies (`credentials: 'include'`) or `Authorization: Bearer <Macro token>` when bearer auth is on. The gateway validates it against Macro and resolves the person (below). Agent users are refused like signed-out users. |
 | 401 | No valid session, or the session belongs to an agent: `{ "error": "Nicht angemeldet" }`. The client refreshes the token once and retries. |
 | 403 | Signed in but the right, screen or role is missing. The IT pages and the work pages (dashboard setup, sandbox, cockpit, workshop, delivery notes) show a no-access state on `FORBIDDEN`; brain, knowledge approvals, the knowledge net, the dashboard and chat show their generic error state. |
@@ -1439,9 +1439,9 @@ Total: 19 + 8 + 3 + 19 + 2 + 4 = 55.
 
 ## Open questions for the backend owners
 
-1. **Base URL.** Does the gateway get its own host (new `SERVER_HOSTS` entry and
-   typed service URL), or is `/workspace` routed on an existing host? The client
-   points at the document storage service today.
+1. **Base URL.** The client has its own `SERVER_HOSTS` entry, `/workspace` on
+   the existing gateway host or the page's origin. Open: the hosted route
+   (`GatewayService`) and the typed service URL crate, at registration.
 2. **Agents: Paperclip or Macro agent teammates?** The chat bridge already maps
    Paperclip agents to Macro agent teammates by name. Which system is the
    source of truth for agents, tasks and approvals, and how are ids linked

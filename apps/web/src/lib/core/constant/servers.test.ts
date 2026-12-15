@@ -123,3 +123,41 @@ it.each([
     expect(usesLocalStackProxy()).toBe(expected);
   }
 );
+
+// The workspace shell's `/workspace` API: a self-hosted bundle (built against
+// `same-origin`) reaches the workspace gateway on the page's own origin, where
+// the reverse proxy routes `/workspace` to it; a demo build keeps the path the
+// in-page DSS handlers answer.
+it.each([
+  {
+    name: 'a self-hosted bundle',
+    mode: 'development',
+    servers: 'ALL',
+    backend: 'same-origin',
+    demo: undefined,
+    expected: 'https://workspace.example.com/workspace',
+  },
+  {
+    name: 'a demo build',
+    mode: 'production',
+    servers: undefined,
+    backend: undefined,
+    demo: 'true',
+    expected: 'https://demo.invalid/dss/workspace',
+  },
+])(
+  'sends the workspace API to the gateway in $name',
+  async ({ mode, servers, backend, demo, expected }) => {
+    vi.stubEnv('MODE', mode);
+    vi.stubEnv('VITE_LOCAL_SERVERS', servers);
+    vi.stubEnv('VITE_LOCAL_BACKEND_ORIGIN', backend);
+    vi.stubEnv('VITE_DEMO_MODE', demo);
+    vi.stubGlobal(
+      'location',
+      new URL('https://workspace.example.com/app/workspace/start')
+    );
+    vi.resetModules();
+    const { SERVER_HOSTS } = await import('./servers');
+    expect(SERVER_HOSTS['workspace-gateway']).toBe(expected);
+  }
+);
