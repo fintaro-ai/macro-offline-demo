@@ -798,7 +798,17 @@ as does SSO.
 
 Demo localStorage keys start with `macro-demo:` and IndexedDB databases with
 `macro-demo`; resets and starts keep them, and `macro-demo-tools`, and clear
-everything else.
+everything else except a demo lane's names (`lane:<lane>:…`,
+`runtime/storage-scope.ts`).
+
+A lane build (`VITE_DEMO_STORAGE_SCOPE=<lane>`, a second demo in a folder of
+the same origin; [Lanes](../../../../docs/demo/HOSTING.md#lanes)) scopes every
+name before any script runs: localStorage and sessionStorage keys, IndexedDB
+databases, Cache Storage caches, BroadcastChannel channels and Web Locks under
+`lane:<lane>:`, cookies under `lane_<lane>_`. Code keeps the names below; the
+page sees only its own, without the prefix, so a lane's reset clears only its
+own scope. The root build is unscoped. Its overview and start dialog show
+the lane and what it was built from (`ui/lane-marker.tsx`, `lane.json`).
 
 | Key | Holds |
 | --- | --- |

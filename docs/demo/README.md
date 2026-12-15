@@ -9,7 +9,7 @@ Die echte Weboberfläche von Macro (Upstream `macro-inc/macro`, Stand 28.11.2026
 ohne Cloud. Ein Demo-Backend im Browser beantwortet jede Anfrage mit fiktiven Daten aus dem deutschsprachigen Raum.
 Einzige Ausnahme: Gibt eine vortragende Person dem Live-Agenten einen Claude-API-Schlüssel, gehen seine Anfragen an `api.anthropic.com`; der Schlüssel bleibt nur in diesem Browser.
 Quellstand und weitere Entwicklung liegen auf [`main`](https://github.com/fintaro-ai/macro-offline-demo/tree/main). Die [Offline-Downloads](https://github.com/fintaro-ai/macro-offline-demo/releases) sind nach gebauter Revision gekennzeichnet.
-Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHub Pages: [HOSTING.md](HOSTING.md).
+Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHub Pages: [HOSTING.md](HOSTING.md). Daneben zeigen [Lanes](HOSTING.md#lanes) in eigenen Ordnern derselben Website `main` mit den offenen Pull Requests eines Branch-Präfixes.
 
 **Fintaro · Rechnung prüfen** öffnet im echten Postfach die Rechnung 2026-1187 und einen bearbeitbaren Entwurf.
 Unter „Link für die nächsten Besucher“ den fertigen Link wählen oder an die lokale Demo-Datei anhängen

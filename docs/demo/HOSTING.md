@@ -15,24 +15,32 @@ Es gibt drei Auslieferungen aus demselben Quellstand:
 ## Kurzfassung für die Veröffentlichung
 
 **Aktueller Stand:** Die Demo läuft unter https://fintaro-ai.github.io/macro-offline-demo/ aus dem Branch `gh-pages`
-(Settings → Pages → Source: „Deploy from a branch“). Den Branch füllt ein lokaler Build, ohne GitHub Actions:
+(Settings → Pages → Source: „Deploy from a branch“, Branch `gh-pages`, Ordner `/`). Neben der Wurzel liegen dort die
+[Lanes](#lanes) in eigenen Ordnern. Von Hand veröffentlicht man die Wurzel so; die Lanes bleiben dabei erhalten:
 
 ```sh
-cd apps/web && VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false bunx vite build -c vite.config.ts --mode demo
-node ../../scripts/demo-pages/pack.mjs dist /tmp/site --base-path=/macro-offline-demo/
-cd /tmp/site && git init -b gh-pages && git add -A && git commit -m "publish" && git push -f <remote> gh-pages
+(cd apps/web && bun run demo:pages:build)
+node scripts/demo-pages/pack.mjs apps/web/dist /tmp/site --base-path=/macro-offline-demo/
+node scripts/demo-pages/publish-gh-pages.mjs --site=/tmp/site --root \
+  --remote="$(git remote get-url standalone)" --message="Publish demo root"
 ```
 
-Der Weg über den Workflow unten braucht eingeschaltete Actions im Repository (Settings → Actions → General); bisher
-lief dort kein einziger Lauf.
+`publish-gh-pages.mjs` holt `gh-pages` mit Tiefe 1, ersetzt die Wurzel (oder mit `--lane=<lane>` nur den Ordner einer
+Lane), schreibt `lanes.json` und `.nojekyll`, prüft die Grenzen (jede Datei unter 100 MB, alles zusammen unter 1 GB)
+und schiebt **einen** Commit ohne Vorgänger mit `--force-with-lease`: Der Branch wächst nicht mit jeder
+Veröffentlichung um 300 MB. Hat eine andere Veröffentlichung den Branch inzwischen bewegt, beginnt es mit dem neuen
+Stand von vorn (`--retries`, Standard 3). `--dry-run=<leerer Ordner>` baut den Baum nur zusammen und zeigt die Größen
+je Teil, ohne zu schieben. `git init … && git push -f` von Hand würde die Lanes löschen.
 
-1. **Settings → Pages → Build and deployment → Source: „GitHub Actions“** wählen. Mehr ist in den Einstellungen nicht
-   nötig. Ohne diesen Schritt bricht der Workflow im Schritt „Configure Pages“ ab.
-2. **Actions → Demo Pages → Run workflow** starten (Branch wählen, Eingaben siehe [unten](#der-workflow)).
-3. Die Adresse steht danach im Lauf unter „Publish“ und in Settings → Pages. Für dieses Repository lautet sie
-   `https://<organisation>.github.io/macro-offline-demo/`.
+Ohne Handarbeit veröffentlichen zwei Workflows in denselben Branch (beide brauchen eingeschaltete Actions, Settings →
+Actions → General):
 
-Der Workflow läuft bei jedem Push auf `main`, der die Demo berührt (`apps/web`, `packages`, `static_assets`, die Pack-Skripte, der Workflow selbst), und zusätzlich von Hand mit eigenen Eingaben. Bei einem Push gelten die Standardwerte: keine KI-Modelle, Videos enthalten, Quelle = dieses Repository. Solange Pages in den Einstellungen nicht eingeschaltet ist, veröffentlicht kein Lauf etwas.
+1. **Demo Pages** (`demo-pages.yml`) baut bei jedem Push auf `main`, der die Demo berührt (`apps/web`, `packages`,
+   `static_assets`, die Pack-Skripte, der Workflow selbst, `.github/demo-lanes.json`), und von Hand (Actions → Demo
+   Pages → Run workflow, Eingaben siehe [unten](#der-workflow)) und veröffentlicht die Wurzel mit
+   `publish-gh-pages.mjs --root`. Bei einem Push gelten die Standardwerte: keine KI-Modelle, Videos enthalten, Quelle =
+   dieses Repository.
+2. **Demo Lane** (`demo-lane.yml`) hält die Lanes aktuell, siehe [Lanes](#lanes).
 
 ## Was vor der Veröffentlichung zu entscheiden ist
 
@@ -56,23 +64,26 @@ Hinweis noch nicht: „Über diese Demo“ nennt Version und Upstream-Stand, abe
 gehört der Link zum Quelltext dorthin, wo die Adresse der Demo weitergegeben wird.
 
 **Gemeinsamer Ursprung.** Alle Pages-Websites einer Organisation teilen sich `https://<organisation>.github.io`.
-Browser trennen Speicher (localStorage, IndexedDB) nach Ursprung, nicht nach Ordner. „Demo-Daten zurücksetzen“ und
-jeder Start mit `?demo-reset` oder `?demo-start=…` löschen den gesamten Speicher dieses Ursprungs bis auf die
-Einträge der Demo selbst. Liegt dort eine zweite Website, die etwas im Browser speichert, verliert sie es dabei. Eine
-eigene Domain oder Subdomain für die Demo (Settings → Pages → Custom domain) vermeidet das. Zwei Demo-Stände unter
-verschiedenen Ordnern desselben Ursprungs teilen sich aus demselben Grund eine Demo-Welt.
+Browser trennen Speicher (localStorage, sessionStorage, IndexedDB, Cache Storage, BroadcastChannel, Web Locks,
+Cookies) nach Ursprung, nicht nach Ordner. „Demo-Daten zurücksetzen“ und jeder Start mit `?demo-reset` oder
+`?demo-start=…` löschen den Speicher dieses Ursprungs bis auf die Einträge der Demo selbst und die aller Lanes
+(Namen unter `lane:`). Liegt dort eine andere Website, die etwas im Browser speichert, verliert sie es dabei. Eine
+eigene Domain oder Subdomain für die Demo (Settings → Pages → Custom domain) vermeidet das. Die Lanes derselben Demo
+sind dagegen voneinander und von der Wurzel getrennt: Jede Lane hat einen eigenen Speicherbereich (siehe
+[Lanes](#lanes)), und ihr Zurücksetzen leert nur diesen.
 
 ## Grenzen von GitHub Pages
 
 | Grenze | Wert | Stand der Demo |
 | --- | --- | --- |
 | Größe einer Datei (Git) | unter 100 MB | größte Datei 20,8 MB (`cache_wasm_bg-….wasm`) |
-| Größe der veröffentlichten Website | höchstens 1 GB | 280 MB, ohne Tutorial-Videos 146 MB |
+| Größe der veröffentlichten Website | höchstens 1 GB | 280 MB, ohne Tutorial-Videos 146 MB; Wurzel und alle Lanes zusammen, siehe [Lanes](#lanes) |
 | Bandbreite | 100 GB im Monat (weiche Grenze) | ein erster Besuch lädt rund 15 MB, mit 0,5B-Modell weitere 295 MB |
 | Veröffentlichungen | 10 je Stunde (weiche Grenze), Zeitlimit 10 Minuten | ein Lauf je Veröffentlichung |
 | Server-Logik, eigene Antwort-Header | keine | nicht nötig, siehe unten |
 
-`scripts/demo-pages/pack.mjs` prüft beide Größen und bricht ab, wenn eine überschritten ist. Source-Maps sind im
+`scripts/demo-pages/pack.mjs` prüft beide Größen einer Website, `publish-gh-pages.mjs` die des ganzen Branches mit
+allen Lanes; beide brechen ab, wenn eine überschritten ist. Source-Maps sind im
 Pages-Build nicht enthalten (`VITE_DEMO_SOURCEMAP=false`), und `pack.mjs` lässt `.map`-Dateien in jedem Fall weg.
 
 ### Was Pages nicht kann und warum es nicht fehlt
@@ -116,6 +127,7 @@ node scripts/demo-pages/serve.mjs site --base=/macro-offline-demo/ --port=4173
 | `VITE_DEMO_BASE=./` | Relative Adressen für Skripte, Styles, Worker, WASM, Schriften, Manifest und Icons. Ohne den Schalter bleibt `/app`. |
 | `VITE_DEMO_SOURCEMAP=false` | Keine Source-Maps. |
 | `VITE_DEMO_MODELS_URL=./models/` | Ordner der Website mit den Modellen der lokalen KI (siehe unten). `pack.mjs --models` setzt dasselbe nachträglich. |
+| `VITE_DEMO_STORAGE_SCOPE=<lane>` | Baut eine [Lane](#lanes): eigener Speicherbereich unter `lane:<lane>:` und die Lane-Zeile in Übersicht und Startdialog. Ohne den Schalter (Wurzel) bleiben alle Speichernamen, wie sie sind. |
 
 `pack.mjs DIST SITE` kopiert den Build ohne Source-Maps, schreibt `.nojekyll`, `404.html`, `LICENSE.txt` und
 `<SITE>.report.json` und prüft Größen und relative Adressen. Optionen: `--base-path=/ordner/` (für die `404.html`;
@@ -168,9 +180,11 @@ echten 295-MB-Gewichten und einer Grafikkarte wurde das Laden und Antworten hier
 
 ## Der Workflow
 
-`.github/workflows/demo-pages.yml`, Auslöser `push` auf `main` (mit Pfadfilter) und `workflow_dispatch`. Er verwendet die offiziellen Actions
-`actions/configure-pages`, `actions/upload-pages-artifact` und `actions/deploy-pages`, jeweils auf einen Commit
-festgelegt.
+`.github/workflows/demo-pages.yml`, Auslöser `push` auf `main` (mit Pfadfilter) und `workflow_dispatch`. Der Job
+„Build the site“ baut und packt mit einem Token, das nur lesen darf, und lädt die Website als Artefakt hoch. Erst der
+Job „Publish“ darf schreiben: Er führt `publish-gh-pages.mjs --root` aus dem Stand des Laufs auf den gepackten Dateien
+aus und schiebt nach `gh-pages`. Die Pages-Actions (`configure-pages`, `deploy-pages`) braucht er nicht, weil Pages aus
+dem Branch ausliefert.
 
 | Eingabe | Bedeutung |
 | --- | --- |
@@ -197,7 +211,7 @@ Das ist **auf GitHub-Runnern nicht erprobt** und beim ersten Lauf schwer:
 - `bun install` braucht Zugriff auf alle Pakete aus `bun.lock`.
 - Der Workflow ist von Hand geschrieben. Die Prüfung `cargo x workflows` des Upstream-Projekts meldet jede
   Workflow-Datei, die nicht aus dem Generator stammt; das gilt schon für `self-host-images.yml` und nun auch für
-  diese Datei. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.
+  diese Datei und `demo-lane.yml`. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.
 
 ### Alternative: einen fertigen Build veröffentlichen
 
@@ -212,6 +226,74 @@ gh release create demo-pages-2026-12-02 macro-demo-dist.tar.gz --title "Demo-Bui
 ```
 
 Modelle, Videos, `404.html` und die Größenprüfung kommen auch in diesem Fall aus dem Workflow.
+
+## Lanes
+
+Eine Lane ist ein eigener Stand der Demo in einem Ordner derselben Website, der immer den neuesten Stand der Arbeit an
+einem Branch-Präfix zeigt: `main` plus jeden **offenen** Pull Request dieses Repositorys, dessen Branch mit dem Präfix
+beginnt, zusammengeführt. Die Wurzel bleibt, wie sie ist.
+
+| | |
+| --- | --- |
+| Konfiguration | `.github/demo-lanes.json`: `{"<lane>": {"branchPrefix": "<prefix>/", "videos": false}}`. Der Name ist Ordner und Speicherbereich (a–z, 0–9, `-`), der Präfix endet auf `/`. |
+| Adresse | `https://<organisation>.github.io/<repository>/<lane>/` |
+| Stand | `<lane>/lane.json`: Lane, `main`-Commit, zusammengeführte und ausgelassene Pull Requests (Nummer, Branch, Commit), Fingerabdruck, Bauzeit. In der Demo-Übersicht und im Startdialog steht „Lane <lane> · main <kurzer Commit> + #12, #13“. |
+| Verzeichnis | `lanes.json` an der Wurzel listet die Lane-Ordner; die `404.html` der Wurzel führt Pfade einer Lane in diese Lane zurück. |
+
+**Zusammenführen.** `scripts/demo-pages/lane-merge.mjs merge --lane=<lane>` listet die offenen Pull Requests auf
+`main` (`gh api repos/<repository>/pulls`), nimmt nur Branches dieses Repositorys mit dem Präfix (Forks nie), holt je
+Pull Request `refs/pull/<n>/head` und führt sie in Nummernreihenfolge mit `--no-ff` auf `main` zusammen. Ein Pull
+Request mit Konflikt wird abgebrochen, ausgelassen und in `lane.json` unter `skipped` vermerkt; die Lane enthält dann
+die übrigen. `lane-merge.mjs plan` berechnet den Fingerabdruck (`main`-Commit, Commits der Pull Requests, Einstellungen
+der Lane) und vergleicht ihn mit dem `lane.json` auf `gh-pages`.
+
+**Workflow `demo-lane.yml`.** Alle 30 Minuten (aus `main`, also auch für Branches ohne diese Datei), bei einem Push
+auf `main` oder auf einen Branch einer Lane (Pfadfilter wie Demo Pages) und von Hand (Eingaben `lane`, `force`,
+`runner`). Der Job „Pick the lanes“ liest die Konfiguration aus `main`; ein Push auf einen Branch baut nur die Lanes,
+deren Präfix passt. Je Lane läuft dann ein Build-Job (nur Leserechte, eine Lane zur Zeit, ein neuer Lauf bricht den
+älteren ab): Plan, bei gleichem Fingerabdruck Schluss; sonst Zusammenführen, dieselbe Nix-, Bun- und WASM-Einrichtung
+wie Demo Pages, Build mit `VITE_DEMO_BASE=./`, `VITE_DEMO_STORAGE_SCOPE=<lane>` und der Adresse der Lane, `pack.mjs
+--base-path=/<repository>/<lane>/` (ohne Videos, wenn `"videos": false`), `lane.json` dazu. Erst der Publish-Job darf
+schreiben; er führt `publish-gh-pages.mjs --lane=<lane>` aus `main` auf den gepackten Dateien aus. Kein
+`pull_request_target`, kein Code aus Forks.
+
+**Getrennter Speicher.** Ein Lane-Build (`VITE_DEMO_STORAGE_SCOPE=<lane>`) bekommt als erstes Skript im `<head>`
+`installStorageScope` (`apps/web/src/demo/runtime/storage-scope.ts`). Danach liegt jeder Name, den die Seite verwendet,
+unter `lane:<lane>:`: Schlüssel in localStorage und sessionStorage, IndexedDB-Datenbanken, Cache-Storage-Caches (die
+Modelldateien der lokalen KI), BroadcastChannel-Kanäle, Web Locks, und Cookies unter `lane_<lane>_`. Die Seite sieht
+nur ihre eigenen Namen, ohne Präfix, und Speicher-Ereignisse anderer Bereiche erreichen sie nicht. App und Demo-Code
+behalten ihre Namen. „Demo-Daten zurücksetzen“, `?demo-reset` und `?demo-start` leeren in einer Lane nur deren
+Bereich. Der Wurzel-Build installiert nichts: Seine Namen bleiben, wie sie waren, und Besucherinnen behalten ihre
+Daten; sein Zurücksetzen überspringt alles unter `lane:`. Worker haben eigene, ungeteilte Globale; die Worker der Demo
+speichern nichts. Einen Service Worker registriert die Demo nicht.
+
+**Größe.** Pages veröffentlicht höchstens 1 GB für Wurzel und alle Lanes zusammen; `publish-gh-pages.mjs` bricht
+vorher ab. Die Wurzel mit Videos braucht rund 305 MB, eine Lane ohne Videos rund 175 MB. Damit passen höchstens
+**drei Lanes ohne Videos** (305 + 3 × 175 = 830 MB; mit vier wären es über 1 GB). Eine Lane mit Videos braucht rund
+305 MB. Lokale KI-Modelle gibt es nur an der Wurzel.
+
+**Eine Lane hinzufügen.** Eintrag in `.github/demo-lanes.json` auf `main` ergänzen. Der nächste geplante Lauf (oder
+Actions → Demo Lane → Run workflow mit `lane`) baut und veröffentlicht sie. **Eine Lane entfernen.** Eintrag löschen;
+die nächste Veröffentlichung der Wurzel (Demo Pages, ausgelöst durch die Änderung der Konfiguration, oder von Hand)
+lässt ihren Ordner weg. Die Besucherinnen behalten ihren Speicherbereich im Browser, bis sie ihn selbst löschen.
+
+**Eine Lane von Hand bauen** (in einem eigenen Worktree: `merge` setzt den Arbeitsbaum auf einen losgelösten
+Commit):
+
+```sh
+node scripts/demo-pages/lane-merge.mjs merge --lane=<lane> --repo=<organisation>/<repository> \
+  --remote=standalone --out=/tmp/lane.json
+(cd apps/web && VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false VITE_DEMO_STORAGE_SCOPE=<lane> \
+  VITE_DEMO_SITE_URL=https://<organisation>.github.io/<repository>/<lane>/ \
+  bunx vite build -c vite.config.ts --mode demo)
+node scripts/demo-pages/pack.mjs apps/web/dist /tmp/lane-site --base-path=/<repository>/<lane>/ --no-videos
+cp /tmp/lane.json /tmp/lane-site/lane.json
+node scripts/demo-pages/publish-gh-pages.mjs --site=/tmp/lane-site --lane=<lane> \
+  --remote="$(git remote get-url standalone)"
+```
+
+Prüfen: `node --test scripts/demo-pages/publish-gh-pages.test.mjs scripts/demo-pages/lane-merge.test.mjs` (gegen ein
+lokales Bare-Repository) und `bunx vitest run --project demo src/demo/runtime/storage-scope.test.ts` in `apps/web`.
 
 ## Die einzelne HTML-Datei
 
