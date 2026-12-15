@@ -59,15 +59,21 @@ Group A specifics:
 - `GET /manufaktur/seite` answers `firma: false` while Paperclip is not
   connected.
 
+Running it next to a self-hosted instance (image, compose, Kubernetes,
+seeding, web build, smoke test): [docs/self-hosted.md](docs/self-hosted.md).
+
 ## Run it locally
 
 From this directory (dependencies resolve from the repository root's
 `node_modules`; run `bun install` at the root once):
 
 ```sh
-ENVIRONMENT=local MACRO_API_URL=https://localhost:8090 DATABASE_PATH=./workspace.sqlite bun run start
-curl http://localhost:8080/health
+ENVIRONMENT=local PORT=8093 MACRO_API_URL=https://localhost:8090 DATABASE_PATH=./workspace.sqlite bun run start
+curl http://localhost:8093/health
 ```
+
+Port 8093 is the web app's local entry for the gateway (8080 is the auth
+service's locally).
 
 `MACRO_API_URL` is the origin that serves Macro's auth service under `/auth`
 and the document storage service under `/dss` (the local proxy, or the
@@ -148,16 +154,18 @@ following [`docs/guides/new-service.md`](../../docs/guides/new-service.md):
 - Root `package.json` workspaces and `bun.lock`: add the service when it is
   registered. `docker/workspace-gateway.Dockerfile` assumes the root install.
 
-**Frontend base URL.** The shell still calls
-`${SERVER_HOSTS['document-storage-service']}/workspace`
-(`apps/web/src/lib/service-clients/service-storage/workspace.ts`). Switching
-to the gateway needs, per `.agents/rules/config-and-service-urls.md`: a typed
-service URL crate in `crates/platform/service_urls/` (`local`/`dev`/`prod`),
-the same URL in `infra/packages/shared/src/service_urls.ts`, a
-`SERVER_HOSTS` entry plus `serverHostLocal`, `directServerHostRemote` and
-`proxyServers()` in `apps/web/src/lib/core/constant/servers.ts`, and the
-workspace client pointed at it. If the gateway sits behind a path prefix, the
-server must also strip it (as `lexical-service` does for `/lexical`).
+**Frontend base URL.** The shell calls `SERVER_HOSTS['workspace-gateway']`
+(`apps/web/src/lib/core/constant/servers.ts`): `<gateway host>/workspace`
+hosted, `<origin>/workspace` in `same-origin` bundles (self-hosted, local
+stack), `http://localhost:8093/workspace` for `VITE_LOCAL_SERVERS`, and
+`/dss/workspace` in the demo. The server keeps its `/workspace` prefix, so
+proxies forward the path unstripped. The gateway answers no CORS, so it must
+share the app's origin. At registration, per
+`.agents/rules/config-and-service-urls.md`: a typed URL crate in
+`crates/platform/service_urls/` with these values, the same URL in
+`infra/packages/shared/src/service_urls.ts` (no Rust or infra code calls the
+gateway yet, so neither exists), the hosted `GatewayService` route, and a
+`/workspace` route in the local stack's proxy inventory.
 
 **Live updates.** None are pushed. The shell polls the island every 12 s, the
 sandbox wall every 5 s and the cockpit every 15 s while visible (spec
