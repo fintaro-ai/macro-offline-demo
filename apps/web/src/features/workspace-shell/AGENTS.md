@@ -84,7 +84,7 @@ the sidebar footer.
 - Chrome blurs (`ws-glass`: sidebar, team bar, tab bar, island); `ws-card` does
   not, so it is a dense fill. A popover inside the chrome's glass cannot blur
   the page (a second blur sees only its glass parent): give it a solid fill
-  (`ws-card !bg-ws-card-solid`). Windows in the Free layout are opaque on purpose:
+  (`--ws-card-solid`) and `--ws-shadow-pop`, as `.ws-team-liste` does. Windows in the Free layout are opaque on purpose:
   they overlap and nothing blurs the one behind. Do not put `backdrop-filter`
   on a large surface.
 - The island sits under every dimmed dialog, so an action taken in a dialog

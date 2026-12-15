@@ -333,11 +333,7 @@ export function TeamLeiste(props: {
       </div>
 
       <Show when={listOpen() && clippedPeople().length > 0}>
-        {/* Opaque, like the colleague card: inside the bar's glass a second blur sees only the bar */}
-        <div
-          class="ws-team-liste ws-card !bg-ws-card-solid shadow-[0_24px_60px_-20px_rgba(31,38,60,.45)]"
-          role="group"
-        >
+        <div class="ws-team-liste ws-card" role="group">
           <For each={clippedPeople()}>
             {(k) => (
               <button
