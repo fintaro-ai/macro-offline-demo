@@ -180,7 +180,7 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 .ws-btn:active { transform: scale(.98); box-shadow: var(--ws-shadow-sm); }
 .ws-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 /* A filled button that cannot act yet keeps the brand's tint instead of fading to grey */
-.ws-btn-primary:disabled { opacity: 1; background: color-mix(in srgb, var(--ws-accent) 30%, var(--ws-glass-strong)); border-color: color-mix(in srgb, var(--ws-accent) 38%, transparent); color: color-mix(in srgb, var(--ws-ink) 62%, transparent); }
+.ws-btn-primary:disabled { opacity: 1; background: color-mix(in srgb, var(--ws-ink) 7%, var(--ws-glass-strong)); border-color: var(--ws-line); color: var(--ws-muted); font-weight: 500; }
 .ws-btn-primary { background: var(--ws-slate); border-color: var(--ws-slate); color: var(--ws-on-slate); font-weight: 600; }
 .ws-btn-primary:hover { background: var(--ws-slate-deep); border-color: var(--ws-slate-deep); color: var(--ws-on-slate); }
 .ws-btn-accent { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); font-weight: 600; }
