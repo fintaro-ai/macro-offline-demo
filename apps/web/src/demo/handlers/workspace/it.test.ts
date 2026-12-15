@@ -164,3 +164,29 @@ it('keeps the IT in the IT group when rights are saved', async () => {
   const refused = await call('PUT', '/it/rechte', stand);
   expect(refused.status).toBe(400);
 });
+
+it('does not request a purchasing agent twice while one waits for approval', async () => {
+  const pendingPurchasing = async () =>
+    (
+      await call<{
+        freigaben: {
+          type: string;
+          status: string;
+          payload: { title?: string };
+        }[];
+      }>('GET', '/it/page/overview')
+    ).body.freigaben.filter(
+      (f) =>
+        f.type === 'hire_agent' &&
+        f.status === 'pending' &&
+        /einkauf/i.test(f.payload.title ?? '')
+    ).length;
+  // The demo starts with one purchasing agent waiting for approval
+  expect(await pendingPurchasing()).toBe(1);
+
+  const reply = await call('POST', '/it/ceo', {
+    text: 'Wir brauchen jemanden für den Einkauf.',
+  });
+  expect(reply.status).toBe(200);
+  expect(await pendingPurchasing()).toBe(1);
+});

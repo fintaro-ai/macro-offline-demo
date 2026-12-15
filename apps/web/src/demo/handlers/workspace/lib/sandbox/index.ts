@@ -21,7 +21,7 @@ import { darfSandboxFreigeben } from '../insel';
 import { agentMeta, type PcAgent, paperclip } from '../paperclip';
 import type { Persona } from '../personas';
 import { readJson, updateJson } from '../store';
-import { teamAgenten } from '../team';
+import { teamAgentenRoh } from '../team';
 import { sceneFor } from './szenen';
 
 interface DemoEntry {
@@ -45,7 +45,7 @@ function visibleAgents(person: Persona): PcAgent[] {
   if (person.rolle === 'it-admin') {
     return pc.agenten(company.id).filter((a) => !GONE.includes(a.status));
   }
-  return teamAgenten(person).roh;
+  return teamAgentenRoh(person);
 }
 
 function sceneOf(agent: PcAgent): Scene {

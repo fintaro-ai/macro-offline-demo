@@ -47,7 +47,7 @@ import {
   sitzungen,
 } from './lib/sandbox';
 import { apiMitScreen, apiPersona } from './lib/session';
-import { teamAgenten, teamFuer } from './lib/team';
+import { sandboxAktivAnbinden, teamAgenten, teamFuer } from './lib/team';
 
 type Body = Record<string, unknown>;
 
@@ -299,6 +299,15 @@ function notesCommand(person: Persona, b: Body) {
 }
 
 // ---------- Island ----------
+
+sandboxAktivAnbinden(
+  (person, agentIds) =>
+    new Map(
+      sitzungen(person)
+        .filter((s) => agentIds.has(s.agent.id) && s.status === 'laeuft')
+        .map((s) => [s.agent.id, s.aufgabe])
+    )
+);
 
 inselAnbinden({
   sandbox: {

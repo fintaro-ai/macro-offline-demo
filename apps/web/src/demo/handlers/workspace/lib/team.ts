@@ -196,35 +196,82 @@ export function kollegeById(id: string): Kollege | undefined {
 /** No longer working: ended or not yet approved. Paused ones show (new agents start paused). */
 const WEG = new Set(['terminated', 'pending_approval', 'archived']);
 
-/** Agents of the person's team (the IT also sees the CEO agent). */
+/** Agents of the team whose sandbox session runs, with its job; set by the sandbox area. */
+type SandboxAktiv = (
+  p: Persona,
+  agentIds: ReadonlySet<string>
+) => ReadonlyMap<string, string>;
+
+let sandboxAktiv: SandboxAktiv | undefined;
+
+/** The sandbox area tells the team which agents work in their sandbox. */
+export function sandboxAktivAnbinden(aktiv: SandboxAktiv): void {
+  sandboxAktiv = aktiv;
+}
+
+function passendeAgenten(p: Persona, team: Team): PcAgent[] {
+  const pc = paperclip();
+  const firma = pc.firma();
+  if (!firma) return [];
+  return pc
+    .agenten(firma.id)
+    .filter(
+      (a) =>
+        !WEG.has(a.status) &&
+        (team.agentenTeams.includes(agentTeam(a)) ||
+          (p.rolle === 'it-admin' && a.role === 'ceo'))
+    );
+}
+
+/**
+ * The team's agents as stored, without their sandbox state. The sandbox
+ * reads this one: `teamAgenten` asks the sandbox in turn.
+ */
+export function teamAgentenRoh(p: Persona): PcAgent[] {
+  return passendeAgenten(p, teamFuer(p));
+}
+
+function agentKurz(
+  a: PcAgent,
+  aufgaben: PcIssue[],
+  imSandbox: ReadonlyMap<string, string> | undefined
+): AgentKurz {
+  const laufend = aufgaben.find(
+    (i) => i.assigneeAgentId === a.id && i.status === 'in_progress'
+  );
+  const pausiert = a.status === 'paused';
+  // A paused agent does not work, even if its sandbox scene still plays
+  const sandboxJob = pausiert ? undefined : imSandbox?.get(a.id);
+  const aufgabe = laufend?.title ?? sandboxJob;
+  return {
+    id: a.id,
+    name: a.name,
+    titel: a.title ?? a.name,
+    arbeitet:
+      Boolean(laufend) || a.status === 'running' || sandboxJob !== undefined,
+    ...(pausiert ? { pausiert: true } : {}),
+    ...(aufgabe ? { aufgabe } : {}),
+  };
+}
+
+/**
+ * Agents of the person's team (the IT also sees the CEO agent). An agent
+ * working in its sandbox counts as working, so the island, the cockpit and
+ * the team bar agree.
+ */
 export function teamAgenten(
   p: Persona,
   team: Team = teamFuer(p)
 ): { agenten: AgentKurz[]; roh: PcAgent[]; firmaId: string | null } {
-  const pc = paperclip();
-  const firma = pc.firma();
+  const firma = paperclip().firma();
   if (!firma) return { agenten: [], roh: [], firmaId: null };
-  const alle = pc.agenten(firma.id);
-  const aufgaben: PcIssue[] = pc.aufgaben(firma.id);
-  const passend = alle.filter(
-    (a) =>
-      !WEG.has(a.status) &&
-      (team.agentenTeams.includes(agentTeam(a)) ||
-        (p.rolle === 'it-admin' && a.role === 'ceo'))
-  );
-  const agenten = passend.map((a): AgentKurz => {
-    const laufend = aufgaben.find(
-      (i) => i.assigneeAgentId === a.id && i.status === 'in_progress'
-    );
-    return {
-      id: a.id,
-      name: a.name,
-      titel: a.title ?? a.name,
-      arbeitet: Boolean(laufend) || a.status === 'running',
-      ...(a.status === 'paused' ? { pausiert: true } : {}),
-      ...(laufend ? { aufgabe: laufend.title } : {}),
-    };
-  });
+  const passend = passendeAgenten(p, team);
+  const aufgaben: PcIssue[] = paperclip().aufgaben(firma.id);
+  const imSandbox =
+    passend.length && sandboxAktiv
+      ? sandboxAktiv(p, new Set(passend.map((a) => a.id)))
+      : undefined;
+  const agenten = passend.map((a) => agentKurz(a, aufgaben, imSandbox));
   return { agenten, roh: passend, firmaId: firma.id };
 }
 

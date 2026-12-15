@@ -1,10 +1,12 @@
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { onElementConnect } from '@core/util/onElementConnect';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { queryReadyGate } from '@queries/gate';
+import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { useQuery } from '@tanstack/solid-query';
 import {
   createEffect,
@@ -45,6 +47,41 @@ const SHORT_MS = 2800;
 const ERROR_MS = 5000;
 /** What the island has announced this session, per person (`<prefix><persona id>`). */
 const SEEN_KEY_PREFIX = 'ws-insel-gesehen:';
+
+/** Gap a panel dropped below the island keeps to the window edge (half of the CSS 1.5rem). */
+const WINDOW_GAP = 12;
+
+/**
+ * A panel drops centred below the island. On a phone the island sits off
+ * centre in the team bar, so the centred panel would run past the window:
+ * shift it back inside through `--ws-insel-shift`.
+ */
+function stayInWindow(panel: HTMLElement) {
+  const place = () => {
+    const anchor = panel.parentElement;
+    if (!anchor) return;
+    const box = anchor.getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const centred = box.left + box.width / 2 - width / 2;
+    const furthest = Math.max(
+      WINDOW_GAP,
+      window.innerWidth - WINDOW_GAP - width
+    );
+    const left = Math.min(Math.max(centred, WINDOW_GAP), furthest);
+    panel.style.setProperty(
+      '--ws-insel-shift',
+      `${Math.round(left - centred)}px`
+    );
+  };
+  onElementConnect(panel, () => {
+    // Again whenever the window or the island's width changes (its badge, its transition)
+    const anchor = panel.parentElement;
+    createResizeObserver(
+      anchor ? [anchor, document.documentElement] : [document.documentElement],
+      place
+    );
+  });
+}
 
 type Seen = { erledigt: string[]; sandbox: string[]; anfragen: string[] };
 
@@ -367,6 +404,7 @@ export function Insel(props: {
       <Show when={!open() && approval()}>
         {(a) => (
           <div
+            ref={stayInWindow}
             class="ws-insel-fallen"
             role="alertdialog"
             aria-label={t('workspaceShell.approvalNeeded')}
@@ -420,6 +458,7 @@ export function Insel(props: {
 
       <Show when={open()}>
         <div
+          ref={stayInWindow}
           id={panelId}
           class="ws-insel-fallen ws-insel-panel"
           role="dialog"
