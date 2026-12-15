@@ -144,6 +144,7 @@ export default {
     'Der CEO-Agent verteilt die Arbeit. Budgets, Pausen und neue Agenten steuern Sie hier – neue Agenten nur mit Freigabe.',
   requestAgent: 'Agent anfragen',
   humansWithApproval: 'Menschen mit Freigabe-Recht',
+  humansWithApprovalNone: 'noch niemand festgelegt',
   taskCount: { one: '{{count}} Aufgabe', other: '{{count}} Aufgaben' },
   budgetInEuro: 'Budget in Euro',
   saveBudget: 'Budget speichern',

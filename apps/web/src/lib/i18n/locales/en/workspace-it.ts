@@ -139,6 +139,7 @@ export default {
     'The CEO agent hands out the work. You steer budgets, pauses and new agents here – new agents only with approval.',
   requestAgent: 'Request agent',
   humansWithApproval: 'People with approval rights',
+  humansWithApprovalNone: 'none chosen yet',
   taskCount: { one: '{{count}} task', other: '{{count}} tasks' },
   budgetInEuro: 'Budget in euros',
   saveBudget: 'Save budget',

@@ -148,6 +148,8 @@ export interface PaperclipAdapter {
   modus: 'demo';
   firma(): PcCompany | null;
   einrichten(plan: EinrichtungsPlan): PcCompany;
+  /** Persona ids of the people who may approve for the digital team. */
+  freigeber(): string[];
   dashboard(cid: string): PcDashboard;
   agenten(cid: string): PcAgent[];
   org(cid: string): PcOrgNode[];

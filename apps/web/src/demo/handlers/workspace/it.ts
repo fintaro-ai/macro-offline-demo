@@ -20,7 +20,7 @@ import {
   type PcApproval,
   paperclip,
 } from './lib/paperclip';
-import { PERSONAS, type Persona } from './lib/personas';
+import { PERSONAS, type Persona, personaById } from './lib/personas';
 import { rechteSpeichern, rechteStand } from './lib/rechte';
 import { DATENBEREICHE, type RechteStand } from './lib/rechte-typen';
 import { apiMitRolle } from './lib/session';
@@ -93,7 +93,8 @@ function teamPage() {
   if (p instanceof Response) return p;
   const pc = paperclip();
   const firma = pc.firma();
-  if (!firma) return { firma: null, agenten: [], offen: {}, ziele: [] };
+  if (!firma)
+    return { firma: null, agenten: [], offen: {}, ziele: [], freigeber: [] };
   const agenten = pc.agenten(firma.id);
   const aufgaben = pc.aufgaben(firma.id);
   const offen = Object.fromEntries(
@@ -103,7 +104,11 @@ function teamPage() {
         .length,
     ])
   );
-  return { firma, agenten, offen, ziele: pc.ziele(firma.id) };
+  const freigeber = pc.freigeber().flatMap((id) => {
+    const person = personaById(id);
+    return person ? [{ id, name: person.name, farbe: person.farbe }] : [];
+  });
+  return { firma, agenten, offen, ziele: pc.ziele(firma.id), freigeber };
 }
 
 function approvalsPage() {

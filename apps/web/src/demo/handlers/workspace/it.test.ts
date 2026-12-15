@@ -190,3 +190,13 @@ it('does not request a purchasing agent twice while one waits for approval', asy
   expect(reply.status).toBe(200);
   expect(await pendingPurchasing()).toBe(1);
 });
+
+it('shows the people chosen as approvers in the setup on the team page', async () => {
+  const team = await call<{ freigeber: { id: string; name: string }[] }>(
+    'GET',
+    '/it/page/team'
+  );
+  expect(team.body.freigeber).toEqual([
+    expect.objectContaining({ id: 'max', name: MAX.name }),
+  ]);
+});
