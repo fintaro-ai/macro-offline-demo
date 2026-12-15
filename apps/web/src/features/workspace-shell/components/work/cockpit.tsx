@@ -218,34 +218,45 @@ export function Cockpit(props: CockpitProps) {
             </li>
           </Show>
         </ul>
-        <h2 class="mt-6 mb-3 flex items-center gap-2 font-semibold">
-          <UsersIcon class="size-[17px]" />
-          {t('workspaceWork.cockpitTeam')}
-        </h2>
-        <Show when={!team().kollegen.length}>
-          <p class="text-ws-muted text-sm">
-            {t('workspaceWork.cockpitTeamAlone')}
-          </p>
+        {/* Without a department there is no team to show */}
+        <Show when={team().kollegen}>
+          {(colleagues) => (
+            <>
+              <h2 class="mt-6 mb-3 flex items-center gap-2 font-semibold">
+                <UsersIcon class="size-[17px]" />
+                {t('workspaceWork.cockpitTeam')}
+              </h2>
+              <ul class="space-y-2">
+                <For
+                  each={colleagues()}
+                  fallback={
+                    <li class="text-ws-muted text-sm">
+                      {t('workspaceWork.cockpitTeamAlone')}
+                    </li>
+                  }
+                >
+                  {(colleague) => (
+                    <li class="flex items-center gap-2.5 text-sm">
+                      <Face
+                        name={colleague.name}
+                        photo={colleague.foto}
+                        color={colleague.farbe}
+                        presence={colleague.status}
+                        size={28}
+                      />
+                      <span class="min-w-0 flex-1 truncate">
+                        {colleague.name}
+                      </span>
+                      <span class="text-ws-muted text-xs">
+                        {colleague.statusText ?? presenceText(colleague.status)}
+                      </span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </>
+          )}
         </Show>
-        <ul class="space-y-2">
-          <For each={team().kollegen}>
-            {(colleague) => (
-              <li class="flex items-center gap-2.5 text-sm">
-                <Face
-                  name={colleague.name}
-                  photo={colleague.foto}
-                  color={colleague.farbe}
-                  presence={colleague.status}
-                  size={28}
-                />
-                <span class="min-w-0 flex-1 truncate">{colleague.name}</span>
-                <span class="text-ws-muted text-xs">
-                  {colleague.statusText ?? presenceText(colleague.status)}
-                </span>
-              </li>
-            )}
-          </For>
-        </ul>
       </section>
 
       <section

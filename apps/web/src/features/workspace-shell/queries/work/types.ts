@@ -33,13 +33,15 @@ export interface CockpitState {
   teamFreigaben: number | null;
   /** Whether the person may watch the agents (sandbox page). */
   sandbox: boolean;
-  /** The other members of the person's team. */
-  kollegen: {
-    id: string;
-    name: string;
-    foto?: string;
-    farbe: string;
-    status: 'da' | 'besprechung' | 'fokus' | 'weg';
-    statusText?: string;
-  }[];
+  /** The other members of the person's department; null without a department. */
+  kollegen:
+    | {
+        id: string;
+        name: string;
+        foto?: string;
+        farbe: string;
+        status: 'da' | 'besprechung' | 'fokus' | 'weg';
+        statusText?: string;
+      }[]
+    | null;
 }
