@@ -526,6 +526,8 @@ html[data-ws-intro="ende"] .ws-insel-kapsel { animation: ws-insel-plopp .6s cubi
     -webkit-mask-clip: no-clip;
     mask-clip: no-clip;
   }
+  /* The notch cuts 36px into the right edge: list entries end before it, as the mini desktops do */
+  [data-seitenleiste].ws-mit-kerbe:not([data-seitenleiste-collapsed]) [data-ws-nav-links] { padding-right: 40px; }
 }
 .ws-screens-seitlich { position: fixed; z-index: 35; top: 50%; left: 244px; width: 44px; height: 44px; margin: -22px 0 0 -22px;
   place-items: center; border-radius: 999px; color: var(--ws-ink); background: var(--ws-glass-strong); border: 1px solid var(--ws-line);
