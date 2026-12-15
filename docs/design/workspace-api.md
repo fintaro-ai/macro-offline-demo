@@ -6,7 +6,7 @@ offline demo answers it today (`apps/web/src/demo/handlers/workspace`). The
 demo is the de-facto contract: a backend that answers these shapes runs the
 shell unchanged.
 
-Reference implementation: [`services/workspace-gateway`](../../services/workspace-gateway/README.md) (group A built, groups B–E answer 503 until their systems are connected).
+Reference implementation: [`services/workspace-gateway`](../../services/workspace-gateway/README.md) (group A built, groups B–E answer 503 until their systems are connected; `GET /team` and `GET /insel` answer without agents instead, see their sections).
 
 ## Target architecture
 
@@ -34,7 +34,7 @@ workspace gateway (new service) ──────────────► Ma
 
 | Topic | Rule |
 | --- | --- |
-| Base path | `${SERVER_HOSTS['document-storage-service']}/workspace` today (`apps/web/src/lib/service-clients/service-storage/workspace.ts`). A separate gateway needs its own host entry and typed service URL (see open questions). |
+| Base path | `SERVER_HOSTS['workspace-gateway']` (`apps/web/src/lib/service-clients/service-storage/workspace.ts`): `/workspace` on the gateway host (hosted), on the page's origin (self-hosted `same-origin` bundles), `/dss/workspace` in the offline demo. The gateway serves the `/workspace` prefix itself, so a proxy forwards it unstripped. The typed service URL follows when the gateway is registered (see open questions). |
 | Auth | The signed-in Macro session: cookies (`credentials: 'include'`) or `Authorization: Bearer <Macro token>` when bearer auth is on. The gateway validates it against Macro and resolves the person (below). Agent users are refused like signed-out users. |
 | 401 | No valid session, or the session belongs to an agent: `{ "error": "Nicht angemeldet" }`. The client refreshes the token once and retries. |
 | 403 | Signed in but the right, screen or role is missing. The IT pages and the work pages (dashboard setup, sandbox, cockpit, workshop, delivery notes) show a no-access state on `FORBIDDEN`; brain, knowledge approvals, the knowledge net, the dashboard and chat show their generic error state. |
@@ -266,6 +266,11 @@ type TeamDaten = {
 };
 ```
 
+Without Paperclip (no adapter, or its adapter answers 501): `mitglieder`
+from the Macro team (people known to the directory; Macro's team list has no
+agent flag, so the directory must not hold agent teammates), `agenten: []`,
+`firmaEingerichtet: false`; no 503.
+
 ### `PUT /workspace/arbeitsplatz`
 
 | | |
@@ -312,6 +317,12 @@ type InselStand = {
 ```
 
 `darfSandboxFreigeben` = role `it-admin` or right `screen:lage`.
+
+Without Paperclip (no adapter, or its adapter answers 501): an island at
+rest, no 503: `firma: false`, `agenten: []`,
+`laufend: null`, and empty `wartet`, `naechste`, `erledigt` and
+`meineAnfragen` (knowledge approvals and IT requests come with the island's
+composition); `istIT` from the role. `POST /insel` still answers 503.
 
 ### `POST /workspace/insel`
 
@@ -1439,9 +1450,9 @@ Total: 19 + 8 + 3 + 19 + 2 + 4 = 55.
 
 ## Open questions for the backend owners
 
-1. **Base URL.** Does the gateway get its own host (new `SERVER_HOSTS` entry and
-   typed service URL), or is `/workspace` routed on an existing host? The client
-   points at the document storage service today.
+1. **Base URL.** The client has its own `SERVER_HOSTS` entry, `/workspace` on
+   the existing gateway host or the page's origin. Open: the hosted route
+   (`GatewayService`) and the typed service URL crate, at registration.
 2. **Agents: Paperclip or Macro agent teammates?** The chat bridge already maps
    Paperclip agents to Macro agent teammates by name. Which system is the
    source of truth for agents, tasks and approvals, and how are ids linked

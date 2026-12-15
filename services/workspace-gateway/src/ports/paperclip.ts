@@ -38,10 +38,13 @@ import { NotConnectedError } from '../errors';
 import type { Caller } from '../identity/caller';
 import { HttpAdapter } from './http-adapter';
 
+/** Paperclip's part of the team bar; the gateway adds the Macro team. */
+export type TeamAgents = Pick<TeamDaten, 'agenten' | 'firmaEingerichtet'>;
+
 export interface PaperclipPort {
   /** Whether a company exists (workshop page's `firma`). */
   hasCompany(caller: Caller): Promise<boolean>;
-  team(caller: Caller): Promise<TeamDaten>;
+  teamAgents(caller: Caller): Promise<TeamAgents>;
   island(caller: Caller): Promise<InselStand>;
   islandAction(caller: Caller, action: IslandAction): Promise<Meldung>;
   delegate(caller: Caller, delegation: Delegation): Promise<Meldung>;
@@ -74,7 +77,7 @@ export class NotConnectedPaperclip implements PaperclipPort {
     throw new NotConnectedError(SYSTEM);
   }
   hasCompany = async () => this.fail();
-  team = async () => this.fail();
+  teamAgents = async () => this.fail();
   island = async () => this.fail();
   islandAction = async () => this.fail();
   delegate = async () => this.fail();
@@ -112,8 +115,8 @@ export class HttpPaperclip extends HttpAdapter implements PaperclipPort {
   }
   // TODO(question 2): read the tenant's company.
   hasCompany = async () => this.todo('Firma');
-  // TODO(question 2): team agents by `metadata.workspace.team`; members from Macro.
-  team = async () => this.todo('Team');
+  // TODO(question 2): team agents by `metadata.workspace.team`.
+  teamAgents = async () => this.todo('Team');
   // TODO(questions 2, 9): island from agents, tasks, approvals, sandbox, brain.
   island = async () => this.todo('Insel');
   // TODO(questions 2, 3): delegate, approve/reject a step, close an IT request.

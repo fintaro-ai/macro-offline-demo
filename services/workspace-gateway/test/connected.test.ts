@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { HttpPaperclip, NotConnectedPaperclip } from '../src/ports/paperclip';
 import { call, type Gateway, type Session, startGateway } from './harness';
 
 const SETUP_PLAN = {
@@ -75,8 +76,6 @@ const ROUTES: [string, string, Session, unknown, string][] = [
     'SyncLogin',
   ],
   // (D) Paperclip
-  ['GET', '/workspace/team', 'vertrieb', undefined, 'Paperclip'],
-  ['GET', '/workspace/insel', 'vertrieb', undefined, 'Paperclip'],
   [
     'POST',
     '/workspace/insel',
@@ -158,6 +157,159 @@ describe('groups B–E without adapters', () => {
     await call(gateway, 'POST', '/workspace/chat', { body: { text: 'Hallo' } });
     const history = await call(gateway, 'GET', '/workspace/chat');
     expect(await history.json()).toEqual([]);
+  });
+});
+
+describe('the frame without Paperclip', () => {
+  test('GET /team: the Macro team people, no agents, no company', async () => {
+    const response = await call(gateway, 'GET', '/workspace/team');
+    expect(response.status).toBe(200);
+    // Not listed: the caller, the member the directory does not know, the
+    // agents (one of them mapped by mistake), and the person off the team.
+    expect(await response.json()).toEqual({
+      name: 'Vertrieb',
+      ich: 'vertrieb1',
+      mitglieder: [
+        {
+          id: 'it',
+          name: 'Ida Admin',
+          titel: 'IT-Leitung',
+          farbe: '#3e4859',
+          status: 'da',
+          personaId: 'it',
+          userId: 'macro|it@example.test',
+        },
+        {
+          id: 'einkauf1',
+          name: 'Leo Einkauf',
+          titel: 'Einkauf',
+          farbe: '#2f6db3',
+          status: 'da',
+          personaId: 'einkauf1',
+          userId: 'macro|einkauf@example.test',
+        },
+        {
+          id: 'hr1',
+          name: 'Hana Personal',
+          titel: 'Personal',
+          farbe: '#1d7a52',
+          status: 'da',
+          personaId: 'hr1',
+          userId: 'macro|hr@example.test',
+        },
+      ],
+      agenten: [],
+      firmaEingerichtet: false,
+      chat: true,
+    });
+  });
+
+  test('GET /team: own department first', async () => {
+    const response = await call(gateway, 'GET', '/workspace/team', {
+      session: 'einkauf',
+    });
+    const team = (await response.json()) as { mitglieder: { id: string }[] };
+    expect(team.mitglieder.map((k) => k.id)).toEqual([
+      'hr1',
+      'it',
+      'vertrieb1',
+    ]);
+  });
+
+  test('GET /team: agents come from Paperclip once it answers', async () => {
+    gateway.stop();
+    gateway = startGateway({
+      paperclip: Object.assign(new NotConnectedPaperclip(), {
+        teamAgents: async () => ({
+          agenten: [
+            { id: 'a1', name: 'Vera', titel: 'Angebote', arbeitet: true },
+          ],
+          firmaEingerichtet: true,
+        }),
+      }),
+    });
+    const response = await call(gateway, 'GET', '/workspace/team');
+    const team = (await response.json()) as Record<string, unknown>;
+    expect(team.agenten).toEqual([
+      { id: 'a1', name: 'Vera', titel: 'Angebote', arbeitet: true },
+    ]);
+    expect(team.firmaEingerichtet).toBe(true);
+  });
+
+  // Macro's team list has no agent flag and agent teammates are ordinary
+  // `macro|…` users: only the directory keeps them out of the bar.
+  test('GET /team: an agent teammate entered in the directory shows as a colleague', async () => {
+    gateway.directory.upsertPerson({
+      macroUserId: 'macro|agent@example.test',
+      tenant: 'acme',
+      personId: 'agent1',
+      name: 'Bot',
+      vorname: null,
+      titel: 'Agent',
+      abteilung: 'Vertrieb',
+      rolle: 'mitarbeiter',
+      gruppen: ['alle'],
+      rechtegruppen: [],
+      farbe: '#8a4f9e',
+    });
+    const response = await call(gateway, 'GET', '/workspace/team');
+    const team = (await response.json()) as { mitglieder: { id: string }[] };
+    expect(team.mitglieder.map((k) => k.id)).toEqual([
+      'agent1',
+      'it',
+      'einkauf1',
+      'hr1',
+    ]);
+  });
+
+  test('GET /team and /insel: a Paperclip adapter that cannot answer yet (501) reads as at rest', async () => {
+    gateway.stop();
+    gateway = startGateway({
+      paperclip: new HttpPaperclip('https://paperclip.invalid', 'token'),
+    });
+    const team = await call(gateway, 'GET', '/workspace/team');
+    expect(team.status).toBe(200);
+    const body = (await team.json()) as Record<string, unknown>;
+    expect(body.agenten).toEqual([]);
+    expect(body.firmaEingerichtet).toBe(false);
+
+    const island = await call(gateway, 'GET', '/workspace/insel');
+    expect(island.status).toBe(200);
+    expect(((await island.json()) as { firma: boolean }).firma).toBe(false);
+
+    const action = await call(gateway, 'POST', '/workspace/insel', {
+      body: { aktion: 'delegieren', ziel: 'it', text: 'x' },
+    });
+    expect(action.status).toBe(501);
+  });
+
+  test('GET /insel: at rest, IT flag from the role', async () => {
+    const resting = {
+      firma: false,
+      agenten: [],
+      laufend: null,
+      wartet: [],
+      naechste: [],
+      erledigt: [],
+      meineAnfragen: [],
+    };
+    const employee = await call(gateway, 'GET', '/workspace/insel');
+    expect(employee.status).toBe(200);
+    expect(await employee.json()).toEqual({ ...resting, istIT: false });
+
+    const it = await call(gateway, 'GET', '/workspace/insel', {
+      session: 'it',
+    });
+    expect(await it.json()).toEqual({ ...resting, istIT: true });
+  });
+
+  test('GET /team and /insel: 401 without session, 403 without profile', async () => {
+    for (const path of ['/workspace/team', '/workspace/insel']) {
+      const signedOut = await call(gateway, 'GET', path, { session: null });
+      expect(signedOut.status).toBe(401);
+      const noProfile = await call(gateway, 'GET', path, { session: 'neu' });
+      expect(noProfile.status).toBe(403);
+    }
   });
 });
 

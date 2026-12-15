@@ -28,7 +28,7 @@ entry point checks the flag and the code loads lazily.
 | `core/dashboard/` | The dashboard's program language (parser, evaluator, building blocks), shared with the demo backend. |
 | `queries/<area>/` | Each area's reads and writes over `@service-storage/workspace`: `dashboard`, `brain`, `chat`, `work` (sandbox, cockpit, workshop, delivery notes), `it`. |
 | `components/<area>/`, `views/<area>/` | Each area's presentation and composition: `dashboard`, `brain` (search, knowledge net, note preview, approvals), `chat` (rooms over the app's channels, assistant room), `work`, `it` (level 2). |
-| `../../lib/service-clients/service-storage/workspace.ts` | The `/workspace` client; only query modules use it. |
+| `../../lib/service-clients/service-storage/workspace.ts` | The `/workspace` client over `SERVER_HOSTS['workspace-gateway']` (the gateway in `services/workspace-gateway`, the demo backend under `/dss/workspace` in demo builds); only query modules use it. |
 | `../../demo/handlers/workspace/` | The demo backend: `core.ts` (profile, people, team, island, tools, demo fill and reset), one module per area, `lib/` (profiles and rights, the digital team, the brain with its bundled notes, sandbox scenes, workshop, delivery notes, dashboards, IT order and prices, `store.ts`). The first read fills a finished company once (`lib/demo-start.ts`); a reset leaves it empty. |
 | `../../lib/i18n/locales/{en,de}/workspace-*.ts` | Texts per area; German addresses the user with the formal "Sie" (also the demo backend's German messages), and says "Ansicht", not "Screen". |
 

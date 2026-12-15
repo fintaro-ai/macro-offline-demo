@@ -24,6 +24,9 @@ const serverHostLocal: Servers = {
   'agent-harness': 'http://localhost:8101',
   preview: 'http://localhost:8101/preview',
   'agent-git': 'http://localhost:8101/agent-git',
+  // The workspace shell's gateway (services/workspace-gateway) serves its
+  // routes under /workspace itself, so a proxy in front of it keeps the prefix.
+  'workspace-gateway': 'http://localhost:8093/workspace',
 } as const;
 
 const devServerSuffix = import.meta.env.MODE === 'development' ? '-dev' : '';
@@ -57,6 +60,7 @@ const directServerHostRemote = {
   'agent-harness': `${gatewayHost}/agent-harness`,
   preview: `${gatewayHost}/preview`,
   'agent-git': `${gatewayHost}/agent-git`,
+  'workspace-gateway': `${gatewayHost}/workspace`,
 } as const;
 
 type Servers = Record<keyof typeof directServerHostRemote, string>;
@@ -153,6 +157,7 @@ function proxyServers(): Servers | undefined {
     'image-proxy-service': `${proxyOrigin}/image-proxy`,
     'scheduled-action': `${proxyOrigin}/scheduled-action`,
     'agent-git': `${proxyOrigin}/agent-git`,
+    'workspace-gateway': `${proxyOrigin}/workspace`,
   };
 }
 
@@ -266,6 +271,7 @@ const nativeSessionServices = {
   preview: SERVER_HOSTS['preview'],
   // Git remotes for agent workspaces; the app sends no requests to it.
   'agent-git': undefined,
+  'workspace-gateway': SERVER_HOSTS['workspace-gateway'],
 } satisfies Record<keyof Servers, string | undefined>;
 
 /**

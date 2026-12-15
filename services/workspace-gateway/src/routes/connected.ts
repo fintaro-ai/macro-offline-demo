@@ -5,8 +5,16 @@
  * limits enforced) and applies the rules it can decide itself, then asks
  * the system's port. Without an adapter the port answers 503
  * `{ error: "<system> ist nicht angebunden" }`, so the whole `/workspace`
- * surface exists and fails clearly.
+ * surface exists and fails clearly. The frame's two reads are the exception:
+ * without Paperclip, `GET /team` shows the Macro team without agents and
+ * `GET /insel` an island at rest, so the frame works before it is connected.
  */
+import { Telemetry } from '@macro-inc/observability';
+import type {
+  InselStand,
+  Kollege,
+  TeamDaten,
+} from '../../../../apps/web/src/features/workspace-shell/core/shell-types';
 import type { AssistantMessage } from '../../../../apps/web/src/features/workspace-shell/queries/chat/types';
 import type { Deps, GatewayApp } from '../app';
 import { jsonObject, parseBody } from '../body';
@@ -28,13 +36,24 @@ import {
   WORKSHOP_COMMAND,
 } from '../domain/commands';
 import { mayUseTool, toolByName } from '../domain/dashboard/tools';
-import { badRequest, forbidden, NotConnectedError, notFound } from '../errors';
 import {
+  badRequest,
+  forbidden,
+  NotConnectedError,
+  NotImplementedYetError,
+  notFound,
+} from '../errors';
+import {
+  type Caller,
   darfSandboxFreigeben,
   requireIt,
   requireRight,
   requireScreens,
 } from '../identity/caller';
+import type { DirectoryEntry } from '../identity/directory';
+import { darf } from '../identity/rights';
+import type { TeamAgents } from '../ports/paperclip';
+import { AGENT_PREFIX } from './core';
 import { chatKey } from './work';
 
 const KNOWLEDGE_ROLES = ['hr', 'it-admin'] as const;
@@ -169,13 +188,44 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
 
   // ---------- (D) Paperclip ----------
 
-  app.get('/workspace/team', async (c) => {
-    return c.json(await paperclip.team(c.get('caller')));
-  });
+  // The colleagues come from Macro; Paperclip adds the agents. Without it
+  // there is no company yet, so the bar shows the people only.
+  app.get('/workspace/team', (c) =>
+    Telemetry.span('workspace.team', async (span) => {
+      const caller = c.get('caller');
+      const [mitglieder, [agents, state]] = await Promise.all([
+        colleagues(deps, caller),
+        readOrRest(
+          () => paperclip.teamAgents(caller),
+          (): TeamAgents => ({ agenten: [], firmaEingerichtet: false })
+        ),
+      ]);
+      span.setAttr('workspace.paperclip', state);
+      span.setAttr('workspace.team.member_count', mitglieder.length);
 
-  app.get('/workspace/insel', async (c) => {
-    return c.json(await paperclip.island(c.get('caller')));
-  });
+      return c.json({
+        name: caller.persona.abteilung || 'Team',
+        ich: caller.persona.id,
+        mitglieder,
+        ...agents,
+        chat: darf(caller.persona, 'screen:chat'),
+      } satisfies TeamDaten);
+    })
+  );
+
+  // Without Paperclip the island is at rest: no agents, nothing running,
+  // nothing waiting (knowledge approvals and IT requests arrive with it).
+  app.get('/workspace/insel', (c) =>
+    Telemetry.span('workspace.island', async (span) => {
+      const caller = c.get('caller');
+      const [island, state] = await readOrRest(
+        () => paperclip.island(caller),
+        () => restingIsland(caller)
+      );
+      span.setAttr('workspace.paperclip', state);
+      return c.json(island);
+    })
+  );
 
   app.post('/workspace/insel', async (c) => {
     const caller = c.get('caller');
@@ -334,4 +384,77 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
     if (!entscheiden) requireScreens(caller, ['sandbox']);
     return c.json(await sandbox.act(caller, command));
   });
+}
+
+/** Whether Paperclip answered a frame read, as the read's span records it. */
+type PaperclipState = 'connected' | 'not_connected' | 'not_implemented';
+
+/**
+ * A frame read from Paperclip, or `atRest` while Paperclip has no adapter
+ * (503) or its adapter does not answer this read yet (501). Any other
+ * failure still fails the route.
+ */
+async function readOrRest<T>(
+  read: () => Promise<T>,
+  atRest: () => T
+): Promise<[T, PaperclipState]> {
+  try {
+    return [await read(), 'connected'];
+  } catch (error) {
+    if (error instanceof NotConnectedError) return [atRest(), 'not_connected'];
+    if (error instanceof NotImplementedYetError) {
+      return [atRest(), 'not_implemented'];
+    }
+    throw error;
+  }
+}
+
+/**
+ * The caller's colleagues: the Macro team's people the directory knows in
+ * the caller's tenant, without the caller, own department first. Macro's
+ * team list carries no names and no agent flag, so a member without a
+ * directory entry is left out; that is what keeps agent teammates out (they
+ * are ordinary `macro|…` users), so the directory must hold people only.
+ * Bot principals (`bot|…`) are skipped as well.
+ */
+async function colleagues(deps: Deps, caller: Caller): Promise<Kollege[]> {
+  const memberIds = await deps.macro.teamMemberIds(caller.auth);
+
+  const entries: DirectoryEntry[] = [];
+  for (const macroUserId of memberIds) {
+    if (macroUserId.startsWith(AGENT_PREFIX)) continue;
+    if (macroUserId === caller.persona.userId) continue;
+    const entry = deps.directory.byMacroUser(macroUserId);
+    if (entry && entry.tenant === caller.tenant) entries.push(entry);
+  }
+
+  const own = caller.persona.abteilung;
+  const sorted = [
+    ...entries.filter((entry) => entry.abteilung === own),
+    ...entries.filter((entry) => entry.abteilung !== own),
+  ];
+  return sorted.map((entry) => ({
+    id: entry.personId,
+    name: entry.name ?? entry.vorname ?? entry.titel,
+    titel: entry.titel,
+    farbe: entry.farbe,
+    // No presence source yet (spec: presence is frontend side).
+    status: 'da',
+    personaId: entry.personId,
+    userId: entry.macroUserId,
+  }));
+}
+
+/** The island with no digital team: the frame shows it at rest. */
+function restingIsland(caller: Caller): InselStand {
+  return {
+    firma: false,
+    agenten: [],
+    laufend: null,
+    wartet: [],
+    naechste: [],
+    erledigt: [],
+    meineAnfragen: [],
+    istIT: caller.persona.rolle === 'it-admin',
+  };
 }

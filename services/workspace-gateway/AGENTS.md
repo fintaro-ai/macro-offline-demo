@@ -25,6 +25,7 @@ store, Macro, or an external system's port.
 - `src/identity/caller.ts`: person resolution and `requireScreens` / `requireIt` / `requireRight`.
 - `src/routes/connected.ts`: every group B–E route; `src/ports/*`: one port per external system.
 - `test/harness.ts`: fake Macro (real HTTP) and seeded directory used by all tests.
+- `docs/self-hosted.md`: operator guide for running it next to a self-hosted instance.
 
 ## Scope
 
@@ -32,7 +33,10 @@ store, Macro, or an external system's port.
   access checks and a zod schema per route (spec limits, unknown keys
   stripped; `src/domain/commands.ts` for B–E) for all 51 non-demo routes.
 - Not here: brain, SyncLogin, Paperclip, sandbox control (their teams; ports
-  answer 503 until an adapter exists); group F demo routes (deliberately absent).
+  answer 503 until an adapter exists, except `GET /team` and `GET /insel`,
+  which answer without agents); group F demo routes (deliberately absent).
+- `GET /team` composes: colleagues from Macro's team and the directory here,
+  agents from `PaperclipPort.teamAgents`.
 
 ## Recipes
 
@@ -58,6 +62,9 @@ store, Macro, or an external system's port.
 - `tsconfig.json` checks `src` only, like `lexical-service` (`Response.json()`
   is `unknown` in tests).
 - Register `/workspace/brain/vorschlaege` before `/workspace/brain/:tool`.
+- The web app reaches it as `SERVER_HOSTS['workspace-gateway']`
+  (`<origin>/workspace`); proxies must keep the `/workspace` prefix, and it
+  must share the app's origin (no CORS).
 - Span fields hold the directory's opaque `personId`, never the Macro user id
   (an email); `test/telemetry.test.ts` checks it.
 - Never deploy; registration is a person's job (`docs/guides/new-service.md`).

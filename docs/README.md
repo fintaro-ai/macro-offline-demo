@@ -48,4 +48,5 @@ CAPTCHA vision lab: [Kimi vision smoke test on loopback challenge families](desi
 
 CRM: [selective email contribution design](design/crm-selective-email-contribution.md).
 
-Workspace shell: [the `/workspace` API a workspace gateway implements](design/workspace-api.md).
+Workspace shell: [the `/workspace` API a workspace gateway implements](design/workspace-api.md);
+[running the gateway next to a self-hosted instance](../services/workspace-gateway/docs/self-hosted.md).

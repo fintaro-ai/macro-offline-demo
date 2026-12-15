@@ -26,6 +26,9 @@ export const DEMO_SERVER_HOSTS = {
   'agent-harness': `${DEMO_ORIGIN}/agent-harness`,
   preview: `${DEMO_ORIGIN}/preview`,
   'agent-git': `${DEMO_ORIGIN}/agent-git`,
+  // The workspace shell's routes are answered by the DSS handlers
+  // (`handlers/workspace`), so they keep the `/dss` prefix here.
+  'workspace-gateway': `${DEMO_ORIGIN}/dss/workspace`,
 } as const;
 
 /** The sync service (document collaboration) on the demo origin. */

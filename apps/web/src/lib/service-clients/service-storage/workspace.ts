@@ -2,8 +2,8 @@
  * The `/workspace` routes behind the workspace shell (`features/workspace-shell`):
  * profile and roles, the digital team, approvals, the brain, the sandbox and
  * the shell's other pages. The offline demo answers them in the page
- * (`demo/handlers/workspace`); a deployment answers them from the gateway in
- * front of the agent, brain and access services.
+ * (`demo/handlers/workspace`); a deployment answers them from the workspace
+ * gateway (`services/workspace-gateway`) next to Macro.
  */
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
@@ -15,7 +15,7 @@ import { ResultAsync } from 'neverthrow';
 
 export type WorkspaceFetchError = ResultError<FetchWithTokenErrorCode>;
 
-const host = () => `${SERVER_HOSTS['document-storage-service']}/workspace`;
+const host = () => SERVER_HOSTS['workspace-gateway'];
 
 /** One `/workspace` request as the signed-in user; `path` starts with `/`. */
 function request<Data extends ObjectLike | null>(

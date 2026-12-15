@@ -95,6 +95,19 @@ describe('tracing', () => {
     expect(request?.attributes['http.route']).toBe('/workspace/me');
   });
 
+  test('the frame reads record that Paperclip is not connected', async () => {
+    await call(gateway, 'GET', '/workspace/team');
+    await call(gateway, 'GET', '/workspace/insel');
+    const spans = exporter.getFinishedSpans();
+
+    const team = spans.find((span) => span.name === 'workspace.team');
+    expect(team?.attributes['workspace.paperclip']).toBe('not_connected');
+    expect(team?.attributes['workspace.team.member_count']).toBe(3);
+
+    const island = spans.find((span) => span.name === 'workspace.island');
+    expect(island?.attributes['workspace.paperclip']).toBe('not_connected');
+  });
+
   test('a server error marks the request span as failed', async () => {
     gateway.macro.stop();
     await call(gateway, 'GET', '/workspace/me');
