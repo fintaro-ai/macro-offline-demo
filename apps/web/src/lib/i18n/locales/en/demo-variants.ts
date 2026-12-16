@@ -683,4 +683,23 @@ export default {
   zweiklangPhoneChats: 'Chats',
   zweiklangPhoneMacro: 'Macro',
   zweiklangSheetClose: 'Close',
+
+  // UIX (`uix`), a UI kit: its texts start with `uix`.
+  panelUix: 'UIX',
+  panelUixHint:
+    'A plain button bar over Macro: every module is one of Macro\'s own basic buttons',
+  uixLauncher: 'Apps',
+  uixSearch: 'Search',
+  uixNew: 'New',
+  uixExit: 'Back to Macro',
+  uixLoading: 'Loading {{name}} …',
+  uixWorkspace: 'Workspace',
+  uixViews: 'Views',
+  uixToday: 'Today',
+  uixTodayAgenda: 'Agenda',
+  uixTodayTasks: 'Open tasks',
+  uixTodayEmpty: 'Nothing on the calendar today',
+  uixTodayError: 'This view could not be loaded',
+  uixRetry: 'Try again',
+  uixTaskDone: 'Mark “{{name}}” done',
 };

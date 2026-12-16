@@ -14,6 +14,7 @@ import { FensterbankShell } from './fensterbank/shell';
 import type { KitLayout, KitShellProps } from './kit/kit-root';
 import { KulisseShell } from './kulisse/shell';
 import { LotseShell } from './lotse/shell';
+import { UixShell } from './uix/shell';
 import { WarmthunderShell } from './warmthunder/shell';
 import { WerkbankShell } from './werkbank/shell';
 import { ZweiklangShell } from './zweiklang/shell';
@@ -59,6 +60,11 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
     kit: 'zweiklang',
     layout: 'pane',
     component: ZweiklangShell,
+  },
+  uix: {
+    kit: 'uix',
+    layout: 'pane',
+    component: UixShell,
   },
   // new-ui-kit: shells
 };

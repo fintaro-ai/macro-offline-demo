@@ -49,6 +49,11 @@ export const VARIANTS: readonly VariantInfo[] = [
     nameKey: 'demoVariants.panelZweiklang',
     hintKey: 'demoVariants.panelZweiklangHint',
   },
+  {
+    id: 'uix',
+    nameKey: 'demoVariants.panelUix',
+    hintKey: 'demoVariants.panelUixHint',
+  },
 ];
 
 export function variantRoutePath(id: string): string {
