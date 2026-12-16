@@ -111,7 +111,8 @@ export type LedgerEntry = {
   level: Level;
   /** The method and device used, in the interface language. */
   method: () => string;
-  place: string;
+  /** Where it was confirmed, in the interface language. */
+  place: () => string;
   result: LedgerResult;
   at: Date;
 };
@@ -126,7 +127,7 @@ export function sampleLedger(now: Date = new Date()): LedgerEntry[] {
       title: () => t('demoSynclogin.apprLedgerInvoice'),
       level: 'critical',
       method: () => t('demoSynclogin.apprMethodUsedPasskeyFaceId'),
-      place: 'Linz',
+      place: () => t('demoSynclogin.apprPlaceLinz'),
       result: 'approved',
       at: ago(130),
     },
@@ -136,7 +137,7 @@ export function sampleLedger(now: Date = new Date()): LedgerEntry[] {
       title: () => t('demoSynclogin.apprLedgerDiscountMail'),
       level: 'quick',
       method: () => t('demoSynclogin.apprMethodUsedTap'),
-      place: 'Wien',
+      place: () => t('demoSynclogin.apprPlaceVienna'),
       result: 'denied',
       at: ago(60 * 20),
     },
@@ -146,7 +147,7 @@ export function sampleLedger(now: Date = new Date()): LedgerEntry[] {
       title: () => t('demoSynclogin.apprLedgerCalendarAccess'),
       level: 'standard',
       method: () => t('demoSynclogin.apprMethodUsedSecurityKey'),
-      place: 'Linz',
+      place: () => t('demoSynclogin.apprPlaceLinz'),
       result: 'approved',
       at: ago(60 * 24 * 2 + 35),
     },
@@ -156,7 +157,7 @@ export function sampleLedger(now: Date = new Date()): LedgerEntry[] {
       title: () => t('demoSynclogin.apprLedgerNda'),
       level: 'standard',
       method: () => t('demoSynclogin.apprMethodUsedPasskey'),
-      place: 'Salzburg',
+      place: () => t('demoSynclogin.apprPlaceSalzburg'),
       result: 'approved',
       at: ago(60 * 24 * 4 + 210),
     },

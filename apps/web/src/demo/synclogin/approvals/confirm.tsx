@@ -129,11 +129,12 @@ function VerifyDialog(props: {
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) props.onCancel();
+        // Once confirmed, the dialog closes by itself and approves.
+        if (!open && !done()) props.onCancel();
       }}
       position="center"
       visibleScrim
-      class="w-96"
+      class="w-[min(24rem,calc(100vw-2rem))]"
       aria-label={t('demoSynclogin.apprVerifyTitle')}
     >
       <Panel depth={2} class="rounded-xl">

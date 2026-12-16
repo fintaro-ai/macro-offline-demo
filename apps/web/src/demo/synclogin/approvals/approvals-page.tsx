@@ -112,7 +112,7 @@ function ApprovalsContent() {
         result === 'approved'
           ? methodLabel(method)
           : t('demoSynclogin.apprMethodUsedDecline'),
-      place: 'Linz',
+      place: () => t('demoSynclogin.apprPlaceLinz'),
       result,
       at: new Date(),
     };
@@ -291,7 +291,7 @@ function LedgerRow(props: {
           {t('demoSynclogin.apprLedgerLine', {
             who: props.entry.who,
             method: props.entry.method(),
-            place: props.entry.place,
+            place: props.entry.place(),
           })}
         </Item.Description>
         <Item.Metadata>

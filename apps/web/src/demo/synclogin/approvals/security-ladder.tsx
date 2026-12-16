@@ -15,11 +15,11 @@ import {
   methodLabel,
 } from './labels';
 import {
+  availableMethods,
   DEFAULT_LADDER,
   LEVELS,
   type Level,
   ladder,
-  METHODS,
   type Method,
   resetLadder,
   setLevelMethod,
@@ -36,7 +36,7 @@ type MethodOption = { id: Method; label: string };
  */
 function SecurityLadderContent() {
   const options = (): MethodOption[] =>
-    METHODS.map((id) => ({ id, label: methodLabel(id) }));
+    availableMethods().map((id) => ({ id, label: methodLabel(id) }));
 
   const changed = () =>
     LEVELS.some((level) => ladder[level] !== DEFAULT_LADDER[level]);

@@ -11,6 +11,7 @@ import { Button, ToggleSwitch } from '@ui';
 import { For, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { DEMO_TEAM } from '../seed/world';
+import { hasSecurityKey, setSecurityKey } from './approvals/ladder';
 import { SecurityLadderSection } from './approvals/security-ladder';
 import { PasskeyGlyph, SyncLoginMark } from './mark';
 import { EmergencyStopScreen } from './screens/emergency-stop';
@@ -30,7 +31,6 @@ export function SyncLoginSettings() {
     passkeys: ['laptop', 'phone'] as PasskeyId[],
     emailCode: true,
     usageData: false,
-    securityKey: false,
   });
 
   const passkeyLabel = (id: PasskeyId) =>
@@ -55,12 +55,12 @@ export function SyncLoginSettings() {
         title={t('demoSynclogin.signInSection')}
         actions={
           <div class="flex flex-wrap gap-2">
-            <Show when={!state.securityKey}>
+            <Show when={!hasSecurityKey()}>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setState('securityKey', true);
+                  setSecurityKey(true);
                   toast.success(t('demoSynclogin.securityKeyAdded'));
                 }}
               >
@@ -103,7 +103,7 @@ export function SyncLoginSettings() {
               </SettingsRow>
             )}
           </For>
-          <Show when={state.securityKey}>
+          <Show when={hasSecurityKey()}>
             <SettingsRow
               label={
                 <span class="flex items-center gap-2.5">
@@ -117,7 +117,7 @@ export function SyncLoginSettings() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setState('securityKey', false);
+                  setSecurityKey(false);
                   toast.success(
                     t('demoSynclogin.removed', {
                       name: t('demoSynclogin.securityKeyName'),

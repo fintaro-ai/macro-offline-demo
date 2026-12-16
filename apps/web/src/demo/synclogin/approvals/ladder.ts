@@ -5,7 +5,10 @@
  * for a sign-in method the person picks in Settings › SyncLogin. Friction
  * follows consequence; people who trust their agents lower the ladder.
  *
- * State lives in the page only: a reload starts from the defaults.
+ * State lives in the page only: a reload starts from the defaults. It is a
+ * module store, as other demo-layer state is (`demo/agent/fx`), because two
+ * separate Settings tabs read it (SyncLogin sets the ladder, Approvals asks
+ * for it) and no provider spans both; nothing outside the demo imports it.
  */
 import { createStore } from 'solid-js/store';
 
@@ -41,6 +44,26 @@ const [ladder, setLadder] = createStore<Record<Level, Method>>({
   ...DEFAULT_LADDER,
 });
 
+const [keys, setKeys] = createStore({ securityKey: false });
+
+/** Whether a security key is registered in Settings › SyncLogin. */
+export function hasSecurityKey(): boolean {
+  return keys.securityKey;
+}
+
+/**
+ * Registers or removes the security key. Removing it moves every level that
+ * asked for the key back to its default.
+ */
+export function setSecurityKey(registered: boolean): void {
+  setKeys('securityKey', registered);
+  if (registered) return;
+  for (const level of LEVELS) {
+    if (ladder[level] === 'security-key')
+      setLadder(level, DEFAULT_LADDER[level]);
+  }
+}
+
 /** The method each level asks for, as picked in Settings › SyncLogin. */
 export { ladder };
 
@@ -50,6 +73,13 @@ export function setLevelMethod(level: Level, method: Method): void {
 
 export function resetLadder(): void {
   setLadder({ ...DEFAULT_LADDER });
+}
+
+/** The methods a level can ask for: the security key only once one exists. */
+export function availableMethods(): readonly Method[] {
+  return METHODS.filter(
+    (method) => method !== 'security-key' || keys.securityKey
+  );
 }
 
 /** Whether confirming needs a step beyond the gesture (a key, a face, a mail). */

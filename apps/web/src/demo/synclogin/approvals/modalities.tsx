@@ -3,7 +3,7 @@ import CheckCircleIcon from '@icon/system/regular/check-circle.svg';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import PauseIcon from '@icon/system/regular/pause.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
-import { Badge, Button, ProgressPill } from '@ui';
+import { Badge, Button, Card, ProgressPill } from '@ui';
 import {
   createSignal,
   For,
@@ -213,7 +213,6 @@ function CallBody() {
               ? t('demoSynclogin.apprCallPause')
               : t('demoSynclogin.apprCallPlay')
           }
-          aria-pressed={playing()}
           onClick={toggle}
         >
           <Show when={playing()} fallback={<PlayIcon class="size-4" />}>
@@ -280,14 +279,14 @@ function DocumentBody(props: { amount: number }) {
           {t('demoSynclogin.apprDocumentTermsValue', { days: 14 })}
         </Fact>
       </Facts>
-      <div class="flex flex-col gap-1 rounded-lg border border-edge-muted p-3">
+      <Card variant="filled" offset={1} class="flex flex-col gap-1 p-3">
         <span class="text-xs font-medium text-ink-muted">
           {t('demoSynclogin.apprDocumentChange')}
         </span>
         <span class="text-sm text-ink">
           {t('demoSynclogin.apprDocumentChangeValue', { now: 8, usual: 5 })}
         </span>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -317,7 +316,14 @@ function MeetingBody() {
     <Facts>
       <Fact label={t('demoSynclogin.apprMeetingWhen')}>{when()}</Fact>
       <Fact label={t('demoSynclogin.apprMeetingWho')}>
-        {`${DEMO_VIEWER.name}, ${demoPersonOrViewer('max').name}, ${t('demoSynclogin.apprPaymentRecipientValue')}`}
+        {new Intl.ListFormat(formatLocale(), {
+          style: 'long',
+          type: 'conjunction',
+        }).format([
+          DEMO_VIEWER.name,
+          demoPersonOrViewer('max').name,
+          t('demoSynclogin.apprPaymentRecipientValue'),
+        ])}
       </Fact>
       <Fact label={t('demoSynclogin.apprMeetingWhere')}>
         {t('demoSynclogin.apprMeetingWhereValue')}
@@ -337,9 +343,13 @@ function EmailBody() {
           {t('demoSynclogin.apprEmailSubjectValue')}
         </Fact>
       </Facts>
-      <p class="whitespace-pre-line rounded-lg border border-edge-muted p-3 text-sm text-ink">
+      <Card
+        variant="filled"
+        offset={1}
+        class="whitespace-pre-line p-3 text-sm text-ink"
+      >
         {t('demoSynclogin.apprEmailText', { name: DEMO_VIEWER.firstName })}
-      </p>
+      </Card>
     </div>
   );
 }

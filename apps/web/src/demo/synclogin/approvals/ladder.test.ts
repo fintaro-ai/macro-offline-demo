@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  availableMethods,
   compareApprovals,
   DEFAULT_LADDER,
   GESTURES,
@@ -7,6 +8,7 @@ import {
   needsVerification,
   resetLadder,
   setLevelMethod,
+  setSecurityKey,
 } from './ladder';
 import { sampleApprovals } from './sample';
 
@@ -30,6 +32,18 @@ describe('security ladder', () => {
     expect(ladder.critical).toBe(DEFAULT_LADDER.critical);
     resetLadder();
     expect({ ...ladder }).toEqual(DEFAULT_LADDER);
+  });
+});
+
+describe('security key', () => {
+  it('is offered only once registered, and its removal resets its levels', () => {
+    expect(availableMethods()).not.toContain('security-key');
+    setSecurityKey(true);
+    expect(availableMethods()).toContain('security-key');
+    setLevelMethod('critical', 'security-key');
+    setSecurityKey(false);
+    expect(ladder.critical).toBe(DEFAULT_LADDER.critical);
+    expect(availableMethods()).not.toContain('security-key');
   });
 });
 

@@ -2311,7 +2311,7 @@ export default {
     ladderCritical: 'L3 · Kritisch',
     ladderCriticalHint:
       'Länger gedrückt halten. Nicht rückgängig zu machen, etwa Zahlungen, Verträge oder voller Zugriff.',
-    apprMethodTap: 'Nur Knopf',
+    apprMethodTap: 'Nur Schaltfläche',
     apprMethodEmailLink: 'Link per E-Mail',
     apprMethodPasskey: 'Passkey',
     apprMethodFaceId: 'Face ID',
@@ -2359,9 +2359,12 @@ export default {
     apprLedgerLine: '{{who}} · {{method}} · {{place}}',
     apprResultApproved: 'Freigegeben',
     apprResultDenied: 'Abgelehnt',
+    apprPlaceLinz: 'Linz',
+    apprPlaceVienna: 'Wien',
+    apprPlaceSalzburg: 'Salzburg',
     apprMethodUsedPasskeyFaceId: 'Passkey und Face ID · Laptop',
     apprMethodUsedSecurityKey: 'Sicherheitsschlüssel · Laptop',
-    apprMethodUsedTap: 'Knopf · Handy',
+    apprMethodUsedTap: 'Schaltfläche · Handy',
     apprMethodUsedPasskey: 'Passkey · Handy',
     apprMethodUsedDecline: 'Ohne Bestätigung abgelehnt',
     apprLedgerInvoice: 'Rechnung der Druckerei bezahlt',
@@ -2386,7 +2389,7 @@ export default {
     apprCallPlay: 'Aufnahme abspielen',
     apprCallPause: 'Aufnahme pausieren',
     apprCallProgress: 'Position in der Aufnahme',
-    apprCallCustomer: 'Kundin',
+    apprCallCustomer: 'Kunde',
     apprCallLine1:
       'Danke für Ihre Zeit. Sollen wir die Lieferung durchgehen?',
     apprCallLine2: 'Ja. Wir brauchen die ersten 500 Stück bis Freitag.',
@@ -2534,7 +2537,7 @@ export default {
       'Alles, was die Dashboard-Demos brauchen: Agenten mit dem Dashboard-Builder, Drive mit den HTML-Dashboards und jeder Bereich, den ein Dashboard zählt. Ohne Konnektoren, Tutorials, Onboarding, Upgrade-Hinweise, Für Sie, Passwörter und Aktivität.',
     presetSynclogin: 'Nur SyncLogin',
     presetSyncloginHint:
-      'SyncLogin als eigenes Produkt: kein Macro-Modul, nur Konto, SyncLogin, Freigaben, Integrationen, Maschinen, MCP und API-Schlüssel. Braucht die Demo-Werkzeuge.',
+      'SyncLogin als eigenes Produkt: kein Macro-Modul, nur Konto, SyncLogin, Freigaben, Integrationen, Rechner, MCP und API-Schlüssel. Braucht die Demo-Werkzeuge.',
 
     macroSettings: 'Einstellungen nur für Macro',
     macroSettingsHint:
@@ -12312,7 +12315,7 @@ export default {
     tabAccount: 'Konto',
     tabSyncLogin: 'SyncLogin',
     tabSyncLoginApprovals: 'Freigaben',
-    tabSyncLoginMcp: 'SyncLogin MCP',
+    tabSyncLoginMcp: 'SyncLogin-MCP',
     tabAppearance: 'Darstellung',
     tabDock: 'Dock',
     tabNotifications: 'Benachrichtigungen',
