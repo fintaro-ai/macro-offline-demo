@@ -17,7 +17,8 @@ import { roomRoster } from '../core/room-presence';
  */
 export function CallRoomFaces(props: {
   callId: string | undefined;
-  isHighlighted?: boolean;
+  /** Rings the people speaking, as the joined row's group does. */
+  isHighlighted?: (userId: string) => boolean;
   maxUsers?: number;
 }) {
   const userId = useUserId();
