@@ -12839,7 +12839,25 @@
     "demoFinance.nav": "b696d75511",
     "workspaceWork.cockpitTeamAlone": "0cbb96c04b",
     "workspaceIt.humansWithApprovalNone": "a2ba860214",
-    "workspaceChat.callStarted": "dacc6cbe57"
+    "workspaceChat.callStarted": "dacc6cbe57",
+    "demoVariants.panelUix": "636393b8c2",
+    "demoVariants.panelUixHint": "2fc95654f9",
+    "demoVariants.uixExit": "e8eaf4d99d",
+    "demoVariants.uixLauncher": "89dd748442",
+    "demoVariants.uixLoading": "b958e22620",
+    "demoVariants.uixNew": "18fdd549b2",
+    "demoVariants.uixRetry": "d8b8392e2c",
+    "demoVariants.uixSearch": "49c266baaa",
+    "demoVariants.uixTaskDone": "e83c67b879",
+    "demoVariants.uixToday": "2b065c7c9c",
+    "demoVariants.uixTodayAgenda": "0fdf485f5b",
+    "demoVariants.uixTodayEmpty": "6794ddf2a7",
+    "demoVariants.uixTodayError": "7b4e5e5993",
+    "demoVariants.uixTodayTasks": "87cfa1a507",
+    "demoVariants.uixViews": "69c404591e",
+    "demoVariants.uixWorkspace": "87bb59ba2f",
+    "demoVariants.uixColours": "ef1db382ab",
+    "demoVariants.uixColoursTitle": "2c54783187"
   },
   "exceptions": {
     "de": {

@@ -1,0 +1,262 @@
+/*
+ * UIX's look. Page styles hang under [data-kit='uix'] (KitRoot sets
+ * it); the root's own rules also name its class, because a floating frame's
+ * <html> carries data-kit too. Window chrome in the frame hangs under
+ * [data-kit-float][data-kit='uix']. Classes start with `ux-`. No
+ * @import, no remote url(), no filter or backdrop-filter on the frame or
+ * its windows, and no transitions on a window's box.
+ */
+
+/* Every colour comes from Macro's active theme (the app's own tokens), so
+   UIX wears whatever theme or Branding Studio kit is applied, light or dark;
+   the kit keeps only its layout. An applied brand lends the accent through
+   `--kit-accent`, else Macro's own accent shows. */
+[data-kit='uix'].ux-root {
+  --paper: var(--color-page);
+  --surface: var(--color-panel);
+  --ink: var(--color-ink);
+  --muted: var(--color-ink-muted);
+  --line: var(--color-edge);
+  --accent: var(--kit-accent, var(--color-accent));
+  --accent-ink: var(--kit-on-accent, var(--color-accent-contrast));
+  --radius: var(--kit-radius, 12px);
+  --font: var(--kit-font-body, Inter, system-ui, sans-serif);
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+}
+[data-kit='uix'].ux-root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+[data-kit='uix'] .ux-glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Launcher: one top bar of Macro's own buttons (buttonClasses); the kit
+   only places them and, on a phone, sizes their touch target to 44 px. */
+[data-kit='uix'] .ux-launcher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+[data-kit='uix'] .ux-brand {
+  flex: none;
+  padding-right: 4px;
+  font-weight: 600;
+  font-size: 15px;
+}
+[data-kit='uix'] .ux-groups {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-kit='uix'] .ux-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+[data-kit='uix'] .ux-group + .ux-group {
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+[data-kit='uix'] .ux-commands {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+[data-kit='uix'] .ux-entry-label {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-kit='uix'] .ux-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* An icon-only button carries its count as a badge on its corner, so the
+   button keeps its square. */
+[data-kit='uix'] .ux-entry[data-icon-only] .ux-count {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 14px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 14px;
+  pointer-events: none;
+}
+
+/* Content: the one live frame, its poster and the kit's own views. */
+[data-kit='uix'] .ux-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-kit='uix'] .ux-frame-host {
+  position: absolute;
+  inset: 0;
+}
+[data-kit='uix'] .ux-frame-host[inert] {
+  visibility: hidden;
+}
+[data-kit='uix'] .ux-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-kit='uix'] .ux-frame[data-ready] {
+  opacity: 1;
+}
+[data-kit='uix'] .ux-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+[data-kit='uix'] .ux-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--paper);
+}
+[data-kit='uix'] .ux-view-title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+[data-kit='uix'] .ux-group-label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-kit='uix'] .ux-muted {
+  color: var(--muted);
+}
+[data-kit='uix'] .ux-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+[data-kit='uix'] .ux-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--surface);
+}
+/* An 18 px ring drawn inside a 32 px target (44 px on a phone). */
+[data-kit='uix'] .ux-check {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin: -7px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+[data-kit='uix'] .ux-check::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-kit='uix'] .ux-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+[data-kit='uix'] .ux-check:disabled {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  [data-kit='uix'] .ux-check:hover {
+    color: var(--accent);
+  }
+}
+
+/* Phone: the frame above a bottom bar of the same buttons, 44 px targets. */
+@media (max-width: 700px) {
+  [data-kit='uix'].ux-root {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-kit='uix'] .ux-launcher {
+    grid-row: 2;
+    height: auto;
+    gap: 4px;
+    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  [data-kit='uix'] .ux-groups {
+    overflow-y: hidden;
+  }
+  [data-kit='uix'] .ux-entry,
+  [data-kit='uix'] .ux-command {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-kit='uix'] .ux-main {
+    grid-row: 1;
+  }
+  [data-kit='uix'] .ux-check {
+    width: 44px;
+    height: 44px;
+    margin: -13px;
+  }
+  [data-kit='uix'] .ux-check::before {
+    inset: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kit='uix'] .ux-frame {
+    transition: none;
+  }
+}
