@@ -113,6 +113,19 @@ export function SidebarRow(props: SidebarRowProps) {
   const ws = useSidebarWorkspace();
   const [joining, setJoining] = createSignal(false);
 
+  // A one-to-one chat with a person: the one row where "may I write now?" is
+  // a question about somebody in particular. The host decides what to draw
+  // there (`renderAvailability`), and draws nothing unless its flag is on and
+  // that person has said something.
+  const dmPartnerId = () => {
+    const channel = props.channel;
+    if (channel.channelType !== 'direct_message' || channel.isAgentDm) return;
+    const others = channel.participantIds.filter(
+      (id) => id !== ws.currentUserId()
+    );
+    return others.length === 1 ? others[0] : undefined;
+  };
+
   const selected = () => ws.selectedChannelId() === props.channel.id;
   const unread = () => ws.unreadIds().has(props.channel.id);
   const mentions = () => ws.mentionCounts().get(props.channel.id) ?? 0;
@@ -276,6 +289,10 @@ export function SidebarRow(props: SidebarRowProps) {
               {nameElement()}
             </Tooltip>
           )}
+        </Show>
+
+        <Show when={dmPartnerId()}>
+          {(partnerId) => ws.renderAvailability?.(partnerId())}
         </Show>
 
         <Show when={props.channel.isAgentDm && !props.badge && !isCard()}>

@@ -1,4 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { UserAvailability } from '@app/features/availability/views/UserAvailability';
 import { runCreateAction } from '@app/features/command/Launcher';
 import {
   channelPreviewSelection,
@@ -1211,6 +1212,9 @@ export function createLiveSidebarWorkspace(options: {
     setThreadsChannelId,
     renderChannelIcon,
     renderLiveCalls: () => <ChannelsLiveCallsSidebar />,
+    renderAvailability: (userId: string) => (
+      <UserAvailability userId={userId} class="ml-0.5" />
+    ),
     renderCreateMenu: () => (
       <ConversationsCreateMenu
         presentation="sidebar"

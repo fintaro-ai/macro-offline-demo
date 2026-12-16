@@ -17,6 +17,7 @@ import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import artifacts from './en/artifacts';
 import auth from './en/auth';
+import availability from './en/availability';
 import bookingDemo from './en/booking-demo';
 import bookingUx from './en/booking-ux';
 import brandingStudio from './en/branding-studio';
@@ -165,6 +166,7 @@ export default {
   agentThreadReplies,
   agentWork,
   artifacts,
+  availability,
   calendar,
   calendarPrompt,
   calls,

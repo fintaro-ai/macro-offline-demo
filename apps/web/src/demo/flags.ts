@@ -52,6 +52,10 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // A channel row's faces before the viewer joins its call: a product change
   // main does not have yet, so the plain demo stays identical to production.
   'enable-channel-room-presence': DEMO_TOOLS,
+  // What a colleague has said about being interrupted, beside their name: a
+  // product change main does not have yet, so the plain demo stays identical
+  // to production.
+  'enable-user-availability': DEMO_TOOLS,
   // Upstream UI changes upstream closed unmerged (mail E on the hovered row,
   // the wide Drive New menu, the agent dock beside a wide touch list).
   'enable-upstream-preview-ports': DEMO_TOOLS,

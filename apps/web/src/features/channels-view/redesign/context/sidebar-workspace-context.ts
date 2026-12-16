@@ -133,6 +133,7 @@ export type SidebarWorkspaceContextValue = {
     size?: 'sm' | 'md'
   ) => JSX.Element;
   renderLiveCalls?: () => JSX.Element;
+  renderAvailability?: (userId: string) => JSX.Element;
   renderCreateMenu?: () => JSX.Element;
   renderRowContextMenu?: (
     channel: SidebarChannel,
