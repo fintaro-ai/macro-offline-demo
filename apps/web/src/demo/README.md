@@ -163,7 +163,7 @@ module, worker and asset counts.
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
-| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
+| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`, `synclogin`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
@@ -2600,9 +2600,15 @@ entries, Settings tabs, promotion cards, feature flags, WebMCP tools, live
 agent chapters and commands, or a direct check in app code. Groups: start
 page, navigation, AI, integrations and the demo layer (offered only with
 `?demo-tools`). `presets.ts` holds `original`, `sales`, `communication`,
-`minimal` and `dashboards` (the setup noise of `minimal` plus For you,
+`minimal`, `dashboards` (the setup noise of `minimal` plus For you,
 Passwords and Activity hidden; Agents, Drive and every area a dashboard block
-counts stay). `choice.ts` parses, stores and links the choice; `state.ts` is the
+counts stay) and `synclogin` (SyncLogin as its own product: every module and
+the part `macro-settings`, the settings that are Macro's alone, hidden;
+Account, SyncLogin, Approvals, Integrations, Machines, the MCP server and API
+keys stay. Machines and the MCP server stay through `keepsSettingsTabs` on
+`macro-settings`, although the hidden Agents module lists them. It needs
+`?demo-tools`, which turns SyncLogin on:
+`?demo-tools&demo-preset=synclogin#/settings/synclogin`). `choice.ts` parses, stores and links the choice; `state.ts` is the
 running page's signal; app code reads it through one accessor per kind in
 `access.ts` (`demoShows`, `demoNavShown`, `demoRouteShown`, …), always behind
 `DEMO_MODE`.
@@ -2893,7 +2899,8 @@ steps under `pageCrashes`.
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
 | `src/features/auth/views/auth-view.tsx`, `src/features/auth/components/login-picker.tsx` | Behind `enableDemoSyncLogin` (`ENABLE_DEMO_SYNCLOGIN`, on only with `?demo-tools`): **Continue with SyncLogin** above Google, which then turns outlined, and the simulated SyncLogin steps (`synclogin/login-flow.tsx`) in the same sign-in card. Flag off, the original picker renders. |
-| `src/lib/core/constant/SettingsState.tsx`, `settingsTabsConfig.tsx`, `src/features/settings/SettingsTabContent.tsx` | Settings tab **SyncLogin** (`synclogin/settings-page.tsx`) under Personal, available only while `enableDemoSyncLogin` is on. |
+| `src/lib/core/constant/SettingsState.tsx`, `settingsTabsConfig.tsx`, `src/features/settings/SettingsTabContent.tsx` | Settings tabs **SyncLogin** (`synclogin/settings-page.tsx`) and **Approvals** (`synclogin/approvals/approvals-page.tsx`, slug `synclogin-approvals`) under Personal, available only while `enableDemoSyncLogin` is on. With the flag on, the MCP server tab is named **SyncLogin MCP** (`MCP_SERVER_TAB_ITEM`); off, its label is the original. |
+| `src/features/settings/Agent.tsx` | With `enableDemoSyncLogin` on, the MCP server page is titled **SyncLogin MCP server** and its title, description and section heading are translated; off, the original English text renders. |
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
@@ -2973,7 +2980,19 @@ patches). They are read once per page; switching the tools needs a reload.
 SyncLogin (`synclogin/`, `ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS`) shows only with
 `?demo-tools`: a sign-in choice in Macro's own card (the known account, a
 passkey prompt, company sign-in, what Macro receives) and Settings → SyncLogin
-(sign-in methods, apps with access, agent approvals, devices, your data).
+(sign-in methods with a security key, the security levels, apps with access,
+agent approvals, devices, your data). The security levels are a ladder
+(`synclogin/approvals/ladder.ts`): L1 Quick confirms with a tap, L2 Standard
+and L3 Critical with a press held down (`HoldButton`), and each level asks for
+the method picked there (button, email link, passkey, Face ID, passkey and Face
+ID, security key). Settings → Approvals lists what the agents wait for, most
+urgent first (priority P1–P5, then level, then age), each in its form: a
+payment, a contract with its signers, a call with its recording and transcript,
+a PDF offer, a meeting, an email. Approving runs the level's gesture and, for
+any method beyond a tap, a simulated check; every decision lands in the
+history (who, what, when, where, how). With the tools on, the MCP server tab
+is **SyncLogin MCP**, and the preset `synclogin` shows SyncLogin as its own
+product.
 Every step is simulated and labelled **Demo · simulated**; allowing signs in
 the demo user through the demo's passwordless routes. The consent step shows
 on every SyncLogin sign-in so it can be presented; settings changes live in

@@ -58,6 +58,12 @@ export type DemoPartApply = {
   creatables?: readonly string[];
   /** Tabs of the app's Settings. */
   settingsTabs?: readonly string[];
+  /**
+   * Settings tabs that stay while this part is hidden, even when another
+   * hidden part lists them: the SyncLogin preset hides the Agents module but
+   * keeps Machines and the MCP server, which belong to SyncLogin.
+   */
+  keepsSettingsTabs?: readonly string[];
   /** Promotion card ids; a trailing `*` matches a prefix. */
   promotions?: readonly string[];
   /** Feature flags forced off (`../flags.ts`): read once, so a reload applies them. */
@@ -158,6 +164,38 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     labelKey: 'demoSettings.billing',
     descriptionKey: 'demoSettings.billingHint',
     apply: { settingsTabs: ['Billing', 'Usage'], direct: true },
+  }),
+
+  /* @__PURE__ */ part({
+    // The SyncLogin preset (`presets.ts`): leaves the settings SyncLogin
+    // keeps, Account, SyncLogin, Approvals, Integrations, Machines, MCP and
+    // API keys, and hides the pages that are Macro's alone.
+    id: 'macro-settings',
+    group: 'start',
+    labelKey: 'demoSettings.macroSettings',
+    descriptionKey: 'demoSettings.macroSettingsHint',
+    apply: {
+      settingsTabs: [
+        'Team',
+        'Team Members',
+        'Teams',
+        'Email',
+        'Calendar',
+        'Agents',
+        'Routines',
+        'Artifacts',
+        'CRM',
+        'Appearance',
+        'Dock',
+        'Notifications',
+        'Shortcuts',
+        'Tags',
+        'Account Managers',
+        'Bots',
+        'Admin',
+      ],
+      keepsSettingsTabs: ['Harness', 'Agent'],
+    },
   }),
 
   // Navigation ---------------------------------------------------------------
@@ -637,6 +675,18 @@ export function withPartShown(
   return list.includes(partId)
     ? list.filter((entry) => entry !== partId)
     : [...list, partId];
+}
+
+/** Whether a hidden part keeps a settings tab shown (`keepsSettingsTabs`). */
+export function settingsTabKeptIn(
+  hidden: readonly string[],
+  tab: string
+): boolean {
+  return DEMO_PARTS.some(
+    (part) =>
+      part.apply.keepsSettingsTabs?.includes(tab) &&
+      !partShownIn(hidden, part.id)
+  );
 }
 
 /** Whether every part a switch depends on shows under the stored list. */

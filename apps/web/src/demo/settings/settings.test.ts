@@ -42,6 +42,7 @@ import {
   PARTS_BY,
   partNeedsReload,
   partsFor,
+  settingsTabKeptIn,
   shownIn,
 } from './parts';
 import {
@@ -224,13 +225,14 @@ describe('the model of what a demo shows', () => {
 });
 
 describe('presets', () => {
-  it('has the five built-in presets with texts in both languages', () => {
+  it('has the six built-in presets with texts in both languages', () => {
     expect(DEMO_PRESETS.map((preset) => preset.id)).toEqual([
       'original',
       'sales',
       'communication',
       'minimal',
       'dashboards',
+      'synclogin',
     ]);
     for (const preset of DEMO_PRESETS) {
       for (const key of [preset.labelKey, preset.descriptionKey]) {
@@ -297,6 +299,27 @@ describe('presets', () => {
     }
     for (const id of minimal) expect(dashboards, id).toContain(id);
     expect(sameHidden(dashboards, minimal)).toBe(false);
+
+    // SyncLogin alone: every module and Macro-only settings page goes, the
+    // integrations SyncLogin owns stay.
+    const synclogin = demoPreset('synclogin')?.hidden ?? [];
+    expect(synclogin).toContain('macro-settings');
+    expect(synclogin).not.toContain('integrations-settings');
+    for (const part of DEMO_PARTS) {
+      if (part.group === 'navigation')
+        expect(synclogin, part.id).toContain(part.id);
+    }
+  });
+
+  it('keeps Machines and the MCP server in the SyncLogin preset', () => {
+    const synclogin = demoPreset('synclogin')?.hidden ?? [];
+    for (const tab of ['Harness', 'Agent']) {
+      expect(shownIn(synclogin, 'settingsTabs', tab), tab).toBe(false);
+      expect(settingsTabKeptIn(synclogin, tab), tab).toBe(true);
+    }
+    expect(settingsTabKeptIn(synclogin, 'Agents')).toBe(false);
+    // Hiding only the Agents module keeps nothing.
+    expect(settingsTabKeptIn(['agents'], 'Harness')).toBe(false);
   });
 
   it('hides no demo tool in a preset: those stay the presenter’s', () => {

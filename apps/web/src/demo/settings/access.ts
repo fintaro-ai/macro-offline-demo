@@ -6,7 +6,12 @@
  */
 import { createSignal } from 'solid-js';
 import { bootShows } from './choice';
-import { DRIVE_TYPE_NAV_IDS, partShownIn, shownIn } from './parts';
+import {
+  DRIVE_TYPE_NAV_IDS,
+  partShownIn,
+  settingsTabKeptIn,
+  shownIn,
+} from './parts';
 import { demoChoice } from './state';
 
 const hidden = () => demoChoice().hidden;
@@ -61,7 +66,8 @@ export function demoNavShown(navId: string): boolean {
 
 /** A tab of the app's Settings. */
 export function demoSettingsTabShown(tab: string): boolean {
-  return shownIn(hidden(), 'settingsTabs', tab);
+  const list = hidden();
+  return settingsTabKeptIn(list, tab) || shownIn(list, 'settingsTabs', tab);
 }
 
 /** A dismissible promotion card, by its id. */
