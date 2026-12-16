@@ -690,6 +690,8 @@ export default {
     'A plain button bar over Macro: every module is one of Macro\'s own basic buttons',
   uixLauncher: 'Apps',
   uixSearch: 'Search',
+  uixColours: 'Colours: {{name}}',
+  uixColoursTitle: 'Brand colours',
   uixNew: 'New',
   uixExit: 'Back to Macro',
   uixLoading: 'Loading {{name}} …',

@@ -31,11 +31,12 @@ export function isLive(id: string): boolean {
 
 /**
  * The kit's own accent and radius, as `--kit-*` tokens on its root and in
- * the frame (`kitBrandTokens`). An applied Branding Studio kit lends its
- * accent and fonts instead.
+ * the frame (`kitBrandTokens`). UIX has no colour of its own: under
+ * Original Macro the accent is Macro's theme accent; an applied Branding
+ * Studio kit lends its accent and fonts instead.
  */
 export const OWN_LOOK: KitOwnLook = {
-  accent: '#2f6f8f',
-  onAccent: '#ffffff',
+  accent: 'var(--color-accent)',
+  onAccent: 'var(--color-accent-contrast)',
   radius: 12,
 };

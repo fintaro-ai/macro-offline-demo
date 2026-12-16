@@ -12855,7 +12855,9 @@
     "demoVariants.uixTodayError": "7b4e5e5993",
     "demoVariants.uixTodayTasks": "87cfa1a507",
     "demoVariants.uixViews": "69c404591e",
-    "demoVariants.uixWorkspace": "87bb59ba2f"
+    "demoVariants.uixWorkspace": "87bb59ba2f",
+    "demoVariants.uixColours": "cbe80dde49",
+    "demoVariants.uixColoursTitle": "b2e7c6ddf7"
   },
   "exceptions": {
     "de": {

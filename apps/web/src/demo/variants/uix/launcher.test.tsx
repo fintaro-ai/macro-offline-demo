@@ -25,6 +25,7 @@ function bar(phone = false) {
     onSearch: vi.fn(),
     onCreate: vi.fn(),
     onExit: vi.fn(),
+    onBrand: vi.fn(),
   };
   const view = render(() => (
     <Launcher
@@ -34,6 +35,11 @@ function bar(phone = false) {
       marks={{}}
       phone={phone}
       brandName="UIX"
+      brands={[
+        { id: 'macro', name: 'Macro' },
+        { id: 'kira', name: 'Kira' },
+      ]}
+      brandId="macro"
       {...handlers}
     />
   ));
@@ -125,5 +131,17 @@ describe('launcher', () => {
     expect(entry('tasks').getAttribute('aria-label')).toBeTruthy();
     expect(queryByText('New')).toBeNull();
     expect(getByLabelText('Search')).toBeTruthy();
+  });
+
+  // Picking a kit from the open menu is checked in a real browser
+  // (README, Measured): jsdom cannot open Kobalte's menu.
+  it('names the applied brand on the colour menu on a desktop', () => {
+    const { getByLabelText } = bar();
+    expect(getByLabelText('Colours: Macro')).toBeTruthy();
+  });
+
+  it('leaves the colour menu out of the phone bar', () => {
+    const { queryByLabelText } = bar(true);
+    expect(queryByLabelText('Colours: Macro')).toBeNull();
   });
 });

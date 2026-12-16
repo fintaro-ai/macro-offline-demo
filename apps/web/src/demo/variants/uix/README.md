@@ -53,11 +53,19 @@ reads again on the variant bridge's revision.
 
 ## Brand and assistant
 
-The kit's own accent and radius (`OWN_LOOK` in `catalog.ts`) as `--kit-*`
-tokens; an applied Branding Studio kit lends its accent and fonts
-(`useKitBrand`, followed by default). The house AI, where the kit shows
-one, is the brand's AI persona (`kitAssistant`, `PersonaAvatar`), always
-labelled an AI.
+UIX has no colours of its own. Its paper, panels, text, lines and accent are
+Macro's own theme tokens (`--color-page`, `--color-panel`, `--color-ink`,
+`--color-ink-muted`, `--color-edge`, `--color-accent`), and its light or
+dark mode is Macro's live theme mode (`liveThemeMode`), so the bar always
+matches Macro in the frame. The **colour menu** at the bar's end (Macro's
+own `Dropdown`, its trigger a ghost button) lists every Branding Studio kit
+by its full name and applies the one picked (`studio.activate`): the page
+recolours at once and Macro in the frame follows through the studio's
+storage sync. With follow on (the default) an applied kit also lends its
+accent and fonts (`useKitBrand`); under Original Macro the accent is Macro's
+own. The colour menu is desktop only; a phone changes brands in the demo
+controls. The assistant is the applied brand's house AI, always labelled
+an AI.
 
 ## Phone and tablet
 
@@ -100,6 +108,13 @@ The eight runs above predate moving the count badges onto the button
 corner and resizing the phone bar to `icon-md` buttons on 44 px
 targets; desktop and phone (DE, light) passed again after both (painted
 2608 / 2893 ms, ready 3963 / 4283 ms).
+
+After the switch to Macro's theme tokens and the colour menu (17 December
+2026): desktop and phone, light and dark (DE) passed again with
+`--budgets` (painted 2335 to 3007 ms, ready 3444 to 4381 ms). In a real
+browser the colour menu listed all 22 kits, and picking Kira and Alpenblick
+recoloured the page and the frame alike (same `--color-page` and
+`--color-accent` in both), light and dark, with no page error.
 
 Not measured here: `tsc` over the whole app (the machine's memory ended it;
 the kit's tests and the build compile it) and `just check`.

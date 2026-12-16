@@ -37,7 +37,9 @@ vi.mock('../../store/current', () => ({ getDemoStore: () => ({}) }));
 vi.mock('../../studio/engine/store', () => ({
   useBrandStudio: () => ({
     fonts: () => [],
+    kits: () => [{ id: 'macro', name: 'Macro' }],
     activeKit: () => ({ id: 'macro', status: 'original' }),
+    activate: () => {},
   }),
 }));
 vi.mock('./native-views', () => ({

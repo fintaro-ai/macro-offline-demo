@@ -7,14 +7,18 @@
  * its windows, and no transitions on a window's box.
  */
 
+/* Every colour comes from Macro's active theme (the app's own tokens), so
+   UIX wears whatever theme or Branding Studio kit is applied, light or dark;
+   the kit keeps only its layout. An applied brand lends the accent through
+   `--kit-accent`, else Macro's own accent shows. */
 [data-kit='uix'].ux-root {
-  --paper: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #1d242b;
-  --muted: #5b6672;
-  --line: rgba(29, 36, 43, 0.12);
-  --accent: var(--kit-accent, #2f6f8f);
-  --accent-ink: var(--kit-on-accent, #ffffff);
+  --paper: var(--color-page);
+  --surface: var(--color-panel);
+  --ink: var(--color-ink);
+  --muted: var(--color-ink-muted);
+  --line: var(--color-edge);
+  --accent: var(--kit-accent, var(--color-accent));
+  --accent-ink: var(--kit-on-accent, var(--color-accent-contrast));
   --radius: var(--kit-radius, 12px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
   color-scheme: light;
@@ -27,11 +31,6 @@
   font-family: var(--font);
 }
 [data-kit='uix'].ux-root[data-theme='dark'] {
-  --paper: #14181d;
-  --surface: #1c2229;
-  --ink: #eef1f4;
-  --muted: #a1abb5;
-  --line: rgba(238, 241, 244, 0.12);
   color-scheme: dark;
 }
 

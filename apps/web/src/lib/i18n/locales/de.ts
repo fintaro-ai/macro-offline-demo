@@ -14280,6 +14280,8 @@ export default {
       'Eine schlichte Knopfleiste über Macro: Jedes Modul ist einer von Macros eigenen Basis-Knöpfen',
     uixLauncher: 'Apps',
     uixSearch: 'Suchen',
+    uixColours: 'Farben: {{name}}',
+    uixColoursTitle: 'Markenfarben',
     uixNew: 'Neu',
     uixExit: 'Zurück zu Macro',
     uixLoading: '{{name}} wird geladen …',

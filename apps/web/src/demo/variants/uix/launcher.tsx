@@ -15,12 +15,14 @@
  * code; Alt+1…9 open the entries by number (the shell's keys).
  */
 import { t } from '@app/lib/i18n';
+import CheckIcon from '@icon/system/regular/check.svg';
 import {
   type ButtonSize,
   type ButtonVariant,
   buttonClasses,
 } from '@ui/components/Button';
-import { For, onCleanup, Show } from 'solid-js';
+import { Dropdown } from '@ui/components/Dropdown';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
 import type { VariantNavMessage } from '../frame-messages';
 import {
   groupLabel,
@@ -54,6 +56,9 @@ export function entrySize(active: boolean, phone: boolean): ButtonSize {
   return active ? 'sm' : 'icon-sm';
 }
 
+/** A Branding Studio kit the colour menu offers. */
+export type BrandChoice = { id: string; name: string };
+
 export type LauncherProps = {
   groups: KitModuleGroup[];
   /** The entry in front: the module shown or the kit view open. */
@@ -69,7 +74,68 @@ export type LauncherProps = {
   onSearch: () => void;
   onCreate: () => void;
   onExit: () => void;
+  /** The Branding Studio's kits, for the colour menu (desktop only). */
+  brands: readonly BrandChoice[];
+  /** The applied kit's id. */
+  brandId: string;
+  onBrand: (id: string) => void;
 };
+
+/**
+ * The colour menu: Macro's own `Dropdown`, its trigger a ghost Macro button.
+ * Picking a kit applies it through the Branding Studio, which recolours the
+ * page and, through storage, Macro in the frame.
+ */
+function BrandMenu(props: {
+  brands: readonly BrandChoice[];
+  brandId: string;
+  onBrand: (id: string) => void;
+}) {
+  const [open, setOpen] = createSignal(false);
+  const current = () =>
+    props.brands.find((brand) => brand.id === props.brandId)?.name ?? '';
+  // Applying a kit rebuilds the list, so the menu closes before it applies.
+  const pick = (id: string) => {
+    setOpen(false);
+    if (id !== props.brandId) props.onBrand(id);
+  };
+  return (
+    <Dropdown placement="bottom-end" open={open()} onOpenChange={setOpen}>
+      <Dropdown.Trigger
+        variant="ghost"
+        size="sm"
+        class="ux-command ux-brand-menu"
+        aria-label={t('demoVariants.uixColours', { name: current() })}
+      >
+        <Glyph name="palette" />
+        <span class="ux-entry-label">{current()}</span>
+      </Dropdown.Trigger>
+      <Dropdown.Content class="min-w-56 max-w-80 max-h-[70vh] overflow-y-auto">
+        <Dropdown.Group>
+          <Dropdown.GroupLabel>
+            {t('demoVariants.uixColoursTitle')}
+          </Dropdown.GroupLabel>
+          <Dropdown.RadioGroup value={props.brandId}>
+            <For each={props.brands}>
+              {(brand) => (
+                <Dropdown.RadioItem
+                  value={brand.id}
+                  data-brand={brand.id}
+                  onSelect={() => pick(brand.id)}
+                >
+                  <span class="flex-1">{brand.name}</span>
+                  <Dropdown.ItemIndicator>
+                    <CheckIcon class="size-3.5 text-ink" />
+                  </Dropdown.ItemIndicator>
+                </Dropdown.RadioItem>
+              )}
+            </For>
+          </Dropdown.RadioGroup>
+        </Dropdown.Group>
+      </Dropdown.Content>
+    </Dropdown>
+  );
+}
 
 type EntryProps = {
   id: string;
@@ -178,6 +244,13 @@ export function Launcher(props: LauncherProps) {
         </For>
       </div>
       <div class="ux-commands">
+        <Show when={!props.phone && props.brands.length > 1}>
+          <BrandMenu
+            brands={props.brands}
+            brandId={props.brandId}
+            onBrand={props.onBrand}
+          />
+        </Show>
         <button
           type="button"
           class={buttonClasses({

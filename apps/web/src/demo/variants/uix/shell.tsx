@@ -8,6 +8,7 @@
  * frame and read again whenever the world changes (the variant bridge).
  */
 import { t } from '@app/lib/i18n';
+import { liveThemeMode } from '@theme/signals/themeSignals';
 import {
   createMemo,
   createSignal,
@@ -17,6 +18,7 @@ import {
   untrack,
 } from 'solid-js';
 import { getDemoStore } from '../../store/current';
+import { useBrandStudio } from '../../studio/engine/store';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_VIEW,
@@ -64,9 +66,14 @@ export function UixShell(props: KitShellProps) {
   const [active, setActive] = createSignal(saved.active);
   const [revision, setRevision] = createSignal(0);
   const backend = createKitBackend();
-  const systemDark = createSystemDark();
-  const theme = () => (systemDark() ? 'dark' : 'light');
+  // The mode of Macro's live theme, so the kit and the frame never disagree.
+  const theme = () => liveThemeMode();
   const brand = useKitBrand({ follow: () => saved.followBrand, theme });
+  const studio = useBrandStudio();
+  // The kits' full names: a brand can have several kits ("Kira · Bento").
+  const brands = createMemo(() =>
+    studio.kits().map((kit) => ({ id: kit.id, name: kit.name }))
+  );
 
   const startAt = isLive(saved.active) ? saved.active : 'home';
   const engine = createFrameEngine({
@@ -192,6 +199,9 @@ export function UixShell(props: KitShellProps) {
         onSearch={() => engine.command('search')}
         onCreate={() => engine.command('create')}
         onExit={props.onExit}
+        brands={brands()}
+        brandId={studio.activeKit().id}
+        onBrand={(id) => studio.activate(id)}
       />
       <main class="ux-main" aria-label={t('demoVariants.uixWorkspace')}>
         <div class="ux-frame-host" inert={shownView() !== undefined}>
