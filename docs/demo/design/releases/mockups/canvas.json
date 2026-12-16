@@ -1,0 +1,104 @@
+{
+ "version": 1,
+ "title": "Aufgaben · Releases",
+ "boards": [
+  {
+   "file": "d1-filter.html",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d2-group.html",
+   "x": 1500,
+   "y": 0,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d2-group-en.html",
+   "x": 3000,
+   "y": 0,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d7-group-dark.html",
+   "x": 0,
+   "y": 960,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d3a-release-menu.html",
+   "x": 1500,
+   "y": 960,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d3b-move-dialog.html",
+   "x": 3000,
+   "y": 960,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d3c-after-move-undo.html",
+   "x": 0,
+   "y": 1920,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d4-releases-sidebar.html",
+   "x": 1500,
+   "y": 1920,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d5-detail.html",
+   "x": 3000,
+   "y": 1920,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "d6-states.html",
+   "x": 0,
+   "y": 2880,
+   "w": 1440,
+   "h": 900
+  },
+  {
+   "file": "p1-filter.html",
+   "x": 1500,
+   "y": 2880,
+   "w": 390,
+   "h": 844
+  },
+  {
+   "file": "p2-group.html",
+   "x": 3000,
+   "y": 2880,
+   "w": 390,
+   "h": 844
+  },
+  {
+   "file": "p2-group-dark.html",
+   "x": 0,
+   "y": 3840,
+   "w": 390,
+   "h": 844
+  },
+  {
+   "file": "n1-notes.html",
+   "x": 1500,
+   "y": 3840,
+   "w": 1440,
+   "h": 900
+  }
+ ]
+}
