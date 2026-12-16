@@ -1298,6 +1298,19 @@ export const enableBookingQuickWins = defineFlag({
 });
 
 /**
+ * A channel row shows who is in its call before the viewer joins it, read
+ * from the call record instead of the media room, so a person sees at a
+ * glance which channels someone is sitting in. Follows PostHog (no remote
+ * flag yet, so off); the offline demo turns it on with `?demo-tools`
+ * (`src/demo/flags.ts`). Override locally with
+ * VITE_ENABLE_CHANNEL_ROOM_PRESENCE=true.
+ */
+export const enableChannelRoomPresence = defineFlag({
+  key: 'enable-channel-room-presence',
+  env: 'ENABLE_CHANNEL_ROOM_PRESENCE',
+});
+
+/**
  * Previews of upstream UI changes that upstream closed without merging: E
  * marks the hovered mail row done beside the reading pane, Drive's New menu
  * is wide with one line per choice, and an agent session beside a wide touch

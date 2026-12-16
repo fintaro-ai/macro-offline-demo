@@ -49,6 +49,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // Product UI changes the demo shows only with `?demo-tools`, so the default
   // demo stays identical to production.
   'enable-booking-quick-wins': DEMO_TOOLS,
+  // A channel row's faces before the viewer joins its call: a product change
+  // main does not have yet, so the plain demo stays identical to production.
+  'enable-channel-room-presence': DEMO_TOOLS,
   // Upstream UI changes upstream closed unmerged (mail E on the hovered row,
   // the wide Drive New menu, the agent dock beside a wide touch list).
   'enable-upstream-preview-ports': DEMO_TOOLS,
