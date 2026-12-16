@@ -2295,8 +2295,7 @@ export default {
     addSecurityKey: 'Sicherheitsschlüssel hinzufügen',
     securityKeyAdded: 'Sicherheitsschlüssel hinzugefügt (simuliert)',
     securityKeyName: 'YubiKey 5C · Sicherheitsschlüssel',
-    securityKeyDescription:
-      'Zum Bestätigen antippen. Funktioniert ohne Handy.',
+    securityKeyDescription: 'Zum Bestätigen antippen. Funktioniert ohne Handy.',
     ladderTitle: 'Sicherheitsstufen',
     ladderDescription:
       'Eine Leiter, kein Schalter: Je mehr eine Anfrage bewirken kann, desto mehr fragt SyncLogin, bevor sie durchgeht. Senken Sie eine Stufe, wenn Ihr Vertrauen in Ihre Agenten wächst.',
@@ -2390,8 +2389,7 @@ export default {
     apprCallPause: 'Aufnahme pausieren',
     apprCallProgress: 'Position in der Aufnahme',
     apprCallCustomer: 'Kunde',
-    apprCallLine1:
-      'Danke für Ihre Zeit. Sollen wir die Lieferung durchgehen?',
+    apprCallLine1: 'Danke für Ihre Zeit. Sollen wir die Lieferung durchgehen?',
     apprCallLine2: 'Ja. Wir brauchen die ersten 500 Stück bis Freitag.',
     apprCallLine3:
       'Freitag geht. Ich schicke Ihnen die Zusammenfassung noch heute.',
@@ -2408,8 +2406,7 @@ export default {
     apprDocumentTerms: 'Zahlungsziel',
     apprDocumentTermsValue: '{{days}} Tage',
     apprDocumentChange: 'Weicht von der Vorlage ab',
-    apprDocumentChangeValue:
-      'Rabatt {{now}} % statt der üblichen {{usual}} %',
+    apprDocumentChangeValue: 'Rabatt {{now}} % statt der üblichen {{usual}} %',
     apprMeetingTitle: 'Termin mit dem Lieferanten bestätigen',
     apprMeetingWhen: 'Wann',
     apprMeetingWho: 'Wer',
