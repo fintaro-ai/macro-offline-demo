@@ -5,9 +5,11 @@
  * fake LiveKit room (`livekit/fake-livekit.ts`); its RTC token carries the
  * colleagues who are "in" the call.
  */
+
+import { withRoomOccupants } from '@channel/Call/core/room-presence';
 import { registerSoupEntity } from '../../graphql/soup/entities';
-import { defineRoutes, type DemoCtx } from '../../runtime/router';
 import { json, noContent, status } from '../../runtime/reply';
+import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -123,6 +125,21 @@ export function liveTranscriptOf(
 
 /* --------------------------------------------------------------- shapes */
 
+/**
+ * Everyone a running call's record reports: the people who joined through the
+ * API plus the colleagues the fake room already holds. Without them a room
+ * other people are in reads as empty until the viewer joins it, so nobody can
+ * see who is in a channel before joining — see `rooms/core/presence.ts`.
+ */
+function recordParticipants(call: CallRow) {
+  if (!call.isActive) return call.participants;
+  return withRoomOccupants(
+    call.participants,
+    call.liveColleagues ?? [],
+    call.startedAt
+  );
+}
+
 function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
   const transcript = liveTranscriptOf(store, call);
   const channel = call.channelId
@@ -146,7 +163,7 @@ function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
     endedAt: call.endedAt,
     guests: call.guests,
     isActive: call.isActive,
-    participants: call.participants,
+    participants: recordParticipants(call),
     recordingUrl: null,
     recordingPreviewUrl: null,
     recordingStartedAt: null,
@@ -188,7 +205,8 @@ function activeSummary(call: CallRow) {
     createdBy: call.createdBy,
     participantCount: Math.max(
       1,
-      call.participants.filter((participant) => !participant.leftAt).length
+      recordParticipants(call).filter((participant) => !participant.leftAt)
+        .length
     ),
   };
 }
