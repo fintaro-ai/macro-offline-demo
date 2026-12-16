@@ -3,7 +3,7 @@ import PhoneCallIcon from '@icon/system/fill/phone-call-fill.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Key } from '@solid-primitives/keyed';
 import { cn, Tooltip } from '@ui';
-import { createUniqueId, Show } from 'solid-js';
+import { createUniqueId, type JSX, Show } from 'solid-js';
 
 export type LiveCallRow = {
   id: string;
@@ -18,6 +18,8 @@ export function LiveCallsSidebar<T extends LiveCallRow>(props: {
   calls: readonly T[];
   onSelect: (call: T) => void;
   onDismiss?: (call: T) => void;
+  /** Who is in the room, drawn before the row's action. */
+  presence?: (call: T) => JSX.Element;
 }) {
   const titleId = createUniqueId();
   const action = (call: LiveCallRow) => (call.joined ? 'Open' : 'Join');
@@ -61,6 +63,7 @@ export function LiveCallsSidebar<T extends LiveCallRow>(props: {
                       <span class="min-w-0 flex-1 truncate">
                         {call().label}
                       </span>
+                      {props.presence?.(call())}
                       <span
                         aria-hidden="true"
                         class="ml-auto shrink-0 text-xs font-medium text-accent"
