@@ -24,6 +24,7 @@ export const COMMS_TABLES = {
   channelSettings: 'comms_channel_notification_settings',
   accessRequests: 'comms_access_requests',
   calls: 'comms_calls',
+  availability: 'comms_availability',
   meetings: 'comms_meetings',
   externalChats: 'comms_external_chats',
   externalMessages: 'comms_external_messages',
@@ -197,6 +198,16 @@ export type TranscriptSegment = {
   endedAt: string | null;
 };
 
+/** What a colleague has said about being interrupted; `id` is their user id. */
+export type AvailabilityRow = {
+  id: string;
+  kind: 'free' | 'focus' | 'break' | 'dnd';
+  /** When it ends, ISO; null stands until it is cleared. */
+  until: string | null;
+  note: string | null;
+  setAt: string;
+};
+
 export type CallRow = {
   id: string;
   channelId: string | null;
@@ -302,6 +313,7 @@ export function commsTables(store: DemoStore) {
     unsubscribes: store.table<UnsubscribeRow>(COMMS_TABLES.unsubscribes),
     accessRequests: store.table<AccessRequestRow>(COMMS_TABLES.accessRequests),
     calls: store.table<CallRow>(COMMS_TABLES.calls),
+    availability: store.table<AvailabilityRow>(COMMS_TABLES.availability),
     meetings: store.table<MeetingRow>(COMMS_TABLES.meetings),
     externalChats: store.table<ExternalChatRow>(COMMS_TABLES.externalChats),
     externalMessages: store.table<ExternalMessageRow>(
