@@ -5,16 +5,7 @@
  */
 import { Match, Switch } from 'solid-js';
 
-export type GlyphName =
-  | 'today'
-  | 'palette'
-  | 'search'
-  | 'plus'
-  | 'exit'
-  | 'minimize'
-  | 'maximize'
-  | 'restore'
-  | 'close';
+export type GlyphName = 'today' | 'palette' | 'search' | 'plus' | 'exit';
 
 export function Glyph(props: { name: GlyphName }) {
   return (
@@ -48,19 +39,6 @@ export function Glyph(props: { name: GlyphName }) {
         </Match>
         <Match when={props.name === 'exit'}>
           <path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9" />
-        </Match>
-        <Match when={props.name === 'minimize'}>
-          <path d="M6 12h12" />
-        </Match>
-        <Match when={props.name === 'maximize'}>
-          <rect x="6" y="6" width="12" height="12" rx="2" />
-        </Match>
-        <Match when={props.name === 'restore'}>
-          <rect x="5" y="9" width="10" height="10" rx="2" />
-          <path d="M9 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2" />
-        </Match>
-        <Match when={props.name === 'close'}>
-          <path d="m7 7 10 10M17 7 7 17" />
         </Match>
       </Switch>
     </svg>

@@ -17,7 +17,8 @@ below it, nothing else. Every control on the bar is one of Macro's own basic
 buttons from the design system (`buttonClasses` in
 `@ui/components/Button`): the module in front is a `secondary` button, the
 others `ghost`, Search `secondary`, New `primary`, the exit `outline`. The
-kit places them and never restyles them, so the bar is a live sample of
+kit places them and never restyles them (on a phone it only sizes their
+touch target to 44 px), so the bar is a live sample of
 Macro's button set. Deliberately not taken: a sidebar, windows, a dock, any
 motion of its own, or a button style of the kit's own.
 
@@ -116,10 +117,10 @@ browser the colour menu listed all 22 kits, and picking Kira and Alpenblick
 recoloured the page and the frame alike (same `--color-page` and
 `--color-accent` in both), light and dark, with no page error.
 
-Not measured here: `tsc` over the whole app (the machine's memory ended it;
-the kit's tests and the build compile it) and `just check`.
-`agent-e2e.ts --gate` passed on the same build: the plain page cannot
-open the kit.
+Not measured here: `tsc` over the whole app (the machine's memory ended
+it; the kit's tests and the build compile it). Biome, type-aware oxlint and
+the repository's ast-grep rules ran clean on `variants/uix`, and
+`agent-e2e.ts --gate` passed: the plain page cannot open the kit.
 
 ## Map
 

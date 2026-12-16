@@ -41,7 +41,7 @@
 }
 
 /* Launcher: one top bar of Macro's own buttons (buttonClasses); the kit
-   only places them, it never restyles a button. */
+   only places them and, on a phone, sizes their touch target to 44 px. */
 [data-kit='uix'] .ux-launcher {
   display: flex;
   align-items: center;
@@ -186,16 +186,37 @@
   border-radius: calc(var(--radius) - 4px);
   background: var(--surface);
 }
+/* An 18 px ring drawn inside a 32 px target (44 px on a phone). */
 [data-kit='uix'] .ux-check {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border: 1.5px solid var(--muted);
+  margin: -7px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: transparent;
+  color: var(--muted);
 }
-[data-kit='uix'] .ux-check:hover {
-  border-color: var(--accent);
+[data-kit='uix'] .ux-check::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-kit='uix'] .ux-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+[data-kit='uix'] .ux-check:disabled {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  [data-kit='uix'] .ux-check:hover {
+    color: var(--accent);
+  }
 }
 
 /* Phone: the frame above a bottom bar of the same buttons, 44 px targets. */
@@ -223,6 +244,14 @@
   }
   [data-kit='uix'] .ux-main {
     grid-row: 1;
+  }
+  [data-kit='uix'] .ux-check {
+    width: 44px;
+    height: 44px;
+    margin: -13px;
+  }
+  [data-kit='uix'] .ux-check::before {
+    inset: 13px;
   }
 }
 

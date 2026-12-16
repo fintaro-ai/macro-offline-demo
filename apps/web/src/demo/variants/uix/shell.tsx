@@ -30,7 +30,6 @@ import { createKitBackend } from '../kit/data/kit-backend';
 import { createFrameEngine } from '../kit/frame-engine';
 import { altDigit, typingIn } from '../kit/keys';
 import {
-  createSystemDark,
   KIT_PHONE_MAX_WIDTH,
   KitRoot,
   type KitShellProps,

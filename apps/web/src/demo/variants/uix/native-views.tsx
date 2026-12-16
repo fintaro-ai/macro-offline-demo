@@ -78,9 +78,21 @@ function TodayView(props: NativeViewProps) {
   // Macro's data is the outside system this view follows.
   createEffect(on(props.revision, () => fireAndForget(read(), 'uix.today')));
 
+  // Tasks being marked done: their buttons wait, so a second press sends
+  // nothing; a failed write reads the view again, which keeps the task.
+  const [pending, setPending] = createSignal<readonly string[]>([]);
   const markDone = async (task: MacroTask) => {
-    await props.backend.setTaskDone(task.id, true);
-    props.changed();
+    if (pending().includes(task.id)) return;
+    setPending((ids) => [...ids, task.id]);
+    try {
+      await props.backend.setTaskDone(task.id, true);
+      props.changed();
+    } catch (error) {
+      console.error('[demo] UIX could not mark a task done', error);
+      await read();
+    } finally {
+      setPending((ids) => ids.filter((id) => id !== task.id));
+    }
   };
   const time = (date: Date) =>
     new Intl.DateTimeFormat(formatLocale(), {
@@ -145,6 +157,7 @@ function TodayView(props: NativeViewProps) {
                       <button
                         type="button"
                         class="ux-check"
+                        disabled={pending().includes(task.id)}
                         aria-label={t('demoVariants.uixTaskDone', {
                           name: task.name,
                         })}

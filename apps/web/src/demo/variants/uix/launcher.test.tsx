@@ -137,11 +137,11 @@ describe('launcher', () => {
   // (README, Measured): jsdom cannot open Kobalte's menu.
   it('names the applied brand on the colour menu on a desktop', () => {
     const { getByLabelText } = bar();
-    expect(getByLabelText('Colours: Macro')).toBeTruthy();
+    expect(getByLabelText('Colors: Macro')).toBeTruthy();
   });
 
   it('leaves the colour menu out of the phone bar', () => {
     const { queryByLabelText } = bar(true);
-    expect(queryByLabelText('Colours: Macro')).toBeNull();
+    expect(queryByLabelText('Colors: Macro')).toBeNull();
   });
 });
