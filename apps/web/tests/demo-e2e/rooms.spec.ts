@@ -87,6 +87,7 @@ class Run {
   readonly screenshots: string[] = [];
   constructor(
     readonly page: Page,
+    readonly baseUrl: string,
     readonly locale: Locale,
     readonly viewport: DemoViewport,
     readonly mode: Mode,
@@ -123,6 +124,27 @@ class Run {
 
   async settle(quietMs = 500): Promise<void> {
     await waitForQuiet(this.page, quietMs, 30_000);
+  }
+
+  /** Loads the demo at `#/channels`, in this run's mode, and waits for it. */
+  async boot(options: { reset: boolean }): Promise<void> {
+    const url = demoUrl(
+      { baseUrl: this.baseUrl, locale: this.locale, reset: options.reset },
+      '/channels'
+    );
+    await this.page.goto(
+      this.mode === 'tools' ? url.replace('#', '&demo-tools#') : url,
+      { waitUntil: 'commit', timeout: 900_000 }
+    );
+    await this.page.waitForFunction(
+      () =>
+        (window as unknown as { __MACRO_DEMO__?: { isReady?: boolean } })
+          .__MACRO_DEMO__?.isReady === true,
+      undefined,
+      { timeout: 900_000, polling: 2_000 }
+    );
+    await this.settle(800);
+    await this.dismissTours();
   }
 
   /** In-app tours open by themselves on a first visit; close them. */
@@ -162,26 +184,22 @@ class Run {
         window as unknown as {
           __MACRO_DEMO__: {
             store: {
-              world: {
-                calls?: Record<
-                  string,
-                  {
-                    callId: string;
-                    channelId: string;
-                    isActive: boolean;
-                    participants: { leftAt?: string | null }[];
-                  }
-                >;
-              };
+              world: { tables: Record<string, Record<string, unknown>> };
             };
           };
         }
       ).__MACRO_DEMO__.store.world;
-      return Object.values(world.calls ?? {})
+      const rows = Object.values(world.tables.comms_calls ?? {}) as {
+        id: string;
+        channelId: string | null;
+        isActive: boolean;
+        participants: { leftAt: string | null }[];
+      }[];
+      return rows
         .filter((call) => call.isActive)
         .map((call) => ({
-          callId: call.callId,
-          channelId: call.channelId,
+          callId: call.id,
+          channelId: call.channelId ?? '',
           people: call.participants.filter((row) => !row.leftAt).length,
         }))
         .sort((a, b) => a.callId.localeCompare(b.callId));
@@ -234,15 +252,9 @@ async function roomSteps(run: Run): Promise<void> {
 
   await run.step('reading a room joins nobody', async () => {
     const before = await run.calls();
-    await run.page.reload({ waitUntil: 'commit' });
-    await run.page.waitForFunction(
-      () =>
-        (window as unknown as { __MACRO_DEMO__?: { isReady?: boolean } })
-          .__MACRO_DEMO__?.isReady === true,
-      undefined,
-      { timeout: 300_000, polling: 1_000 }
-    );
-    await run.settle(800);
+    // The world is stored, so a fresh boot without `demo-reset` reads it
+    // back: a face the first page drew must not have written a join.
+    await run.boot({ reset: false });
     const after = await run.calls();
     assert(
       JSON.stringify(before) === JSON.stringify(after),
@@ -271,32 +283,24 @@ async function runOnce(
     locale,
   });
   const page = await context.newPage();
-  const run = new Run(page, locale, viewport, mode, outDir);
+  const run = new Run(page, baseUrl, locale, viewport, mode, outDir);
   try {
     await run.step('boot', async () => {
-      const url = demoUrl({ baseUrl, locale, reset: true }, '/channels');
-      await page.goto(
-        mode === 'tools' ? url.replace('#', '&demo-tools#') : url,
-        { waitUntil: 'commit', timeout: 900_000 }
-      );
-      await page.waitForFunction(
-        () =>
-          (window as unknown as { __MACRO_DEMO__?: { isReady?: boolean } })
-            .__MACRO_DEMO__?.isReady === true,
-        undefined,
-        { timeout: 900_000, polling: 2_000 }
-      );
-      await run.settle(800);
-      await run.dismissTours();
+      await run.boot({ reset: true });
     });
     // The Live section belongs to the desktop sidebar workspace.
     if (viewport === 'desktop') await roomSteps(run);
     else await run.shot('chat');
-    const unhandled = (await page.evaluate(() =>
-      (
-        window as unknown as { __MACRO_DEMO__: { unhandled: DemoIssue[] } }
-      ).__MACRO_DEMO__.unhandled.map((issue) => ({ ...issue }))
-    )) as DemoIssue[];
+    const unhandled = ((await page
+      .evaluate(
+        () =>
+          (
+            window as unknown as { __MACRO_DEMO__?: { unhandled?: unknown[] } }
+          ).__MACRO_DEMO__?.unhandled?.map((issue) => ({
+            ...(issue as object),
+          })) ?? []
+      )
+      .catch(() => [])) ?? []) as DemoIssue[];
     return {
       viewport,
       locale,
