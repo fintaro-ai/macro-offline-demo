@@ -615,7 +615,10 @@ export function partNeedsReload(entry: DemoPart): boolean {
   return entry.apply.reload === true || (entry.apply.flags?.length ?? 0) > 0;
 }
 
-type ApplyList = Exclude<keyof DemoPartApply, 'direct' | 'reload'>;
+type ApplyList = Exclude<
+  keyof DemoPartApply,
+  'direct' | 'reload' | 'keepsSettingsTabs'
+>;
 
 /** For one kind of switch: its ids, each with the parts that need it shown. */
 function index(kind: ApplyList): ReadonlyMap<string, readonly string[]> {
