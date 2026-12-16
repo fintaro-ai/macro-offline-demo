@@ -1,5 +1,6 @@
 /**
- * Offline demo, end to end: who is in a channel's room.
+ * Offline demo, end to end: who is in a channel's room, and who wants to be
+ * reached.
  *
  *   bun tests/demo-e2e/rooms.spec.ts http://localhost:3071/ \
  *     [--viewport=desktop|phone] [--locale=de|en] [--out=<dir>] [--json=<file>]
@@ -10,11 +11,15 @@
  * read from the call record. The plain URL must stay identical to main: the
  * same rows, no faces, and no record read at all.
  *
+ * `enable-user-availability` (the same switch) adds the other side of the
+ * question: a one-to-one chat's row carries that person's status, unless they
+ * sit in a running room or their status has run out.
+ *
  * Each run boots a fresh world at `#/channels` and checks, in both modes,
- * that both seeded rooms are listed, that the faces appear only with the
- * tools, that reading a room joins nobody, and that nothing was written to
- * the world. It fails on page errors, requests that tried to leave the page,
- * and unhandled call requests.
+ * that both seeded rooms are listed, that the faces and the status dots
+ * appear only with the tools, that reading a room joins nobody, and that
+ * nothing was written to the world. It fails on page errors, requests that
+ * tried to leave the page, and unhandled call or availability requests.
  *
  * The Live section is the desktop sidebar's; `--viewport=phone` therefore
  * checks only that Chat boots clean, with no room assertions.
@@ -47,8 +52,8 @@ type RunReport = {
   screenshots: string[];
 };
 
-/** Calls: an unhandled request here fails the run. */
-const OWN_KEYS = [/^\/dss\/call/, /^\/call\//];
+/** Calls and availability: an unhandled request here fails the run. */
+const OWN_KEYS = [/^\/dss\/call/, /^\/call\//, /availability/];
 
 const ROOMS: Record<Locale, readonly string[]> = {
   de: ['entwicklung', 'kaffeeküche'],
@@ -63,6 +68,14 @@ const CORNER: Record<Locale, string> = {
 
 const LIVE = '[data-live-calls-sidebar]';
 const AVATAR_GROUP = '[data-slot="avatar-group"]';
+const DOT = '[data-availability]';
+
+/**
+ * The statuses the sidebar may draw: the seeded world sets six, but one of
+ * those people sits in the open room (the server leaves them out) and one ran
+ * out an hour ago (the client drops it), so four reach a row.
+ */
+const DRAWN_STATUSES = ['break', 'dnd', 'focus', 'focus'];
 
 function argument(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -178,6 +191,18 @@ class Run {
     );
   }
 
+  /** Every availability dot the sidebar drew, by kind. */
+  async statusDots(): Promise<{ kind: string; label: string }[]> {
+    return this.page.evaluate(
+      (dot) =>
+        Array.from(document.querySelectorAll(dot)).map((element) => ({
+          kind: element.getAttribute('data-availability') ?? '',
+          label: element.getAttribute('aria-label') ?? '',
+        })),
+      DOT
+    );
+  }
+
   async calls(): Promise<CallSnapshot> {
     return (await this.page.evaluate(() => {
       const world = (
@@ -265,6 +290,33 @@ async function roomSteps(run: Run): Promise<void> {
       `expected two running rooms, got ${before.length}`
     );
   });
+
+  await run.step(
+    run.mode === 'tools'
+      ? 'a chat row says whether the person wants to be reached'
+      : 'the plain rows carry no status',
+    async () => {
+      await run.settle(800);
+      const dots = await run.statusDots();
+      if (run.mode === 'plain') {
+        assert(
+          dots.length === 0,
+          `the plain sidebar drew ${dots.length} status dots`
+        );
+        return;
+      }
+      assert(
+        JSON.stringify(dots.map((dot) => dot.kind).sort()) ===
+          JSON.stringify([...DRAWN_STATUSES]),
+        `the sidebar drew ${JSON.stringify(dots)}, expected ${JSON.stringify(DRAWN_STATUSES)}`
+      );
+      // Each one says what it is and when it ends, in this run's language.
+      assert(
+        dots.every((dot) => /\d{1,2}[:.]\d{2}/.test(dot.label)),
+        `a status dot has no end time: ${JSON.stringify(dots)}`
+      );
+    }
+  );
 
   await run.shot('live');
 }
