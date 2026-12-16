@@ -36,6 +36,10 @@ const SyncLoginSettings = lazyNamed(
   () => import('@app/demo/synclogin/settings-page'),
   'SyncLoginSettings'
 );
+const SyncLoginApprovalsSettings = lazyNamed(
+  () => import('@app/demo/synclogin/approvals/approvals-page'),
+  'SyncLoginApprovalsSettings'
+);
 const RoutineSettings = lazyNamed(
   () => import('../routines/routine-settings'),
   'RoutineSettings'
@@ -65,6 +69,9 @@ export function SettingsTabContent(props: {
       </Show>
       <Show when={isCurrentTab('SyncLogin')}>
         <SyncLoginSettings />
+      </Show>
+      <Show when={isCurrentTab('SyncLogin Approvals')}>
+        <SyncLoginApprovalsSettings />
       </Show>
       <Show when={isCurrentTab('Email')}>
         <EmailSettings displayOptions={!props.phone} />

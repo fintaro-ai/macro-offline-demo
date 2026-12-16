@@ -16,6 +16,7 @@ export type SettingsTab =
   | 'Calendar'
   | 'Account'
   | 'SyncLogin'
+  | 'SyncLogin Approvals'
   | 'API Keys'
   | 'Account Managers'
   | 'Notifications'

@@ -15,6 +15,7 @@ export type DemoPreset = {
 
 export const ORIGINAL_PRESET_ID = 'original';
 export const DASHBOARDS_PRESET_ID = 'dashboards';
+export const SYNCLOGIN_PRESET_ID = 'synclogin';
 
 /** Connectors, tutorials, onboarding and upgrade hints: noise in any demo. */
 const SETUP_NOISE = [
@@ -107,6 +108,50 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     labelKey: 'demoSettings.presetDashboards',
     descriptionKey: 'demoSettings.presetDashboardsHint',
     hidden: [...SETUP_NOISE, 'for-you', 'passwords', 'activity'],
+  },
+  {
+    // SyncLogin on its own (needs `?demo-tools`, which turns SyncLogin on):
+    // no Macro module, only the settings SyncLogin owns. Open
+    // `#/settings/synclogin` with it.
+    id: SYNCLOGIN_PRESET_ID,
+    labelKey: 'demoSettings.presetSynclogin',
+    descriptionKey: 'demoSettings.presetSyncloginHint',
+    hidden: [
+      'connect-tools',
+      'invite-team',
+      'tutorial-videos',
+      'view-tours',
+      'setup-prompts',
+      'download-app',
+      'billing',
+      'mail',
+      'calendar',
+      'tasks',
+      'drive',
+      'databases',
+      'drive-types',
+      'channels',
+      'crm',
+      'agents',
+      'routines',
+      'notifications',
+      'scheduling',
+      'calls',
+      'for-you',
+      'contracts',
+      'passwords',
+      'reviews',
+      'activity',
+      'external',
+      'favorites',
+      'recents',
+      'home-composer',
+      'model-picker',
+      'voice-input',
+      'ai-entries',
+      'import-cards',
+      'macro-settings',
+    ],
   },
 ];
 

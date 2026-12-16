@@ -204,7 +204,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-locale=fr` (jede der 21 Sprachen) | Oberfläche in dieser Sprache, Demo-Daten auf Englisch |
 | `?demo-theme=light` / `dark` / `system` | Hell- oder Dunkelmodus (auch `hell`/`dunkel`); gilt als Wahl des Besuchers, für App und das helle bzw. dunkle Theme der Marke |
 | `?demo-brand=kira` | Marke aus dem Branding Studio (`kira`, `fintaro-workspace`, `fintaro-website`, …; `macro` = Original Macro) |
-| `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`, `dashboards`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
+| `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`, `dashboards`, `synclogin`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile. `?demo-tools&demo-preset=synclogin#/settings/synclogin` zeigt SyncLogin als eigenes Produkt: ohne Macro-Module, nur Konto, SyncLogin, Freigaben, Integrationen, Rechner, SyncLogin MCP und API-Schlüssel |
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
 | `?demo-gallery` | Galerie aller Varianten, Marken, Farbmodi, Logo- und Onboarding-Varianten mit Bildschirmfotos (Desktop und Handy), Filtern, **Öffnen** (genau diese Kombination in neuem Tab) und **Link kopieren**; Deutsch und Englisch, ohne `?demo-tools` |
 | `?demo-map=1` | [Netzplan](NETZPLAN.md): Systeme, Zustände und Verbindungen als Karte oder Liste, mit Beispieldaten oder einer eigenen JSON-Datei; ohne `?demo-tools` |
