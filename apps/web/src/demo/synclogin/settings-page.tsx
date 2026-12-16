@@ -6,10 +6,12 @@ import {
 } from '@app/features/settings/primitives';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import KeyIcon from '@icon/system/regular/key.svg';
 import { Button, ToggleSwitch } from '@ui';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { DEMO_TEAM } from '../seed/world';
+import { SecurityLadderSection } from './approvals/security-ladder';
 import { PasskeyGlyph, SyncLoginMark } from './mark';
 import { EmergencyStopScreen } from './screens/emergency-stop';
 import { SettingsAppsAccessScreen } from './screens/settings-apps-access';
@@ -28,6 +30,7 @@ export function SyncLoginSettings() {
     passkeys: ['laptop', 'phone'] as PasskeyId[],
     emailCode: true,
     usageData: false,
+    securityKey: false,
   });
 
   const passkeyLabel = (id: PasskeyId) =>
@@ -51,13 +54,27 @@ export function SyncLoginSettings() {
       <SettingsSection
         title={t('demoSynclogin.signInSection')}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => toast.success(t('demoSynclogin.passkeyAdded'))}
-          >
-            {t('demoSynclogin.addPasskey')}
-          </Button>
+          <div class="flex flex-wrap gap-2">
+            <Show when={!state.securityKey}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setState('securityKey', true);
+                  toast.success(t('demoSynclogin.securityKeyAdded'));
+                }}
+              >
+                {t('demoSynclogin.addSecurityKey')}
+              </Button>
+            </Show>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => toast.success(t('demoSynclogin.passkeyAdded'))}
+            >
+              {t('demoSynclogin.addPasskey')}
+            </Button>
+          </div>
         }
       >
         <SettingsCard>
@@ -86,6 +103,32 @@ export function SyncLoginSettings() {
               </SettingsRow>
             )}
           </For>
+          <Show when={state.securityKey}>
+            <SettingsRow
+              label={
+                <span class="flex items-center gap-2.5">
+                  <KeyIcon class="size-4 text-ink-muted" />
+                  {t('demoSynclogin.securityKeyName')}
+                </span>
+              }
+              description={t('demoSynclogin.securityKeyDescription')}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setState('securityKey', false);
+                  toast.success(
+                    t('demoSynclogin.removed', {
+                      name: t('demoSynclogin.securityKeyName'),
+                    })
+                  );
+                }}
+              >
+                {t('demoSynclogin.remove')}
+              </Button>
+            </SettingsRow>
+          </Show>
           <SettingsRow
             label={t('demoSynclogin.emailCode')}
             description={t('demoSynclogin.emailCodeDescription')}
@@ -107,6 +150,8 @@ export function SyncLoginSettings() {
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+
+      <SecurityLadderSection />
 
       <SettingsAppsAccessScreen />
 
