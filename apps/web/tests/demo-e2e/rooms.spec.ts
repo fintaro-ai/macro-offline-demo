@@ -77,6 +77,46 @@ const DOT = '[data-availability]';
  */
 const DRAWN_STATUSES = ['break', 'dnd', 'focus', 'focus'];
 
+/**
+ * Records every `/availability` fetch the page makes, including the ones the
+ * demo answers in the page, which never reach the network and so are invisible
+ * to Playwright's own request events. The demo installs its own `fetch` after
+ * this runs, so the recorder owns the property: it hands the demo's own read
+ * the native fetch and records every call made through the property after that.
+ */
+async function recordAvailabilityRequests(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const scope = window as unknown as {
+      fetch: typeof fetch;
+      __availabilityRequests?: string[];
+    };
+    const log: string[] = [];
+    scope.__availabilityRequests = log;
+    const native = scope.fetch.bind(window);
+    // The demo keeps the fetch it read before installing its own and calls it
+    // for every request it answers from the page, so that read must get the
+    // native one: handing it this recorder makes the two call each other.
+    let installed: typeof fetch | undefined;
+    const recorder = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (url.includes('/availability')) log.push(url);
+      return (installed ?? native)(input, init);
+    }) as typeof fetch;
+    Object.defineProperty(scope, 'fetch', {
+      configurable: true,
+      get: () => (installed ? recorder : native),
+      set: (next: typeof fetch) => {
+        installed = next;
+      },
+    });
+  });
+}
+
 function argument(name: string): string | undefined {
   const prefix = `--${name}=`;
   return process.argv
@@ -191,6 +231,15 @@ class Run {
     );
   }
 
+  /** The `/availability` requests the page has made since it loaded. */
+  async availabilityRequests(): Promise<string[]> {
+    return this.page.evaluate(
+      () =>
+        (window as unknown as { __availabilityRequests?: string[] })
+          .__availabilityRequests ?? []
+    );
+  }
+
   /** Every availability dot the sidebar drew, by kind. */
   async statusDots(): Promise<{ kind: string; label: string }[]> {
     return this.page.evaluate(
@@ -298,13 +347,24 @@ async function roomSteps(run: Run): Promise<void> {
     async () => {
       await run.settle(800);
       const dots = await run.statusDots();
+      const requests = await run.availabilityRequests();
       if (run.mode === 'plain') {
         assert(
           dots.length === 0,
           `the plain sidebar drew ${dots.length} status dots`
         );
+        // With the flag off the query is disabled, so the plain app asks
+        // nothing: this is what keeps it identical to production.
+        assert(
+          requests.length === 0,
+          `the plain app read availability ${requests.length} times`
+        );
         return;
       }
+      assert(
+        requests.length > 0,
+        'the sidebar drew status dots without reading availability'
+      );
       assert(
         JSON.stringify(dots.map((dot) => dot.kind).sort()) ===
           JSON.stringify([...DRAWN_STATUSES]),
@@ -335,6 +395,7 @@ async function runOnce(
     locale,
   });
   const page = await context.newPage();
+  await recordAvailabilityRequests(page);
   const run = new Run(page, baseUrl, locale, viewport, mode, outDir);
   try {
     await run.step('boot', async () => {
