@@ -100,7 +100,10 @@ it('persists a private Drive artifact and restores both the layout and published
   expect(pinned.url).toBe(original.url);
   expect(latest.url).not.toBe(original.url);
   expect(await (await fetch(latest.url)).text()).toBe(
-    dashboardArtifact('de', 'Vertrieb', ['pipeline'])
+    dashboardArtifact('de', 'Vertrieb', ['pipeline'], {}, undefined, {
+      number: 2,
+      previous: EXAMPLE.blocks,
+    })
   );
   expect(
     (await request('my-dashboards', { ...EXAMPLE, id, expectedVersion: 1 }))
@@ -128,7 +131,9 @@ it('persists a private Drive artifact and restores both the layout and published
   const view = await call<ArtifactViewUrlResponse>(`${path}/view_url`, {});
   expect(view.version).toBe(3);
   expect(await (await fetch(view.url)).text()).toBe(
-    dashboardArtifact('de', first.title, first.blocks)
+    dashboardArtifact('de', first.title, first.blocks, {}, undefined, {
+      number: 1,
+    })
   );
 });
 
@@ -146,7 +151,9 @@ it('keeps pages of different documents apart and guards all routes after a user 
   );
   expect(view.url).not.toBe(other.url);
   expect(await (await fetch(other.url)).text()).toBe(
-    dashboardArtifact('de', second.title, second.blocks)
+    dashboardArtifact('de', second.title, second.blocks, {}, undefined, {
+      number: 1,
+    })
   );
   store.setSession({ signedIn: true, userId: OTHER.userId });
   expect(await call('my-dashboards')).toEqual({ dashboards: [] });
@@ -220,7 +227,7 @@ it('keeps the selected local release and home pin independent of saves and resto
     title: 'Filialen',
     blocks: ['montage'],
   });
-  const published = { slug: 'filialen-2026', version: 1 };
+  const published = { slug: 'filialen-2026', version: 1, audience: 'team' };
   expect(
     await call(`${path}/settings`, { expectedVersion: 2, published })
   ).toEqual({
@@ -238,10 +245,20 @@ it('keeps the selected local release and home pin independent of saves and resto
     dashboards: [{ ...second, published, pinned: true }],
   });
   expect(await call(`${path}/revisions/1`)).toEqual({
-    html: dashboardArtifact('de', EXAMPLE.title, EXAMPLE.blocks),
+    html: dashboardArtifact(
+      'de',
+      EXAMPLE.title,
+      EXAMPLE.blocks,
+      {},
+      undefined,
+      { number: 1 }
+    ),
   });
   expect(await call(`${path}/revisions/2`)).toEqual({
-    html: dashboardArtifact('de', second.title, second.blocks),
+    html: dashboardArtifact('de', second.title, second.blocks, {}, undefined, {
+      number: 2,
+      previous: EXAMPLE.blocks,
+    }),
   });
   await call('my-dashboards', {
     id,
@@ -288,7 +305,7 @@ it('validates each slug and version and protects local releases across accounts'
     expect(
       (
         await request(settings, {
-          published: { slug, version: 1 },
+          published: { slug, version: 1, audience: 'private' },
           expectedVersion: 1,
         })
       ).status
@@ -298,7 +315,15 @@ it('validates each slug and version and protects local releases across accounts'
     { pinned: true },
     { expectedVersion: 1 },
     { expectedVersion: 1, pinned: 'false' },
-    { expectedVersion: 1, published: { slug: 'a', version: 2 } },
+    {
+      expectedVersion: 1,
+      published: { slug: 'a', version: 2, audience: 'private' },
+    },
+    { expectedVersion: 1, published: { slug: 'a', version: 1 } },
+    {
+      expectedVersion: 1,
+      published: { slug: 'a', version: 1, audience: 'everyone' },
+    },
     { expectedVersion: 1, title: 'Replacement' },
   ]) {
     expect((await request(settings, invalid)).status).toBe(400);
@@ -306,9 +331,12 @@ it('validates each slug and version and protects local releases across accounts'
   expect((await request(`${path}/revisions/2`)).status).toBe(404);
   await call(settings, {
     expectedVersion: 1,
-    published: { slug: 'x'.repeat(63), version: 1 },
+    published: { slug: 'x'.repeat(63), version: 1, audience: 'private' },
   });
-  const patch = { published: { slug: 'x', version: 1 }, expectedVersion: 1 };
+  const patch = {
+    published: { slug: 'x', version: 1, audience: 'private' },
+    expectedVersion: 1,
+  };
   await call(settings, patch);
   const denied = async (code: number) => {
     expect((await request(path)).status).toBe(code);
@@ -474,7 +502,7 @@ it('copies an older layout privately with current data, but restores its exact s
   });
   const path = 'my-dashboards/' + source.id;
   const original = await call<{ html: string }>(path + '/revisions/1');
-  const published = { slug: 'filialen', version: 1 };
+  const published = { slug: 'filialen', version: 1, audience: 'team' };
   await call(path + '/settings', {
     expectedVersion: 1,
     published,
@@ -610,7 +638,7 @@ it('prevents a stale settings dialog from overwriting a pin or release without a
   const { id } = await call<Dashboard>('my-dashboards', EXAMPLE);
   await call('my-dashboards', { ...EXAMPLE, id, expectedVersion: 1 });
   const path = 'my-dashboards/' + id + '/settings';
-  const published = { slug: 'filialen', version: 2 };
+  const published = { slug: 'filialen', version: 2, audience: 'private' };
   const current = { published, pinned: true };
   expect(
     await call(path, {
@@ -624,6 +652,7 @@ it('prevents a stale settings dialog from overwriting a pin or release without a
     { ...current, published: null },
     { ...current, published: { ...published, slug: 'anders' } },
     { ...current, published: { ...published, version: 1 } },
+    { ...current, published: { ...published, audience: 'team' } },
   ]) {
     const response = await request(path, {
       expectedVersion: 2,
@@ -641,4 +670,61 @@ it('prevents a stale settings dialog from overwriting a pin or release without a
       published: null,
     })
   ).toEqual({ pinned: true, published: null });
+});
+
+it('records who released which version to whom, and reads older releases as private', async () => {
+  const { id } = await call<Dashboard>('my-dashboards', EXAMPLE);
+  await call('my-dashboards', { ...EXAMPLE, id, expectedVersion: 1 });
+  const path = 'my-dashboards/' + id;
+  const release = (published: unknown) =>
+    call(path + '/settings', { expectedVersion: 2, published });
+  expect(await call(path)).toMatchObject({ published: null, releases: [] });
+
+  const team = { slug: 'gastgarten', version: 2, audience: 'team' };
+  await release({ ...team, audience: 'private' });
+  await release(team);
+  // Pinning or sending the same release again adds no history entry.
+  await call(path + '/settings', { expectedVersion: 2, pinned: true });
+  await release(team);
+  await release(null);
+  await openWorld();
+  const detail = await call<{ releases: unknown[] }>(path);
+  expect(detail).toMatchObject({ published: null, pinned: true });
+  expect(detail.releases).toEqual([
+    {
+      slug: null,
+      version: null,
+      audience: null,
+      by: DEMO_VIEWER.userId,
+      at: expect.any(String),
+    },
+    { ...team, by: DEMO_VIEWER.userId, at: expect.any(String) },
+    {
+      ...team,
+      audience: 'private',
+      by: DEMO_VIEWER.userId,
+      at: expect.any(String),
+    },
+  ]);
+
+  // A page published before the audience choice stays private.
+  store.kv.set('documents-editors:dashboard-settings:' + id, {
+    published: { slug: 'alt', version: 1 },
+    pinned: false,
+  });
+  const legacy = { slug: 'alt', version: 1, audience: 'private' };
+  expect(await call(path)).toMatchObject({ published: legacy });
+  expect(await call('my-dashboards')).toEqual({
+    dashboards: [expect.objectContaining({ published: legacy })],
+  });
+  expect(
+    await call(path + '/settings', {
+      expectedVersion: 2,
+      expectedSettings: { published: legacy, pinned: false },
+      published: { ...legacy, audience: 'signed-in' },
+    })
+  ).toEqual({
+    published: { ...legacy, audience: 'signed-in' },
+    pinned: false,
+  });
 });

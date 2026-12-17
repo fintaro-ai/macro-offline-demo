@@ -13,7 +13,7 @@ import Chat from '@icon/system/regular/chat-circle.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import Pin from '@icon/system/regular/push-pin.svg';
 import Grid from '@icon/system/regular/squares-four.svg';
-import { Button } from '@ui';
+import { Badge, Button } from '@ui';
 import {
   createResource,
   createSignal,
@@ -25,7 +25,7 @@ import {
 import { DEMO_ORIGIN } from '../mode';
 import { handleDemoRequest } from '../runtime/router';
 import { takeBuilderLaunch } from './launch';
-import DashboardPublish from './publish';
+import DashboardPublish, { audienceBadge } from './publish';
 import { type Dashboard, setDashboardPane } from './state';
 
 export default function MyDashboards() {
@@ -194,6 +194,18 @@ export default function MyDashboards() {
                     <Chart class="size-4 text-ink-muted" />
                   </ViewSidebar.Icon>
                   <span class="min-w-0 flex-1 truncate">{row().title}</span>
+                  <Show
+                    when={
+                      row().published?.audience !== 'private' &&
+                      row().published?.audience
+                    }
+                  >
+                    {(shared) => (
+                      <Badge size="xs" variant="secondary">
+                        {audienceBadge(shared())}
+                      </Badge>
+                    )}
+                  </Show>
                 </ViewSidebar.Item>
                 <Button
                   size="icon-sm"

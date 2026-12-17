@@ -11,7 +11,7 @@ import Download from '@icon/system/regular/download-simple.svg';
 import Globe from '@icon/system/regular/globe.svg';
 import Pin from '@icon/system/regular/push-pin.svg';
 import Close from '@icon/system/regular/x.svg';
-import { Button } from '@ui';
+import { Badge, type BadgeVariant, Button, RadioGroup } from '@ui';
 import {
   createResource,
   createSignal,
@@ -25,13 +25,70 @@ import { moduleBlock } from '../handlers/documents-editors/generate/artifacts/da
 import { DEMO_ORIGIN } from '../mode';
 import { handleDemoRequest } from '../runtime/router';
 import Catalog from './catalog';
-import type { Dashboard } from './state';
+import type { Dashboard, DashboardAudience, DashboardRelease } from './state';
 import VersionReview, { type Revision, revisionTime } from './version-review';
 
 type Details = Dashboard & {
   versions: Revision[];
+  releases: DashboardRelease[];
 };
 const tr = (de: string, en: string) => (interfaceLanguage() === 'de' ? de : en);
+
+const AUDIENCES = [
+  'private',
+  'team',
+  'signed-in',
+] as const satisfies readonly DashboardAudience[];
+
+const audienceLabel = (audience: DashboardAudience) =>
+  audience === 'private'
+    ? tr('Nur ich', 'Only me')
+    : audience === 'team'
+      ? tr('Mein Team', 'My team')
+      : tr('Mit Anmeldung', 'Signed-in users');
+
+const audienceHint = (audience: DashboardAudience) =>
+  audience === 'private'
+    ? tr(
+        'Standard. Nur Sie können die Seite öffnen.',
+        'Default. Only you can open the page.'
+      )
+    : audience === 'team'
+      ? tr(
+          'Ihr Team sieht die freigegebene Version.',
+          'Your team sees the shared version.'
+        )
+      : tr(
+          'Alle mit Anmeldung sehen die freigegebene Version.',
+          'Everyone who signs in sees the shared version.'
+        );
+
+/** The visibility badge: an unpublished dashboard is private too. */
+export const audienceBadge = (audience: DashboardAudience) =>
+  audience === 'private'
+    ? tr('Privat', 'Private')
+    : audience === 'team'
+      ? tr('Team', 'Team')
+      : tr('Mit Anmeldung', 'Sign-in');
+
+const badgeVariant = (audience: DashboardAudience): BadgeVariant =>
+  audience === 'private' ? 'outline' : 'secondary';
+
+const releaseAction = (version: number, audience: DashboardAudience) =>
+  audience === 'private'
+    ? tr(
+        'Version ' + version + ' privat veröffentlichen',
+        'Publish version ' + version + ' privately'
+      )
+    : audience === 'team'
+      ? tr(
+          'Version ' + version + ' für Mein Team freigeben',
+          'Share version ' + version + ' with my team'
+        )
+      : tr(
+          'Version ' + version + ' mit Anmeldung freigeben',
+          'Share version ' + version + ' with signed-in users'
+        );
 const slugify = (s: string) =>
   s
     .toLowerCase()
@@ -61,7 +118,10 @@ function Panel(props: PanelProps) {
   const layout = useSplitLayout();
   let copyInput: HTMLInputElement | undefined;
   let generation = 0;
-  const [mode, setMode] = createSignal<'view' | 'copy' | 'restore'>('view');
+  const [mode, setMode] = createSignal<'view' | 'copy' | 'restore' | 'publish'>(
+    'view'
+  );
+  const [audience, setAudience] = createSignal<DashboardAudience>('private');
   const [reference, compare] = createSignal(0);
   const [copyTitle, setCopyTitle] = createSignal('');
 
@@ -79,13 +139,24 @@ function Panel(props: PanelProps) {
   let liveUrl = '';
   let revisionUrl = '';
   const url = () => DEMO_ORIGIN + '/dss/my-dashboards/' + props.id;
+  // Owned dashboards show the dialog button and, in the artifact header,
+  // who can see the published page.
   const [owned, { refetch }] = createResource(
     () => !props.title && viewer() && props.id,
-    async (id) => {
+    async (
+      id
+    ): Promise<
+      { audience: DashboardAudience; version: number } | undefined
+    > => {
       const r = await handleDemoRequest(
         new Request(DEMO_ORIGIN + '/dss/my-dashboards/' + id)
       );
-      return r.ok;
+      if (!r.ok) return undefined;
+      const data: Details = await r.json();
+      return {
+        audience: data.published?.audience ?? 'private',
+        version: data.version,
+      };
     }
   );
   const clean = () => {
@@ -157,8 +228,14 @@ function Panel(props: PanelProps) {
     setDetail(data);
     if (initial) {
       setSlug(data.published?.slug ?? slugify(data.title));
+      setAudience(data.published?.audience ?? 'private');
       choose(props.viewed ?? data.version);
     }
+  }
+  /** Open the versions view comparing the shown version with the one before. */
+  async function showChanges() {
+    await show();
+    if (active() && selected() > 1) compare(selected() - 1);
   }
   async function show() {
     const run = ++generation;
@@ -179,7 +256,22 @@ function Panel(props: PanelProps) {
   }
   const valid = () => /^(?!-)[a-z0-9-]{1,63}(?<!-)$/.test(slug());
   const live = () => detail()?.published;
-  const same = () => live()?.version === selected() && live()?.slug === slug();
+  const same = () =>
+    live()?.version === selected() &&
+    live()?.slug === slug() &&
+    live()?.audience === audience();
+  function pickAudience(value: string) {
+    const picked = AUDIENCES.find((option) => option === value);
+    if (!picked) return;
+    setAudience(picked);
+    setMessage('');
+    setError('');
+  }
+  function startPublish() {
+    setMode('publish');
+    setMessage('');
+    setError('');
+  }
   function choose(n: number) {
     select(n);
     compare(0);
@@ -249,7 +341,10 @@ function Panel(props: PanelProps) {
         body = { ...settings, published: null };
         break;
       case 'publish':
-        body = { ...settings, published: { slug: slug(), version } };
+        body = {
+          ...settings,
+          published: { slug: slug(), version, audience: audience() },
+        };
         break;
     }
     try {
@@ -280,6 +375,7 @@ function Panel(props: PanelProps) {
         const latest = detail();
         if (!latest) return;
         setSlug(latest.published?.slug ?? slugify(latest.title));
+        setAudience(latest.published?.audience ?? 'private');
         choose(latest.version);
         setError(
           tr(
@@ -322,8 +418,13 @@ function Panel(props: PanelProps) {
               : tr('Tab entfernt.', 'Tab removed.')
             : op === 'unpublish'
               ? tr('Veröffentlichung zurückgenommen.', 'Unpublished.')
-              : tr('In der Demo veröffentlicht.', 'Published in the demo.')
+              : tr(
+                  'Version ' + version + ' veröffentlicht · ',
+                  'Version ' + version + ' published · '
+                ) + audienceBadge(audience())
       );
+      // Publishing or unpublishing settles an open confirmation.
+      if (op === 'publish' || op === 'unpublish') setMode('view');
     } catch {
       if (current())
         setError(
@@ -337,16 +438,21 @@ function Panel(props: PanelProps) {
     }
   }
   async function revise(blocks: string[]) {
-    const current = detail();
+    const d = detail();
     const owner = viewer();
     if (
-      !current ||
+      !d ||
       !owner ||
+      !active() ||
       busy() ||
-      selected() !== current.version ||
+      selected() !== d.version ||
       !blocks.length
     )
       return;
+    // Like save(): a closed dialog or another account drops a late answer.
+    const run = generation;
+    const current = () =>
+      run === generation && active() && viewer() === owner && props.id === d.id;
     setBusy(true);
     setError('');
     setMessage('');
@@ -359,16 +465,17 @@ function Panel(props: PanelProps) {
             'x-dashboard-viewer': owner,
           },
           body: JSON.stringify({
-            id: current.id,
-            expectedVersion: current.version,
-            title: current.title,
+            id: d.id,
+            expectedVersion: d.version,
+            title: d.title,
             blocks,
           }),
         })
       );
-      if (viewer() !== owner || !active()) return;
+      if (!current()) return;
       if (r.status === 409) {
         await load();
+        if (!current()) return;
         setError(
           tr(
             'Neue Version verfügbar. Prüfen Sie Ihre Auswahl.',
@@ -379,17 +486,19 @@ function Panel(props: PanelProps) {
       }
       if (!r.ok) throw Error();
       await load();
-      choose(detail()?.version ?? current.version);
+      if (!current()) return;
+      choose(detail()?.version ?? d.version);
       setMessage(tr('Neue Version gespeichert.', 'New version saved.'));
     } catch {
-      setError(
-        tr(
-          'Aktualisierung fehlgeschlagen. Prüfen Sie Ihre Zugriffe.',
-          'Could not update. Check your access.'
-        )
-      );
+      if (current())
+        setError(
+          tr(
+            'Aktualisierung fehlgeschlagen. Prüfen Sie Ihre Zugriffe.',
+            'Could not update. Check your access.'
+          )
+        );
     } finally {
-      setBusy(false);
+      if (run === generation) setBusy(false);
     }
   }
   const name = () =>
@@ -400,6 +509,26 @@ function Panel(props: PanelProps) {
         : tr('Veröffentlichen', 'Publish');
   return (
     <Show when={props.title || owned()}>
+      <Show when={!props.title && !props.compact && owned()}>
+        {(shown) => (
+          <>
+            <Badge size="xs" variant={badgeVariant(shown().audience)}>
+              {audienceBadge(shown().audience)}
+            </Badge>
+            <Show when={(props.viewed ?? shown().version) > 1}>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy()}
+                onClick={showChanges}
+              >
+                <History class="size-4" />
+                {tr('Änderungen', 'Changes')}
+              </Button>
+            </Show>
+          </>
+        )}
+      </Show>
       <Button
         class={props.compact ? 'db-mobile-action' : undefined}
         variant="ghost"
@@ -502,9 +631,17 @@ function Panel(props: PanelProps) {
                               {tr('Version', 'Version')} {rev().number}
                             </h3>
                             <span class="db-v-muted">
-                              {rev().number === live()?.version
-                                ? tr('Freigegeben', 'Published')
-                                : tr('Privat', 'Private')}
+                              <Show
+                                when={
+                                  rev().number === live()?.version && live()
+                                }
+                                fallback={tr('Privat', 'Private')}
+                              >
+                                {(pub) =>
+                                  tr('Veröffentlicht · ', 'Published · ') +
+                                  audienceBadge(pub().audience)
+                                }
+                              </Show>
                             </span>
                           </div>
                           <Show when={rev().title && rev().title !== d().title}>
@@ -713,10 +850,36 @@ function Panel(props: PanelProps) {
                 <div class="db-section">
                   <div class="db-head">
                     <strong>{tr('Veröffentlichen', 'Publish')}</strong>
-                    <span class="text-xs text-ink-muted">
-                      {tr('Lokale Demo', 'Local demo')}
-                    </span>
+                    <Badge
+                      size="xs"
+                      variant={badgeVariant(live()?.audience ?? 'private')}
+                    >
+                      {audienceBadge(live()?.audience ?? 'private')}
+                    </Badge>
                   </div>
+                  <RadioGroup
+                    value={audience()}
+                    onChange={pickAudience}
+                    disabled={busy()}
+                    aria-label={tr('Wer sieht die Seite?', 'Who can see it?')}
+                    class="text-sm"
+                  >
+                    <For each={AUDIENCES}>
+                      {(option) => (
+                        <RadioGroup.Item value={option}>
+                          <RadioGroup.ItemControl />
+                          <div class="flex min-w-0 flex-col">
+                            <RadioGroup.ItemLabel class="text-ink">
+                              {audienceLabel(option)}
+                            </RadioGroup.ItemLabel>
+                            <RadioGroup.ItemDescription class="text-xs text-ink-muted">
+                              {audienceHint(option)}
+                            </RadioGroup.ItemDescription>
+                          </div>
+                        </RadioGroup.Item>
+                      )}
+                    </For>
+                  </RadioGroup>
                   <label class="db-address">
                     <input
                       aria-label="Subdomain"
@@ -741,8 +904,8 @@ function Panel(props: PanelProps) {
                   </Show>
                   <div class="text-xs text-ink-muted">
                     {tr(
-                      'Die Adresse gilt nur in dieser Demo. Die Freigabe bleibt auf der gewählten Version.',
-                      'The demo stores this address and version locally. No public domain is created.'
+                      'Die Freigabe bleibt auf der gewählten Version. Spätere Versionen bleiben privat, bis Sie sie freigeben.',
+                      'Sharing stays on the chosen version. Later versions stay private until you share them.'
                     )}
                   </div>
                   <Show when={live()}>
@@ -760,7 +923,8 @@ function Panel(props: PanelProps) {
                         )}
                       >
                         <Globe class="size-3.5" /> {pub().slug}
-                        .dashboards.example · V{pub().version}
+                        .dashboards.example · V{pub().version} ·{' '}
+                        {audienceBadge(pub().audience)}
                         <Tab class="size-3.5" />
                       </a>
                     )}
@@ -771,7 +935,7 @@ function Panel(props: PanelProps) {
                       disabled={
                         busy() || !valid() || same() || mode() !== 'view'
                       }
-                      onClick={() => save('publish')}
+                      onClick={startPublish}
                     >
                       {same()
                         ? tr('Veröffentlicht', 'Published')
@@ -791,14 +955,70 @@ function Panel(props: PanelProps) {
                       </Button>
                     </Show>
                   </div>
+                  <Show when={mode() === 'publish'}>
+                    <div class="db-v-confirm">
+                      <strong>
+                        {tr('Freigabe bestätigen', 'Confirm sharing')}
+                      </strong>
+                      <p>
+                        {audienceHint(audience())}{' '}
+                        {tr('Adresse: ', 'Address: ')}
+                        {slug()}.dashboards.example
+                      </p>
+                      <div class="db-links">
+                        <Button
+                          size="sm"
+                          disabled={busy() || !valid() || same()}
+                          onClick={() => save('publish')}
+                        >
+                          {releaseAction(selected(), audience())}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy()}
+                          onClick={() => setMode('view')}
+                        >
+                          {tr('Abbrechen', 'Cancel')}
+                        </Button>
+                      </div>
+                    </div>
+                  </Show>
+                  <Show when={d().releases.length}>
+                    <div class="flex flex-col gap-1">
+                      <strong class="text-xs">
+                        {tr('Freigabe-Verlauf', 'Sharing history')}
+                      </strong>
+                      <ul class="flex flex-col gap-0.5 text-xs text-ink-muted">
+                        <For each={d().releases}>
+                          {(release) => (
+                            <li>
+                              {release.version && release.audience
+                                ? 'V' +
+                                  release.version +
+                                  ' · ' +
+                                  audienceBadge(release.audience)
+                                : tr('Zurückgenommen', 'Unpublished')}
+                              {' · '}
+                              {release.by === viewer()
+                                ? tr('Sie', 'You')
+                                : tr('Teammitglied', 'Team member')}
+                              {' · '}
+                              {revisionTime(release.at)}
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </div>
+                  </Show>
                 </div>
                 <div class="db-section db-head">
                   <div>
                     <strong>{tr('Eigener Tab', 'Dedicated tab')}</strong>
                     <p class="text-xs text-ink-muted">
                       {tr(
-                        'Direkt in der Macro-Seitenleiste',
-                        'Directly in the Macro sidebar'
+                        'Direkt in der Seitenleiste',
+                        'Directly in the sidebar'
                       )}
                     </p>
                   </div>

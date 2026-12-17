@@ -28,16 +28,36 @@ signed-in profile and requires confirmation before replacing a draft.
 
 Open `?demo-locale=de&workspace-shell=off&demo-tools&demo-clean#/agents` in the
 offline demo. In the single sidebar choose **Meine Dashboards → +**. Select
-**Standortvergleich**, adjust the name or blocks, then send the draft from
-Macro's new-conversation composer. No template sends automatically. On a
+**Standortvergleich**, adjust the name or blocks, then press
+**Dashboard erstellen · N Bausteine**, which sends the prompt through the
+composer's own send path (`send` prop from `NewChatPage.tsx`). **Im Chat
+anpassen** only stages the prompt in the composer instead and never
+overwrites a draft the viewer typed. No template sends automatically. On a
 wide desktop the agent opens the regular HTML artifact beside the chat.
 Narrow views can open the same artifact from the reply. The sidebar lists
 only this viewer's personal dashboards. Its speech bubble targets a saved
 artifact in a new chat. Existing unsent new-chat drafts are protected.
 
+Each tile names its source and data time (`E-Mail · Stand 17.12., 22:40`);
+a module without a value shows `–` and **Nicht verfügbar**, never 0. The
+artifact header reads `N Bausteine · Stand … · Version N`; search and filter
+appear only from eight blocks up. A saved version marks blocks added since the
+previous version with **Neu** and scrolls to the first one, the chat answer
+lists the change (`Version 2: + Netto-Cashflow (neuer Tab Liquidität)`) and
+ends with **Als Nächstes zum Beispiel: …**, and **Änderungen** in the
+artifact header opens the version comparison against the previous version.
+An unknown chat command answers with the closest blocks (**Meinen Sie …?**)
+instead of failing silently; without a dashboard, module commands fall
+through to the other providers.
+
 The globe in the artifact header or the dashboard row's ellipsis opens
-the publish dialog. Pick a revision and a subdomain label for a local
-snapshot under `dashboards.example`. Its version stays fixed while new
+the publish dialog. Pick a revision, an audience (**Nur ich** by default,
+**Mein Team**, **Mit Anmeldung**) and a subdomain label for a local
+snapshot under `dashboards.example`, then confirm the release explicitly.
+The audience is a stored label shown as a badge (**Privat**/**Team**) in the
+artifact header and the sidebar; it does not change Drive access. Every
+change of address, version or audience is kept in the release history
+(`releases` on `GET /my-dashboards/:id`). Its version stays fixed while new
 drafts are saved or restored. Click the address to open the published
 snapshot, or download a standalone HTML copy of any selected revision.
 Unpublishing removes the local pointer. It cannot revoke exported files.

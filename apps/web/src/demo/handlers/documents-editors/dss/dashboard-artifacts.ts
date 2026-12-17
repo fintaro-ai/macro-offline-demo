@@ -25,6 +25,16 @@ const versionKey = (id: string) => `documents-editors:dashboard-versions:${id}`;
 const settingsKey = (id: string) =>
   `documents-editors:dashboard-settings:${id}`;
 
+const releasesKey = (id: string) =>
+  `documents-editors:dashboard-releases:${id}`;
+
+/**
+ * Who may open the published page. The audience is a stored label with a
+ * release history; it does not change who can read the Drive artifact.
+ */
+export const DASHBOARD_AUDIENCES = ['private', 'team', 'signed-in'] as const;
+export type DashboardAudience = (typeof DASHBOARD_AUDIENCES)[number];
+
 // A local standalone preview always points to an explicit snapshot. Saving
 // a draft or restoring a version never changes that pointer or Drive access.
 const publication = z.strictObject({
@@ -34,6 +44,7 @@ const publication = z.strictObject({
     .max(63)
     .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/),
   version: z.number().int().positive(),
+  audience: z.enum(DASHBOARD_AUDIENCES),
 });
 
 const settings = z.strictObject({
@@ -54,13 +65,36 @@ const settingsInput = z
 
 type DashboardSettings = z.infer<typeof settings>;
 
+/** One publish, or an unpublish without slug, version and audience. */
+export type DashboardRelease = {
+  slug: string | null;
+  version: number | null;
+  audience: DashboardAudience | null;
+  by: string;
+  at: string;
+};
+
+type StoredPublication = Omit<
+  NonNullable<DashboardSettings['published']>,
+  'audience'
+> & { audience?: DashboardAudience };
+
 function settingsOf(ctx: DemoCtx, id: string): DashboardSettings {
-  return (
-    ctx.store.kv.get<DashboardSettings>(settingsKey(id)) ?? {
-      published: null,
-      pinned: false,
-    }
-  );
+  const stored = ctx.store.kv.get<{
+    published: StoredPublication | null;
+    pinned: boolean;
+  }>(settingsKey(id));
+  if (!stored) return { published: null, pinned: false };
+  // Pages published before the audience choice existed stay private.
+  const published = stored.published && {
+    ...stored.published,
+    audience: stored.published.audience ?? 'private',
+  };
+  return { published, pinned: stored.pinned };
+}
+
+function releasesOf(ctx: DemoCtx, id: string) {
+  return ctx.store.kv.get<DashboardRelease[]>(releasesKey(id)) ?? [];
 }
 
 function refreshSidebar() {
@@ -202,7 +236,10 @@ async function writeDashboard(
     title,
     blocks,
     metrics,
-    html: dashboardArtifact(ctx.locale, title, blocks, metrics, createdAt),
+    html: dashboardArtifact(ctx.locale, title, blocks, metrics, createdAt, {
+      number: history.length + 1,
+      previous: history.at(-1)?.blocks,
+    }),
     pages: dashboardScenes(ctx.locale, blocks),
     createdAt,
     createdBy: viewer,
@@ -330,6 +367,7 @@ docRoutes('dss', (r) => {
       version: revisions.length,
       versions,
       ...settingsOf(ctx, id),
+      releases: releasesOf(ctx, id).toReversed(),
     });
   });
 
@@ -374,7 +412,8 @@ docRoutes('dss', (r) => {
       expectedSettings &&
       (expectedSettings.pinned !== current.pinned ||
         expectedSettings.published?.slug !== current.published?.slug ||
-        expectedSettings.published?.version !== current.published?.version)
+        expectedSettings.published?.version !== current.published?.version ||
+        expectedSettings.published?.audience !== current.published?.audience)
     ) {
       return status(409, { error: 'settings_conflict' });
     }
@@ -399,6 +438,25 @@ docRoutes('dss', (r) => {
       pinned: pinned ?? current.pinned,
     };
     ctx.store.kv.set(settingsKey(id), next);
+    // Record each change of the published page, so the dialog can show who
+    // released which version to whom, and when.
+    const changed =
+      published !== undefined &&
+      (published?.slug !== current.published?.slug ||
+        published?.version !== current.published?.version ||
+        published?.audience !== current.published?.audience);
+    if (changed) {
+      ctx.store.kv.set(releasesKey(id), [
+        ...releasesOf(ctx, id),
+        {
+          slug: published?.slug ?? null,
+          version: published?.version ?? null,
+          audience: published?.audience ?? null,
+          by: viewer,
+          at: ctx.now().toISOString(),
+        },
+      ]);
+    }
     refreshSidebar();
     await ctx.store.flush();
     return json(next);
