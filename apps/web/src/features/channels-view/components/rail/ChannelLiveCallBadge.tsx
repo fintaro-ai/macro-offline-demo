@@ -6,6 +6,7 @@ import { useActiveCallsQuery } from '@queries/call/call';
 import { Show } from 'solid-js';
 import { CallLiveChip } from '../../../channel/Call/components/CallLiveChip';
 import { useParticipantSpeaking } from '../../../channel/Call/primitives/use-call-speaking';
+import { CallRoomFaces } from '../../../channel/Call/views/CallRoomFaces';
 
 /** Only mounted for a live row; shares the app's existing active-call query. */
 export function ChannelLiveCallBadge(props: { channelId: string }) {
@@ -32,6 +33,7 @@ export function ChannelLiveCallBadge(props: { channelId: string }) {
       });
     return local ? [local, ...remote] : remote;
   };
+
   return (
     <span class="flex shrink-0 items-center gap-1.5">
       <Show when={joined()}>
@@ -42,6 +44,9 @@ export function ChannelLiveCallBadge(props: { channelId: string }) {
           size="sm"
           suppressClick
         />
+      </Show>
+      <Show when={!joined()}>
+        <CallRoomFaces callId={summary()?.callId} isHighlighted={isSpeaking} />
       </Show>
       <CallLiveChip
         channelId={props.channelId}

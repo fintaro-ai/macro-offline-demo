@@ -110,6 +110,9 @@
       "@service-static-files/*": [
         "./src/lib/service-clients/service-static-files/*"
       ],
+      "@service-availability/*": [
+        "./src/lib/service-clients/service-availability/*"
+      ],
       "@service-call/*": [
         "./src/lib/service-clients/service-call/*"
       ],

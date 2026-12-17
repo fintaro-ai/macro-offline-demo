@@ -4925,6 +4925,15 @@ export default {
     ungroupFrom: 'Aus „{{label}}“ entfernen',
     nameContains: 'Name enthält „{{text}}“',
   },
+  availability: {
+    focus: 'Im Fokus',
+    break: 'In der Pause',
+    dnd: 'Nicht stören',
+    free: 'Erreichbar',
+    until: '{{status}} · bis {{time}}',
+    withNote: '{{status}} · {{note}}',
+    withNoteUntil: '{{status}} · {{note}} · bis {{time}}',
+  },
   channelLinkPreviews: {
     remove: 'Link-Vorschauen entfernen',
     removeTitle: 'Link-Vorschauen entfernen?',

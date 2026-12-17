@@ -4,7 +4,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 
 | Status | Anzahl |
 |---|---|
-| geht | 157 |
+| geht | 158 |
 | teilweise | 69 |
 | in Arbeit | 14 |
 | ungeprüft | 62 |
@@ -18,13 +18,13 @@ Wo es in der Oberfläche liegt:
 | Erreichbar | Anzahl |
 |---|---|
 | sichtbar (Standard) | 142 |
-| nur mit ?demo-tools | 132 |
+| nur mit ?demo-tools | 133 |
 | nicht erreichbar | 11 |
 | nur per URL-Parameter | 9 |
 | nur Agent/WebMCP | 8 |
 | unklar | 1 |
 
-## geht (157)
+## geht (158)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -201,6 +201,7 @@ Wo es in der Oberfläche liegt:
 | Verträge / Verträge | Verträge: Pakete aus Drive-PDF anlegen, Felder platzieren, senden, erinnern, selbst unterschreiben, Zertifikat, ablehnen, stornieren | sichtbar (Standard) | Sidebar > Verträge | Desktop DE / Handy DE / Handy EN | Es wird keine Mail versandt. Anlegen geht nur am Desktop. Auf dem Handy gibt es keinen Navigationseintrag (NO_ENTRY). In Zeile 7 erscheint ein ungeklärter Chip „OFFLINE“. Englisch steht „1 pages“. Das Zertifikat nannte im Inventurlauf „Kira Contracts“ (damalige Standardmarke). Desktop EN ist nicht geprüft. |
 | Demo-Hülle & Branding / UI-Kit Warmthunder | Prüfung jedes UI-Kits: `variants/kits.test.ts` (für jede Variante Shell, Name und Hinweis auf Deutsch und Englisch, alle genannten Texte aller Namensräume in beiden Sprachen, auch im gemeinsamen Ordner `kit/`, README mit den Pflichtabschnitten, CSS nur unter der Kit-Wurzel (nicht in `:not()`/`:has()`, Attribut ganz), nichts von außen, keine Rastergrafik, keine Importe aus einem anderen Kit) und `demo/scripts/kit-check.ts` im Browser (Malen und Bereit ab der Rahmenadresse, jeder Starter-Eintrag bis zur Meldung des Rahmens, eigene Ansichten bis gezeichnet (`data-kit-view`), auf dem Fenster-Desktop Fenster-Operationen mit Prüfung auf neu eingehängte Fenster und Heap mit 4 und 8 Fenstern, Heap nach GC, genau ein Rahmen, keine Macro-Navigation darin (Seitenleiste, Rail, Handy-Dock), keine Anfrage nach außen, `--plain`, `--budgets` mit Warmthunders strengeren Zielen); gemeinsame Kit-Doku `variants/kit/README.md` | nicht erreichbar (Entwickler-Skript und Unit-Test) | `bun src/demo/scripts/kit-check.ts <URL> --kit=warmthunder` | Desktop DE hell (2 Läufe) / Desktop EN dunkel Kira / Tablet DE (1100×820) / Handy DE / `warmthunder-tabs` Desktop DE und Handy EN dunkel (statischer Build ce2dc08117) | Alle Läufe ohne Fehler: gemalt 1,9–2,2 s, bereit 2,7–3,1 s nach der Rahmenadresse; Fenster oder Tab vorn nach 44–705 ms (Kalender am langsamsten); Fenster-Operationen auf einem Fenster 15–58 ms, 0 neu eingehängte Fenster; Heap 121–128 MB beim Start, 150–170 MB mit vier Modulen oder Fenstern, 199–202 MB mit 8 Fenstern; ein Rahmen, keine Macro-Navigation darin, keine Anfrage nach außen, keine Seiten- oder Konsolenfehler; die normale URL zeigt kein Kit. Über dem Budget: eigene Ansichten als Fenster 119–219 ms gezeichnet (Ziel 150 ms, in den Tabs 31–52 ms), Minimieren auf dem Tablet einmal 58 ms (Ziel 50 ms). Nicht gemessen: Bildrate beim Ziehen, Animationsdauer. Gefunden: Fenstertitel nimmt Macros Teilungsnamen („Channels“ auch auf Deutsch); die Warmthunder-Leiste bleibt hell, wenn Macro dunkel ist (Kit-Thema ist eine eigene Einstellung, Standard hell). |
 | Demo-Hülle & Branding / Demo-Hülle | Heiße Ecke auf der normalen Seite: fährt eine Maus in das 56-x-56-px-Feld unten rechts, blendet sich der Demo-Knopf ein (gleicher Knopf wie der Launcher) und nach 1,5 s ohne Maus wieder aus; ein Klick tut dasselbe wie Alt+Umschalt+D (Werkzeuge an, Steuerung offen) | sichtbar (Standard) | Maus nach unten rechts (nicht am Handy, nicht unter Automation ohne ?demo-shell, nicht mit ?demo-clean, nicht mit ?demo-tools: dort hat die Demo-Hülle den Knopf) | Desktop DE / Desktop EN | Kein Element liegt über der App: ein einzelner Pointer-Listener prüft das Feld, der Knopf existiert nur während des Zeigens. Code `ui/hot-corner.ts`, `ui/hot-corner-button.tsx`; Unit- und Komponententests und Browser-Prüfung. |
+| App / Chat | Räume und Status: die Chat-Seitenleiste zeigt zu jeder laufenden Besprechung die Gesichter der Anwesenden (ohne beizutreten) und an einer Einzelunterhaltung den Status der Person (Fokus, Pause, nicht stören, mit Ablaufzeit) | nur mit ?demo-tools | Chat; Abschnitt „Live“ und Zeilen der Einzelunterhaltungen | Desktop DE / Desktop EN / Handy DE / Handy EN (`tests/demo-e2e/rooms.spec.ts`, beide Modi) | Auf dem Handy zeichnet die Chat-Liste eigene Zeilen, deshalb gibt es dort weder Gesichter noch Status (der Handy-Lauf prüft genau das). Niemand kann einen Status setzen: der Handler ist lesend, die Werte kommen aus dem Seed. |
 
 ## teilweise (69)
 

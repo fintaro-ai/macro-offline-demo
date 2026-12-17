@@ -1,28 +1,29 @@
+import {
+  type ChannelRow,
+  COMMS_TABLES,
+  type MessageRow,
+  mentionedUserIds,
+  type SectionRow,
+  userMention,
+} from '../handlers/channels-calls-notifications/model';
 import { notificationRow } from '../handlers/channels-calls-notifications/notify';
 import { channelPostNotification } from '../handlers/channels-calls-notifications/post-notification';
 import {
-  COMMS_TABLES,
-  userMention,
-  mentionedUserIds,
-  type SectionRow,
-  type ChannelRow,
-  type MessageRow,
-} from '../handlers/channels-calls-notifications/model';
-import {
-  DOCUMENTS_TABLE,
   type DemoDocumentRow,
+  DOCUMENTS_TABLE,
 } from '../handlers/documents-editors/model';
+import { seedAvailability } from './channels-calls-notifications/availability';
+import { seedCalls } from './channels-calls-notifications/calls';
 import {
   SEED_CHANNELS,
   SEED_SECTIONS,
   type SeedChannel,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
-import { seedCalls } from './channels-calls-notifications/calls';
 import { seedExternal } from './channels-calls-notifications/external';
 import { SLACK_DEMO_CHANNELS } from './channels-calls-notifications/slack';
 import { DOC_KEYS_KV } from './documents-editors/rows';
-import { registerSeed, type DemoSeedContext } from './registry';
+import { type DemoSeedContext, registerSeed } from './registry';
 
 function messageTime(ctx: DemoSeedContext, spec: string): string {
   const minutes = /^m-(\d+)$/.exec(spec);
@@ -208,6 +209,7 @@ registerSeed(
       channelId: (key) => ctx.ids.uuid(`channel:${key}`),
     });
     seedExternal(world, ctx);
+    seedAvailability(world, ctx);
     const sections = (world.tables[COMMS_TABLES.sections] ??= {});
     for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
       const id = ctx.ids.uuid('section:' + seed.key);
@@ -225,5 +227,5 @@ registerSeed(
       } satisfies SectionRow;
     }
   },
-  { order: 160, version: 8 }
+  { order: 160, version: 10 }
 );

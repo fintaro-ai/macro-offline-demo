@@ -2073,6 +2073,82 @@ the round plays at the stored speed. Tests: `simulation/clock.test.ts` (the
 scheduler) and `simulation/engine.test.ts` (a whole round on a seeded world,
 reset, pause).
 
+## Rooms: who is in a channel's call
+
+A channel's call is a place people sit in, so the demo answers who is in it
+before the viewer joins. `ActiveCallSummary` carries a participant count and
+no identities, so the faces come from the call record, which a channel member
+may read without joining.
+
+- `recordParticipants` (`handlers/channels-calls-notifications/calls.ts`) adds
+  a participant row for each colleague the fake room holds who has none, with
+  `withRoomOccupants` from `features/channel/Call/core/room-presence.ts`. Only
+  the person who opened a room joins through the API; the rest are in the
+  room, and without this they read as absent. `/call/:channelId/active` counts
+  the same list, so the chip's number and the faces never disagree.
+- Reading a record joins nobody and writes nothing.
+- `roomRoster` orders the faces: people who left and agents are dropped, a
+  rejoin shows once at its newest join, and the viewer comes first. Its three
+  levels are `away`, `listening` (in the room, no microphone track at all) and
+  `audible`.
+- The seeded world holds two open rooms: a pairing call in the development
+  channel (with the [live transcript](#live-call-transcripts-handlerschannels-calls-notificationslive-transcriptts)
+  below) and a 26-minute room in the coffee-corner channel with three people,
+  only one of whom joined through the API.
+- Two surfaces draw them, both through `CallRoomFaces`: the channel row's
+  live badge, and the Chat sidebar's **Live** section, which is what the
+  redesigned sidebar (`enable-channel-sidebar-redesign`, on in the demo)
+  actually renders.
+- The faces show only with `?demo-tools`, through
+  `enable-channel-room-presence` (App patches); the plain URL stays identical
+  to production. `tests/demo-e2e/rooms.spec.ts` checks both modes.
+
+## Availability: may I write to them now?
+
+A room says who is there; a status says whether the person wants to be reached
+at all. `GET /availability` lists what each colleague has set, and the rules
+live in `features/availability/core/status.ts`, each applied where its
+knowledge is:
+
+- **Every status expires.** `until` is part of the status, so "in focus" ends
+  by itself instead of standing all afternoon. The reader holds the clock:
+  `activeStatus` drops an expired one, and the dot waits for the exact moment
+  its status runs out, so it goes by itself with no polling.
+- **A status explains, it never blocks.** There is deliberately no code that
+  hides, holds back or refuses anything: a status is something to read, and
+  the composer, the send button and every other control stay as they were.
+- **The room beats the status.** Someone sitting in a running room is plainly
+  there, so the handler leaves them out of the list entirely, however they set
+  themselves; their status is kept and returns the moment they leave. Only the
+  server knows every room, so that rule is the server's alone, and no client
+  copy of it exists.
+- The seeded world sets five people who are not in a room (focus, break and
+  "do not disturb", one of them already expired, so an expiry is visible
+  without waiting) and one who is in the coffee-corner room, to show the
+  override. `handlers/channels-calls-notifications/availability.test.ts`
+  checks the list and the override.
+- Setting a status is not answered yet: nothing in the app sets one, so the
+  handler is read-only and the seeded statuses are what the surfaces show.
+- One surface draws it: a one-to-one chat's row in the **desktop** Chat
+  sidebar, on the corner of the other person's avatar, through the sidebar
+  workspace's `renderAvailability` slot (App patches). It sits on the avatar
+  and not beside the name because the row's trailing unread dot is the
+  accent: a status mark next to it read as a second unread, so the kinds
+  avoid the accent too (`core/status.ts`, `toneOf`). It shows only with `?demo-tools`, through
+  `enable-user-availability`. With the flag off the query is disabled, so the
+  plain URL sends no request at all, which `tests/demo-e2e/rooms.spec.ts`
+  checks by recording the page's own fetches.
+- **Not on a phone.** The phone Chat list draws its own rows rather than the
+  desktop `SidebarRow`, so neither the faces nor the dot reach it, and the
+  statuses are never read there. That is the current decision, held by the
+  spec's phone run (`--viewport=phone`, both modes: no dot, no request), so
+  wiring the phone rows means deciding it again — a phone row is narrower and
+  the tooltip stays away on touch, so the dot would have to carry its own
+  label, as it already does (`aria-label`).
+- A kind the server names that this build does not know is dropped where the
+  wire is read (`lib/queries/availability/availability.ts`), so nothing
+  downstream has to draw or name a state it has no colour or word for.
+
 ## Live call transcripts (`handlers/channels-calls-notifications/live-transcript.ts`)
 
 A running call's record (`GET /call/record/:id`) carries a scripted dialogue
@@ -2946,6 +3022,8 @@ steps under `pageCrashes`.
 | `src/features/email-view/components/EmailList.tsx` | Behind the feature flag `enable-upstream-preview-ports` (`enableUpstreamPreviewPorts`, `featureFlags.ts`), which `DEMO_FLAG_OVERRIDES` (`flags.ts`) ties to `DEMO_TOOLS`: beside the reading pane, E marks the hovered row done, as its hover Done button does, never the open thread. Flag off (the plain URL and the real app): macro main's behaviour. |
 | `src/features/drive-view/drive-redesign-create-menu.tsx` | Behind `enable-upstream-preview-ports`: Drive's create menu is wide, with single-line items (`CreateMenuItem` `singleLine`). Flag off: macro main's menu. |
 | `src/features/agents-view/components/AgentSessionPane.tsx` | Behind `enable-upstream-preview-ports`: on a wide touch pane, where the session list stays beside the inline preview (`useInlinePreviewLayout`) and there is no Back button, the phone dock stays. Flag off: macro main's behaviour. |
+| `src/features/channel/Call/views/CallRoomFaces.tsx` (new), `src/features/channels-view/components/rail/ChannelLiveCallBadge.tsx`, `src/features/channels-view/live-calls-sidebar.tsx`, `src/features/meetings/components/live-calls-sidebar.tsx` | Behind `enable-channel-room-presence` (`enableChannelRoomPresence`, `featureFlags.ts`), which `DEMO_FLAG_OVERRIDES` (`flags.ts`) ties to `DEMO_TOOLS`: a room the viewer has not joined shows its faces, read from the call record (`useLiveCallRecordQuery`) and ordered by `roomRoster` (`features/channel/Call/core/room-presence.ts`). `CallRoomFaces` holds that, and both surfaces compose it: the channel row's live badge, and the Chat sidebar's **Live** section, where `LiveCallsSidebar` gained an optional `presence` slot between a row's name and its action. Flag off (the plain URL and the real app): both render exactly what they did and read nothing, because the query takes an empty call id and the slot is left out. |
+| `src/features/availability/` (new), `src/features/channels-view/redesign/components/SidebarRow.tsx`, `src/features/channels-view/redesign/context/sidebar-workspace-context.ts`, `src/features/channels-view/redesign/primitives/create-live-sidebar-workspace.tsx` | Behind `enable-user-availability` (`enableUserAvailability`, `featureFlags.ts`), which `DEMO_FLAG_OVERRIDES` (`flags.ts`) ties to `DEMO_TOOLS`: a one-to-one chat's row carries the other person's availability dot, on the corner of their avatar (the row's own unread dot owns the accent, so the status kinds take success, warning, failure and muted instead). The sidebar workspace context gained an optional `renderAvailability(userId, place)` slot beside `renderLiveCalls`, which the live workspace fills with `UserAvailability`, and the row passes the class that places the badge over the icon; `SidebarRow` only asks for it, so the row itself knows nothing about statuses and the sidebar's own tests mount without the flag's providers. Flag off (the plain URL and the real app): the query is disabled and the dot draws nothing, so the row renders and reads exactly what it did. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
 | `src/features/agent-screen/screen-reference.ts` | Not demo-specific, a fix: a screen link written as the app path alone (`/app/screen/<id>`) is read without the page's origin, which is `null` for a page opened from a file, so an agent's screen chip shows there too. |
 
@@ -2968,7 +3046,11 @@ shortcut profiles (`enable-hotkey-profiles`, on only in dev builds of
 production: Settings → Shortcuts' profile section) and
 `enable-upstream-preview-ports` (Mail's E on the hovered row, Drive's wide
 create menu, the phone dock beside an agent session's inline preview; App
-patches). They are read once per page; switching the tools needs a reload.
+patches) and `enable-channel-room-presence` (a live channel row's faces
+before the viewer joins; [Rooms](#rooms-who-is-in-a-channels-call)) and
+`enable-user-availability` (a chat row's availability dot;
+[Availability](#availability-may-i-write-to-them-now)). They
+are read once per page; switching the tools needs a reload.
 
 SyncLogin (`synclogin/`, `ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS`) shows only with
 `?demo-tools`: a sign-in choice in Macro's own card (the known account, a

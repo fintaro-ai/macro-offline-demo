@@ -6,6 +6,7 @@ import { useCallContextOptional } from '@channel/Call/CallContext';
 import { getMeetingPath, getMeetingShareToken } from '@channel/Call/call-link';
 import { joinChannelCall } from '@channel/Call/join-channel-call';
 import { openChannelCallTab } from '@channel/Call/open-channel-call-tab';
+import { CallRoomFaces } from '@channel/Call/views/CallRoomFaces';
 import { DebugSuspense } from '@channel/DebugSuspense';
 import { toast } from '@core/component/Toast/Toast';
 import { ENABLE_CALLS } from '@core/constant/featureFlags';
@@ -103,6 +104,11 @@ function ChatLiveCalls() {
             if (token) navigate(getMeetingPath(token));
           })
           .exhaustive()
+      }
+      presence={(call) =>
+        call.kind === 'channel' && !call.joined ? (
+          <CallRoomFaces callId={call.id} />
+        ) : null
       }
       onDismiss={(call) => dismissIncomingCallEverywhere(call.id, userId())}
     />

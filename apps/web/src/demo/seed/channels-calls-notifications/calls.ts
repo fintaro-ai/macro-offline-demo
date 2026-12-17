@@ -4,9 +4,9 @@
  * share links.
  */
 import {
+  type CallRow,
   COMMS_KV,
   COMMS_TABLES,
-  type CallRow,
   type MeetingRow,
   type MessageRow,
   type NotificationRow,
@@ -775,6 +775,59 @@ export function seedCalls(
     reactions: [],
     createdAt: liveStart,
     updatedAt: liveStart,
+    editedAt: null,
+    deletedAt: null,
+  };
+
+  // A second room is open in #kaffeeküche, so a channel list shows more than
+  // one place people are sitting in. Nobody started it as a meeting: three
+  // colleagues are simply in there, which is what a channel row reports
+  // before the viewer joins (`Call/core/room-presence.ts`).
+  const cornerId = ctx.ids.uuid('call:live-corner');
+  const cornerChannel = helpers.channelId('kaffeekueche');
+  const cornerStart = ctx.at({ minutes: -26 });
+  const cornerPeople = ['katharina', 'elif', 'tobias'] as const;
+  calls[cornerId] = {
+    id: cornerId,
+    channelId: cornerChannel,
+    customName: null,
+    createdBy: person(cornerPeople[0]).userId,
+    startedAt: cornerStart,
+    endedAt: null,
+    isActive: true,
+    // Only the person who opened the room joined through the API; the other
+    // two are in the room, which is what the record has to answer for.
+    participants: [
+      {
+        userId: person(cornerPeople[0]).userId,
+        joinedAt: cornerStart,
+        leftAt: null,
+      },
+    ],
+    guests: [],
+    invitees: cornerPeople.map((key) => person(key).userId),
+    declinedBy: [],
+    summary: null,
+    transcript: [],
+    shareWithTeam: true,
+    discussion: 'channel_thread',
+    meetingId: null,
+    recording: false,
+    liveColleagues: cornerPeople.map((key) => person(key).userId),
+  };
+  messages[cornerId] = {
+    id: cornerId,
+    parentType: 'channel',
+    parentId: cornerChannel,
+    threadId: null,
+    kind: 'call_root',
+    senderId: person(cornerPeople[0]).userId,
+    content: '',
+    mentions: [],
+    attachments: [],
+    reactions: [],
+    createdAt: cornerStart,
+    updatedAt: cornerStart,
     editedAt: null,
     deletedAt: null,
   };

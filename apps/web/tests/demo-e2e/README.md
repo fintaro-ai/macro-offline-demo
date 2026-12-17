@@ -168,8 +168,11 @@ Findings that are not the suite's:
 
 Narrower specs on the same helpers, each `bun tests/demo-e2e/<name>.spec.ts <url>`:
 `calendar-contacts-crm`, `tasks-projects-databases`, `polish-i18n-brand`,
-`local-ai-webgpu`, `booking-flows`, `booking-simulator-sync`, `demo-settings`
-and `static-hosting`. `src/demo/README.md` lists what each checks. The
+`local-ai-webgpu`, `booking-flows`, `booking-simulator-sync`, `demo-settings`,
+`rooms` and `static-hosting`. `rooms` is the one that runs the plain URL and
+`?demo-tools` against each other (`--mode=plain|tools`), because the faces it
+checks are a flagged change; its Live section is the desktop sidebar's, so
+`--viewport=phone` only boots Chat. `src/demo/README.md` lists what each checks. The
 acceptance suite does not replace them: it reaches every page and control
 once, they walk one domain's flows in depth (booking links, the simulator,
 every demo switch, a packed static site).
