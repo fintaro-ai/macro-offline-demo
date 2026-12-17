@@ -44,6 +44,8 @@ type WelcomeState = {
   phase: Phase;
   programm: string;
   speichert: boolean;
+  /** Shown when a step failed, instead of nothing happening. */
+  fehler: string | null;
 };
 
 /** How the original's demo stream arrives: 22 characters every 14 ms. */
@@ -80,6 +82,7 @@ export function WelcomeView(props: { page: WelcomePage }) {
     phase: 'start',
     programm: '',
     speichert: false,
+    fehler: null,
   });
   let lauf = 0;
   // Leaving the page ends a running reveal: its loop checks `lauf`.
@@ -109,9 +112,14 @@ export function WelcomeView(props: { page: WelcomePage }) {
   }
 
   async function weiter() {
-    await catchToResult(() =>
+    setState('fehler', null);
+    const saved = await catchToResult(() =>
       saveWorkplace({ abteilung: state.abteilung, arbeitsweise: state.weise })
     );
+    if (saved.isErr()) {
+      setState('fehler', t('workspaceDashboard.changeFailed'));
+      return;
+    }
     if (state.weise === 'chat') {
       open('communication');
       return;
@@ -121,12 +129,17 @@ export function WelcomeView(props: { page: WelcomePage }) {
 
   async function bauen() {
     const mein = ++lauf;
-    setState({ phase: 'baut', programm: '' });
+    setState({ phase: 'baut', programm: '', fehler: null });
     const result = await catchToResult(() =>
       buildDashboard([...state.gewaehlt], state.freitext)
     );
     if (result.isErr()) {
-      if (mein === lauf) setState('phase', 'fragen');
+      if (mein === lauf) {
+        setState({
+          phase: 'fragen',
+          fehler: t('workspaceDashboard.changeFailed'),
+        });
+      }
       return;
     }
     const fertig = result.value.programm;
@@ -138,12 +151,15 @@ export function WelcomeView(props: { page: WelcomePage }) {
   }
 
   async function uebernehmen() {
-    setState('speichert', true);
+    setState({ speichert: true, fehler: null });
     const saved = await catchToResult(() =>
       saveDashboard(state.programm, 'Onboarding')
     );
     if (saved.isErr()) {
-      setState('speichert', false);
+      setState({
+        speichert: false,
+        fehler: t('workspaceDashboard.changeFailed'),
+      });
       return;
     }
     if (state.weise === 'beides') setWorkspaceLayout('duo', 'chat');
@@ -197,6 +213,17 @@ export function WelcomeView(props: { page: WelcomePage }) {
             <h1 class="text-2xl font-semibold tracking-tight">{titel()}</h1>
           </div>
         </div>
+
+        <Show when={state.fehler}>
+          {(fehler) => (
+            <p
+              role="alert"
+              class="ws-fade-up mt-4 rounded-xl bg-ws-warn-soft px-4 py-2.5 text-sm text-ws-warn"
+            >
+              {fehler()}
+            </p>
+          )}
+        </Show>
 
         <Switch>
           <Match when={state.phase === 'start'}>

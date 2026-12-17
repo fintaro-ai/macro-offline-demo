@@ -10,6 +10,7 @@ import { cn } from '@ui/utils/classname';
 import type { JSX } from 'solid-js';
 import { For, Index, Show } from 'solid-js';
 import { match, P } from 'ts-pattern';
+import { tr } from './tr';
 
 export type BlockProps = Record<string, unknown>;
 
@@ -130,28 +131,65 @@ export function ZielLink(props: {
   );
 }
 
-function statusClass(text: string) {
+export type StatusArt = 'ok' | 'warn' | 'achtung' | 'info' | 'muted';
+
+/** How a status word reads: yellow and medium are a caution, not news. */
+export function statusArt(text: string): StatusArt {
   if (/erledigt|ok|gruen|grün|fertig|abschluss|niedrig/i.test(text)) {
-    return 'ws-pill-ok';
+    return 'ok';
   }
   if (/verz|hoch|rot|widerspruch|blockiert|überfällig|kritisch/i.test(text)) {
-    return 'ws-pill-warn';
+    return 'warn';
   }
-  if (/arbeit|laeuft|läuft|verhandlung|mittel|gelb|korrektur/i.test(text)) {
-    return 'ws-pill-info';
-  }
-  return 'ws-pill-muted';
+  if (/mittel|gelb/i.test(text)) return 'achtung';
+  if (/arbeit|laeuft|läuft|verhandlung|korrektur/i.test(text)) return 'info';
+  return 'muted';
 }
 
-export function Status(props: { text?: unknown }) {
+/** An amber that stays readable on the light and the dark ground. */
+const ACHTUNG = '#ca8a04';
+
+const ACHTUNG_PILL: JSX.CSSProperties = {
+  background: `color-mix(in srgb, ${ACHTUNG} 16%, transparent)`,
+  color: `color-mix(in srgb, ${ACHTUNG} 72%, var(--ws-ink))`,
+  'box-shadow': `inset 0 0 0 1px color-mix(in srgb, ${ACHTUNG} 30%, transparent)`,
+};
+
+export function Status(props: { text?: unknown; art?: StatusArt }) {
   const value = () => text(props.text);
+  const art = () => props.art ?? statusArt(value());
   return (
     <Show when={value()}>
-      <span class={cn('ws-pill shrink-0', statusClass(value()))}>
+      <span
+        class={cn(
+          'ws-pill shrink-0',
+          art() !== 'achtung' && `ws-pill-${art()}`
+        )}
+        style={art() === 'achtung' ? ACHTUNG_PILL : undefined}
+      >
         {value()}
       </span>
     </Show>
   );
+}
+
+/**
+ * A project's traffic light (`gruen`, `gelb`, `rot`) as a word and its look:
+ * the colour's name alone says nothing about the project.
+ */
+export function ampelStatus(
+  ampel: string
+): { wort: string; art: StatusArt } | undefined {
+  if (/rot/i.test(ampel)) {
+    return { wort: tr('Kritisch', 'Critical'), art: 'warn' };
+  }
+  if (/gelb/i.test(ampel)) {
+    return { wort: tr('Achtung', 'Attention'), art: 'achtung' };
+  }
+  if (/gruen|grün/i.test(ampel)) {
+    return { wort: tr('Im Plan', 'On track'), art: 'ok' };
+  }
+  return undefined;
 }
 
 // ---------- Blocks ----------
@@ -570,6 +608,7 @@ export function Liste(props: { p: BlockProps }) {
 export function Fortschritt(props: { p: BlockProps }) {
   const w = () => Math.max(0, Math.min(100, Number(props.p.wert || 0)));
   const ampel = () => text(props.p.ampel);
+  const lage = () => ampelStatus(ampel());
   return (
     <Kachel
       titel={text(props.p.titel)}
@@ -577,7 +616,7 @@ export function Fortschritt(props: { p: BlockProps }) {
       standard="m"
       aktion={
         <Show when={ampel()}>
-          <Status text={ampel()} />
+          <Status text={lage()?.wort ?? ampel()} art={lage()?.art} />
         </Show>
       }
     >
@@ -588,13 +627,13 @@ export function Fortschritt(props: { p: BlockProps }) {
         <div
           class={cn(
             'h-full rounded-full',
-            /rot/.test(ampel())
-              ? 'bg-ws-warn'
-              : /gelb/.test(ampel())
-                ? 'bg-ws-accent'
-                : 'bg-ws-ok'
+            lage()?.art === 'warn' && 'bg-ws-warn',
+            lage()?.art !== 'warn' && lage()?.art !== 'achtung' && 'bg-ws-ok'
           )}
-          style={{ width: `${w()}%` }}
+          style={{
+            width: `${w()}%`,
+            ...(lage()?.art === 'achtung' ? { background: ACHTUNG } : {}),
+          }}
         />
       </div>
       <Show when={optionalText(props.p.text)}>

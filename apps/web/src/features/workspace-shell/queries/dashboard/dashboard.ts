@@ -115,7 +115,7 @@ export async function undoDashboard() {
   return stand;
 }
 
-/** Clears the dashboard and its versions, so the welcome page comes first. */
+/** Clears the dashboard, keeping its versions, so the welcome page comes first. */
 export async function clearDashboard() {
   const stand = await throwOnErr(() =>
     workspaceClient.delete<DashboardStand>('/dashboard?alles=1')

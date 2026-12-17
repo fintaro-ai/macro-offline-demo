@@ -89,7 +89,13 @@ export function ProgramView(props: { program: string }) {
             <For each={keys()}>
               {(key) => (
                 <Show when={tiles().find((tile) => tile.key === key)}>
-                  {(node) => <Block node={node()} onOpen={openPage} />}
+                  {(node) => (
+                    // `contents` keeps the tile in the grid; the name lets the
+                    // page jump to a tile it just added
+                    <div class="contents" data-kachel={key}>
+                      <Block node={node()} onOpen={openPage} />
+                    </div>
+                  )}
                 </Show>
               )}
             </For>

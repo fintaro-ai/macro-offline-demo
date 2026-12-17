@@ -30,6 +30,7 @@ import {
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { HintButton } from '../../components/dashboard/hint-button';
+import { tr } from '../../components/dashboard/tr';
 import { VoiceButton } from '../../components/dashboard/voice-button';
 import { Kugel, wordmarkName } from '../../components/kugel';
 import {
@@ -67,8 +68,19 @@ type DashboardState = {
   antwort: string | null;
   laeuft: boolean;
   bearbeiten: boolean;
+  /** "Build anew" waits for a yes. */
+  fragtNeu: boolean;
   versionen: number;
 };
+
+/** How long a tile that was just added stays marked. */
+const MARKIERT_MS = 1600;
+const MARKIERUNG = [
+  'ring-2',
+  'ring-ws-accent',
+  'ring-offset-2',
+  'ring-offset-ws-bg',
+];
 
 export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
   const openPage = useOpenWorkspacePage();
@@ -79,9 +91,30 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
     antwort: props.neu ? t('workspaceDashboard.ready') : null,
     laeuft: false,
     bearbeiten: false,
+    fragtNeu: false,
     versionen: props.page.versionen,
   });
   const info = () => rootInfo(state.programm);
+  let kacheln: HTMLDivElement | undefined;
+
+  /** Scrolls to a tile and marks it briefly, so an addition is seen. */
+  function anspringen(id: string) {
+    requestAnimationFrame(() => {
+      const kachel = kacheln?.querySelector(
+        `[data-kachel="${CSS.escape(id)}"] > *`
+      );
+      if (!(kachel instanceof HTMLElement)) return;
+      const ruhig = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      kachel.scrollIntoView({
+        behavior: ruhig ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      kachel.classList.add(...MARKIERUNG);
+      setTimeout(() => kachel.classList.remove(...MARKIERUNG), MARKIERT_MS);
+    });
+  }
 
   async function speichern(programm: string, anlass: string) {
     const saved = await catchToResult(() => saveDashboard(programm, anlass));
@@ -93,8 +126,10 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
     return true;
   }
 
-  async function aendern(wunsch: string) {
+  /** `anlass` names the version; a chip sends its block id as the wish. */
+  async function aendern(wunsch: string, anlass = wunsch) {
     if (!wunsch.trim() || state.laeuft) return;
+    const vorher = info()?.ids ?? [];
     setState({ laeuft: true, wunsch: '', antwort: null });
     const result = await catchToResult(() =>
       changeDashboard(state.programm, wunsch)
@@ -110,8 +145,12 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
     const ergebnis =
       art === 'patch' ? mergeStatements(state.programm, programm) : programm;
     if (ergebnis.trim() && ergebnis !== state.programm) {
-      const ok = await speichern(ergebnis, wunsch);
-      if (ok) setState('antwort', antwort ?? t('workspaceDashboard.done'));
+      const ok = await speichern(ergebnis, anlass);
+      if (ok) {
+        setState('antwort', antwort ?? t('workspaceDashboard.done'));
+        const neu = info()?.ids.find((id) => !vorher.includes(id));
+        if (neu) anspringen(neu);
+      }
     } else {
       setState('antwort', antwort ?? t('workspaceDashboard.unchanged'));
     }
@@ -128,9 +167,15 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
     });
   }
 
+  /** Empties the dashboard for the welcome page; undo brings it back later. */
   async function neuBauen() {
+    setState('fragtNeu', false);
     const result = await catchToResult(() => clearDashboard());
-    if (result.isOk()) openPage('welcome');
+    if (result.isErr()) {
+      setState('antwort', t('workspaceDashboard.changeFailed'));
+      return;
+    }
+    openPage('welcome');
   }
 
   // Arrange mode: move, widen, narrow or remove tiles, right in the program
@@ -169,7 +214,15 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
     return zeile?.[1] || props.page.labels[id] || id;
   }
 
-  const vorschlaege = () => (state.laeuft ? [] : props.page.vorschlaege);
+  /** The suggestions with their block ids (the page names them by label). */
+  const vorschlaege = () => {
+    if (state.laeuft) return [];
+    const ids = Object.entries(props.page.labels);
+    return props.page.vorschlaege.flatMap((label) => {
+      const id = ids.find(([, l]) => l === label)?.[0];
+      return id ? [{ id, label }] : [];
+    });
+  };
 
   return (
     <div class="px-4 pb-10 pt-5 md:px-8 md:pt-7">
@@ -225,7 +278,9 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
             label={t('workspaceDashboard.arrange')}
             pressed={state.bearbeiten}
             class={cn(state.bearbeiten && '!text-ws-accent-readable')}
-            onClick={() => setState('bearbeiten', (b) => !b)}
+            onClick={() =>
+              setState({ bearbeiten: !state.bearbeiten, fragtNeu: false })
+            }
           >
             <PencilIcon class="size-4" />
           </HintButton>
@@ -255,13 +310,12 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
                 class="ws-pill ws-pill-muted hover:bg-ws-accent-soft hover:text-ws-accent-readable"
                 onClick={() =>
                   fireAndForget(
-                    // The rule engine reads German wishes; the label is German data.
-                    aendern(`${v} dazu`),
+                    aendern(v.id, `${v.label} dazu`),
                     'workspace-dashboard.change'
                   )
                 }
               >
-                + {v}
+                + {v.label}
               </button>
             )}
           </For>
@@ -279,22 +333,62 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
                 <button
                   type="button"
                   class="ws-btn ws-btn-ghost text-xs"
-                  onClick={() =>
-                    fireAndForget(neuBauen(), 'workspace-dashboard.clear')
-                  }
+                  aria-expanded={state.fragtNeu}
+                  onClick={() => setState('fragtNeu', true)}
                 >
                   {t('workspaceDashboard.buildAnew')}
                 </button>
                 <button
                   type="button"
                   class="ws-btn text-xs"
-                  onClick={() => setState('bearbeiten', false)}
+                  onClick={() =>
+                    setState({ bearbeiten: false, fragtNeu: false })
+                  }
                 >
                   <CheckIcon class="size-3.5" />{' '}
                   {t('workspaceDashboard.finished')}
                 </button>
               </div>
             </div>
+            <Show when={state.fragtNeu}>
+              <div
+                role="alert"
+                class="ws-fade-up mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-ws-line bg-ws-bg p-3 text-sm"
+              >
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">
+                    {tr(
+                      'Alle Bausteine entfernen und neu beginnen?',
+                      'Remove all blocks and start over?'
+                    )}
+                  </p>
+                  <p class="text-xs text-ws-muted">
+                    {tr(
+                      'Ihr jetziges Dashboard bleibt erhalten: Mit „Rückgängig“ holen Sie es zurück.',
+                      'Your current dashboard is kept: “Undo” brings it back.'
+                    )}
+                  </p>
+                </div>
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    class="ws-btn text-xs"
+                    onClick={() => setState('fragtNeu', false)}
+                  >
+                    {tr('Abbrechen', 'Cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    class="ws-btn ws-btn-primary text-xs"
+                    onClick={() =>
+                      fireAndForget(neuBauen(), 'workspace-dashboard.clear')
+                    }
+                  >
+                    {tr('Neu beginnen', 'Start over')}
+                  </button>
+                </div>
+              </div>
+            </Show>
             <ul class="divide-y divide-ws-line">
               <Index each={i().ids}>
                 {(id, index) => (
@@ -342,7 +436,10 @@ export function DashboardView(props: { page: DashboardPage; neu: boolean }) {
         )}
       </Show>
 
-      <div class={cn('mt-6 transition', state.laeuft && 'opacity-70')}>
+      <div
+        ref={kacheln}
+        class={cn('mt-6 transition', state.laeuft && 'opacity-70')}
+      >
         <ProgramView program={state.programm} />
       </div>
 

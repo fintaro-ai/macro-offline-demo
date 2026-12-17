@@ -74,11 +74,12 @@ it('starts a sales employee with the model-built sales dashboard', async () => {
   store.setSession({ signedIn: true, userId: sales.userId });
   const { body } = await call<Page>('GET', '/dashboard/page');
   expect(body.programm).toContain('Übersicht Vertrieb');
+  // Its own tiles count as their blocks: nothing it shows is offered again
   expect(body.vorschlaege).toEqual([
-    'Meine Termine heute',
-    'Meine Aufgaben',
-    'Was ich freigeben muss',
-    'Gewichtete Pipeline',
+    'Volumen je Kunde',
+    'Pipeline-Anteile',
+    'Service-Tickets',
+    'Wissenssuche',
   ]);
 });
 
@@ -123,6 +124,37 @@ it('builds a new dashboard from wishes and clears it for the welcome page', asyn
 
   await call('DELETE', '/dashboard?alles=1');
   expect((await call<Page>('GET', '/dashboard/page')).body.programm).toBeNull();
+});
+
+it('keeps the old dashboard when building anew, so undo brings it back', async () => {
+  const { body: alt } = await call<Page>('GET', '/dashboard/page');
+  await call('DELETE', '/dashboard?alles=1');
+  const leer = (await call<Page>('GET', '/dashboard/page')).body;
+  expect(leer.programm).toBeNull();
+  expect(leer.versionen).toBe(1);
+
+  const { body: neu } = await call<{ programm: string }>(
+    'POST',
+    '/dashboard/bauen',
+    { modus: 'neu', wuensche: ['b_aufgaben'], freitext: '' }
+  );
+  await call('PUT', '/dashboard', {
+    programm: neu.programm,
+    anlass: 'Onboarding',
+  });
+  const undone = await call<{ programm: string }>('DELETE', '/dashboard');
+  expect(undone.body.programm).toBe(alt.programm);
+});
+
+it('adds a suggested block by its id', async () => {
+  const { body: start } = await call<Page>('GET', '/dashboard/page');
+  const { body } = await call<{ programm: string; antwort: string }>(
+    'POST',
+    '/dashboard/bauen',
+    { modus: 'hinzufuegen', programm: start.programm, id: 'b_risiken' }
+  );
+  expect(body.programm).toContain('b_risiken = Liste(');
+  expect(body.antwort).toBe('„Risiken“ hinzugefügt.');
 });
 
 it('serves the welcome page its templates and wishes', async () => {

@@ -485,7 +485,7 @@ one. After "clear all" the empty state is stored and the welcome page shows.
 
 | | |
 | --- | --- |
-| Purpose | Undo (restore the newest version) or, with `?alles=1`, clear program and versions. |
+| Purpose | Undo (restore the newest version) or, with `?alles=1`, clear the program; the current program is kept as a version ("Vor dem Neubau"), so Undo after a rebuild brings it back. |
 | Request | query `alles=1` optional |
 | Response | `DashboardStand` |
 | Access | `screen:dashboard` |

@@ -8,6 +8,7 @@
  * demo mode. The original streams the program; here it comes whole and the
  * page reveals it statement by statement.
  */
+import { rootInfo } from '@app/features/workspace-shell/core/dashboard/program';
 import { status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { abteilungFuer, einstellungen } from './lib/arbeitsplatz';
@@ -16,7 +17,9 @@ import { BLOECKE, blockLabel } from './lib/dashboard/bloecke';
 import { ABTEILUNG_EN } from './lib/dashboard/englisch';
 import {
   demoAendern,
+  demoHinzufuegen,
   demoNeu,
+  kachelFuer,
   pruefen,
   standardDashboard,
   wunschChips,
@@ -53,7 +56,8 @@ function werkzeugNamen(p: Persona): string[] {
 /**
  * The person's saved dashboard. A person who never had one starts with
  * their role's (the original's demo fills them in the same way); after
- * "build anew" the empty state is saved and the welcome page comes first.
+ * "build anew" the empty state is saved (the old dashboard kept as a
+ * version) and the welcome page comes first.
  */
 function stand(p: Persona, now: Date): DashboardStand {
   const gespeichert = readJson<DashboardStand | null>(KEY(p.id), null);
@@ -126,14 +130,29 @@ defineRoutes(
       });
     });
 
-    // Undo: restore the last version; `?alles=1` clears it all (welcome again)
+    // Undo: restore the last version. `?alles=1` empties the dashboard for
+    // the welcome page and keeps it as a version, so undo brings it back
+    // once the new one is saved.
     r.delete('/workspace/dashboard', (ctx) => {
       const p = apiMitScreen(['dashboard']);
       if (p instanceof Response) return p;
       const alles = ctx.query.get('alles') === '1';
       stand(p, ctx.now());
       return updateJson<DashboardStand>(KEY(p.id), LEER, (s) => {
-        if (alles) return { programm: null, versionen: [] };
+        if (alles) {
+          if (s.programm) {
+            s.versionen = [
+              {
+                programm: s.programm,
+                zeit: ctx.now().toISOString(),
+                anlass: 'Vor dem Neubau',
+              },
+              ...s.versionen,
+            ].slice(0, MAX_VERSIONEN);
+          }
+          s.programm = null;
+          return s;
+        }
         const [vorher, ...rest] = s.versionen;
         if (vorher) {
           s.programm = vorher.programm;
@@ -143,18 +162,26 @@ defineRoutes(
       });
     });
 
-    // A new dashboard from wishes, or a change from one sentence
+    // A new dashboard from wishes, a change from one sentence, or one block
+    // added by its id (a suggestion chip)
     r.post('/workspace/dashboard/bauen', async (ctx) => {
       const p = apiMitScreen(['dashboard']);
       if (p instanceof Response) return p;
       const b = await koerper(ctx);
       const werkzeuge = werkzeugNamen(p);
-      if (b.modus === 'aendern') {
-        const r = demoAendern(
-          werkzeuge,
-          String(b.programm || ''),
-          String(b.wunsch || '')
-        );
+      if (b.modus === 'aendern' || b.modus === 'hinzufuegen') {
+        const r =
+          b.modus === 'hinzufuegen'
+            ? demoHinzufuegen(
+                werkzeuge,
+                String(b.programm || ''),
+                String(b.id || '')
+              )
+            : demoAendern(
+                werkzeuge,
+                String(b.programm || ''),
+                String(b.wunsch || '')
+              );
         return {
           programm: r.programm,
           art: 'voll',
@@ -185,6 +212,7 @@ defineRoutes(
       if (p instanceof Response) return p;
       const s = stand(p, ctx.now());
       const werkzeuge = werkzeugNamen(p);
+      const ids = rootInfo(s.programm ?? '')?.ids ?? [];
       return {
         programm: s.programm,
         versionen: s.versionen.length,
@@ -194,7 +222,7 @@ defineRoutes(
           BLOECKE.map((b) => [b.id, blockLabel(b.label)])
         ),
         vorschlaege: wunschChips(p, werkzeuge)
-          .filter((c) => !s.programm?.includes(`${c.id} =`))
+          .filter((c) => !kachelFuer(ids, c.id))
           .slice(0, 4)
           .map((c) => c.label),
       };
