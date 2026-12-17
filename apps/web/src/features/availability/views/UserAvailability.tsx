@@ -2,6 +2,7 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { formatLocale, t } from '@app/lib/i18n';
 import { enableUserAvailability } from '@core/constant/featureFlags';
 import { useAvailabilityQuery } from '@queries/availability/availability';
+import { queryReadyGate } from '@queries/gate';
 import { Tooltip } from '@ui';
 import {
   createEffect,
@@ -72,7 +73,9 @@ export function UserAvailability(props: { userId: string; class?: string }) {
   const statuses = useAvailabilityQuery(shows);
   const [tick, setTick] = createSignal(0);
   const stored = createMemo(() => {
-    if (!shows() || !statuses.isSuccess) return undefined;
+    // A failed poll must not blank a dot the cache still holds (FE-48), so
+    // this gates on the query being ready, not on its last read succeeding.
+    if (!shows() || !queryReadyGate(statuses)) return undefined;
     return statusesByUser(statuses.data).get(props.userId);
   });
   const current = createMemo(() => {
@@ -87,9 +90,11 @@ export function UserAvailability(props: { userId: string; class?: string }) {
       if (ends === undefined) return;
       const waitMs = ends - Date.now();
       if (waitMs <= 0) return;
+      // A wait past the 32-bit timer limit would fire at once and spin, so a
+      // distant end is woken for in steps.
       const timer = globalThis.setTimeout(
         () => setTick((count) => count + 1),
-        waitMs
+        Math.min(waitMs, 2_147_483_647)
       );
       onCleanup(() => globalThis.clearTimeout(timer));
     })

@@ -3,6 +3,7 @@ import { UserGroup } from '@core/component/UserGroup';
 import { enableChannelRoomPresence } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { useLiveCallRecordQuery } from '@queries/call/call';
+import { queryReadyGate } from '@queries/gate';
 import { Show } from 'solid-js';
 import { roomRoster } from '../core/room-presence';
 
@@ -28,7 +29,8 @@ export function CallRoomFaces(props: {
     shows() ? (props.callId ?? '') : ''
   );
   const faces = () => {
-    if (!shows() || !record.isSuccess) return [];
+    // A failed poll must not drop faces the cache still holds (FE-48).
+    if (!shows() || !queryReadyGate(record)) return [];
     return roomRoster({
       participants: record.data.participants,
       viewerId: userId(),
