@@ -20,7 +20,11 @@
  *    such a person is simply absent from the list this module reads.
  */
 
-export type AvailabilityKind = 'free' | 'focus' | 'break' | 'dnd';
+import { match } from 'ts-pattern';
+
+const KINDS = ['free', 'focus', 'break', 'dnd'] as const;
+
+export type AvailabilityKind = (typeof KINDS)[number];
 
 export interface AvailabilityStatus {
   readonly userId: string;
@@ -63,16 +67,23 @@ export function endsAt(
 export function toneOf(
   kind: AvailabilityKind
 ): 'success' | 'accent' | 'warning' | 'failure' {
-  switch (kind) {
-    case 'free':
-      return 'success';
-    case 'focus':
-      return 'accent';
-    case 'break':
-      return 'warning';
-    case 'dnd':
-      return 'failure';
-  }
+  return match(kind)
+    .with('free', () => 'success' as const)
+    .with('focus', () => 'accent' as const)
+    .with('break', () => 'warning' as const)
+    .with('dnd', () => 'failure' as const)
+    .exhaustive();
+}
+
+/**
+ * The kind a status arrived with, or nothing when the server names one this
+ * build does not know: the set is closed in here, so whoever reads the wire
+ * parses it first rather than passing a string through.
+ */
+export function parseAvailabilityKind(
+  kind: string
+): AvailabilityKind | undefined {
+  return KINDS.find((known) => known === kind);
 }
 
 /**

@@ -3,6 +3,7 @@ import {
   type AvailabilityStatus,
   activeStatus,
   endsAt,
+  parseAvailabilityKind,
   statusesByUser,
   toneOf,
 } from './status';
@@ -111,5 +112,19 @@ describe('statusesByUser', () => {
 
   it('reads an empty list', () => {
     expect(statusesByUser([]).size).toBe(0);
+  });
+});
+
+describe('parseAvailabilityKind', () => {
+  it('reads every kind this build knows', () => {
+    expect(parseAvailabilityKind('free')).toBe('free');
+    expect(parseAvailabilityKind('focus')).toBe('focus');
+    expect(parseAvailabilityKind('break')).toBe('break');
+    expect(parseAvailabilityKind('dnd')).toBe('dnd');
+  });
+
+  it('answers nothing for a kind it does not know', () => {
+    expect(parseAvailabilityKind('commuting')).toBeUndefined();
+    expect(parseAvailabilityKind('')).toBeUndefined();
   });
 });

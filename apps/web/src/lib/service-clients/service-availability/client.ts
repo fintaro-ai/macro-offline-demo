@@ -11,11 +11,11 @@ const host: string = SERVER_HOSTS['document-storage-service'];
  * experiment behind that flag; they move to the generated schemas when the
  * backend route lands.
  */
-export type AvailabilityKindWire = 'free' | 'focus' | 'break' | 'dnd';
-
 export type AvailabilityStatusWire = {
   userId: string;
-  kind: AvailabilityKindWire;
+  /** `free`, `focus`, `break` or `dnd` today; parsed by the query, which
+   * drops a kind this build does not know. */
+  kind: string;
   until: string | null;
   note: string | null;
   setAt: string;

@@ -1,12 +1,44 @@
+import {
+  type AvailabilityStatus,
+  parseAvailabilityKind,
+} from '@app/features/availability/core/status';
 import { throwOnErr } from '@core/util/result';
-import { availabilityServiceClient } from '@service-availability/client';
+import {
+  type AvailabilityStatusWire,
+  availabilityServiceClient,
+} from '@service-availability/client';
 import { queryOptions, useQuery } from '@tanstack/solid-query';
 import { availabilityKeys } from './keys';
+
+/**
+ * The wire's rows as the feature's own statuses. A row whose kind this build
+ * does not know is dropped here, so nothing downstream has to answer for a
+ * state it cannot draw or name.
+ */
+function toStatuses(
+  rows: readonly AvailabilityStatusWire[]
+): AvailabilityStatus[] {
+  const statuses: AvailabilityStatus[] = [];
+  for (const row of rows) {
+    const kind = parseAvailabilityKind(row.kind);
+    if (!kind) continue;
+    statuses.push({
+      userId: row.userId,
+      kind,
+      until: row.until,
+      note: row.note,
+    });
+  }
+  return statuses;
+}
 
 function statusesQueryOptions(enabled: boolean) {
   return queryOptions({
     queryKey: availabilityKeys.statuses.queryKey,
-    queryFn: () => throwOnErr(() => availabilityServiceClient.listStatuses()),
+    queryFn: async () =>
+      toStatuses(
+        await throwOnErr(() => availabilityServiceClient.listStatuses())
+      ),
     // Nothing is read while the flag is off, so the app behaves exactly as it
     // does without this feature.
     enabled,
