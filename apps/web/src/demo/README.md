@@ -2129,11 +2129,22 @@ knowledge is:
   checks the list and the override.
 - Setting a status is not answered yet: nothing in the app sets one, so the
   handler is read-only and the seeded statuses are what the surfaces show.
-- One surface draws it: a one-to-one chat's row in the Chat sidebar, through
-  the sidebar workspace's `renderAvailability` slot (App patches). It shows
-  only with `?demo-tools`, through `enable-user-availability`. With the flag
-  off the query is disabled, so the plain URL sends no request at all, which
-  `tests/demo-e2e/rooms.spec.ts` checks by recording the page's own fetches.
+- One surface draws it: a one-to-one chat's row in the **desktop** Chat
+  sidebar, through the sidebar workspace's `renderAvailability` slot (App
+  patches). It shows only with `?demo-tools`, through
+  `enable-user-availability`. With the flag off the query is disabled, so the
+  plain URL sends no request at all, which `tests/demo-e2e/rooms.spec.ts`
+  checks by recording the page's own fetches.
+- **Not on a phone.** The phone Chat list draws its own rows rather than the
+  desktop `SidebarRow`, so neither the faces nor the dot reach it, and the
+  statuses are never read there. That is the current decision, held by the
+  spec's phone run (`--viewport=phone`, both modes: no dot, no request), so
+  wiring the phone rows means deciding it again — a phone row is narrower and
+  the tooltip stays away on touch, so the dot would have to carry its own
+  label, as it already does (`aria-label`).
+- A kind the server names that this build does not know is dropped where the
+  wire is read (`lib/queries/availability/availability.ts`), so nothing
+  downstream has to draw or name a state it has no colour or word for.
 
 ## Live call transcripts (`handlers/channels-calls-notifications/live-transcript.ts`)
 

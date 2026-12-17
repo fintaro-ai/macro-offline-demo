@@ -21,8 +21,9 @@
  * nothing was written to the world. It fails on page errors, requests that
  * tried to leave the page, and unhandled call or availability requests.
  *
- * The Live section is the desktop sidebar's; `--viewport=phone` therefore
- * checks only that Chat boots clean, with no room assertions.
+ * The Live section is the desktop sidebar's, and the phone list draws its own
+ * rows, so neither surface reaches a phone: `--viewport=phone` checks that
+ * Chat boots clean and that no status is drawn or read there.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -381,6 +382,31 @@ async function roomSteps(run: Run): Promise<void> {
   await run.shot('live');
 }
 
+/**
+ * The phone sidebar has no Live section, and its list draws its own rows
+ * rather than the desktop `SidebarRow`, so neither the faces nor the status
+ * dot reach a phone today. That is a decision, not an accident, so the phone
+ * run holds it: in both modes no dot is drawn and nothing is read, and
+ * whoever wires the phone rows has to come past this step.
+ */
+async function phoneSteps(run: Run): Promise<void> {
+  await run.step('the phone rows carry no status', async () => {
+    await run.settle(800);
+    const dots = await run.statusDots();
+    const requests = await run.availabilityRequests();
+    assert(
+      dots.length === 0,
+      `the phone sidebar drew ${dots.length} status dots`
+    );
+    assert(
+      requests.length === 0,
+      `the phone app read availability ${requests.length} times`
+    );
+  });
+
+  await run.shot('chat');
+}
+
 async function runOnce(
   browser: Browser,
   baseUrl: string,
@@ -403,7 +429,7 @@ async function runOnce(
     });
     // The Live section belongs to the desktop sidebar workspace.
     if (viewport === 'desktop') await roomSteps(run);
-    else await run.shot('chat');
+    else await phoneSteps(run);
     const unhandled = ((await page
       .evaluate(
         () =>
