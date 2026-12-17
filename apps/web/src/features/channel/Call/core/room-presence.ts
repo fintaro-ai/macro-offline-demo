@@ -4,7 +4,9 @@
  * A room is the permanently open audio side of exactly one channel; it exists
  * even while nobody is in it. Presence is a state at the channel, not at a
  * call, with three levels: `away`, `listening` (in the room, publishing no
- * microphone track) and `audible` (in the room, microphone track open).
+ * microphone track) and `audible` (in the room, microphone track open). Only
+ * the two present levels are drawn today, so this module answers "who is in
+ * the room"; what the room sounds like from the inside stays with the call.
  *
  * `listening` is the normal way in. It is not "joined and muted": a listener
  * publishes no track at all, so becoming audible is a second, deliberate step.
@@ -87,31 +89,6 @@ export function roomRoster(input: RoomRosterInput): RoomOccupant[] {
   }
 
   return occupants;
-}
-
-/** The viewer's own presence at this room. */
-export function viewerPresence(roster: readonly RoomOccupant[]): RoomPresence {
-  const viewer = roster.find((occupant) => occupant.isViewer);
-  return viewer ? viewer.presence : 'away';
-}
-
-/**
- * The back direction, which is the one thing this module exists for: how many
- * people can hear the viewer, and whether the viewer is among them.
- *
- * A listener hears everyone and is heard by nobody, so `hearingViewer` counts
- * only the other people in the room once the viewer is audible.
- */
-export function audienceOf(roster: readonly RoomOccupant[]): {
-  inRoom: number;
-  hearingViewer: number;
-} {
-  const inRoom = roster.length;
-  const viewerIsAudible = viewerPresence(roster) === 'audible';
-  return {
-    inRoom,
-    hearingViewer: viewerIsAudible ? Math.max(0, inRoom - 1) : 0,
-  };
 }
 
 /**

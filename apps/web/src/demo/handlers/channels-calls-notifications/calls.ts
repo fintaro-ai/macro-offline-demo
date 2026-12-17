@@ -129,7 +129,8 @@ export function liveTranscriptOf(
  * Everyone a running call's record reports: the people who joined through the
  * API plus the colleagues the fake room already holds. Without them a room
  * other people are in reads as empty until the viewer joins it, so nobody can
- * see who is in a channel before joining — see `rooms/core/presence.ts`.
+ * see who is in a channel before joining — see
+ * `features/channel/Call/core/room-presence.ts`.
  */
 function recordParticipants(call: CallRow) {
   if (!call.isActive) return call.participants;

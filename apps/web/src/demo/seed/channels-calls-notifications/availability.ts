@@ -70,7 +70,8 @@ const SEED_STATUSES: readonly SeedStatus[] = [
 ];
 
 export function seedAvailability(world: DemoWorld, ctx: DemoSeedContext): void {
-  const rows = (world.tables[COMMS_TABLES.availability] ??= {});
+  world.tables[COMMS_TABLES.availability] ??= {};
+  const rows = world.tables[COMMS_TABLES.availability];
   for (const seed of SEED_STATUSES) {
     const userId = ctx.person(seed.person)?.userId;
     if (!userId) continue;

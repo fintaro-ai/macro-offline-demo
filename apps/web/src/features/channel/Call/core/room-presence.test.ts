@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  audienceOf,
-  roomRoster,
-  viewerPresence,
-  withRoomOccupants,
-} from './room-presence';
+import { roomRoster, withRoomOccupants } from './room-presence';
 
 describe('roomRoster', () => {
   it('lists the people still in the room, the viewer first', () => {
@@ -81,60 +76,6 @@ describe('roomRoster', () => {
       { userId: 'ana', presence: 'listening', isViewer: false },
       { userId: 'bo', presence: 'audible', isViewer: false },
     ]);
-  });
-});
-
-describe('viewerPresence', () => {
-  it('is away while the viewer is not in the room', () => {
-    const roster = roomRoster({
-      participants: [{ userId: 'ana', joinedAt: '2026-12-16T09:00:00Z' }],
-      viewerId: 'cem',
-    });
-
-    expect(viewerPresence(roster)).toBe('away');
-  });
-
-  it('is listening for the normal way in', () => {
-    const roster = roomRoster({
-      participants: [{ userId: 'cem', joinedAt: '2026-12-16T09:00:00Z' }],
-      viewerId: 'cem',
-    });
-
-    expect(viewerPresence(roster)).toBe('listening');
-  });
-});
-
-describe('audienceOf', () => {
-  it('reports nobody hearing a listener', () => {
-    const roster = roomRoster({
-      participants: [
-        { userId: 'cem', joinedAt: '2026-12-16T09:00:00Z' },
-        { userId: 'ana', joinedAt: '2026-12-16T09:05:00Z' },
-        { userId: 'bo', joinedAt: '2026-12-16T09:06:00Z' },
-      ],
-      viewerId: 'cem',
-      audibleUserIds: ['ana'],
-    });
-
-    expect(audienceOf(roster)).toEqual({ inRoom: 3, hearingViewer: 0 });
-  });
-
-  it('counts the others once the viewer is audible', () => {
-    const roster = roomRoster({
-      participants: [
-        { userId: 'cem', joinedAt: '2026-12-16T09:00:00Z' },
-        { userId: 'ana', joinedAt: '2026-12-16T09:05:00Z' },
-        { userId: 'bo', joinedAt: '2026-12-16T09:06:00Z' },
-      ],
-      viewerId: 'cem',
-      audibleUserIds: ['cem'],
-    });
-
-    expect(audienceOf(roster)).toEqual({ inRoom: 3, hearingViewer: 2 });
-  });
-
-  it('counts nobody in an empty room', () => {
-    expect(audienceOf([])).toEqual({ inRoom: 0, hearingViewer: 0 });
   });
 });
 
