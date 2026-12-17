@@ -9,6 +9,4 @@ export default {
   withNote: '{{status}} · {{note}}',
   /** Both, e.g. "In focus · Release branch · until 15:30". */
   withNoteUntil: '{{status}} · {{note}} · until {{time}}',
-  /** Said of someone sitting in a room, whatever they set. */
-  inRoom: 'In a room',
 };

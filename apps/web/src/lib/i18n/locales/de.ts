@@ -4933,7 +4933,6 @@ export default {
     until: '{{status}} · bis {{time}}',
     withNote: '{{status}} · {{note}}',
     withNoteUntil: '{{status}} · {{note}} · bis {{time}}',
-    inRoom: 'In einem Raum',
   },
   channelLinkPreviews: {
     remove: 'Link-Vorschauen entfernen',

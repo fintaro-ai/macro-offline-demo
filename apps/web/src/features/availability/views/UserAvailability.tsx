@@ -3,12 +3,20 @@ import { formatLocale, t } from '@app/lib/i18n';
 import { enableUserAvailability } from '@core/constant/featureFlags';
 import { useAvailabilityQuery } from '@queries/availability/availability';
 import { Tooltip } from '@ui';
-import { createMemo, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+  Show,
+} from 'solid-js';
 import { AvailabilityDot } from '../components/AvailabilityDot';
 import {
   type AvailabilityKind,
   type AvailabilityStatus,
   activeStatus,
+  endsAt,
   statusesByUser,
 } from '../core/status';
 
@@ -29,7 +37,7 @@ function endTime(until: string): string | undefined {
 }
 
 /** The one line a status reads as: the state, the person's note, the end. */
-export function availabilityLabel(status: AvailabilityStatus): string {
+function availabilityLabel(status: AvailabilityStatus): string {
   const state = KIND_LABEL[status.kind]();
   const time = status.until ? endTime(status.until) : undefined;
   if (status.note && time)
@@ -46,31 +54,46 @@ export function availabilityLabel(status: AvailabilityStatus): string {
 
 /**
  * A person's availability beside their name, behind
- * `enable-user-availability`. Nothing is drawn for someone who is free or
- * who is sitting in a room: a mark on everyone is noise, and the point is
- * to say when a message costs something.
+ * `enable-user-availability`. With the flag off nothing is read and nothing is
+ * drawn, so the row renders exactly as it does without this feature.
  *
- * Expiry is resolved as the component renders, against its own clock, so a
- * status that runs out needs no event; the query's own refetch is what makes
- * it tick, which is accurate to about two minutes and costs no timer.
+ * Nothing is drawn for someone who is free either: a mark on everyone is
+ * noise, and the point is to say when a message costs something. Somebody
+ * sitting in a room is left out of the list by the server, which is the only
+ * reader that knows every room (rule 3 in `core/status.ts`).
+ *
+ * Rule 1, that every status ends, is this component's to keep: it resolves
+ * `until` against its own clock as it renders, and waits for the exact moment
+ * a shown status runs out, so the dot goes by itself without polling.
  */
-export function UserAvailability(props: {
-  userId: string;
-  /** They are in a call right now, which answers for them. */
-  inRoom?: boolean;
-  class?: string;
-}) {
+export function UserAvailability(props: { userId: string; class?: string }) {
   const flag = useFeatureFlag(enableUserAvailability);
-  const statuses = useAvailabilityQuery();
-  const byUser = createMemo(() =>
-    flag().enabled && statuses.isSuccess
-      ? statusesByUser(statuses.data)
-      : new Map<string, AvailabilityStatus>()
+  const shows = () => flag().enabled;
+  const statuses = useAvailabilityQuery(shows);
+  const [tick, setTick] = createSignal(0);
+  const stored = createMemo(() => {
+    if (!shows() || !statuses.isSuccess) return undefined;
+    return statusesByUser(statuses.data).get(props.userId);
+  });
+  const current = createMemo(() => {
+    tick();
+    return activeStatus(stored(), new Date());
+  });
+
+  // The one imperative part: a timer for the moment this status runs out.
+  createEffect(
+    on([stored, tick], ([status]) => {
+      const ends = endsAt(status);
+      if (ends === undefined) return;
+      const waitMs = ends - Date.now();
+      if (waitMs <= 0) return;
+      const timer = globalThis.setTimeout(
+        () => setTick((count) => count + 1),
+        waitMs
+      );
+      onCleanup(() => globalThis.clearTimeout(timer));
+    })
   );
-  const current = () =>
-    activeStatus(byUser().get(props.userId), new Date(), {
-      inRoom: props.inRoom,
-    });
 
   return (
     <Show when={current()}>

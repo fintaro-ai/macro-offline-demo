@@ -1,6 +1,6 @@
 /**
- * Availability over the wire: the list leaves out anyone sitting in a running
- * room, and the viewer's own setting is written, replaced and cleared.
+ * Availability over the wire: the seeded statuses are reported, and anyone
+ * sitting in a running room is left out of the list.
  *
  *   bunx vitest run --project demo src/demo/handlers/channels-calls-notifications
  */
@@ -9,10 +9,11 @@ import { seedWorld } from '../../seed';
 import '../../seed/auth';
 import '../../seed/channels-calls-notifications';
 import { handleDemoRequest } from '../../runtime/router';
+import { demoPerson } from '../../seed/world';
 import { setDemoStore } from '../../store/current';
 import { DemoStore } from '../../store/store';
 import './index';
-import { commsTables, viewerId } from './model';
+import { commsTables } from './model';
 
 type StatusesReply = {
   statuses: {
@@ -22,6 +23,12 @@ type StatusesReply = {
     note: string | null;
   }[];
 };
+
+/** The seeded person who sits in the open room, to show rule 3. */
+const IN_ROOM_PERSON = 'tobias';
+
+/** The seeded person whose status ran out an hour ago, to show rule 1. */
+const EXPIRED_PERSON = 'lukas';
 
 describe('availability', () => {
   const store = new DemoStore('de');
@@ -36,30 +43,18 @@ describe('availability', () => {
     });
   }, 120_000);
 
-  const call = async (path: string, init?: RequestInit): Promise<Response> =>
-    handleDemoRequest(new Request(`https://demo.invalid${path}`, init));
-
   const statuses = async (): Promise<StatusesReply['statuses']> => {
-    const response = await call('/dss/availability');
+    const response = await handleDemoRequest(
+      new Request('https://demo.invalid/dss/availability')
+    );
     expect(response.status).toBe(200);
     return ((await response.json()) as StatusesReply).statuses;
   };
 
-  const put = (body: unknown) =>
-    call('/dss/availability', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-  const inRoom = () => {
-    const ids = new Set<string>();
-    for (const row of commsTables(store).calls.list((c) => c.isActive)) {
-      for (const participant of row.participants)
-        if (!participant.leftAt) ids.add(participant.userId);
-      for (const userId of row.liveColleagues ?? []) ids.add(userId);
-    }
-    return ids;
+  const userId = (key: string): string => {
+    const person = demoPerson(key);
+    expect(person, `the seed has no person "${key}"`).toBeTruthy();
+    return person?.userId ?? '';
   };
 
   it('reports the seeded statuses, each with a kind the client knows', async () => {
@@ -70,53 +65,37 @@ describe('availability', () => {
       expect(['focus', 'break', 'dnd']).toContain(status.kind);
   });
 
-  it('leaves out anyone sitting in a running room', async () => {
-    const stored = commsTables(store).availability.list(() => true);
-    const hidden = stored.filter((row) => inRoom().has(row.id));
-    const listed = new Set((await statuses()).map((status) => status.userId));
+  it('leaves out the person sitting in the open room', async () => {
+    const stored = commsTables(store).availability;
+    // Their status is stored, so it comes back the moment they leave.
+    expect(stored.get(userId(IN_ROOM_PERSON))?.kind).toBe('dnd');
 
-    // The seed puts one person with a status in a room, to show the rule.
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const row of hidden) expect(listed.has(row.id)).toBe(false);
-    for (const row of stored)
-      if (!inRoom().has(row.id)) expect(listed.has(row.id)).toBe(true);
+    const listed = (await statuses()).map((status) => status.userId);
+
+    expect(listed).not.toContain(userId(IN_ROOM_PERSON));
   });
 
-  it("writes, replaces and clears the viewer's own status", async () => {
-    const viewer = viewerId(store);
-    const until = new Date(Date.now() + 45 * 60_000).toISOString();
+  it('reports everyone else who set one, expired or not', async () => {
+    const stored = commsTables(store)
+      .availability.list((row) => row.id !== userId(IN_ROOM_PERSON))
+      .map((row) => row.id)
+      .sort();
 
-    const saved = await put({ kind: 'focus', until, note: 'Release' });
-    expect(saved.status).toBe(200);
-    expect(await saved.json()).toMatchObject({
-      userId: viewer,
-      kind: 'focus',
-      until,
-      note: 'Release',
-    });
-    expect(
-      (await statuses()).find((status) => status.userId === viewer)
-    ).toMatchObject({ kind: 'focus', note: 'Release' });
+    const listed = (await statuses()).map((status) => status.userId).sort();
 
-    const replaced = await put({ kind: 'break' });
-    expect(replaced.status).toBe(200);
-    expect(
-      (await statuses()).find((status) => status.userId === viewer)
-    ).toMatchObject({ kind: 'break', until: null, note: null });
-
-    const cleared = await put({ kind: 'free' });
-    expect(cleared.status).toBe(204);
-    expect((await statuses()).some((status) => status.userId === viewer)).toBe(
-      false
-    );
+    expect(listed).toEqual(stored);
+    // Rule 1 is the reader's, not the server's: the status that ran out an
+    // hour ago is still reported, and the client is what drops it.
+    expect(listed).toContain(userId(EXPIRED_PERSON));
   });
 
-  it('refuses a kind it does not know', async () => {
-    const response = await put({ kind: 'lunch' });
+  it('carries the end time and the note each status was set with', async () => {
+    const withNote = (await statuses()).filter((status) => status.note);
 
-    expect(response.status).toBe(400);
-    expect(
-      commsTables(store).availability.get(viewerId(store))
-    ).toBeUndefined();
+    expect(withNote.length).toBeGreaterThan(0);
+    for (const status of withNote) {
+      expect(status.note?.length).toBeGreaterThan(0);
+      expect(Number.isFinite(Date.parse(status.until ?? ''))).toBe(true);
+    }
   });
 });

@@ -5,9 +5,11 @@ const host: string = SERVER_HOSTS['document-storage-service'];
 
 /**
  * `/availability` on DSS: what each colleague has said about being
- * interrupted. The shapes are hand-written rather than generated, because
- * the endpoint is still an experiment behind `enable-user-availability`;
- * they move to the generated schemas when the backend route lands.
+ * interrupted. Read only, and read only where `enable-user-availability` is
+ * on: with the flag off the app sends nothing here. The shapes are
+ * hand-written rather than generated, because the endpoint is still an
+ * experiment behind that flag; they move to the generated schemas when the
+ * backend route lands.
  */
 export type AvailabilityKindWire = 'free' | 'focus' | 'break' | 'dnd';
 
@@ -29,25 +31,5 @@ export const availabilityServiceClient = {
         method: 'GET',
       })
     ).map((response) => response.statuses ?? []);
-  },
-
-  /** Sets the viewer's own; `free` clears it. */
-  async setStatus(input: {
-    kind: AvailabilityKindWire;
-    until?: string | null;
-    note?: string | null;
-  }) {
-    // The saved status comes back (nothing at all for `free`); the caller
-    // rereads the list instead, so the body is of no use here.
-    return (
-      await fetchWithToken<AvailabilityStatusWire | null>(
-        `${host}/availability`,
-        {
-          method: 'PUT',
-          body: JSON.stringify(input),
-          headers: { 'Content-Type': 'application/json' },
-        }
-      )
-    ).map(() => undefined);
   },
 };
