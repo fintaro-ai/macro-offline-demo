@@ -10,7 +10,7 @@ Der Baukasten ist ein Demo-Werkzeug. **Meine Dashboards**, **Dashboard erstellen
 
 1. **Alle Module** öffnen, nach **CRM** suchen und mit **+** die Firmen nach Land hinzufügen.
 2. Unter **Auswahl** die Karten mit den Pfeilen sortieren und **Übernehmen** wählen.
-3. Das Dashboard benennen und die Nachricht abschicken. Am Handy zuerst **In Chat übernehmen** antippen.
+3. Das Dashboard benennen und **Dashboard erstellen · N Bausteine** wählen. **Im Chat anpassen** legt den Entwurf nur in den Chat, ohne einen selbst getippten Text zu überschreiben.
 4. Links den neuen Eintrag öffnen. Die Sprechblase lädt das gespeicherte HTML-Artefakt als Kontext in einen neuen Chat. Ein vorhandener Textentwurf bleibt geschützt.
 5. In der Karte **Firmen nach Land** ein Land wählen, eine Firma suchen und zur Kundenakte wechseln. Die Ansicht zeigt die Einträge, auf die das aktuelle Demoprofil zugreifen kann.
 
@@ -33,12 +33,12 @@ Die sechs Vorlagen lassen sich kombinieren. Von 26 Zielen liefern 20 Kennzahlen.
 | Wiederherstellen | Übernimmt die früheren Werte in eine zusätzliche Version. |
 | Als Vorlage nutzen | Legt ein privates Dashboard mit aktuellen Werten an. Tab und Freigabe bleiben beim Original. |
 | Tab anheften | Zeigt die Arbeitsversion direkt in der Seitenleiste. |
-| Veröffentlichen | Verknüpft die gewählte Version mit einer lokalen Vorschau unter `dashboards.example`. Die Vorschau folgt späteren Änderungen erst nach erneuter Freigabe. |
+| Veröffentlichen | Fragt, wer die Seite sieht (**Nur ich** als Standard, **Mein Team**, **Mit Anmeldung**), verlangt eine ausdrückliche Bestätigung und verknüpft die gewählte Version mit einer lokalen Vorschau unter `dashboards.example`. Die Vorschau folgt späteren Änderungen erst nach erneuter Freigabe; jede Freigabe steht im Freigabe-Verlauf. |
 | HTML herunterladen | Speichert Kennzahlen, Diagramme und Tabellen. Private Eintragslisten bleiben in der App. |
 
 ![Versionsvergleich mit geänderten Mailkategorien, neuer Firmenkarte und Freigabe](images/versions.png)
 
-Die Demo führt feste Chatbefehle mit synthetischen Daten aus. Zum Beispiel ergänzt „Ergänze Cashflow“ im zugehörigen Chat eine Karte. Die Reihenfolge lässt sich per Pfeil ändern. Freies Platzieren und Skalieren, öffentliche Domains und produktive Zugriffsprüfungen sind nicht Teil der Offline-Demo. Die lokale Rücknahme entfernt keine bereits heruntergeladenen Dateien.
+Jede Karte nennt Quelle und Stand; fehlende Werte zeigen „–“ statt 0. Die Demo führt feste Chatbefehle mit synthetischen Daten aus. Zum Beispiel ergänzt „Ergänze Cashflow“ im zugehörigen Chat eine Karte: Version 2 markiert sie mit **Neu**, die Antwort nennt die Änderung, und **Änderungen** im Artefaktkopf öffnet den Vergleich mit der Vorversion. Unbekannte Befehle schlagen die nächsten Bausteine vor. Die Reihenfolge lässt sich per Pfeil ändern. Freies Platzieren und Skalieren, öffentliche Domains und produktive Zugriffsprüfungen sind nicht Teil der Offline-Demo. Die lokale Rücknahme entfernt keine bereits heruntergeladenen Dateien.
 
 ## Drei eigenständige Beispiele
 

@@ -2310,9 +2310,9 @@
 .db-template:hover {background-color: var(--color-hover)}
 .db-template[aria-pressed=true] {background: var(--color-selected); border-color: var(--color-accent)}
 .db-template[aria-pressed=true] svg {color: var(--color-accent)}
-.db-template span {font-size: clamp(11px, 1.56cqi, 12px); max-width: 100%}
+.db-template span {font-size: clamp(11px, 1.56cqi, 12px); max-width: 100%; overflow-wrap: anywhere}
 @media (min-width: 640px) {.db-templates .db-template > span {font-size: 12px}}
-.db-quick {display: flex; gap: 6px; flex-wrap: wrap}
+.db-quick, .db-actions {display: flex; gap: 6px; flex-wrap: wrap}
 .db-line {display: flex; align-items: center; justify-content: space-between; gap: 10px}
 .db-chosen {display: grid; grid-template-columns: minmax(0, 1fr); max-height: 205px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-edge-muted); border-radius: 12px}
 .db-chosen-row {display: flex; align-items: center; min-height: 40px; gap: 4px; padding: 4px 8px 4px 14px; font-size: 13px}
@@ -2322,7 +2322,7 @@
 .db-label {flex: 1; min-width: 0; overflow-wrap: anywhere}
 .db-tag {font-size: 12px; line-height: 1.5; border-radius: 9999px; background: var(--color-active); color: var(--color-ink-muted); padding: 1px 8px; margin-right: 4px}
 .db-catalog {
-  width: min(660px, calc(100vw - 24px)); height: min(734px, calc(100dvh - 40px)); max-height: none; max-width: none;
+  width: min(660px, calc(100vw - 24px)); height: auto; max-height: min(734px, calc(100dvh - 40px)); max-width: none;
   box-sizing: border-box; overflow: hidden; border: 0; margin: auto; padding: 0; text-align: left;
 }
 .db-catalog[open] {display: flex; flex-direction: column}
@@ -2341,7 +2341,12 @@
 .db-caption {min-width: 0; line-height: 1.45; display: grid; gap: 2px; flex: 1}
 .db-caption strong {font-weight: 500; font-size: 14px}
 .db-caption small {font-size: 12px; color: var(--color-ink-muted)}
-.db-stat {font-variant-numeric: tabular-nums; font-weight: 500}
+.db-stat {font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap}
+.db-stat small {font-size: 12px; font-weight: 400; color: var(--color-ink-muted)}
+.db-pages {margin-top: 8px; border-top: 1px solid var(--color-edge-muted); padding-top: 4px}
+.db-pages summary {padding: 10px; font-size: 13px; color: var(--color-ink-muted); cursor: pointer; border-radius: 8px}
+.db-pages summary:hover {background: var(--color-hover)}
+.db-pages .db-option:hover {background: none}
 .db-mark {display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 9999px; border: 1px solid var(--color-edge-muted); color: var(--color-ink-muted)}
 .db-mark svg {width: 14px; height: 14px}
 .db-option[data-selected=yes] .db-mark {background: var(--color-accent); border-color: transparent; color: var(--color-accent-contrast)}
@@ -2350,10 +2355,10 @@
 .db-catalog-foot > span {margin-right: auto}
 .db-nothing {padding: 40px 12px; text-align: center; color: var(--color-ink-muted)}
 .db-edit .db-links {gap: 4px}
-@container (max-width: 704px) {.db-templates {grid-template-columns: repeat(3, minmax(0, 1fr))} .db-chosen-row .db-tag {display: none}}
+@container (max-width: 704px) {.db-templates {grid-template-columns: repeat(3, minmax(0, 1fr))} .db-chosen-row .db-tag {background: none; padding: 0; margin: 0; font-size: 11px} .db-chosen-row .db-tag::before {content: '· '}}
 @container (max-width: 420px) {.db-templates {grid-template-columns: repeat(2, minmax(0, 1fr))} .db-template {padding: 8px} .db-template svg {height: 24px} .db-order {display: none}}
 @media (max-width: 560px) {
-  .db-catalog {width: calc(100vw - 12px); height: calc(100dvh - 16px)}
+  .db-catalog {width: calc(100vw - 12px); max-height: calc(100dvh - 16px)}
   .db-catalog-top {padding: 12px}
   .db-catalog-foot {padding: 10px; gap: 6px}
   .db-catalog-foot > span {font-size: 11px}
@@ -2363,8 +2368,10 @@
   .db-option .db-tag {font-size: 11px; padding: 1px 6px}
   .db-caption small {font-size: 11px}
   .db-chosen-row {gap: 2px; padding: 4px 6px}
-  .db-chosen-row .db-tag {display: none}
+  .db-chosen-row .db-tag {background: none; padding: 0; margin: 0; font-size: 11px}
+  .db-chosen-row .db-tag::before {content: '· '}
 }
+@media (pointer: coarse) {.db-chosen-row button {min-width: 44px; min-height: 44px}}
 .db-mobile {display: flex; align-items: end; gap: 8px}
 .db-mobile-composer {min-width: 0; flex: 1}
 .db-mobile:has([data-composer-expanded=true]) .db-mobile-launch {display: none}

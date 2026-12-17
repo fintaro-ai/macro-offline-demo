@@ -2,8 +2,8 @@ import { interfaceLanguage } from '@app/lib/i18n';
 import Plus from '@icon/system/regular/plus.svg';
 import Grid from '@icon/system/regular/squares-four.svg';
 import Close from '@icon/system/regular/x.svg';
-import { Button, Input } from '@ui';
-import { createSignal, For, onMount, Show } from 'solid-js';
+import { Button, TextField } from '@ui';
+import { batch, createSignal, For, onMount, Show } from 'solid-js';
 import { DASHBOARD_BLOCKS } from '../handlers/documents-editors/generate/artifacts/dashboard-catalog';
 import Catalog, { ChosenBlocks } from './catalog';
 import { takeDayTemplate } from './launch';
@@ -38,6 +38,8 @@ export default function Generator(props: {
   draft: string;
   setDraft: (value: string) => void;
   focus: () => void;
+  /** Sends a prompt through the composer's own send path. */
+  send: (prompt: string) => void;
   onClose?: () => void;
 }) {
   const lang = () => (interfaceLanguage() === 'de' ? 'de' : 'en');
@@ -45,7 +47,14 @@ export default function Generator(props: {
   const [title, setTitle] = createSignal('');
   const [blocks, setBlocks] = createSignal<string[]>([]);
   const [generated, setGenerated] = createSignal('');
-  const [custom, setCustom] = createSignal(false);
+  // A draft the user wrote or edited in chat always wins over the selection.
+  const custom = () =>
+    !!props.draft.trim() && props.draft.trim() !== generated().trim();
+  const countLabel = (count: number) =>
+    count === 1
+      ? tr('1 Baustein', '1 block')
+      : tr(count + ' Bausteine', count + ' blocks');
+  const ready = () => title().trim() !== '' && blocks().length > 0;
   const prompt = () => {
     const names = blocks()
       .map((id) => DASHBOARD_BLOCKS.find((b) => b.id === id)?.label[lang()])
@@ -62,15 +71,15 @@ export default function Generator(props: {
         )
       : '';
   };
+  /** Writes the current selection to the chat draft. */
+  function stage() {
+    batch(() => {
+      setGenerated(prompt());
+      props.setDraft(prompt());
+    });
+  }
   function update() {
-    // A hand-written prompt always wins over a template.
-    if (props.draft && props.draft.trim() !== generated().trim()) {
-      setCustom(true);
-      return;
-    }
-    setGenerated(prompt());
-    props.setDraft(prompt());
-    setCustom(false);
+    if (!custom()) stage();
   }
   function selectTemplate(entry: (typeof templates)[number]) {
     setTitle(entry[lang()]);
@@ -110,8 +119,8 @@ export default function Generator(props: {
       </div>
       <p class="text-sm text-ink-muted">
         {tr(
-          'Wählen Sie eine Vorlage oder kombinieren Sie Bausteine. Senden Sie den Entwurf im Chat, um ihn zu speichern.',
-          'Describe a dashboard in chat or select a template. Send to open it beside the chat and save it under My dashboards.'
+          'Vorlage wählen, anpassen, erstellen.',
+          'Choose a template, adjust it, create it.'
         )}
       </p>
       <div class="db-templates">
@@ -227,23 +236,29 @@ export default function Generator(props: {
                   </For>
                 </Show>
               </svg>
-              <span class="max-w-full truncate font-medium">
-                {entry[lang()]}
+              <span class="font-medium">{entry[lang()]}</span>
+              <span class="text-ink-muted">
+                {countLabel(entry.blocks.length)}
               </span>
             </button>
           )}
         </For>
       </div>
-      <Input
-        maxLength={100}
+      <TextField
         value={title()}
-        onInput={(e) => {
-          setTitle(e.currentTarget.value);
+        onChange={(value) => {
+          setTitle(value);
           update();
         }}
-        aria-label={tr('Dashboard-Name', 'Dashboard name')}
-        placeholder={tr('Dashboard-Name', 'Dashboard name')}
-      />
+      >
+        <TextField.Label>
+          {tr('Name des Dashboards', 'Dashboard name')}
+        </TextField.Label>
+        <TextField.Input
+          maxLength={120}
+          placeholder={tr('z. B. Mein Tag', 'e.g. My day')}
+        />
+      </TextField>
       <div class="db-line">
         <strong class="text-sm font-medium">
           {tr('Bausteine', 'Blocks')}{' '}
@@ -282,21 +297,42 @@ export default function Generator(props: {
           size="sm"
           class="self-start"
           onClick={() => {
-            props.setDraft(prompt());
-            setGenerated(prompt());
-            setCustom(false);
+            stage();
             props.focus();
           }}
         >
           {tr('Entwurf durch Auswahl ersetzen', 'Replace draft with selection')}
         </Button>
       </Show>
-      <p class="text-xs text-ink-muted">
-        {tr(
-          'Offline-Demo · Gespeicherte Modulwerte und feste Beispiele · Chat mit festen Befehlen',
-          'Offline demo · Sample data · Rule-based selection.'
-        )}
-      </p>
+      <div class="db-actions">
+        <Button
+          variant="primary"
+          disabled={!ready()}
+          onClick={() => {
+            const text = prompt();
+            if (!ready() || !text) return;
+            // Keep a draft the user wrote; clear only the staged selection.
+            if (!custom()) props.setDraft('');
+            props.send(text);
+          }}
+        >
+          {blocks().length
+            ? tr('Dashboard erstellen · ', 'Create dashboard · ') +
+              countLabel(blocks().length)
+            : tr('Dashboard erstellen', 'Create dashboard')}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!prompt()}
+          onClick={() => {
+            // A hand-written draft stays; "Replace draft" above swaps it.
+            if (!custom()) stage();
+            props.focus();
+          }}
+        >
+          {tr('Im Chat anpassen', 'Adjust in chat')}
+        </Button>
+      </div>
     </div>
   );
 }

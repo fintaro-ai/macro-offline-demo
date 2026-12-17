@@ -882,6 +882,7 @@ export function NewChatPage(props: {
               draft={draft()}
               setDraft={setDraft}
               focus={() => focusInput?.()}
+              send={(text) => send(text, [])}
             >
               {composer()}
             </PhoneDashboard>
@@ -921,6 +922,7 @@ export function NewChatPage(props: {
                 draft={draft()}
                 setDraft={setDraft}
                 focus={() => focusInput?.()}
+                send={(text) => send(text, [])}
               />
             </Suspense>
           </Show>

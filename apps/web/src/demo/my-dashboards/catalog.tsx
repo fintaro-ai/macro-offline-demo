@@ -15,11 +15,12 @@ import {
   DASHBOARD_BLOCKS,
   EXAMPLE_BLOCKS,
   type ModuleMetric,
+  metricUnit,
   moduleBlock,
 } from '../handlers/documents-editors/generate/artifacts/dashboard-catalog';
 import { DEMO_ORIGIN } from '../mode';
 import { handleDemoRequest } from '../runtime/router';
-import { useDashboardModules } from './modules';
+import { type DashboardModule, useDashboardModules } from './modules';
 
 const lang = () => (interfaceLanguage() === 'de' ? 'de' : 'en');
 const tr = (de: string, en: string) => (lang() === 'de' ? de : en);
@@ -125,6 +126,23 @@ export function ChosenBlocks(props: {
   );
 }
 
+/** The only control in the catalog that leaves the builder. */
+function OpenModule(props: { module: DashboardModule; open: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-md"
+      class="db-launch"
+      disabled={!props.module.available}
+      tooltip={{ content: tr('Öffnen', 'Open') }}
+      aria-label={tr('Öffnen · ', 'Open · ') + props.module.label}
+      onClick={() => props.open()}
+    >
+      <ArrowOut class="size-4" />
+    </Button>
+  );
+}
+
 export default function Catalog(props: {
   ids: string[];
   change: (ids: string[]) => void;
@@ -214,9 +232,19 @@ export default function Catalog(props: {
   const visible = createMemo(() =>
     modules().filter((m) => matches(m.id, m.label))
   );
+  // Modules without a block can only be opened as a page; they sit in a
+  // folded section so a row click never leaves the builder by surprise.
+  const blockModules = () => visible().filter((m) => moduleBlock(m.id));
+  const pageModules = () => visible().filter((m) => !moduleBlock(m.id));
   const examples = createMemo(() =>
     EXAMPLE_BLOCKS.filter((b) => matches(b.id, b.label[lang()]))
   );
+  function open(m: DashboardModule) {
+    if (!m.available) return;
+    dialog.close();
+    props.beforeOpenModule?.();
+    m.open();
+  }
   const count = () =>
     tab() === 'modules' ? visible().length : examples().length;
   return (
@@ -236,7 +264,7 @@ export default function Catalog(props: {
       <Portal>
         <dialog
           class="db-catalog elevated-surface"
-          aria-label={tr('Macro-Module', 'Macro modules')}
+          aria-label={tr('Bausteine auswählen', 'Select blocks')}
           ref={dialog}
           onClose={() => setActive(false)}
         >
@@ -258,7 +286,7 @@ export default function Catalog(props: {
               options={[
                 {
                   value: 'modules',
-                  label: tr('Macro-Module', 'Macro modules'),
+                  label: tr('Module', 'Modules'),
                   count: modules().length,
                 },
                 {
@@ -329,30 +357,19 @@ export default function Catalog(props: {
                       'Wählen Sie Kennzahlen mit + aus. Der Pfeil öffnet das Modul.',
                       'Use + to add a metric. The arrow opens the module.'
                     )
-                  : tr(
-                      'Feste Beispieldaten aus der Demo.',
-                      'Fixed demo scenarios.'
-                    )}
+                  : tr('Feste Beispieldaten.', 'Fixed sample data.')}
               </p>
             </Show>
           </div>
           <div class="db-results" ref={results}>
             <Show when={tab() === 'modules'}>
-              <For each={visible()}>
+              <For each={blockModules()}>
                 {(m) => {
                   const block = moduleBlock(m.id);
                   const picked = () => staged().includes(m.id);
+                  const value = () => metric(m.id)?.value;
                   const selectable = () =>
-                    !!block &&
-                    m.available &&
-                    !!metric(m.id) &&
-                    metric(m.id)?.value !== '–';
-                  const open = () => {
-                    if (!m.available) return;
-                    dialog.close();
-                    props.beforeOpenModule?.();
-                    m.open();
-                  };
+                    m.available && !!value() && value() !== '–';
                   return (
                     <div
                       class="db-option"
@@ -362,39 +379,38 @@ export default function Catalog(props: {
                       <button
                         type="button"
                         class="db-select"
-                        disabled={!m.available || (!!block && preview.loading)}
+                        disabled={!selectable()}
                         aria-pressed={selectable() ? picked() : undefined}
                         aria-label={
-                          (selectable()
-                            ? tr('Baustein · ', 'Block · ')
-                            : tr('Bereich · ', 'View · ')) + m.label
+                          tr('Baustein · ', 'Block · ') + block?.label[lang()]
                         }
-                        onClick={() => (selectable() ? choose(m.id) : open())}
+                        onClick={() => choose(m.id)}
                       >
                         <span class="db-glyph">
                           <m.icon />
                         </span>
                         <span class="db-caption">
-                          <strong>{m.label}</strong>
-                          <small>
-                            {block
-                              ? metric(m.id)?.note || block.label[lang()]
-                              : description(m.id)}
-                          </small>
+                          <strong>{block?.label[lang()]}</strong>
+                          <small>{m.label}</small>
                         </span>
                         <Show
                           when={selectable()}
                           fallback={
-                            <span class="db-tag">
-                              {m.available
-                                ? block && preview.loading
+                            <span class="db-tag" title={metric(m.id)?.note}>
+                              {!m.available
+                                ? tr('Inaktiv', 'Disabled')
+                                : preview.loading
                                   ? '…'
-                                  : tr('Nur öffnen', 'Open only')
-                                : tr('Inaktiv', 'Disabled')}
+                                  : tr('Nicht verfügbar', 'Unavailable')}
                             </span>
                           }
                         >
-                          <span class="db-stat">{metric(m.id)?.value}</span>
+                          <span class="db-stat" title={metric(m.id)?.note}>
+                            {value()}{' '}
+                            <small>
+                              {metricUnit(m.id, value() ?? '', lang())}
+                            </small>
+                          </span>
                           <span class="db-mark">
                             <Show when={picked()} fallback={<Plus />}>
                               <Check />
@@ -402,21 +418,39 @@ export default function Catalog(props: {
                           </span>
                         </Show>
                       </button>
-                      <Button
-                        variant="ghost"
-                        size="icon-md"
-                        class="db-launch"
-                        disabled={!m.available}
-                        tooltip={{ content: tr('Öffnen', 'Open') }}
-                        aria-label={tr('Öffnen · ', 'Open · ') + m.label}
-                        onClick={open}
-                      >
-                        <ArrowOut class="size-4" />
-                      </Button>
+                      <OpenModule module={m} open={() => open(m)} />
                     </div>
                   );
                 }}
               </For>
+              <Show when={pageModules().length}>
+                <details class="db-pages" open={!!query()}>
+                  <summary>
+                    {tr('Nur als Seite verfügbar', 'Available as page only')} ·{' '}
+                    {pageModules().length}
+                  </summary>
+                  <For each={pageModules()}>
+                    {(m) => (
+                      <div class="db-option" data-module={m.id}>
+                        <div class="db-select">
+                          <span class="db-glyph">
+                            <m.icon />
+                          </span>
+                          <span class="db-caption">
+                            <strong>{m.label}</strong>
+                            <small>
+                              {m.available
+                                ? description(m.id)
+                                : tr('Inaktiv', 'Disabled')}
+                            </small>
+                          </span>
+                        </div>
+                        <OpenModule module={m} open={() => open(m)} />
+                      </div>
+                    )}
+                  </For>
+                </details>
+              </Show>
             </Show>
             <Show when={tab() === 'examples'}>
               <For each={examples()}>

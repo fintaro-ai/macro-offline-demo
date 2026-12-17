@@ -22,13 +22,14 @@ import type { Dashboard } from './state';
 
 const tr = (de: string, en: string) => (interfaceLanguage() === 'de' ? de : en);
 
-// Keep Macro's mobile editor mounted. The sheet only stages a draft, so a
-// dismissal cannot replace a message and Apply never sends on the user's behalf.
+// Keep Macro's mobile editor mounted. The sheet keeps its own draft, so a
+// dismissal cannot replace a message. Only an explicit tap stages or sends it.
 export default function PhoneGenerator(props: {
   children: JSX.Element;
   draft: string;
   setDraft: (text: string) => void;
   focus: () => void;
+  send: (prompt: string) => void;
 }) {
   let dialog!: HTMLDialogElement;
   const layout = useSplitLayout();
@@ -47,6 +48,13 @@ export default function PhoneGenerator(props: {
       return who === user() ? result.dashboards : [];
     }
   );
+  /** "Adjust in chat": the generator has just written the prompt to `text`. */
+  const stage = () => {
+    if (owner() !== user() || !user() || !text()) return;
+    props.setDraft(text());
+    dialog.close();
+    queueMicrotask(props.focus);
+  };
   const show = () => {
     chooseOwner(user());
     change('');
@@ -93,7 +101,12 @@ export default function PhoneGenerator(props: {
               <Generator
                 draft={text()}
                 setDraft={change}
-                focus={() => {}}
+                focus={stage}
+                send={(prompt) => {
+                  if (owner() !== user() || !user()) return;
+                  dialog.close();
+                  props.send(prompt);
+                }}
                 onClose={() => dialog.close()}
               />
               <Show when={!saved.loading && saved()?.length}>
@@ -121,31 +134,16 @@ export default function PhoneGenerator(props: {
                 </For>
               </Show>
             </div>
-            <div class="db-catalog-foot">
-              <span>
-                {props.draft.trim()
-                  ? tr('Im Chat liegt ein Entwurf.', 'A draft is in the chat.')
-                  : tr(
-                      'Der Chat sendet erst auf Ihren Befehl.',
-                      'Review before sending.'
-                    )}
-              </span>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={!text()}
-                onClick={() => {
-                  if (owner() !== user() || !user() || !text()) return;
-                  props.setDraft(text());
-                  dialog.close();
-                  queueMicrotask(props.focus);
-                }}
-              >
-                {props.draft.trim()
-                  ? tr('Entwurf ersetzen', 'Replace draft')
-                  : tr('In Chat übernehmen', 'Add to chat')}
-              </Button>
-            </div>
+            <Show when={props.draft.trim()}>
+              <div class="db-catalog-foot">
+                <span>
+                  {tr(
+                    'Im Chat liegt ein Entwurf. „Im Chat anpassen“ ersetzt ihn.',
+                    'A draft is in the chat. “Adjust in chat” replaces it.'
+                  )}
+                </span>
+              </div>
+            </Show>
           </Show>
         </dialog>
       </Portal>
