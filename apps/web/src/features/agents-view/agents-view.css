@@ -2310,7 +2310,7 @@
 .db-template:hover {background-color: var(--color-hover)}
 .db-template[aria-pressed=true] {background: var(--color-selected); border-color: var(--color-accent)}
 .db-template[aria-pressed=true] svg {color: var(--color-accent)}
-.db-template span {font-size: clamp(11px, 1.56cqi, 12px); max-width: 100%; overflow-wrap: anywhere}
+.db-template span {font-size: clamp(11px, 1.56cqi, 12px); max-width: 100%; overflow-wrap: break-word; hyphens: auto}
 @media (min-width: 640px) {.db-templates .db-template > span {font-size: 12px}}
 .db-quick, .db-actions {display: flex; gap: 6px; flex-wrap: wrap}
 .db-line {display: flex; align-items: center; justify-content: space-between; gap: 10px}

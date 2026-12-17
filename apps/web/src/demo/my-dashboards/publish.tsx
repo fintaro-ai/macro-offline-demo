@@ -8,6 +8,7 @@ import History from '@icon/system/regular/clock-counter-clockwise.svg';
 import Copy from '@icon/system/regular/copy.svg';
 import Dots from '@icon/system/regular/dots-three.svg';
 import Download from '@icon/system/regular/download-simple.svg';
+import Diff from '@icon/system/regular/git-diff.svg';
 import Globe from '@icon/system/regular/globe.svg';
 import Pin from '@icon/system/regular/push-pin.svg';
 import Close from '@icon/system/regular/x.svg';
@@ -518,12 +519,18 @@ function Panel(props: PanelProps) {
             <Show when={(props.viewed ?? shown().version) > 1}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 disabled={busy()}
+                aria-label={tr('Änderungen', 'Changes')}
+                tooltip={{
+                  content: tr(
+                    'Änderungen zur Vorversion',
+                    'Changes since the previous version'
+                  ),
+                }}
                 onClick={showChanges}
               >
-                <History class="size-4" />
-                {tr('Änderungen', 'Changes')}
+                <Diff class="size-4" />
               </Button>
             </Show>
           </>

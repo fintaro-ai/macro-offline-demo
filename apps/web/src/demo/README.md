@@ -44,7 +44,7 @@ artifact header reads `N Bausteine · Stand … · Version N`; search and filter
 appear only from eight blocks up. A saved version marks blocks added since the
 previous version with **Neu** and scrolls to the first one, the chat answer
 lists the change (`Version 2: + Netto-Cashflow (neuer Tab Liquidität)`) and
-ends with **Als Nächstes zum Beispiel: …**, and **Änderungen** in the
+ends with **Als Nächstes zum Beispiel: …**, and the diff icon (**Änderungen**) in the
 artifact header opens the version comparison against the previous version.
 An unknown chat command answers with the closest blocks (**Meinen Sie …?**)
 instead of failing silently; without a dashboard, module commands fall

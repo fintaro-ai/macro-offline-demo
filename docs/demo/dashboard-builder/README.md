@@ -38,7 +38,7 @@ Die sechs Vorlagen lassen sich kombinieren. Von 26 Zielen liefern 20 Kennzahlen.
 
 ![Versionsvergleich mit geänderten Mailkategorien, neuer Firmenkarte und Freigabe](images/versions.png)
 
-Jede Karte nennt Quelle und Stand; fehlende Werte zeigen „–“ statt 0. Die Demo führt feste Chatbefehle mit synthetischen Daten aus. Zum Beispiel ergänzt „Ergänze Cashflow“ im zugehörigen Chat eine Karte: Version 2 markiert sie mit **Neu**, die Antwort nennt die Änderung, und **Änderungen** im Artefaktkopf öffnet den Vergleich mit der Vorversion. Unbekannte Befehle schlagen die nächsten Bausteine vor. Die Reihenfolge lässt sich per Pfeil ändern. Freies Platzieren und Skalieren, öffentliche Domains und produktive Zugriffsprüfungen sind nicht Teil der Offline-Demo. Die lokale Rücknahme entfernt keine bereits heruntergeladenen Dateien.
+Jede Karte nennt Quelle und Stand; fehlende Werte zeigen „–“ statt 0. Die Demo führt feste Chatbefehle mit synthetischen Daten aus. Zum Beispiel ergänzt „Ergänze Cashflow“ im zugehörigen Chat eine Karte: Version 2 markiert sie mit **Neu**, die Antwort nennt die Änderung, und das Vergleichssymbol **Änderungen** im Artefaktkopf öffnet den Vergleich mit der Vorversion. Unbekannte Befehle schlagen die nächsten Bausteine vor. Die Reihenfolge lässt sich per Pfeil ändern. Freies Platzieren und Skalieren, öffentliche Domains und produktive Zugriffsprüfungen sind nicht Teil der Offline-Demo. Die lokale Rücknahme entfernt keine bereits heruntergeladenen Dateien.
 
 ## Drei eigenständige Beispiele
 
