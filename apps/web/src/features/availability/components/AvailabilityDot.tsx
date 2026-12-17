@@ -32,7 +32,7 @@ export function AvailabilityDot(props: {
       role="img"
       class={cn(
         'inline-block size-2 shrink-0 rounded-full ring-2',
-        'ring-[var(--availability-ring,var(--color-panel))]',
+        'ring-(--availability-ring,var(--color-panel))',
         FILL[toneOf(props.kind)],
         props.class
       )}
