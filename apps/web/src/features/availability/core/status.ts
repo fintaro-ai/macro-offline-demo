@@ -63,14 +63,19 @@ export function endsAt(
   return Number.isFinite(until) ? until : undefined;
 }
 
-/** The semantic token a dot or pill is drawn in. */
+/**
+ * The semantic token a dot or pill is drawn in. Deliberately no `accent`:
+ * the accent is the colour of "something is waiting for you" in a sidebar
+ * row (the unread dot), and a status mark that borrowed it sat beside that
+ * dot in the same blue, reading as a second unread.
+ */
 export function toneOf(
   kind: AvailabilityKind
-): 'success' | 'accent' | 'warning' | 'failure' {
+): 'success' | 'warning' | 'failure' | 'muted' {
   return match(kind)
     .with('free', () => 'success' as const)
-    .with('focus', () => 'accent' as const)
-    .with('break', () => 'warning' as const)
+    .with('focus', () => 'warning' as const)
+    .with('break', () => 'muted' as const)
     .with('dnd', () => 'failure' as const)
     .exhaustive();
 }

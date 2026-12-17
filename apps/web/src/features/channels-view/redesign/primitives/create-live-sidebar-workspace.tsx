@@ -1212,8 +1212,8 @@ export function createLiveSidebarWorkspace(options: {
     setThreadsChannelId,
     renderChannelIcon,
     renderLiveCalls: () => <ChannelsLiveCallsSidebar />,
-    renderAvailability: (userId: string) => (
-      <UserAvailability userId={userId} class="ml-0.5" />
+    renderAvailability: (userId: string, place: string) => (
+      <UserAvailability userId={userId} class={place} />
     ),
     renderCreateMenu: () => (
       <ConversationsCreateMenu

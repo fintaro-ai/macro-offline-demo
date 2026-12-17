@@ -54,7 +54,7 @@ function availabilityLabel(status: AvailabilityStatus): string {
 }
 
 /**
- * A person's availability beside their name, behind
+ * A person's availability on the corner of their avatar, behind
  * `enable-user-availability`. With the flag off nothing is read and nothing is
  * drawn, so the row renders exactly as it does without this feature.
  *
@@ -66,6 +66,9 @@ function availabilityLabel(status: AvailabilityStatus): string {
  * Rule 1, that every status ends, is this component's to keep: it resolves
  * `until` against its own clock as it renders, and waits for the exact moment
  * a shown status runs out, so the dot goes by itself without polling.
+ *
+ * `class` places the mark (the host positions it over the avatar), so it goes
+ * on the tooltip's span, which is the element the host lays out.
  */
 export function UserAvailability(props: { userId: string; class?: string }) {
   const flag = useFeatureFlag(enableUserAvailability);
@@ -107,11 +110,11 @@ export function UserAvailability(props: { userId: string; class?: string }) {
           as="span"
           label={availabilityLabel(status())}
           placement="right"
+          class={props.class}
         >
           <AvailabilityDot
             kind={status().kind}
             label={availabilityLabel(status())}
-            class={props.class}
           />
         </Tooltip>
       )}

@@ -88,9 +88,15 @@ describe('endsAt', () => {
 describe('toneOf', () => {
   it('gives each kind its own semantic token', () => {
     expect(toneOf('free')).toBe('success');
-    expect(toneOf('focus')).toBe('accent');
-    expect(toneOf('break')).toBe('warning');
+    expect(toneOf('focus')).toBe('warning');
+    expect(toneOf('break')).toBe('muted');
     expect(toneOf('dnd')).toBe('failure');
+  });
+
+  it('never gives a kind the accent, which the unread dot owns', () => {
+    for (const kind of ['free', 'focus', 'break', 'dnd'] as const) {
+      expect(toneOf(kind)).not.toBe('accent');
+    }
   });
 });
 

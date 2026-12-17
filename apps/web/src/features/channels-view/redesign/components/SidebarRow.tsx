@@ -114,9 +114,11 @@ export function SidebarRow(props: SidebarRowProps) {
   const [joining, setJoining] = createSignal(false);
 
   // A one-to-one chat with a person: the one row where "may I write now?" is
-  // a question about somebody in particular. The host decides what to draw
-  // there (`renderAvailability`), and draws nothing unless its flag is on and
-  // that person has said something.
+  // a question about somebody in particular. The host decides what to draw on
+  // that person's avatar (`renderAvailability`), and draws nothing unless its
+  // flag is on and that person has said something. It belongs on the avatar
+  // and not beside the name: the row's trailing unread dot is the accent, and
+  // a second mark next to it read as a second unread.
   const dmPartnerId = () => {
     const channel = props.channel;
     if (channel.channelType !== 'direct_message' || channel.isAgentDm) return;
@@ -269,9 +271,19 @@ export function SidebarRow(props: SidebarRowProps) {
       class={cn(
         'group/sidebar-row relative flex min-w-0 select-none rounded-lg outline-none transition-colors',
         isCard() ? 'flex-col gap-1 px-2.5 py-2' : 'h-8 items-center gap-2 px-2',
-        selected() && 'bg-active text-ink',
-        !selected() && props.focused && 'bg-hover text-ink',
-        !selected() && !props.focused && 'hover:bg-hover',
+        // The availability badge cuts itself out of the avatar in the row's
+        // own colour, so the row names it: the hover and selected tokens are
+        // translucent, and the badge needs the opaque colour they come to
+        // over the sidebar's panel.
+        '[--availability-ring:var(--color-panel)]',
+        selected() &&
+          'bg-active text-ink [--availability-ring:color-mix(in_oklch,var(--color-content-0)_6%,var(--color-panel))]',
+        !selected() &&
+          props.focused &&
+          'bg-hover text-ink [--availability-ring:color-mix(in_oklch,var(--color-content-0)_3%,var(--color-panel))]',
+        !selected() &&
+          !props.focused &&
+          'hover:bg-hover hover:[--availability-ring:color-mix(in_oklch,var(--color-content-0)_3%,var(--color-panel))]',
         muted() && !selected() && 'opacity-55 hover:opacity-85',
         props.urgent &&
           !selected() &&
@@ -279,8 +291,16 @@ export function SidebarRow(props: SidebarRowProps) {
       )}
     >
       <div class="flex min-w-0 flex-1 items-center gap-2">
-        <span class="flex size-5 shrink-0 items-center justify-center">
+        <span class="relative flex size-5 shrink-0 items-center justify-center">
           {ws.renderChannelIcon(props.channel, 'sm')}
+          <Show when={dmPartnerId()}>
+            {(partnerId) =>
+              ws.renderAvailability?.(
+                partnerId(),
+                'absolute -right-0.5 -bottom-0.5'
+              )
+            }
+          </Show>
         </span>
 
         <Show when={tooltipText()} fallback={nameElement()}>
@@ -289,10 +309,6 @@ export function SidebarRow(props: SidebarRowProps) {
               {nameElement()}
             </Tooltip>
           )}
-        </Show>
-
-        <Show when={dmPartnerId()}>
-          {(partnerId) => ws.renderAvailability?.(partnerId())}
         </Show>
 
         <Show when={props.channel.isAgentDm && !props.badge && !isCard()}>

@@ -53,6 +53,11 @@ export function LiveCallsSidebar<T extends LiveCallRow>(props: {
                       aria-label={`${action(call())} ${call().label}`}
                       class={cn(
                         'bg-accent-bg text-ink not-disabled:hover:bg-accent-bg not-disabled:hover:overlay-hover',
+                        // The faces' separator rings cut each avatar out of
+                        // the row, so they take the row's own tint: the
+                        // accent fill is translucent, and the ring needs the
+                        // opaque colour it comes to over the sidebar panel.
+                        '[--avatar-group-separator:color-mix(in_oklch,var(--color-accent)_8%,var(--color-panel))]',
                         dismissable() && 'pr-9'
                       )}
                       onClick={() => props.onSelect(call())}

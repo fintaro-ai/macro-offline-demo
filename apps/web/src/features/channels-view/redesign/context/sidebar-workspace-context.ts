@@ -133,7 +133,8 @@ export type SidebarWorkspaceContextValue = {
     size?: 'sm' | 'md'
   ) => JSX.Element;
   renderLiveCalls?: () => JSX.Element;
-  renderAvailability?: (userId: string) => JSX.Element;
+  /** `place` positions the mark over the row's avatar. */
+  renderAvailability?: (userId: string, place: string) => JSX.Element;
   renderCreateMenu?: () => JSX.Element;
   renderRowContextMenu?: (
     channel: SidebarChannel,
