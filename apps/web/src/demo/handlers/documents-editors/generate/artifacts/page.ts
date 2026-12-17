@@ -51,6 +51,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
 .lede{margin:4px 0 0;color:var(--ink-2);font-size:13px}
 .stamp{color:var(--ink-2);font-size:12px}
+.badge{display:inline-block;color:var(--ink-2);background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;cursor:help}
+.neg{color:var(--neg)}
 .filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}
 .filters .label{color:var(--ink-2);font-size:12px;margin-right:4px}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
@@ -118,7 +120,8 @@ footer{color:var(--ink-2);font-size:12px;margin-top:16px}
  */
 const CLIENT_LIB = String.raw`
 var LOC = DATA.numberLocale;
-function nf(o){ return new Intl.NumberFormat(LOC, o); }
+// Negative numbers take the typographic minus, directly before the number.
+function nf(o){ var f = new Intl.NumberFormat(LOC, o); return { format: function(v){ return f.format(v).replace(/^-\s?/, '\u2212'); } }; }
 function num(v, d){ d = d || 0; return nf({ minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
 function eur(v){ return nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v); }
 function keur(v){ return nf({ style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: Math.abs(v) >= 1e6 ? 2 : 0 }).format(v); }
@@ -287,6 +290,8 @@ export type ArtifactPage = {
   script: string;
   /** Extra CSS for parts only this page has, after the shared styles. */
   css?: string;
+  /** A short note beside the title, e.g. that the values are sample data. */
+  badge?: { label: string; title: string };
 };
 
 /** One self-contained HTML document: no external stylesheet, font, image or script. */
@@ -308,7 +313,12 @@ export function artifactPage(page: ArtifactPage): string {
 <h1>${escapeHtml(page.title)}</h1>
 <p class="lede">${escapeHtml(page.lede)}</p>
 </div>
-<p class="stamp" id="stamp"></p>
+<p class="stamp" id="stamp"></p>${
+    page.badge
+      ? `
+<span class="badge" title="${escapeHtml(page.badge.title)}">${escapeHtml(page.badge.label)}</span>`
+      : ''
+  }
 </header>
 ${page.body}
 <footer>${escapeHtml(page.footer)}</footer>

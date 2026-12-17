@@ -648,7 +648,7 @@ function readMetrics(
         );
         return counts(
           t('Tabellendateien nach Format', 'Spreadsheet files by format'),
-          ['Macro', 'Excel', 'CSV'],
+          [t('Online-Tabellen', 'Online sheets'), 'Excel', 'CSV'],
           sheets.map((row) =>
             row.fileType === 'spreadsheet' ? 0 : row.fileType === 'csv' ? 2 : 1
           )

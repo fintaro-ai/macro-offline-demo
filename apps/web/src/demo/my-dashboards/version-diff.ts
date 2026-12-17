@@ -98,3 +98,35 @@ export function compareVersions(from: VersionState, to: VersionState) {
     unknown,
   };
 }
+
+const blockLabel = (id: string, locale: 'de' | 'en') =>
+  DASHBOARD_BLOCKS.find((block) => block.id === id)?.label[locale] ?? id;
+
+/**
+ * The layout changes between two versions as short lines for a chat answer,
+ * e.g. "+ Netto-Cashflow" or "− Posteingang". Saved values are left out: a
+ * new version is about what the person changed, not about today's counts.
+ * `addedNote` appends context to an added block, such as a new page tab.
+ */
+export function changeSummary(
+  from: VersionState,
+  to: VersionState,
+  locale: 'de' | 'en',
+  addedNote?: (id: string) => string | undefined
+): string[] {
+  const changes = compareVersions(from, to);
+  const added = changes.added.map((id) => {
+    const note = addedNote?.(id);
+    return '+ ' + blockLabel(id, locale) + (note ? ' (' + note + ')' : '');
+  });
+  const removed = changes.removed.map(
+    (id) => '\u2212 ' + blockLabel(id, locale)
+  );
+  const order = changes.reordered
+    ? [locale === 'de' ? 'neue Reihenfolge' : 'new order']
+    : [];
+  const name = changes.renamed
+    ? [locale === 'de' ? 'neuer Name' : 'new name']
+    : [];
+  return [...added, ...removed, ...order, ...name];
+}

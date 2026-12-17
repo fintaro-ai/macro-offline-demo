@@ -77,6 +77,9 @@ function render(){
   byId('t-low').textContent = eur(rows[low].balance);
   byId('t-low-note').textContent = full[low];
   byId('t-net').textContent = eur(Math.round(avgNet));
+  // Negative amounts carry the warning colour wherever they appear.
+  ['t-end', 't-low', 't-net'].forEach(function(id){ byId(id).classList.toggle('neg', byId(id).textContent.charAt(0) === '\u2212'); });
+  function cell(v){ return '<td class="num' + (v < 0 ? ' neg' : '') + '">' + eur(v) + '</td>'; }
   var below = rows.filter(function(r){ return r.balance < DATA.minimum; }).length;
   byId('t-alert').innerHTML = below
     ? '<span class="status crit"><i aria-hidden="true">■</i>' + esc(T.below.replace('{n}', num(below))) + '</span>'
@@ -92,7 +95,7 @@ function render(){
     tip: function(i){ return full[i] + '\n' + T.inflow + ': ' + eur(rows[i].inflow) + '\n' + T.outflow + ': ' + eur(rows[i].outflow) + '\n' + T.net + ': ' + eur(rows[i].net); }
   });
   byId('rows').innerHTML = rows.map(function(r, i){
-    return '<tr><td>' + esc(full[i]) + '</td><td class="num">' + eur(r.inflow) + '</td><td class="num">' + eur(r.outflow) + '</td><td class="num">' + eur(r.net) + '</td><td class="num">' + eur(r.balance) + '</td></tr>';
+    return '<tr><td>' + esc(full[i]) + '</td>' + cell(r.inflow) + cell(r.outflow) + cell(r.net) + cell(r.balance) + '</tr>';
   }).join('');
 }
 byId('scenario').addEventListener('input', render);

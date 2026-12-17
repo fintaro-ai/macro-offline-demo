@@ -66,7 +66,16 @@ describe('Composed Macro HTML dashboard', () => {
   }
 
   it('filters cards and shortcuts together without losing the selected table', () => {
-    const blocks = ['stornos', 'mail', 'montage', 'tasks', 'pipeline'];
+    const blocks = [
+      'stornos',
+      'mail',
+      'montage',
+      'tasks',
+      'pipeline',
+      'umsatz',
+      'support',
+      'roi',
+    ];
     const metric = { labels: ['A'], values: [1], value: '1', note: 'Test' };
     const html = dashboardArtifact('de', 'Test', blocks, {
       mail: metric,
@@ -82,7 +91,7 @@ describe('Composed Macro HTML dashboard', () => {
       expect([...tiles].map((e) => e.dataset.block)).toEqual(ids);
       expect([...jumps].map((e) => e.dataset.jump)).toEqual(ids);
       expect(doc.getElementById('block-count')?.textContent).toBe(
-        `${ids.length} / 5`
+        ids.length === 8 ? '8 Bausteine' : `${ids.length} von 8 Bausteinen`
       );
     };
     const search = doc.querySelector<HTMLInputElement>('#block-search')!;
@@ -115,7 +124,16 @@ describe('Composed Macro HTML dashboard', () => {
   });
 
   it('only offers relevant filters on compact or single-source dashboards', () => {
-    const blocks = ['stornos', 'montage', 'pipeline', 'roi', 'support'];
+    const blocks = [
+      'stornos',
+      'montage',
+      'pipeline',
+      'roi',
+      'support',
+      'umsatz',
+      'projekte',
+      'cashflow',
+    ];
     const single = new JSDOM(dashboardArtifact('en', 'Test', blocks), {
       runScripts: 'dangerously',
     });
@@ -124,7 +142,7 @@ describe('Composed Macro HTML dashboard', () => {
     expect(
       doc.getElementById('block-search')?.getAttribute('placeholder')
     ).toBe('Search blocks');
-    expect(doc.getElementById('block-count')?.textContent).toBe('5 / 5');
+    expect(doc.getElementById('block-count')?.textContent).toBe('8 blocks');
     single.window.close();
     const compact = new JSDOM(dashboardArtifact('en', 'Test', blocks.slice(1)));
     expect(compact.window.document.getElementById('block-search')).toBeNull();
@@ -146,6 +164,122 @@ describe('Composed Macro HTML dashboard', () => {
     expect(doc.querySelector('img')).toBeNull();
     expect(doc.querySelectorAll('article')).toHaveLength(1);
     expect(html).not.toContain('Filiale A');
+    dom.window.close();
+  });
+
+  it('stays brand-neutral and names the data kind once in the header', () => {
+    const blocks = DASHBOARD_BLOCKS.map((b) => b.id);
+    const metric = { labels: ['a'], values: [1], value: '1', note: 'Test' };
+    const metrics = Object.fromEntries(
+      MODULE_BLOCKS.map((b) => [b.id, metric])
+    );
+    for (const locale of ['de', 'en'] as const) {
+      const html = dashboardArtifact(locale, 'Test', blocks, metrics);
+      expect(html).not.toContain('Macro');
+      const doc = new JSDOM(html).window.document;
+      for (const script of doc.querySelectorAll('script')) script.remove();
+      expect(doc.body.textContent).not.toMatch(/macro|demo|offline/i);
+      expect(doc.querySelectorAll('header .badge')).toHaveLength(1);
+    }
+  });
+
+  it('shows count, freshness and version, and marks blocks new since the previous version', () => {
+    const mail = { labels: ['Ungelesen'], values: [2], value: '2', note: 'x' };
+    const html = dashboardArtifact(
+      'de',
+      'Test',
+      ['mail', 'stornos', 'cashflow'],
+      { mail },
+      '2026-12-17T21:40:00.000Z',
+      { number: 2, previous: ['mail', 'stornos'] }
+    );
+    const dom = new JSDOM(html, { runScripts: 'dangerously' });
+    const doc = dom.window.document;
+    expect(doc.querySelector('.lede')?.textContent).toBe(
+      '3 Bausteine · Stand 17.12.2026, 22:40 · Version 2'
+    );
+    expect(
+      doc.querySelector('[data-block=mail] .source span')?.textContent
+    ).toBe('E-Mail · Stand 17.12., 22:40');
+    expect(doc.querySelector('[data-block=mail] .kind')?.textContent).toMatch(
+      /^Live-Daten/
+    );
+    expect(
+      doc.querySelector('[data-block=stornos] .kind')?.textContent
+    ).toMatch(/^Beispieldaten/);
+    expect(
+      [...doc.querySelectorAll<HTMLElement>('article[data-new]')].map(
+        (tile) => tile.dataset.block
+      )
+    ).toEqual(['cashflow']);
+    expect(doc.getElementById('block-search')).toBeNull();
+    dom.window.close();
+    const first = new JSDOM(
+      dashboardArtifact('en', 'Test', ['stornos'], {}, undefined, {
+        number: 1,
+      })
+    ).window.document;
+    expect(first.querySelector('.lede')?.textContent).toBe(
+      '1 block · Version 1'
+    );
+    expect(first.querySelector('article[data-new]')).toBeNull();
+  });
+
+  it('shows a dash instead of zero for an unavailable module and groups zero rows', () => {
+    const denied = { labels: [], values: [], value: '–', note: 'Kein Zugriff' };
+    const tasks = {
+      labels: ['Offen', 'Heute', 'Später', 'Erledigt'],
+      values: [3, 0, 0, 1],
+      value: '4',
+      note: 'x',
+    };
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole().on('jsdomError', (e) =>
+      errors.push(e.message)
+    );
+    const dom = new JSDOM(
+      dashboardArtifact('de', 'Test', ['companies', 'mail', 'tasks'], {
+        companies: denied,
+        tasks,
+      }),
+      { runScripts: 'dangerously', virtualConsole }
+    );
+    const doc = dom.window.document;
+    expect(errors).toEqual([]);
+    for (const id of ['companies', 'mail']) {
+      const tile = doc.querySelector(`[data-block=${id}]`);
+      expect(tile?.querySelector('.value')?.textContent).toBe('–');
+      expect(tile?.querySelector('.sub')?.textContent).toMatch(
+        /^Nicht verfügbar/
+      );
+      expect(tile?.querySelector('.chart')?.hasAttribute('hidden')).toBe(true);
+      expect(tile?.querySelector('.inspect')).toBeNull();
+    }
+    expect(doc.querySelector('[data-block=companies] .sub')?.textContent).toBe(
+      'Nicht verfügbar · Kein Zugriff'
+    );
+    const rows = [
+      ...doc.querySelectorAll<HTMLElement>('#chart-tasks .hrow'),
+    ].map((row) => row.dataset.bucket);
+    expect(rows).toEqual(['0', '3']);
+    expect(doc.querySelector('#chart-tasks .zeros')?.textContent).toBe(
+      'Jeweils 0: Heute, Später'
+    );
+    expect(doc.querySelectorAll('#table-tasks tbody tr')).toHaveLength(4);
+    dom.window.close();
+  });
+
+  it('writes negative amounts with a typographic minus in the warning colour', () => {
+    const dom = new JSDOM(dashboardArtifact('de', 'Test', ['cashflow']), {
+      runScripts: 'dangerously',
+    });
+    const cells = [
+      ...dom.window.document.querySelectorAll('#table-cashflow td.num'),
+    ];
+    const negative = cells.filter((td) => td.classList.contains('neg'));
+    expect(negative.length).toBeGreaterThan(0);
+    for (const td of negative) expect(td.textContent).toMatch(/^\u2212\d/);
+    expect(cells.some((td) => td.textContent?.includes('-'))).toBe(false);
     dom.window.close();
   });
 });

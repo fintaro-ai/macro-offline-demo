@@ -90,14 +90,88 @@ it('opens and cites the saved Drive artifact and edits the same document across 
       name: board.title,
     },
   ]);
+  expect(answer.text).toContain(
+    'Version 1 enthält Stornos pro Monat, Montagsvergleich.'
+  );
   const updated = await ask('Ergänze Cashflow', { history: answer.history });
   expect(await list()).toEqual([
     { ...board, blocks: ['stornos', 'montage', 'cashflow'], version: 2 },
   ]);
-  await ask('Entferne Stornos', { history: updated.history });
+  expect(updated.text).toContain(
+    'ist gespeichert. Version 2: + Netto-Cashflow (neuer Tab Liquidität).'
+  );
+  const removed = await ask('Entferne Stornos', { history: updated.history });
   expect(await list()).toEqual([
     { ...board, blocks: ['montage', 'cashflow'], version: 3 },
   ]);
+  expect(removed.text).toContain('Version 3: \u2212 Stornos pro Monat.');
+  expect(removed.text).not.toMatch(/Offline|Demo/);
+});
+
+it('ends each saved answer with two commands that work on the saved dashboard', async () => {
+  const answer = await ask(CREATE);
+  expect(answer.text).toMatch(
+    /\n\nAls Nächstes zum Beispiel: „Ergänze Umsatz aus Abschlüssen“ oder „Montagsvergleich nach oben“\.$/
+  );
+  await ask('Ergänze Umsatz aus Abschlüssen', { history: answer.history });
+  await ask('Montagsvergleich nach oben', { history: answer.history });
+  expect((await list())[0].blocks).toEqual(['montage', 'stornos', 'umsatz']);
+  const english = await ask('Create dashboard “Cash” with Net cash flow.', {
+    locale: 'en',
+  });
+  expect(english.text).toMatch(
+    /Next, for example: “Add Monthly cancellations” or “Add Monday comparison”\.$/
+  );
+});
+
+it('asks with similar blocks when the verb is understood but the block is not', async () => {
+  const { history } = await ask(CREATE);
+  const before = await list();
+  for (const prompt of [
+    'Ergänze die Cashflow-Planung',
+    'Füge die Liquiditätsplanung hinzu',
+  ]) {
+    const answer = await ask(prompt, { history });
+    expect(answer.beats.some((beat) => beat.kind === 'open')).toBe(false);
+    expect(answer.mentions.map((m) => m.id)).toEqual([before[0].id]);
+    expect(answer.text).toContain('Welchen Baustein meinen Sie?');
+    expect(answer.text).toContain('„Ergänze Netto-Cashflow“');
+  }
+  const moved = await ask('Schiebe die Montag-Kachel nach oben', { history });
+  expect(moved.text).toContain('„Montagsvergleich nach oben“');
+  const sized = await ask('Stornos größer', { history });
+  expect(sized.text).toContain('Die Größe eines Bausteins lässt sich nicht');
+  expect(sized.text).toContain('„Stornos pro Monat nach oben“');
+  const english = await ask('Add the cash planning', {
+    locale: 'en',
+    history,
+  });
+  expect(english.text).toContain('“Add Net cash flow”');
+  expect(await list()).toEqual(before);
+});
+
+it('offers the viewer’s own dashboards when a command names none', async () => {
+  const none = await ask('Ergänze Cashflow');
+  expect(none.text).toContain('Sie haben noch kein Dashboard.');
+  expect(none.mentions).toEqual([]);
+  // Without a dashboard, module names are ordinary requests for other providers.
+  for (const prompt of ['Lösche E-Mails', 'Füge Aufgaben hinzu']) {
+    expect((await ask(prompt)).beats).toEqual([]);
+  }
+  await ask(CREATE);
+  const [board] = await list();
+  const one = await ask('Ergänze Cashflow');
+  expect(one.beats.some((beat) => beat.kind === 'open')).toBe(false);
+  expect(one.mentions.map((m) => m.id)).toEqual([board.id]);
+  expect(one.text).toContain('„Ergänze Netto-Cashflow“');
+  expect(await list()).toEqual([board]);
+  await ask('Ergänze Cashflow', { history: one.history });
+  expect((await list())[0].version).toBe(2);
+  await ask('Create dashboard “Sales” with ROI.', { locale: 'en' });
+  const two = await ask('Remove ROI', { locale: 'en' });
+  expect(two.text).toContain('Which dashboard do you mean?');
+  expect(two.mentions).toHaveLength(2);
+  expect((await ask('Remove ROI', { history: two.history })).beats).toEqual([]);
 });
 
 it('prefers an explicit artifact chip over a more recent dashboard and preserves selection order', async () => {
@@ -157,7 +231,6 @@ it('leaves questions, unrelated instructions, negations and ambiguous targets al
   ]) {
     expect((await ask(prompt, { history })).beats).toEqual([]);
   }
-  expect((await ask('Ergänze Cashflow')).beats).toEqual([]);
   await ask('Erstelle ein Dashboard mit Pipeline und unbekannten Daten');
   await ask('Entferne Stornos und Montagsvergleich', { history });
   expect(await list()).toEqual(before);

@@ -24,6 +24,8 @@ type Block = (typeof EXAMPLE_BLOCKS)[number];
 type Series = { name: string; values: number[] };
 type Card = {
   source: string;
+  /** A module without a readable value shows "–", never a zero. */
+  empty?: boolean;
   value: string;
   note: string;
   axis: string;
@@ -335,7 +337,9 @@ function setupBlockFilters() {
       entry.tile.hidden = entry.jump.hidden = !show;
       if (show) count++;
     });
-    byId('block-count').textContent = count + ' / ' + entries.length;
+    byId('block-count').textContent = count === entries.length
+      ? DATA.count.all.replace('{n}', count)
+      : DATA.count.some.replace('{n}', count).replace('{total}', entries.length);
     byId('block-empty').hidden = count > 0;
   }
   if (kinds) chips(kinds, DATA.kinds, selected, function(kind) {
@@ -364,7 +368,8 @@ function linkCategories(item) {
   var article = byId('chart-'+item.id).closest('article');
   if(!article.hasAttribute('data-inspect'))return;
   ['.hrow','tbody tr'].forEach(function(selector){
-    article.querySelectorAll(selector).forEach(function(row,i){
+    article.querySelectorAll(selector).forEach(function(row){
+      var i=+row.getAttribute('data-bucket');
       row.tabIndex=0;
       row.setAttribute('role','button');
       row.setAttribute('aria-label',item.labels[i]+' · '+item.series[0].values[i]+' · '+DATA.inspect);
@@ -380,7 +385,7 @@ if(window.parent!==window) window.addEventListener('message',function(event){
   inspectPort=event.ports[0];
   document.documentElement.setAttribute('data-native-board','');
   DATA.cards.forEach(function(item){
-    if(!item.module||event.data.blocks.indexOf(item.id)<0||!item.labels.length)return;
+    if(!item.module||item.empty||event.data.blocks.indexOf(item.id)<0||!item.labels.length)return;
     var action=byId('inspect-'+item.id);
     action.hidden=false;
     action.onclick=function(){inspectPort.postMessage({block:item.id,bucket:-1});};
@@ -404,9 +409,16 @@ function draw(item) {
       })
     });
   } else if (item.chart === 'bars') {
-    hbars(host, values.map(function(value,i) {
-      return { label:item.labels[i], value:value, color:'var(--s1)', tip:item.labels[i] + ' · ' + exact(value) };
+    // Two or more categories at zero become one line below the bars.
+    var shown = [], zeros = [];
+    values.forEach(function(value,i){ (value === 0 ? zeros : shown).push(i); });
+    if (zeros.length < 2) { shown = shown.concat(zeros).sort(function(a,b){return a-b;}); zeros = []; }
+    hbars(host, shown.map(function(i) {
+      return { label:item.labels[i], value:values[i], color:'var(--s1)', tip:item.labels[i] + ' · ' + exact(values[i]) };
     }), format);
+    host.querySelectorAll('.hrow').forEach(function(row,k){ row.setAttribute('data-bucket', shown[k]); });
+    if (!shown.length) host.innerHTML = '';
+    if (zeros.length) host.insertAdjacentHTML('beforeend', '<p class="zeros">' + esc(DATA.zeros.replace('{value}', exact(0))) + ' ' + esc(zeros.map(function(i){return item.labels[i];}).join(', ')) + '</p>');
   } else {
     columnChart(host, {
       label:item.title, labels:item.labels, values:values, fmt:format, height:172,
@@ -419,11 +431,12 @@ function draw(item) {
   if (svg) svg.setAttribute('viewBox','0 0 '+svg.getAttribute('width')+' '+svg.getAttribute('height'));
 }
 DATA.cards.forEach(function(item) {
+  if (item.empty) return;
   var graph = byId('chart-' + item.id), table = byId('table-' + item.id);
   var head = '<th>' + esc(item.axis) + '</th>' + item.series.map(function(s){ return '<th class="num">' + esc(s.name) + '</th>'; }).join('');
   var format = item.unit === 'eur' ? eur : item.unit === 'percent' ? pct : num;
   table.innerHTML = '<table><thead><tr>' + head + '</tr></thead><tbody>' + item.labels.map(function(label,i){
-    return '<tr><td>' + esc(label) + '</td>' + item.series.map(function(s){return '<td class="num">' + esc(format(s.values[i])) + '</td>';}).join('') + '</tr>';
+    return '<tr data-bucket="' + i + '"><td>' + esc(label) + '</td>' + item.series.map(function(s){return '<td class="num' + (s.values[i] < 0 ? ' neg' : '') + '">' + esc(format(s.values[i])) + '</td>';}).join('') + '</tr>';
   }).join('') + '</tbody></table>';
   chips(byId('view-' + item.id), DATA.views, 'chart', function(view){
     hideTip();
@@ -433,24 +446,48 @@ DATA.cards.forEach(function(item) {
   });
   draw(item);
 });
-onResize(function(){ DATA.cards.forEach(function(item){if(!byId('chart-' + item.id).hidden) draw(item);}); });
+onResize(function(){ DATA.cards.forEach(function(item){if(!item.empty && !byId('chart-' + item.id).hidden) draw(item);}); });
+// Blocks added since the previous version keep an accent for a few seconds.
+var added = document.querySelectorAll('article[data-new]');
+if (added.length) {
+  if (added[0].scrollIntoView) added[0].scrollIntoView({block:'nearest'});
+  setTimeout(function(){ added.forEach(function(tile){ tile.removeAttribute('data-new'); }); }, 6000);
+}
 `;
+
+/** A leading hyphen becomes the typographic minus, directly before the number. */
+const signed = (value: string) => value.replace(/^-\s?/, '\u2212');
+
+export type DashboardVersion = {
+  /** The saved version this page belongs to, shown in its header. */
+  number?: number;
+  /** The previous version's blocks. Blocks added since then are marked. */
+  previous?: readonly string[];
+};
 
 export function dashboardArtifact(
   locale: DemoLocale,
   title: string,
   blocks: readonly string[],
   metrics: Record<string, ModuleMetric> = {},
-  asOf?: string
+  asOf?: string,
+  version: DashboardVersion = {}
 ): string {
   const t = (de: string, en: string) => pick(locale, de, en);
-  const stamp = asOf
-    ? new Date(asOf).toLocaleString(NUMBER_LOCALE[locale], {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Europe/Vienna',
-      })
-    : '';
+  const stampOf = (options: Intl.DateTimeFormatOptions) =>
+    asOf
+      ? new Date(asOf).toLocaleString(NUMBER_LOCALE[locale], {
+          ...options,
+          timeZone: 'Europe/Vienna',
+        })
+      : '';
+  const stamp = stampOf({ dateStyle: 'medium', timeStyle: 'short' });
+  const tileStamp = stampOf({
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const cards = [...new Set(blocks)].flatMap<
     Card & { id: string; title: string; module: boolean }
   >((id) => {
@@ -458,57 +495,87 @@ export function dashboardArtifact(
     if (!block) return [];
     if ('source' in block) {
       const metric = metrics[id];
-      if (!metric) return [];
+      const tile = {
+        id,
+        title: block.label[locale],
+        module: true,
+        source:
+          block.source[locale] +
+          (tileStamp ? ' · ' + t('Stand', 'As of') + ' ' + tileStamp : ''),
+        axis: t('Bereich', 'Category'),
+        unit: 'count',
+        chart: 'bars',
+      } as const;
+      if (!metric?.labels.length) {
+        const note = [t('Nicht verfügbar', 'Not available'), metric?.note];
+        return [
+          {
+            ...tile,
+            empty: true,
+            note: note.filter(Boolean).join(' · '),
+            value: '–',
+            labels: [],
+            series: [{ name: t('Anzahl', 'Count'), values: [] }],
+          },
+        ];
+      }
       return [
         {
-          id,
-          title: block.label[locale],
-          module: true,
-          source: block.source[locale] + (stamp ? ' · ' + stamp : ''),
+          ...tile,
           note: metric.note,
           value: metric.value,
           labels: metric.labels,
-          axis: t('Bereich', 'Category'),
-          unit: 'count',
-          chart: 'bars',
           series: [{ name: t('Anzahl', 'Count'), values: metric.values }],
         },
       ];
     }
+    const card = cardFor(block.id, locale);
     return [
       {
         id: block.id,
         module: false,
         title: block.label[locale],
-        ...cardFor(block.id, locale),
+        ...card,
+        value: signed(card.value),
       },
     ];
   });
+  const previous = version.previous?.length ? version.previous : undefined;
   const body = cards
-    .map(
-      (card) => `
-    <article tabindex="-1" class="card tile" data-block="${card.id}" data-kind="${card.module ? 'module' : 'example'}">
-      <div class="kind">${card.module ? t('Macro-Modul', 'Macro module') : t('Beispiel', 'Sample')}</div>
+    .map((card) => {
+      const fresh = previous && !previous.includes(card.id);
+      const kind = card.module
+        ? t('Live-Daten', 'Live data')
+        : t('Beispieldaten', 'Sample data');
+      const records = RECORD_MODULE_IDS.some((b) => b === card.id);
+      const inspect =
+        card.module && !card.empty
+          ? `<button hidden type="button" class="inspect" id="inspect-${card.id}" ${records ? 'data-rows' : ''}>${records ? t('Einträge ansehen', 'View records') : t('Zum Modul', 'View module')} <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M4 4h8v8"/></svg></button>`
+          : '';
+      return `
+    <article tabindex="-1" class="card tile" data-block="${card.id}" data-kind="${card.module ? 'module' : 'example'}"${fresh ? ' data-new' : ''}${card.empty ? ' data-empty' : ''}>
+      <div class="kind">${kind}<span class="new-badge">${t('Neu', 'New')}</span></div>
       <div class="top">
         <h2>${escapeHtml(card.title)}</h2>
-        <div class="filters" role="group" aria-label="${escapeHtml(card.title)}" id="view-${card.id}"></div>
+        ${card.empty ? '' : `<div class="filters" role="group" aria-label="${escapeHtml(card.title)}" id="view-${card.id}"></div>`}
       </div>
-      <div class="value">${escapeHtml(card.value)}</div>
+      <div class="value${card.value.startsWith('\u2212') ? ' neg' : ''}">${escapeHtml(card.value)}</div>
       <p class="sub">${escapeHtml(card.note)}</p>
       ${card.series.length > 1 ? `<div class="legend">${card.series.map((s, i) => `<span><i class="sw line" style="background:var(--s${i + 1})"></i>${escapeHtml(s.name)}</span>`).join('')}</div>` : ''}
-      <div class="chart" id="chart-${card.id}"></div>
+      <div class="chart" id="chart-${card.id}"${card.empty ? ' hidden' : ''}></div>
       <div class="tablewrap" id="table-${card.id}" hidden></div>
-      <div class="source"><span>${escapeHtml(card.source)}</span>${card.module ? `<button hidden type="button" class="inspect" id="inspect-${card.id}" ${RECORD_MODULE_IDS.some((b) => b === card.id) ? 'data-rows' : ''}>${RECORD_MODULE_IDS.some((b) => b === card.id) ? t('Einträge ansehen', 'View records') : t('Zum Modul', 'View module')} <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M4 4h8v8"/></svg></button>` : ''}</div>
-    </article>`
-    )
+      <div class="source"><span>${escapeHtml(card.source)}</span>${inspect}</div>
+    </article>`;
+    })
     .join('');
   const mixed = cards.some((c) => c.module) && cards.some((c) => !c.module);
   const search = t('Baustein suchen', 'Search blocks');
+  // Search and source filters only help once the page no longer fits a glance.
   const filters =
-    cards.length < 5
+    cards.length < 8
       ? ''
       : `<div class="block-tools">
-          ${mixed ? `<div class="filters" role="group" aria-label="${t('Quelle', 'Source')}" id="block-kinds"></div>` : ''}
+          ${mixed ? `<div class="filters" role="group" aria-label="${t('Daten', 'Data')}" id="block-kinds"></div>` : ''}
           <div class="block-find">
             <input id="block-search" type="search" autocomplete="off" placeholder="${search}" aria-label="${search}">
             <output id="block-count" for="block-search" aria-live="polite"></output>
@@ -527,17 +594,35 @@ export function dashboardArtifact(
         cards
           .map(
             (card) => `
-      <button type="button" data-jump="${card.id}"><span>${escapeHtml(card.title)}</span><strong>${escapeHtml(card.value)}</strong></button>`
+      <button type="button" data-jump="${card.id}"><span>${escapeHtml(card.title)}</span><strong${card.value.startsWith('\u2212') ? ' class="neg"' : ''}>${escapeHtml(card.value)}</strong></button>`
           )
           .join('') +
         '</nav>';
+  const count =
+    cards.length === 1
+      ? t('1 Baustein', '1 block')
+      : t(`${cards.length} Bausteine`, `${cards.length} blocks`);
+  const lede = [
+    count,
+    stamp && cards.some((c) => c.module)
+      ? t('Stand', 'As of') + ' ' + stamp
+      : '',
+    version.number ? t('Version', 'Version') + ' ' + version.number : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return artifactPage({
     locale,
     title,
-    kicker: t('Dashboard · Demodaten', 'Dashboard · Demo data'),
-    lede: cards.some((c) => c.module)
-      ? t('Gespeicherter Stand der Offline-Demo', 'Saved offline demo snapshot')
-      : t('Szenarien mit Beispieldaten', 'Sample scenarios'),
+    kicker: 'Dashboard',
+    lede,
+    badge: {
+      label: t('Beispieldaten', 'Sample data'),
+      title: t(
+        'Werte aus Beispieldaten, Befehle mit festen Regeln',
+        'Values from sample data, commands follow fixed rules'
+      ),
+    },
     body: `<style>
       [hidden]{display:none!important}
       .block-tools,.block-find{display:flex;gap:8px;align-items:center}
@@ -552,12 +637,18 @@ export function dashboardArtifact(
       .glance span{display:block;color:var(--ink-2);font-size:12px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
       .glance strong{display:block;font-weight:580;font-size:19px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}
       .glance button:hover{border-color:var(--s1);color:var(--s1)}
+      .neg,.glance strong.neg{color:var(--neg)}
       article{scroll-margin:12px}article:focus{outline:2px solid var(--s1);outline-offset:1px}
       @media(max-width:500px){main{padding:16px 10px 24px}.card{padding:12px}.glance{grid-template-columns:repeat(2,minmax(0,1fr))}.glance span{white-space:normal}.glance strong{font-size:17px}}
       header>div{min-width:0}h1{overflow-wrap:anywhere}
-      .kind{font-size:11px;font-weight:550;margin-bottom:7px;color:var(--ink-2)}
+      .kind{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:550;margin-bottom:7px;color:var(--ink-2)}
       [data-kind=module] .kind{color:var(--s1)}
       [data-kind=module] .hb{border-radius:4px}
+      .new-badge{display:none;color:var(--surface);background:var(--s1);border-radius:999px;padding:0 7px;line-height:17px}
+      [data-new]{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1);transition:border-color .6s,box-shadow .6s}
+      [data-new] .new-badge{display:inline-block}
+      [data-empty] .value{color:var(--ink-2)}
+      .zeros{margin:6px 0 0;color:var(--ink-2);font-size:12px}
       .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
       .top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
       .filters{margin:0;gap:3px}.chip{padding:3px 9px;font-size:12px}
@@ -581,18 +672,23 @@ export function dashboardArtifact(
     ${glance}
     <section class="grid">${body || `<p class="empty">${t('Wählen Sie einen Baustein aus.', 'Choose a block.')}</p>`}</section>`,
     footer: t(
-      'Alle Werte sind Beispieldaten. Die Tabellen zeigen die Einzelwerte der Diagramme.',
-      'All values are sample data. The tables show the exact values behind the charts.'
+      'Die Tabellen zeigen die Einzelwerte der Diagramme.',
+      'The tables show the exact values behind the charts.'
     ),
     data: {
       cards,
       kinds: mixed
         ? [
             { value: 'all', label: t('Alle', 'All') },
-            { value: 'module', label: t('Macro-Module', 'Macro modules') },
-            { value: 'example', label: t('Beispiele', 'Samples') },
+            { value: 'module', label: t('Live-Daten', 'Live data') },
+            { value: 'example', label: t('Beispieldaten', 'Sample data') },
           ]
         : undefined,
+      count: {
+        all: t('{n} Bausteine', '{n} blocks'),
+        some: t('{n} von {total} Bausteinen', '{n} of {total} blocks'),
+      },
+      zeros: t('Jeweils {value}:', '{value} each:'),
       inspect: t('Einträge ansehen', 'View records'),
       views: [
         { value: 'chart', label: t('Grafik', 'Chart') },

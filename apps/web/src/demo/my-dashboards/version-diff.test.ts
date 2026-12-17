@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { compareVersions, type VersionState } from './version-diff';
+import {
+  changeSummary,
+  compareVersions,
+  type VersionState,
+} from './version-diff';
 
 const first: VersionState = {
   number: 1,
@@ -149,4 +153,28 @@ it('skips stray block ids and never emits metrics for unrelated cards', () => {
     values: [],
     unknown: [],
   });
+});
+
+it('summarizes added, removed and moved blocks for a chat answer', () => {
+  const next = {
+    ...first,
+    number: 2,
+    blocks: ['mail', 'montage', 'stornos', 'cashflow'],
+  };
+  expect(
+    changeSummary(first, next, 'de', (id) =>
+      id === 'cashflow' ? 'neuer Tab Liquidität' : undefined
+    )
+  ).toEqual(['+ Netto-Cashflow (neuer Tab Liquidität)']);
+  const removed = { ...first, number: 3, blocks: ['montage', 'mail'] };
+  expect(changeSummary(first, removed, 'de')).toEqual([
+    '\u2212 Stornos pro Monat',
+    'neue Reihenfolge',
+  ]);
+  expect(changeSummary(first, { ...removed, title: 'Renamed' }, 'en')).toEqual([
+    '\u2212 Monthly cancellations',
+    'new order',
+    'new name',
+  ]);
+  expect(changeSummary(first, { ...first, number: 2 }, 'en')).toEqual([]);
 });
