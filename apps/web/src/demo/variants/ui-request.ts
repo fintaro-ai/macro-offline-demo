@@ -1,10 +1,13 @@
 /**
  * `?demo-ui=<variant>` in a link: the demo opens straight into a UI kit
  * variant (`?demo-ui=warmthunder`), without the demo's tools. The installer
- * reads it once after the boot wipe, removes it from the URL, remembers the
- * variant and puts the page on its route (`#/variants/<variant>`), so the
- * link is clean and a reload stays in the kit. `?demo-ui=macro` (or `off`)
- * forgets it again.
+ * reads it on every load after the boot wipe and remembers the variant; the
+ * parameter stays in the address, so the address names the page it shows
+ * and can be copied as it is. A page with no route yet (a fresh link) is
+ * put on the variant's route (`#/variants/<variant>`); a page that already
+ * shows a route keeps it, so a reload stays where it was. `?demo-ui=macro`
+ * (or `off`) forgets it again and goes from the address, as an unknown
+ * value does: Macro's own interface writes no parameter.
  *
  * The remembered variant lives under the world prefix, so `?demo-reset`
  * forgets it with the worlds and the next plain visit is macro main. It only
@@ -12,6 +15,7 @@
  * screens. Import-free apart from the variant list, so `install.ts` can run
  * it before any app module.
  */
+import { hashHasNoRoute } from '../boot-route';
 import { DEMO_THEME_PARAM } from '../studio/engine/theme-request';
 import { isVariant, variantRoutePath } from './registry';
 
@@ -64,31 +68,56 @@ export function requestedUiKit(): string | undefined {
   return linkedThisLoad;
 }
 
+/** The variant remembered from an earlier load, if storage can be read. */
+function storedUiKit(): string | null | undefined {
+  try {
+    return localStorage.getItem(DEMO_UI_STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Applies and removes a link's `?demo-ui=`. A variant is remembered and the
- * page moves to its route; `macro` forgets it; an unknown value only goes
- * from the URL.
+ * Applies a link's `?demo-ui=`. A variant is remembered and stays in the
+ * address; a page without a route moves to the variant's. The kit's colour
+ * mode (`?demo-theme=`) is handed to the kit only when the link names
+ * another kit than the one remembered, so a reload of the same address
+ * never resets the theme the kit was set to since. `macro` forgets the
+ * variant; it and an unknown value go from the address.
  */
 export function applyUiBootParam(): void {
   const url = new URL(location.href);
   if (!url.searchParams.has(DEMO_UI_PARAM)) return;
   const request = uiRequest(url.searchParams.get(DEMO_UI_PARAM));
-  url.searchParams.delete(DEMO_UI_PARAM);
-  if (request?.kind === 'variant') url.hash = variantRoutePath(request.id);
-  history.replaceState(history.state, '', url.href);
+  if (request?.kind === 'variant') {
+    if (hashHasNoRoute(url.hash)) {
+      url.hash = variantRoutePath(request.id);
+      history.replaceState(history.state, '', url.href);
+    }
+  } else {
+    url.searchParams.delete(DEMO_UI_PARAM);
+    history.replaceState(history.state, '', url.href);
+  }
   if (!request) return;
-  linkedThisLoad = request.kind === 'variant' ? request.id : undefined;
-  const theme =
-    request.kind === 'variant'
-      ? (url.searchParams.get(DEMO_THEME_PARAM) ?? undefined)
-      : undefined;
+  if (request.kind === 'macro') {
+    linkedThisLoad = undefined;
+    linkedThemeThisLoad = undefined;
+    try {
+      localStorage.removeItem(DEMO_UI_STORAGE_KEY);
+      localStorage.removeItem(DEMO_UI_THEME_KEY);
+    } catch {
+      // Without storage nothing was remembered.
+    }
+    return;
+  }
+  linkedThisLoad = request.id;
+  // The same kit as remembered: its theme was taken on the load that
+  // switched to it, and the kit keeps its own since.
+  if (storedUiKit() === request.id) return;
+  const theme = url.searchParams.get(DEMO_THEME_PARAM) ?? undefined;
   linkedThemeThisLoad = theme;
   try {
-    if (request.kind === 'variant') {
-      localStorage.setItem(DEMO_UI_STORAGE_KEY, request.id);
-    } else {
-      localStorage.removeItem(DEMO_UI_STORAGE_KEY);
-    }
+    localStorage.setItem(DEMO_UI_STORAGE_KEY, request.id);
     if (theme === undefined) localStorage.removeItem(DEMO_UI_THEME_KEY);
     else localStorage.setItem(DEMO_UI_THEME_KEY, theme);
   } catch {

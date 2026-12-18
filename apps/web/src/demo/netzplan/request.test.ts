@@ -10,12 +10,25 @@ afterEach(() => {
 });
 
 describe('?demo-map', () => {
-  it('puts the page on the Netzplan route and keeps the parameter', () => {
-    history.replaceState(null, '', '/app/?demo-map=1#/home');
+  it('puts a page without a route on the Netzplan route and keeps the parameter', () => {
+    for (const hash of ['', '#', '#/']) {
+      history.replaceState(null, '', `/app/?demo-map=1${hash}`);
+      applyNetzplanBootParam();
+      expect(location.search).toBe('?demo-map=1');
+      expect(location.hash).toBe('#/netzplan');
+    }
+    expect(netzplanLinked()).toBe(true);
+  });
+
+  it('keeps the route a reload or a copied address shows', () => {
+    history.replaceState(
+      null,
+      '',
+      '/app/?demo-map=1#/mail/~/tasks?layout=r2pp'
+    );
     applyNetzplanBootParam();
     expect(location.search).toBe('?demo-map=1');
-    expect(location.hash).toBe('#/netzplan');
-    expect(netzplanLinked()).toBe(true);
+    expect(location.hash).toBe('#/mail/~/tasks?layout=r2pp');
   });
 
   it('leaves a page without it alone', () => {

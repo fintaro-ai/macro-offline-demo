@@ -5,11 +5,14 @@
  * `?demo-ui`, a deliberate demo page that needs no `?demo-tools`; the plain
  * URL never shows it.
  *
- * The parameter stays in the address, so a reload stays in the gallery and
- * the links it opens (new tabs without it) are the plain demo plus their own
- * choices. With `?demo-tools` the route also opens from the demo controls.
- * Import-free, so the installer runs it at boot.
+ * The parameter stays in the address. A page without a route goes to the
+ * gallery; one that shows a route keeps it, so a reload or a copied address
+ * stays on the view it names. The links the gallery opens (new tabs without
+ * it) are the plain demo plus their own choices. With `?demo-tools` the
+ * route also opens from the demo controls. Import-free apart from
+ * `boot-route.ts`, so the installer runs it at boot.
  */
+import { hashHasNoRoute } from '../boot-route';
 
 export const DEMO_GALLERY_PARAM = 'demo-gallery';
 
@@ -25,13 +28,16 @@ export function galleryLinked(): boolean {
   }
 }
 
-/** Puts a `?demo-gallery` page on the gallery's route; the parameter stays. */
+/**
+ * Puts a `?demo-gallery` page on the gallery's route when it shows no route yet;
+ * the parameter stays. A page that already shows a route (a reload, or an
+ * address copied from another view) keeps it.
+ */
 export function applyGalleryBootParam(): void {
   if (!galleryLinked()) return;
   const url = new URL(location.href);
-  const hash = `#${GALLERY_ROUTE_PATH}`;
-  if (url.hash === hash) return;
-  url.hash = hash;
+  if (!hashHasNoRoute(url.hash)) return;
+  url.hash = `#${GALLERY_ROUTE_PATH}`;
   history.replaceState(history.state, '', url.href);
 }
 

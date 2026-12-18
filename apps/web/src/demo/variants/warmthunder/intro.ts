@@ -26,19 +26,35 @@
  *   right, with the front window snapped left);
  * - `wt-windows=mail,calendar,board` opens those windows on the desk, the
  *   first in front, and `wt-layout=free|halves|quarters|max` lays them out.
- * `wt-reveal` and `wt-focus` are written into the kit's settings, the
- * others into the arrangement of the layout the link opens. The demo-wide focus mode
- * (`introFromFocusMode`) applies for the load only, and a `wt-*` parameter
- * wins over it.
+ * - `wt-theme=light|dark|auto` sets the kit's own colour mode.
+ * `wt-reveal`, `wt-focus` and `wt-theme` are written into the kit's
+ * settings, the others into the arrangement of the layout the link opens.
+ * The demo-wide focus mode (`introFromFocusMode`) applies for the load
+ * only, and a `wt-*` parameter wins over it.
+ *
+ * The kit keeps its address current (`linkPairs`, `hashWithLink`): the
+ * shell writes every parameter that differs from the kit's defaults into
+ * the variant route's hash query (`#/variants/warmthunder?wt-tab=calendar`),
+ * through the router with replace, so a reload or a copied address opens
+ * the same arrangement. A parameter left out keeps what this browser saved.
+ * `wt-intro` is one-shot: it is never written and goes once the kit has
+ * read it, and the parameters before the hash move into the hash query.
  */
 import type { DemoFocusMode } from '../../focus/mode';
 import {
   DESK_LINK_LAYOUTS,
+  type DeskLayout,
   type DeskLinkLayout,
+  linkDesk,
   WINDOW_SOFT_CAP,
 } from '../kit/desk-layout';
 import type { DragPolicy } from '../kit/float/geometry';
-import { NATIVE_TABS } from './catalog';
+import {
+  DEFAULT_SETTINGS,
+  NATIVE_TABS,
+  type WtSettings,
+  type WtTheme,
+} from './catalog';
 
 export const INTRO_PARAM = 'wt-intro';
 export const REVEAL_PARAM = 'wt-reveal';
@@ -49,6 +65,23 @@ export const SPLIT_PARAM = 'wt-split';
 export const WINDOWS_PARAM = 'wt-windows';
 /** How a link lays those windows out: `wt-layout=free|halves|quarters|max`. */
 export const LAYOUT_PARAM = 'wt-layout';
+/** The kit's own colour mode: `wt-theme=light|dark|auto`. */
+export const THEME_PARAM = 'wt-theme';
+
+/** Every parameter the kit reads, in the order the address writes them. */
+export const LINK_PARAMS = [
+  TAB_PARAM,
+  SPLIT_PARAM,
+  WINDOWS_PARAM,
+  LAYOUT_PARAM,
+  REVEAL_PARAM,
+  FOCUS_PARAM,
+  THEME_PARAM,
+  INTRO_PARAM,
+] as const;
+
+/** The tab in front of a fresh arrangement (`state.ts`, `defaultState`). */
+export const DEFAULT_LINK_TAB = 'mail';
 
 export type IntroStep =
   | { kind: 'calm' }
@@ -251,6 +284,8 @@ export type IntroLink = {
   windows?: string[];
   /** How the window desktop lays them out (`wt-layout`). */
   layout?: DeskLinkLayout;
+  /** The kit's own colour mode (`wt-theme`). */
+  theme?: WtTheme;
 };
 
 /** A tab id from a link, as Macro's nav ids spell them. */
@@ -270,6 +305,14 @@ function tabIds(value: string | null): string[] | undefined {
     ),
   ].slice(0, WINDOW_SOFT_CAP);
   return ids.length > 0 ? ids : undefined;
+}
+
+/** A colour mode from a link; `system` reads as the kit's `auto`. */
+function linkTheme(value: string | null): WtTheme | undefined {
+  const text = value?.trim().toLowerCase();
+  if (text === 'light' || text === 'dark' || text === 'auto') return text;
+  if (text === 'system') return 'auto';
+  return undefined;
 }
 
 function flag(value: string | null): boolean | undefined {
@@ -305,7 +348,157 @@ export function readIntroLink(search: string, hash = ''): IntroLink {
     split: tabId(params.get(SPLIT_PARAM)),
     windows: tabIds(params.get(WINDOWS_PARAM)),
     layout: DESK_LINK_LAYOUTS.find((each) => each === params.get(LAYOUT_PARAM)),
+    theme: linkTheme(params.get(THEME_PARAM)),
   };
+}
+
+/** The layouts a desk can be told apart by, free last (it is the default). */
+const DERIVED_LAYOUTS: readonly DeskLinkLayout[] = [
+  'max',
+  'quarters',
+  'halves',
+];
+
+/**
+ * What a link names of `desk`: its shown windows front first (minimized
+ * ones stay out, as a screenshot would not show them) and the layout they
+ * stand in, when `wt-layout` can say it. Free boxes are this device's.
+ */
+export function deskLink(desk: DeskLayout): {
+  windows?: string[];
+  layout?: DeskLinkLayout;
+} {
+  const indexes = [...desk.order].reverse();
+  for (let index = desk.windows.length - 1; index >= 0; index--)
+    if (!indexes.includes(index)) indexes.push(index);
+  const shown = indexes
+    .map((index) => desk.windows[index])
+    .filter((win) => win !== undefined && win.state !== 'min' && !!win.id);
+  const ids = [...new Set(shown.map((win) => win.id as string))].slice(
+    0,
+    WINDOW_SOFT_CAP
+  );
+  if (ids.length === 0) return {};
+  const front = ids.map((id) => shown.find((win) => win.id === id)!);
+  const layout = DERIVED_LAYOUTS.find((candidate) =>
+    linkDesk(ids, candidate).windows.every(
+      (win, index) =>
+        win.state === front[index]?.state && win.snap === front[index]?.snap
+    )
+  );
+  return { windows: ids, layout };
+}
+
+/**
+ * Whether opening a link that names `windows` laid out by `layout` would
+ * put back `desk` as it is: then the saved desk, with its free boxes and
+ * minimized windows, stays.
+ */
+export function deskMatchesLink(
+  desk: DeskLayout,
+  windows: readonly string[],
+  layout: DeskLinkLayout | undefined
+): boolean {
+  const named = deskLink(desk);
+  const ids = [...new Set(windows)].slice(0, WINDOW_SOFT_CAP);
+  return (
+    named.windows !== undefined &&
+    named.windows.length === ids.length &&
+    named.windows.every((id, index) => id === ids[index]) &&
+    (named.layout ?? 'free') === (layout ?? 'free')
+  );
+}
+
+/** What the kit shows that its address carries. */
+export type LinkState = {
+  settings: Pick<WtSettings, 'introReveal' | 'focusBlur' | 'theme'>;
+  /** The tab layout (also the phone): the tab in front and the one beside. */
+  tabs?: { active: string; split: string | null };
+  /** The window desktop: its windows, as saved. */
+  desk?: DeskLayout;
+};
+
+/**
+ * The address's `wt-*` pairs for `state`, in `LINK_PARAMS` order: only
+ * what differs from a fresh kit, so a kit as it comes writes nothing.
+ */
+export function linkPairs(state: LinkState): [string, string][] {
+  const pairs: [string, string][] = [];
+  if (state.tabs) {
+    if (state.tabs.active !== DEFAULT_LINK_TAB)
+      pairs.push([TAB_PARAM, state.tabs.active]);
+    if (state.tabs.split) pairs.push([SPLIT_PARAM, state.tabs.split]);
+  }
+  if (state.desk) {
+    const named = deskLink(state.desk);
+    // A fresh desk opens its front tab alone, placed by the frame: the same
+    // desk a link naming only that window opens, so it writes nothing.
+    const fresh =
+      !named.layout &&
+      named.windows?.length === 1 &&
+      named.windows[0] === DEFAULT_LINK_TAB;
+    if (named.windows && !fresh)
+      pairs.push([WINDOWS_PARAM, named.windows.join(',')]);
+    if (named.windows && named.layout) pairs.push([LAYOUT_PARAM, named.layout]);
+  }
+  const { settings } = state;
+  if (settings.introReveal !== DEFAULT_SETTINGS.introReveal)
+    pairs.push([REVEAL_PARAM, settings.introReveal ? '1' : '0']);
+  if (settings.focusBlur !== DEFAULT_SETTINGS.focusBlur)
+    pairs.push([FOCUS_PARAM, settings.focusBlur ? '1' : '0']);
+  if (settings.theme !== DEFAULT_SETTINGS.theme)
+    pairs.push([THEME_PARAM, settings.theme]);
+  return pairs;
+}
+
+/** Tab ids and commas stay readable; everything else is encoded. */
+const encodeLinkValue = (value: string) =>
+  encodeURIComponent(value).replace(/%2C/gi, ',');
+
+/**
+ * The parts of a query (`a=1&b`) that are no kit parameter, as written:
+ * other keys keep their spelling (a bare `demo-tools` stays bare).
+ */
+function otherParts(query: string): string[] {
+  const keys: readonly string[] = LINK_PARAMS;
+  return query.split('&').filter((part) => {
+    if (!part) return false;
+    const raw = part.split('=')[0] ?? '';
+    let key = raw;
+    try {
+      key = decodeURIComponent(raw.replace(/\+/g, ' '));
+    } catch {
+      // A malformed key is no kit parameter.
+    }
+    return !keys.includes(key);
+  });
+}
+
+/**
+ * `hash` with its `wt-*` parameters replaced by `pairs`; the route and any
+ * other key of its query stay as written. `wt-intro` goes.
+ */
+export function hashWithLink(
+  hash: string,
+  pairs: readonly (readonly [string, string])[]
+): string {
+  const body = hash.replace(/^#/, '');
+  const at = body.indexOf('?');
+  const path = at < 0 ? body : body.slice(0, at);
+  const parts = [
+    ...otherParts(at < 0 ? '' : body.slice(at + 1)),
+    ...pairs.map(([key, value]) => `${key}=${encodeLinkValue(value)}`),
+  ];
+  return `#${path}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
+}
+
+/**
+ * `search` without the kit's parameters: once read, they live in the hash
+ * query, where the kit keeps them current. Other keys stay as written.
+ */
+export function searchWithoutLink(search: string): string {
+  const parts = otherParts(search.replace(/^\?/, ''));
+  return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
 /**

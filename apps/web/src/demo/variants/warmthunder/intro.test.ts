@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { type DeskLayout, EMPTY_DESK, linkDesk } from '../kit/desk-layout';
 import { DEFAULT_SETTINGS } from './catalog';
 import {
   advanceIntroRun,
   deskIntroSteps,
+  deskLink,
+  deskMatchesLink,
+  FOCUS_PARAM,
+  hashWithLink,
   INTRO_BESIDE_MS,
   INTRO_CALM_MS,
   INTRO_NATIVE_MS,
@@ -17,9 +22,17 @@ import {
   introSteps,
   introView,
   introWindow,
+  LAYOUT_PARAM,
+  linkPairs,
+  REVEAL_PARAM,
   readIntroLink,
+  SPLIT_PARAM,
+  searchWithoutLink,
   shouldRunIntro,
   startIntroRun,
+  TAB_PARAM,
+  THEME_PARAM,
+  WINDOWS_PARAM,
 } from './intro';
 import {
   defaultState,
@@ -322,5 +335,159 @@ describe('introFromFocusMode', () => {
     expect(introFromFocusMode('reveal')).toEqual({ reveal: true });
     expect(introFromFocusMode('classic')).toEqual({});
     expect(introFromFocusMode('quiet')).toEqual({});
+  });
+});
+
+describe('the kit address (wt-* in the hash query)', () => {
+  const settings = {
+    introReveal: DEFAULT_SETTINGS.introReveal,
+    focusBlur: DEFAULT_SETTINGS.focusBlur,
+    theme: DEFAULT_SETTINGS.theme,
+  };
+  const halves: DeskLayout = {
+    windows: [
+      { id: 'mail', href: '/mail', state: 'normal', snap: 'left' },
+      { id: 'tasks', href: '/tasks', state: 'normal', snap: 'right' },
+    ],
+    order: [1, 0],
+    focused: 0,
+  };
+
+  it('writes nothing for a kit as it comes', () => {
+    expect(
+      linkPairs({ settings, tabs: { active: 'mail', split: null } })
+    ).toEqual([]);
+    expect(linkPairs({ settings, desk: EMPTY_DESK })).toEqual([]);
+    // The fresh desk's lone front window, placed by the frame.
+    const fresh = {
+      windows: [
+        { id: 'mail', state: 'normal' as const, snap: 'none' as const },
+      ],
+      order: [0],
+      focused: 0,
+    };
+    expect(linkPairs({ settings, desk: fresh })).toEqual([]);
+    expect(
+      linkPairs({
+        settings,
+        desk: { ...fresh, windows: [{ ...fresh.windows[0], id: 'tasks' }] },
+      })
+    ).toEqual([[WINDOWS_PARAM, 'tasks']]);
+  });
+
+  it('writes what differs, in a fixed order', () => {
+    expect(
+      linkPairs({
+        settings: { introReveal: false, focusBlur: false, theme: 'dark' },
+        tabs: { active: 'calendar', split: 'board' },
+      })
+    ).toEqual([
+      [TAB_PARAM, 'calendar'],
+      [SPLIT_PARAM, 'board'],
+      [REVEAL_PARAM, '0'],
+      [FOCUS_PARAM, '0'],
+      [THEME_PARAM, 'dark'],
+    ]);
+  });
+
+  it('names the shown windows front first and the layout they stand in', () => {
+    expect(deskLink(halves)).toEqual({
+      windows: ['mail', 'tasks'],
+      layout: 'halves',
+    });
+    expect(
+      deskLink(linkDesk(['board', 'mail', 'tasks', 'calendar'], 'quarters'))
+    ).toEqual({
+      windows: ['board', 'mail', 'tasks', 'calendar'],
+      layout: 'quarters',
+    });
+    expect(deskLink(linkDesk(['mail', 'tasks'], 'max')).layout).toBe('max');
+    // Free boxes are the device's: the link names the windows only.
+    expect(deskLink(linkDesk(['tasks', 'mail']))).toEqual({
+      windows: ['tasks', 'mail'],
+      layout: undefined,
+    });
+    // A minimized window is not shown, so the link leaves it out.
+    const minimized: DeskLayout = {
+      ...halves,
+      windows: [
+        halves.windows[0]!,
+        { ...halves.windows[1]!, state: 'min', snap: 'none' },
+      ],
+    };
+    expect(deskLink(minimized).windows).toEqual(['mail']);
+    expect(linkPairs({ settings, desk: halves })).toEqual([
+      [WINDOWS_PARAM, 'mail,tasks'],
+      [LAYOUT_PARAM, 'halves'],
+    ]);
+  });
+
+  it('matches a saved desk to the link that names it', () => {
+    expect(deskMatchesLink(halves, ['mail', 'tasks'], 'halves')).toBe(true);
+    expect(deskMatchesLink(halves, ['tasks', 'mail'], 'halves')).toBe(false);
+    expect(deskMatchesLink(halves, ['mail', 'tasks'], undefined)).toBe(false);
+    expect(deskMatchesLink(EMPTY_DESK, ['mail'], undefined)).toBe(false);
+  });
+
+  it('round-trips through the hash query and reads the theme', () => {
+    const pairs = linkPairs({
+      settings: { ...settings, theme: 'auto', focusBlur: false },
+      tabs: { active: 'tasks', split: 'notes' },
+    });
+    const hash = hashWithLink('#/variants/warmthunder-tabs', pairs);
+    expect(hash).toBe(
+      '#/variants/warmthunder-tabs?wt-tab=tasks&wt-split=notes&wt-focus=0&wt-theme=auto'
+    );
+    const link = readIntroLink('', hash);
+    expect(link).toMatchObject({
+      tab: 'tasks',
+      split: 'notes',
+      focusBlur: false,
+      theme: 'auto',
+    });
+
+    const deskHash = hashWithLink(
+      '#/variants/warmthunder',
+      linkPairs({ settings, desk: halves })
+    );
+    expect(deskHash).toBe(
+      '#/variants/warmthunder?wt-windows=mail,tasks&wt-layout=halves'
+    );
+    const deskLinkRead = readIntroLink('', deskHash);
+    expect(deskLinkRead).toMatchObject({
+      windows: ['mail', 'tasks'],
+      layout: 'halves',
+    });
+    expect(
+      deskMatchesLink(halves, deskLinkRead.windows ?? [], deskLinkRead.layout)
+    ).toBe(true);
+  });
+
+  it('reads system as auto and ignores an unknown theme', () => {
+    expect(readIntroLink('?wt-theme=system').theme).toBe('auto');
+    expect(readIntroLink('?wt-theme=Dark').theme).toBe('dark');
+    expect(readIntroLink('?wt-theme=sepia').theme).toBeUndefined();
+  });
+
+  it('replaces only its own keys, drops wt-intro and keeps other keys as written', () => {
+    expect(
+      hashWithLink(
+        '#/variants/warmthunder?wt-intro=1&x=a%20b&wt-tab=mail&flag',
+        [[TAB_PARAM, 'calendar']]
+      )
+    ).toBe('#/variants/warmthunder?x=a%20b&flag&wt-tab=calendar');
+    expect(hashWithLink('#/variants/warmthunder?wt-intro=0', [])).toBe(
+      '#/variants/warmthunder'
+    );
+  });
+
+  it('moves the parameters out of the query before the hash', () => {
+    expect(
+      searchWithoutLink(
+        '?demo-ui=warmthunder&wt-intro=1&demo-tools&wt-tab=mail'
+      )
+    ).toBe('?demo-ui=warmthunder&demo-tools');
+    expect(searchWithoutLink('?wt-intro=0')).toBe('');
+    expect(searchWithoutLink('')).toBe('');
   });
 });

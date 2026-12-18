@@ -539,6 +539,116 @@ describe('the window desktop', () => {
   });
 });
 
+describe('the address', () => {
+  function mountKit(variant: 'warmthunder' | 'warmthunder-tabs') {
+    render(() => (
+      <WarmthunderShell
+        variant={variant}
+        kit="warmthunder"
+        layout={variant === 'warmthunder' ? 'windows' : 'tabs'}
+        onExit={() => undefined}
+      />
+    ));
+    // The frame reports the module it shows: the one the kit started it at.
+    const shown = frame.props?.route.split('/')[1];
+    frame.props?.onNav?.({ ...NAV, active: shown ?? NAV.active });
+  }
+
+  it('keeps the tab layout in the route hash query and opens it again in a fresh browser', () => {
+    history.replaceState(
+      null,
+      '',
+      '/?demo-ui=warmthunder-tabs#/variants/warmthunder-tabs?wt-intro=0&x=1'
+    );
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
+    mountKit('warmthunder-tabs');
+    // The kit as saved plus the link's colour mode; wt-intro has gone.
+    expect(location.hash).toBe('#/variants/warmthunder-tabs?x=1&wt-theme=dark');
+
+    fireEvent.click(entry('tasks'));
+    expect(location.search).toBe('?demo-ui=warmthunder-tabs');
+    expect(location.hash).toBe(
+      '#/variants/warmthunder-tabs?x=1&wt-tab=tasks&wt-theme=dark'
+    );
+    const copied = location.href;
+
+    // The copied address in another browser: the same tab, the same theme.
+    cleanup();
+    localStorage.clear();
+    history.replaceState(null, '', copied);
+    mountKit('warmthunder-tabs');
+    expect(loadSaved(localStorage).tabs.active).toBe('tasks');
+    expect(loadSaved(localStorage).settings.theme).toBe('dark');
+    expect(
+      document.querySelector('[data-wt-root]')?.getAttribute('data-theme')
+    ).toBe('dark');
+    expect(location.href).toBe(copied);
+  });
+
+  it('writes nothing for a kit as it comes', () => {
+    history.replaceState(null, '', '/#/variants/warmthunder-tabs');
+    const replace = vi.spyOn(history, 'replaceState');
+    mountKit('warmthunder-tabs');
+    expect(replace).not.toHaveBeenCalled();
+    expect(location.hash).toBe('#/variants/warmthunder-tabs');
+  });
+
+  it('moves parameters before the hash into the hash query', () => {
+    history.replaceState(
+      null,
+      '',
+      '/?demo-ui=warmthunder-tabs&wt-intro=0&wt-tab=calendar#/variants/warmthunder-tabs'
+    );
+    mountKit('warmthunder-tabs');
+    expect(location.search).toBe('?demo-ui=warmthunder-tabs');
+    expect(location.hash).toBe('#/variants/warmthunder-tabs?wt-tab=calendar');
+  });
+
+  it('names the saved desk, and a reload of that address keeps its boxes', () => {
+    saveTwoWindows();
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    saved.windows.desk.windows[0].rect = {
+      left: 0.1,
+      top: 0.1,
+      width: 0.4,
+      height: 0.5,
+    };
+    saved.windows.desk.windows[0].restore = saved.windows.desk.windows[0].rect;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    history.replaceState(null, '', '/#/variants/warmthunder?wt-intro=0');
+    mountKit('warmthunder');
+    expect(location.hash).toBe(
+      '#/variants/warmthunder?wt-windows=mail,tasks&wt-layout=halves'
+    );
+
+    // A reload of the same address puts the saved desk back as it was.
+    cleanup();
+    const before = loadDesk(localStorage);
+    mountKit('warmthunder');
+    expect(loadDesk(localStorage)).toEqual(before);
+    expect(loadDesk(localStorage).windows[0]?.restore).toBeDefined();
+
+    // In a fresh browser the address lays the same windows out.
+    cleanup();
+    localStorage.clear();
+    mountKit('warmthunder');
+    const desk = loadDesk(localStorage);
+    expect(desk.windows.map((win) => [win.id, win.snap])).toEqual([
+      ['mail', 'left'],
+      ['tasks', 'right'],
+    ]);
+    expect(desk.windows[desk.focused]?.id).toBe('mail');
+  });
+
+  it('leaves the address alone off its route', () => {
+    saveTwoWindows();
+    history.replaceState(null, '', '/?wt-intro=0#/mail');
+    mountKit('warmthunder');
+    expect(location.search).toBe('?wt-intro=0');
+    expect(location.hash).toBe('#/mail');
+  });
+});
+
 describe('the introduction on the window desktop', () => {
   const step = () =>
     document.querySelector('[data-wt-intro]')?.getAttribute('data-step');

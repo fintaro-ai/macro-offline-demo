@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_STORAGE_WORLD_PREFIX } from '../store/persistence';
 import { variantAllowed } from './access';
 import {
@@ -45,13 +45,42 @@ describe('uiRequest', () => {
 });
 
 describe('applyUiBootParam', () => {
-  it('opens the variant route, remembers it and cleans the URL', () => {
-    visit('?demo-ui=warmthunder&demo-locale=de', '#/mail');
-    applyUiBootParam();
+  it('opens the variant route on a page without one, remembers it and keeps the parameter', () => {
+    for (const hash of ['', '#', '#/']) {
+      localStorage.clear();
+      visit('?demo-ui=warmthunder&demo-locale=de', hash);
+      applyUiBootParam();
 
-    expect(location.search).toBe('?demo-locale=de');
-    expect(location.hash).toBe('#/variants/warmthunder');
+      expect(location.search).toBe('?demo-ui=warmthunder&demo-locale=de');
+      expect(location.hash).toBe('#/variants/warmthunder');
+      expect(requestedUiKit()).toBe('warmthunder');
+    }
+  });
+
+  it('keeps the route a reload or a copied address shows', () => {
+    visit('?demo-ui=warmthunder', '#/variants/warmthunder?wt-tab=calendar');
+    applyUiBootParam();
+    expect(location.hash).toBe('#/variants/warmthunder?wt-tab=calendar');
+
+    visit('?demo-ui=warmthunder', '#/mail');
+    applyUiBootParam();
+    expect(location.search).toBe('?demo-ui=warmthunder');
+    expect(location.hash).toBe('#/mail');
     expect(requestedUiKit()).toBe('warmthunder');
+  });
+
+  it('applies the same address again without writing anything', () => {
+    visit('?demo-ui=warmthunder&demo-theme=dark', '');
+    applyUiBootParam();
+    expect(takeUiKitTheme()).toBe('dark');
+    const replace = vi.spyOn(history, 'replaceState');
+    try {
+      applyUiBootParam();
+      expect(replace).not.toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+    }
+    expect(localStorage.getItem(DEMO_UI_STORAGE_KEY)).toBe('warmthunder');
   });
 
   it('keeps it under the world prefix, so a demo reset forgets it', () => {
@@ -60,14 +89,16 @@ describe('applyUiBootParam', () => {
     );
   });
 
-  it('forgets the variant for ?demo-ui=macro and leaves the route', () => {
+  it('forgets the variant for ?demo-ui=macro, drops the parameter and leaves the route', () => {
     localStorage.setItem(DEMO_UI_STORAGE_KEY, 'warmthunder');
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
     visit('?demo-ui=macro', '#/mail');
     applyUiBootParam();
 
     expect(location.search).toBe('');
     expect(location.hash).toBe('#/mail');
     expect(localStorage.getItem(DEMO_UI_STORAGE_KEY)).toBeNull();
+    expect(takeUiKitTheme()).toBeUndefined();
   });
 
   it('drops an unknown value and changes nothing else', () => {
@@ -87,19 +118,36 @@ describe('applyUiBootParam', () => {
     expect(location.hash).toBe('#/mail');
   });
 
-  it("keeps a kit link's colour mode for the kit, once, and leaves the parameter", () => {
-    visit('?demo-ui=warmthunder&demo-theme=dark', '#/mail');
+  it("hands a new kit link's colour mode to the kit, once, and leaves the parameter", () => {
+    visit('?demo-ui=warmthunder&demo-theme=dark', '');
     applyUiBootParam();
 
     // The app's own colour mode reads it next (`theme-request.ts`).
-    expect(location.search).toBe('?demo-theme=dark');
+    expect(location.search).toBe('?demo-ui=warmthunder&demo-theme=dark');
     expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBe('dark');
     expect(takeUiKitTheme()).toBe('dark');
     expect(takeUiKitTheme()).toBeUndefined();
     expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBeNull();
   });
 
-  it('forgets an earlier colour mode on a kit link without one, or a Macro link', () => {
+  it('takes the colour mode only when the link names another kit than the remembered one', () => {
+    visit('?demo-ui=warmthunder&demo-theme=dark', '');
+    applyUiBootParam();
+    expect(takeUiKitTheme()).toBe('dark');
+
+    // A reload of the same address: the kit keeps the theme set since.
+    visit('?demo-ui=warmthunder&demo-theme=dark', '#/variants/warmthunder');
+    applyUiBootParam();
+    expect(takeUiKitTheme()).toBeUndefined();
+
+    // Another kit: its link's colour mode counts once more.
+    visit('?demo-ui=lotse&demo-theme=light', '#/variants/warmthunder');
+    applyUiBootParam();
+    expect(requestedUiKit()).toBe('lotse');
+    expect(takeUiKitTheme()).toBe('light');
+  });
+
+  it('forgets an earlier colour mode on a new kit link without one, or a Macro link', () => {
     localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
     visit('?demo-ui=warmthunder', '#/mail');
     applyUiBootParam();

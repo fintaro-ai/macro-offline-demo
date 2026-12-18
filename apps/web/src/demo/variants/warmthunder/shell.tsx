@@ -47,7 +47,9 @@
  * switches), `commands.ts` matches the palette.
  */
 import { type TranslationKey, t } from '@app/lib/i18n';
+import { useOptionalSplitRouter } from '@app/lib/split-router';
 import { debounce } from '@core/util/debounce';
+import { fireAndForget } from '@core/util/fireAndForget';
 import {
   batch,
   createEffect,
@@ -126,6 +128,7 @@ import {
   type WindowOpenFrom,
 } from '../kit/window-open';
 import { createWindowWaiter, windowOf } from '../kit/window-wait';
+import { variantRoutePath } from '../registry';
 import { takeUiKitTheme } from '../ui-request';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle } from './brand';
@@ -160,6 +163,8 @@ import { Icon } from './icons';
 import {
   advanceIntroRun,
   canStandBeside,
+  deskMatchesLink,
+  hashWithLink,
   INTRO_WINDOW_WAIT_MS,
   type IntroRun,
   type IntroStep,
@@ -168,7 +173,10 @@ import {
   introFromFocusMode,
   introView,
   introWindow,
+  type LinkState,
+  linkPairs,
   readIntroLink,
+  searchWithoutLink,
   shouldRunIntro,
   startIntroRun,
 } from './intro';
@@ -276,11 +284,16 @@ function linkedDesk(
 ): DeskLayout | undefined {
   if (!link.windows && !link.layout && !link.tab && !link.split)
     return undefined;
-  let desk = link.windows ? linkDesk(link.windows, link.layout) : saved;
+  // The kit's own address names the saved desk: its free boxes and
+  // minimized windows stay, so a reload changes nothing.
+  const named =
+    link.windows && !deskMatchesLink(saved, link.windows, link.layout);
+  let desk =
+    named && link.windows ? linkDesk(link.windows, link.layout) : saved;
   if (!link.windows && link.layout) desk = applyLinkLayout(desk, link.layout);
   if (link.tab) desk = withFront(desk, link.tab);
   if (link.split) desk = withBeside(desk, link.split);
-  return desk;
+  return desk === saved ? undefined : desk;
 }
 
 /**
@@ -331,22 +344,22 @@ export function WarmthunderShell(props: KitShellProps) {
   /** Each layout keeps its own arrangement (`state.ts`). */
   const slot: WtLayoutSlot = props.layout === 'windows' ? 'windows' : 'tabs';
   const initial = loadState(storage, slot);
-  // `wt-reveal`, `wt-focus`, `wt-tab` and `wt-split` set the kit's own
-  // settings and arrangement, as a link would.
+  const stored = JSON.stringify(initial);
+  // `wt-reveal`, `wt-focus`, `wt-theme`, `wt-tab` and `wt-split` set the
+  // kit's own settings and arrangement, as a link would.
   if (link.reveal !== undefined) initial.settings.introReveal = link.reveal;
   if (link.focusBlur !== undefined) initial.settings.focusBlur = link.focusBlur;
-  const linkedTabs = applyLinkTabs(initial, link);
-  // A kit link's `?demo-theme=` opens the kit in that mode too, once.
+  applyLinkTabs(initial, link);
+  // A new kit link's `?demo-theme=` opens the kit in that mode too, once;
+  // the kit's own `wt-theme` wins over it.
   const linkedTheme = themeRequest(takeUiKitTheme());
-  if (linkedTheme)
-    initial.settings.theme = linkedTheme === 'system' ? 'auto' : linkedTheme;
-  if (
-    link.reveal !== undefined ||
-    link.focusBlur !== undefined ||
-    linkedTabs ||
-    linkedTheme
-  )
-    saveState(storage, initial, slot);
+  const openTheme =
+    link.theme ??
+    (linkedTheme === 'system' ? 'auto' : (linkedTheme ?? undefined));
+  if (openTheme) initial.settings.theme = openTheme;
+  // Saved only when the link changed something: the kit's own address
+  // names what is saved, so a reload writes nothing.
+  if (JSON.stringify(initial) !== stored) saveState(storage, initial, slot);
   // The demo-wide focus mode turns the matching options on for this load;
   // a `wt-*` parameter above wins over it.
   const demoFocus = introFromFocusMode(readFocusMode());
@@ -399,6 +412,61 @@ export function WarmthunderShell(props: KitShellProps) {
       ? linked
       : loadDesk(storage)
     : undefined;
+  /** The desk as saved last: what a reload puts back, and the address names. */
+  const [deskSaved, setDeskSaved] = createSignal(savedDesk);
+  const keepDesk = (next: DeskLayout) => {
+    saveDesk(storage, next);
+    setDeskSaved(next);
+  };
+
+  // --- The address ----------------------------------------------------------
+
+  // The kit's arrangement and settings live in its route's hash query
+  // (`#/variants/warmthunder?wt-tab=calendar`, `intro.ts`), so a reload or a
+  // copied address opens the kit as it is. Written through the router with
+  // replace: the route stays mounted and Back is not filled with arranging.
+  const router = useOptionalSplitRouter();
+  const routePath = variantRoutePath(props.variant);
+  const linkState = (): LinkState => ({
+    settings: {
+      introReveal: state.settings.introReveal,
+      focusBlur: state.settings.focusBlur,
+      theme: state.settings.theme,
+    },
+    tabs: desk() ? undefined : { active: state.active, split: state.split },
+    desk: desk() ? deskSaved() : undefined,
+  });
+  const addressPairs = createMemo(() => linkPairs(linkState()), undefined, {
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  const writeAddress = (pairs: readonly (readonly [string, string])[]) => {
+    // A framed kit (a gallery card) never writes its own or the page's URL.
+    if (window.parent !== window) return;
+    const hash = location.hash;
+    if (hash.replace(/^#/, '').split('?')[0] !== routePath) return;
+    // Parameters before the hash were read once; the hash query keeps them.
+    const search = searchWithoutLink(location.search);
+    if (search !== location.search)
+      history.replaceState(
+        history.state,
+        '',
+        `${location.pathname}${search}${hash}`
+      );
+    const next = hashWithLink(hash, pairs);
+    if (next === hash) return;
+    if (router)
+      fireAndForget(
+        router.navigate(next.slice(1), { replace: true }),
+        'warmthunder.address'
+      );
+    else
+      history.replaceState(
+        history.state,
+        '',
+        `${location.pathname}${location.search}${next}`
+      );
+  };
+  createEffect(on(addressPairs, writeAddress));
   const deskStart =
     deskBoot && savedDesk ? deskRoute(savedDesk, bootHref) : undefined;
   const frame = createFrameEngine({
@@ -619,7 +687,7 @@ export function WarmthunderShell(props: KitShellProps) {
       writeDesk.clear();
       const report = frame.state.windows;
       if (report && !intro() && !deskTarget)
-        saveDesk(storage, deskFromReport(report.windows));
+        keepDesk(deskFromReport(report.windows));
     }
     // Back at the desk width, the window desktop puts its windows back,
     // with the module the phone showed in front.
@@ -661,7 +729,7 @@ export function WarmthunderShell(props: KitShellProps) {
   const writeDesk = debounce(() => {
     const report = frame.state.windows;
     if (!report || !desk() || intro() || deskTarget) return;
-    saveDesk(storage, deskFromReport(report.windows));
+    keepDesk(deskFromReport(report.windows));
   }, DESK_SAVE_MS);
   /** The frame is alive: the saved windows get a while to come back. */
   const armDeskSave = () => {

@@ -479,8 +479,18 @@ Link parameters (before the hash, or in the hash's query), read by
 | `wt-split=<id>` | Puts that tab beside it (dropped when both are live); on the window desktop, its window snapped right with the front one snapped left |
 | `wt-windows=<id>,<id>,…` | Window desktop: opens these windows (at most 8), the first in front |
 | `wt-layout=free\|halves\|quarters\|max` | Window desktop: lays them out (halves snap the first two, quarters the first four into corners, max maximizes all) |
+| `wt-theme=light\|dark\|auto` | Writes the kit's colour mode into its settings (`system` reads as `auto`) |
 
-The arrangement a link sets is saved into the layout it opens. Examples:
+The arrangement a link sets is saved into the layout it opens. The kit keeps
+its address current (`linkPairs`, `hashWithLink` in `intro.ts`): every
+parameter that differs from a fresh kit goes into the variant route's hash
+query (`#/variants/warmthunder?wt-tab=calendar`), written through the router
+with replace, so a reload or a copied address opens the same arrangement. A
+fresh kit writes nothing (on the window desktop, a lone front window placed
+by the frame counts as fresh); a parameter left out keeps what this browser
+saved. `wt-intro` is never written and goes once read, parameters before the
+hash move into the hash query, and a framed kit (a gallery card) writes no
+address. Examples:
 `?demo-tools&wt-intro=0&wt-tab=tasks&wt-split=board#/variants/warmthunder-tabs`,
 `?demo-tools&wt-intro=0&wt-windows=mail,calendar,board&wt-layout=halves#/variants/warmthunder`.
 
