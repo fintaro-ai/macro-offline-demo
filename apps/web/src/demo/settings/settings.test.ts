@@ -530,6 +530,22 @@ describe('persistence', () => {
       computeBootChoice('?demo-reset&demo-preset=minimal', storage).preset
     ).toBe('minimal');
   });
+
+  it('a boot choice read before the installer expands a state code reads the code', async () => {
+    const { encodeStateCodeSync } = await import('../url-state/code');
+    vi.resetModules();
+    history.replaceState(
+      null,
+      '',
+      `/?s=${encodeStateCodeSync({ v: 1, p: { hide: 'crm' } })}#/tasks`
+    );
+    try {
+      const fresh = await import('./choice');
+      expect(fresh.bootChoice().hidden).toEqual(['crm']);
+    } finally {
+      history.replaceState(null, '', '/');
+    }
+  });
 });
 
 describe('Branding Studio kits', () => {

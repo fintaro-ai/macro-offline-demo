@@ -84,6 +84,8 @@ export default {
   linkCopiedEveryone: 'Public link copied',
   linkCopiedView: 'Link to this view copied',
   linkCopyFailed: 'The link could not be copied',
+  stateCodeUnreadable:
+    'This link’s saved view could not be read, so the demo opened as it was.',
   needsReload: 'Reloads the page',
   reloading: 'Reloading to apply the change…',
   savePreset: 'Save as preset',

@@ -182,25 +182,74 @@ workspace theme, on the same view (the view and its splits live in the hash,
   actions out of a frame's own address (`stripUrlState`). State without a
   signal (the boot snapshot's kit, `DemoMeta.language`) reports changes
   through `url-state/notify.ts`; code that reloads calls `flushUrlState()`
-  first, so the reload carries the new state. Custom themes and saved kits
-  travel by id only, and device-only view state (sidebar widths, collapsed
-  panes) stays on the device. The live agent's API key is never in the URL.
+  first, so the reload carries the new state. The live agent's API key is
+  never in the URL.
+- **State code** (`?s=<code>`, `url-state/code.ts`): the sync does not
+  write the keys above one by one but packs them into one value, like a
+  packed cookie, so a copied address (`?s=…#/tasks`) opens the same page
+  1:1 in a fresh browser. Only `demo-tools` and `workspace-shell` stay
+  readable beside it (`READABLE_KEYS`; the shell's flag reads its key while
+  the startup modules load, before the installer runs). The code is a
+  versioned JSON payload (`{v: 1, p: {<key without "demo-">: value}, kit,
+  themes, sidebarCollapsed, tabs}`), packed with
+  `CompressionStream('deflate-raw')` and written base64url behind `z`, or
+  uncompressed behind `j` where that is shorter, where the browser cannot
+  compress, and for a write before a reload (`flushUrlState`); the first
+  write after such a load compresses it. Typical lengths: about 40
+  characters for one changed setting, about 165 for Kira, dark and two
+  desktop tabs, 1–2 KB with a custom kit. Beside the readable state it
+  carries what no key can name (`url-state/carry.ts`): the applied kit's
+  definition when it is not a bundled preset as bundled (a custom or edited
+  kit, without generated scales, importer extras, logos beyond 8 KB for all
+  of them together and uploaded font files, which fall back to their family
+  name), custom app
+  themes picked per mode (`macro-user-themes`), the single sidebar's
+  collapsed rail and the desktop tab list. Never the session, the person,
+  uploaded files, studio drafts or keys. On load the installer first writes
+  the code's state into the address as readable keys (`url-state/boot.ts`,
+  `expandStateCode`; the code wins over a readable key of the same name,
+  other readable keys still apply), so every feature applies it as it
+  applies a hand-written link and as idempotently: a reload with the same
+  code wipes and reloads nothing. After the boot wipe `applyCarriedState`
+  stores what only the code carries: a carried kit becomes the boot kit and
+  the studio's store imports it through the brand.json path and applies it
+  (an equal kit already there is reused, a taken id gets a new one); a
+  carried theme is added and picked; carried tabs are written for the
+  person once the world has loaded. A code that cannot be read (cut off,
+  edited, unknown format) is dropped, the rest of the address applies, and
+  one toast says so (`demoSettings.stateCodeUnreadable`). A code is input
+  from whoever made the link: codes over 32 KB are not read, at most 20
+  tabs of 8 panes apply, a carried theme applies only when its tokens are
+  plain colour values (no `url(`, `;` or braces), and a kit's font family
+  and fallback are cleaned where they enter the stylesheet
+  (`studio/engine/kit-style.ts`); logos render through the studio's SVG
+  sanitizer as they do for an imported brand.json. Readers accept a
+  later version's code for the fields they know and ignore the rest.
+  Hand-written readable links keep working; the sync turns them into a
+  code once the page runs. The plain page writes no code, and a reset
+  strips it with the rest of the state (`stripUrlState`). Not carried:
+  sidebar widths and list filters or sorts, which have no stored key a link
+  could restore cleanly.
 - **Actions** (`ONE_SHOT_KEYS`): `demo-reset`, `demo-start`, `demo-return`,
   `demo-tour`, `demo-tour-speed`, `demo-live*`, `demo-dashboard-builder`,
   `demo-connect`, `wt-intro`. Applied once and removed; never written back.
 
 The presenter's copied link (`settings/link.ts`, `demoLink`) writes the same
 state keys with the same encoders (`serialize(…, 'link')`), plus the actions
-it carries.
+it carries; the link card copies it packed into a state code (`packedLink`,
+with the kit's definition when the kit is custom or edited), and „Aktuelle
+Ansicht teilen“ copies the page's own address with its code
+(`currentViewLink`), without `?demo-tools`, actions and frame keys.
 
 | Parameter | Effect |
 | --- | --- |
+| `?s=<code>` | The state code: the whole demo state in one value (see **State code** above). Written by the sync instead of the readable state keys; read on load before them, winning over a readable key of the same name. An unreadable code is dropped with one toast. Never written by a frame, the onboarding preview or the plain page; removed by a reset. |
 | `?demo-reset` | Reseeds every world, clears the app's storage, signs in as Lena. |
 | `?demo-start=signed-in` | Clean app, signed in as Lena (the default). |
 | `?demo-start=onboarding` | Clean app, signed in as the new hire Clara Neumann (`tutorialComplete: false`): the real onboarding runs. |
 | `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Continue on the email step signs in at once: the backend hands over the code and the app verifies it, so no code is asked for (`email-login.ts`, `auth-requests.ts`); the code step appears only if that fails; Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
 | `?demo-locale=<language>` | Loads that locale's world (`de` or `en`, by language) and interface language. State: kept in the address while the person has chosen a language (`DemoMeta.language`); a language that follows the browser writes none. On load (`lifecycle.ts`, `applyBootParams`) a value equal to the stored locale and language changes nothing; another language of the same world only sets the interface language; another world is a switch as at runtime (`pendingWipe` with `scope: 'caches'`, worlds and preferences kept). With `?demo-reset` or `?demo-start` it is applied with their full wipe and removed with them. |
-| `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. State: stays in the address while that kit is applied (Original Macro writes none); a link's kit is applied only when it differs from the applied one, so a reload changes nothing. A custom kit travels by id: on another browser it opens only if that browser has it. Applying a kit keeps a theme the person picked (a built-in one other than Macro's default for that mode, `keepsPickedTheme` in `studio/engine/app-theme.ts`). |
+| `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. State: stays in the address while that kit is applied (Original Macro writes none); a link's kit is applied only when it differs from the applied one, so a reload changes nothing. A custom or edited kit travels inside the state code (`?s=`, below), so another browser imports and applies it. Applying a kit keeps a theme the person picked (a built-in one other than Macro's default for that mode, `keepsPickedTheme` in `studio/engine/app-theme.ts`). |
 | `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. State: written only when it differs from the default (`system` for Original Macro, `light` for a kit), so a branded page in `system` writes `demo-theme=system`; an unknown value changes nothing. |
 | `?demo-light-theme=<id>`, `?demo-dark-theme=<id>` | The built-in theme for light and dark mode (Settings > Appearance), by id or its slug (`macro-light`, `macro-dark`, …; `themeIdFromParam`), read in `studio/engine/theme-request.ts` (`applyAppearanceParams`) into `macro-light-theme` and `macro-dark-theme`. State: written for a built-in theme other than Macro's default; a kit's or a custom theme writes none. |
 | `?demo-mono=1\|0` | Monochrome icons (`enable-monochrome-icons`, Settings > Appearance; `switchParam` words). State: written while they are on. |

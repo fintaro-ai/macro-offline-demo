@@ -35,9 +35,22 @@ import {
   demoWorkspaceThemeName,
   demoWorkspaceThemeRequested,
 } from '../workspace-theme/state';
+import {
+  compactKit,
+  isBundledPreset,
+  readCarriedTabs,
+  readCarriedThemes,
+  readSidebarCollapsed,
+} from './carry';
+import type { CarriedExtras } from './code';
 import type { UrlState } from './params';
 
-export type LiveUrlState = { state: UrlState; defaults: UrlState };
+export type LiveUrlState = {
+  state: UrlState;
+  defaults: UrlState;
+  /** What only the state code carries (`carry.ts`); absent writes none. */
+  extras?: CarriedExtras;
+};
 
 const BUILT_IN_THEME_IDS: readonly string[] = DEFAULT_THEMES.map(
   (theme) => theme.id
@@ -125,7 +138,28 @@ export function readLiveUrlState(): LiveUrlState {
     focus: 'classic',
     logo: DEFAULT_LOGO_VARIANT,
   };
-  return { state, defaults };
+  return { state, defaults, extras: readExtras(kit) };
+}
+
+/** The kit's definition when it is not a bundled preset as bundled, and the rest. */
+function readExtras(
+  kit: { id: string; kit?: BrandKit } | undefined
+): CarriedExtras {
+  const extras: CarriedExtras = {};
+  if (kit?.kit && !isBundledPreset(kit.kit)) {
+    extras.kit = compactKit(kit.kit) as unknown as Record<string, unknown>;
+  }
+  const themes = readCarriedThemes(
+    { light: lightModeTheme(), dark: darkModeTheme() },
+    BUILT_IN_THEME_IDS
+  );
+  if (themes) extras.themes = themes;
+  if (readSidebarCollapsed()) extras.sidebarCollapsed = true;
+  if (demoDesktopTabsRequested()) {
+    const tabs = readCarriedTabs();
+    if (tabs) extras.tabs = tabs;
+  }
+  return extras;
 }
 
 /** The ids of the built-in themes, for reading `?demo-light-theme=` and `?demo-dark-theme=`. */

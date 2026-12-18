@@ -13,6 +13,7 @@
  * `?demo-hide=<id,id>` hides more parts and `?demo-show=<id,id>` shows parts
  * again. Parameters that name the stored parts change nothing.
  */
+import { expandSearch } from '../url-state/code';
 import { encode, formatPairs, type UrlChoice } from '../url-state/params';
 import {
   DEMO_PARTS,
@@ -425,7 +426,9 @@ let boot: DemoChoice | undefined;
 export function bootChoice(): DemoChoice {
   if (boot) return boot;
   try {
-    boot = computeBootChoice(location.search);
+    // A feature flag may ask before the installer expands a state code
+    // (`?s=`, `../url-state/boot.ts`): read the code's parts too.
+    boot = computeBootChoice(expandSearch(location.search).search);
   } catch {
     boot = ORIGINAL_CHOICE;
   }

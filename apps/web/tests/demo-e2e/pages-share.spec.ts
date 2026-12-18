@@ -25,7 +25,13 @@
  *    no controls;
  *  - the "Link for the next visitor" builder ("Share with everyone", with
  *    language, theme and page included) opens the same state too;
- *  - `?demo-clean` hides the button.
+ *  - `?demo-clean` hides the button;
+ *  - the plain URL writes no state code (`?s=`); readable parameters become
+ *    one code, which changes with each view opened from the sidebar; the
+ *    copied address restores kit, dark background, language, focus, hidden
+ *    part and route in a new context, and three reloads keep it without a
+ *    reload loop; a kit imported in the Branding Studio travels in the code
+ *    to a new context; a corrupt code opens the plain app with one toast.
  * Phone (390×844, touch), German and English:
  *  - no floating button; the More sheet has the Demo row, which opens the
  *    controls; no demo element overlaps the dock.
@@ -41,6 +47,12 @@ import {
   openDemoContext,
   waitForDemo,
 } from '../../src/demo/scripts/smoke';
+import hofmannKit from '../../src/demo/studio/presets/hofmann.json';
+import {
+  decodeStateCode,
+  payloadPairs,
+  type StatePayload,
+} from '../../src/demo/url-state/code';
 
 type Locale = 'de' | 'en';
 
@@ -53,6 +65,8 @@ type RunReport = {
   shots: string[];
   sharedLink?: string;
   builderLink?: string;
+  /** State code lengths seen, by where they were read. */
+  codes: { where: string; format: string; length: number }[];
   externalRequests: string[];
   pageErrors: string[];
   consoleErrors: string[];
@@ -72,6 +86,21 @@ type ViewState = {
 };
 
 const PINNED = '[data-demo-hot-corner-pinned] button';
+/** The toast for a state code the page could not read (`demoSettings.stateCodeUnreadable`). */
+const UNREADABLE = {
+  de: 'Die gespeicherte Ansicht dieses Links konnte nicht gelesen werden.',
+  en: 'This link’s saved view could not be read',
+} as const;
+/** The kit the Branding Studio imports and a link carries to a fresh browser. */
+const SHARE_KIT = {
+  ...hofmannKit,
+  id: 'e2e-share',
+  name: 'E2E Share Kit',
+  appName: 'Sharewerk',
+  status: 'custom',
+  source: { kind: 'manual' },
+  colors: { ...hofmannKit.colors, primary: '#7a1fa2' },
+};
 const CONTROLS = '[data-demo-panel]';
 
 function argument(name: string): string | undefined {
@@ -199,6 +228,91 @@ function compare(
   });
 }
 
+/** What a link says: its readable state keys, with its state code's over them. */
+type LinkState = {
+  params: Map<string, string | null>;
+  code: string | null;
+  payload: StatePayload | undefined;
+  hash: string;
+};
+
+function linkState(href: string): LinkState {
+  const url = new URL(href);
+  const code = url.searchParams.get('s');
+  const payload = decodeStateCode(code);
+  const params = new Map<string, string | null>();
+  for (const [key, value] of url.searchParams)
+    if (key !== 's') params.set(key, value);
+  for (const [key, value] of payload ? payloadPairs(payload) : [])
+    params.set(key, value);
+  return { params, code, payload, hash: url.hash };
+}
+
+function noteCode(report: RunReport, where: string, href: string): string {
+  const code = new URL(href).searchParams.get('s');
+  if (!code) return 'no code';
+  report.codes.push({ where, format: code[0] ?? '', length: code.length });
+  return `${code[0]} ${code.length} chars`;
+}
+
+/** Whether the pixel colour behind the page centre is dark (luminance < 0.35). */
+async function looksDark(page: Page): Promise<{ dark: boolean; rgb: string }> {
+  return page.evaluate(() => {
+    const parse = (value: string) =>
+      (value.match(/[\d.]+/g) ?? []).map(Number) as number[];
+    let el: Element | null = document.elementFromPoint(
+      innerWidth * 0.6,
+      innerHeight * 0.5
+    );
+    let rgb = '';
+    while (el) {
+      const bg = getComputedStyle(el).backgroundColor;
+      const [, , , alpha = 1] = parse(bg);
+      if (bg && bg !== 'transparent' && alpha > 0.5) {
+        rgb = bg;
+        break;
+      }
+      el = el.parentElement;
+    }
+    if (!rgb) rgb = getComputedStyle(document.body).backgroundColor;
+    const [r = 255, g = 255, b = 255] = parse(rgb);
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return { dark: lum < 0.35, rgb };
+  });
+}
+
+/** Clicks a sidebar view by its visible name, as a person does. */
+async function openView(page: Page, name: RegExp): Promise<void> {
+  for (const role of ['link', 'button', 'menuitem'] as const) {
+    const target = page.getByRole(role, { name }).filter({ visible: true });
+    if ((await target.count()) > 0) {
+      await target.first().click();
+      return;
+    }
+  }
+  await page
+    .locator('[data-sidebar-next-item]')
+    .filter({ hasText: name })
+    .first()
+    .click();
+}
+
+/** Waits until the address satisfies `test`, read through its state code. */
+async function waitForAddress(
+  page: Page,
+  test: (state: LinkState) => boolean,
+  timeout = 10_000
+): Promise<LinkState> {
+  const until = Date.now() + timeout;
+  for (;;) {
+    const state = linkState(page.url());
+    if (test(state)) return state;
+    if (Date.now() > until)
+      throw new Error(`address never matched: ${page.url()}`);
+    await page.waitForTimeout(150);
+  }
+}
+
 async function desktop(
   browser: Browser,
   baseUrl: string,
@@ -257,6 +371,8 @@ async function desktop(
         if (facts.hover) problems.push('hover corner also present');
         if (facts.surfaces) problems.push(`${facts.surfaces} demo surfaces`);
         if (facts.agent) problems.push('live agent present');
+        if (new URLSearchParams(facts.search).has('s'))
+          problems.push(`plain address has a state code: ${facts.search}`);
         if (problems.length) throw new Error(problems.join('; '));
         return `after 3 s at rest: ${JSON.stringify(facts.box)}, opacity ${facts.opacity}, search "${facts.search}"`;
       });
@@ -316,13 +432,8 @@ async function desktop(
           await page.locator('[data-demo-settings-toggle]').click();
         const before = await viewState(page);
         await page.locator('[data-demo-settings-part="calendar"]').click();
-        await page.waitForFunction(
-          () =>
-            (new URLSearchParams(location.search).get('demo-hide') ?? '')
-              .split(',')
-              .includes('calendar'),
-          undefined,
-          { timeout: 10_000 }
+        await waitForAddress(page, (state) =>
+          (state.params.get('demo-hide') ?? '').split(',').includes('calendar')
         );
         const after = await viewState(page);
         if (after.calendarInRail !== 0)
@@ -342,9 +453,16 @@ async function desktop(
           shared = await clipboard(page);
           await shot(page, 'share-view');
           const url = new URL(shared);
-          const params = url.searchParams;
+          const raw = url.searchParams;
+          const { params, payload } = linkState(shared);
           const problems: string[] = [];
-          if (params.has('demo-tools')) problems.push('carries demo-tools');
+          if (!raw.has('s')) problems.push('no state code');
+          else if (!payload) problems.push('state code unreadable');
+          for (const key of ['demo-brand', 'demo-theme', 'demo-hide'])
+            if (raw.has(key)) problems.push(`${key} readable beside the code`);
+          if (raw.has('demo-tools') || params.has('demo-tools'))
+            problems.push('carries demo-tools');
+          noteCode(report, 'share current view', shared);
           for (const key of [
             'demo-reset',
             'demo-start',
@@ -395,8 +513,11 @@ async function desktop(
         await page.locator('[data-demo-share="everyone"]').click();
         builder = await clipboard(page);
         await shot(page, 'builder');
-        if (builder.includes('demo-tools'))
+        if (linkState(builder).params.has('demo-tools'))
           throw new Error(`carries demo-tools: ${builder}`);
+        if (!new URL(builder).searchParams.has('s'))
+          throw new Error(`no state code: ${builder}`);
+        noteCode(report, 'builder link', builder);
         report.builderLink = builder;
         return builder.replace(baseUrl, '');
       });
@@ -452,6 +573,284 @@ async function desktop(
         await shot(page, 'clean');
         if (count) throw new Error(`${count} corner buttons`);
         return 'no corner button, also with the mouse in the corner';
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  await stateCode(browser, baseUrl, locale, report, step, shot);
+}
+
+/** The route part of a hash: `#/tasks` of `#/tasks?x` or `#/tasks/123`. */
+function route(hash: string): string {
+  return hash.replace(/[?].*$/, '');
+}
+
+/**
+ * The state code (`?s=`): the address packs the state as one code that
+ * changes with every view, a copied address restores it in a fresh browser,
+ * a custom kit travels with it, and a broken code opens the plain app.
+ */
+async function stateCode(
+  browser: Browser,
+  baseUrl: string,
+  locale: Locale,
+  report: RunReport,
+  step: (name: string, run: () => Promise<string | undefined>) => Promise<void>,
+  shot: (page: Page, name: string) => Promise<void>
+): Promise<void> {
+  const fresh = () =>
+    visitorContext(browser, baseUrl, 'desktop', locale, report);
+  const views =
+    locale === 'de'
+      ? [/^E-?Mail$/i, /^Aufgaben$/, /^Kalender$/]
+      : [/^E-?mail$|^Mail$/i, /^Tasks$/, /^Calendar$/];
+  let copied: string | undefined;
+  let sourceRail: string[] = [];
+  let sourceDark: { dark: boolean; rgb: string } | undefined;
+
+  // 5. Readable params in, one code out; the code follows every view.
+  {
+    const context = await fresh();
+    const page = await context.newPage();
+    try {
+      await step('readable params become one state code', async () => {
+        await load(
+          page,
+          `${baseUrl}?demo-brand=kira&demo-theme=dark&demo-locale=${locale}&demo-focus=stage&demo-hide=crm`
+        );
+        const state = await waitForAddress(page, (it) => it.code !== null);
+        const raw = new URL(page.url()).searchParams;
+        const problems: string[] = [];
+        for (const key of [
+          'demo-brand',
+          'demo-theme',
+          'demo-locale',
+          'demo-focus',
+          'demo-hide',
+        ])
+          if (raw.has(key)) problems.push(`${key} still readable`);
+        if (state.params.get('demo-brand') !== 'kira') problems.push('brand');
+        if (state.params.get('demo-theme') !== 'dark') problems.push('theme');
+        if (state.params.get('demo-focus') !== 'stage') problems.push('focus');
+        if (!(state.params.get('demo-hide') ?? '').includes('crm'))
+          problems.push('hidden crm');
+        if (problems.length)
+          throw new Error(`${problems.join('; ')}: ${page.url()}`);
+        return `${noteCode(report, 'after load', page.url())}: ${page.url().replace(baseUrl, '')}`;
+      });
+      await step('the address changes with each view', async () => {
+        const seen: string[] = [];
+        for (const name of views) {
+          const before = page.url();
+          await openView(page, name);
+          const state = await waitForAddress(
+            page,
+            (it) => it.code !== null && page.url() !== before
+          );
+          await page.waitForTimeout(700);
+          const after = linkState(page.url());
+          if (!after.code) throw new Error(`no code after ${name}`);
+          seen.push(`${route(after.hash)} (${after.code.length})`);
+          if (route(state.hash) === '#/' || route(state.hash) === '')
+            throw new Error(`no route after ${name}: ${page.url()}`);
+        }
+        const routes = new Set(seen.map((entry) => entry.split(' ')[0]));
+        if (routes.size !== views.length)
+          throw new Error(`routes did not change: ${seen.join(', ')}`);
+        await shot(page, 's-views');
+        noteCode(report, 'after views', page.url());
+        return seen.join(' → ');
+      });
+      copied = page.url();
+      sourceRail = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-sidebar-next-item]')].map(
+          (el) => el.getAttribute('data-sidebar-next-item') ?? ''
+        )
+      );
+      sourceDark = await looksDark(page);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 6. The copied address in a fresh browser, then three reloads.
+  if (copied) {
+    const context = await fresh();
+    const page = await context.newPage();
+    let navigations = 0;
+    // Document loads only: the sync's own `replaceState` is no load.
+    page.on('load', () => {
+      navigations += 1;
+    });
+    try {
+      await step(
+        'copied address restores the view in a fresh browser',
+        async () => {
+          await load(page, copied as string);
+          await page.waitForTimeout(1500);
+          const got = await viewState(page);
+          const dark = await looksDark(page);
+          const rail = await page.evaluate(() =>
+            [...document.querySelectorAll('[data-sidebar-next-item]')].map(
+              (el) => el.getAttribute('data-sidebar-next-item') ?? ''
+            )
+          );
+          await shot(page, 's-restored');
+          const problems = compare('restored', got, {
+            brandKit: 'kira',
+            lang: locale,
+            focus: 'stage',
+            hash: route(new URL(copied as string).hash),
+          });
+          if (!dark.dark) problems.push(`not dark: ${dark.rgb}`);
+          if (rail.includes('crm')) problems.push('crm in the rail');
+          if (rail.join() !== sourceRail.join())
+            problems.push(`rail ${rail.join()} ≠ ${sourceRail.join()}`);
+          if (!new URL(page.url()).searchParams.has('s'))
+            problems.push('code left the address');
+          if (problems.length) throw new Error(problems.join('; '));
+          return `${got.brandKit}, background ${dark.rgb} (source ${sourceDark?.rgb}), lang ${got.lang}, focus ${got.focus}, ${got.hash}, rail without crm`;
+        }
+      );
+      await step('three reloads: same state, no reload loop', async () => {
+        const first = linkState(page.url());
+        const payloads: string[] = [];
+        for (let round = 0; round < 3; round += 1) {
+          const before = navigations;
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await waitForDemo(page, 400, 120_000);
+          await page.waitForTimeout(2500);
+          const extra = navigations - before;
+          if (extra !== 1)
+            throw new Error(`reload ${round + 1}: ${extra} document loads`);
+          payloads.push(JSON.stringify(linkState(page.url()).payload));
+        }
+        const want = JSON.stringify(first.payload);
+        if (payloads.some((entry) => entry !== want))
+          throw new Error(`payload changed: ${payloads.join(' | ')}`);
+        const got = await viewState(page);
+        if (got.brandKit !== 'kira' || got.focus !== 'stage')
+          throw new Error(`after reloads ${JSON.stringify(got)}`);
+        return `1 document load per reload, payload stable, ${got.hash}`;
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 7. A custom kit made in the Branding Studio travels with the code.
+  let kitLink: string | undefined;
+  {
+    const context = await fresh();
+    const page = await context.newPage();
+    try {
+      await step(
+        'Branding Studio: an imported kit goes into the code',
+        async () => {
+          await load(
+            page,
+            `${baseUrl}?demo-tools&demo-locale=${locale}#/branding-studio`
+          );
+          await page
+            .getByRole('button', { name: 'Logo Studio', exact: true })
+            .first()
+            .click({ timeout: 30_000 });
+          const zone = page.getByRole('group', {
+            name:
+              locale === 'de'
+                ? 'Kit-JSON hier ablegen'
+                : 'Drop the kit JSON here',
+          });
+          await zone.waitFor({ state: 'attached', timeout: 30_000 });
+          await zone.locator('input[type=file]').setInputFiles({
+            name: 'kit.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(SHARE_KIT)),
+          });
+          await page.waitForFunction(
+            () =>
+              document.documentElement.dataset.brandKit?.startsWith(
+                'e2e-share'
+              ),
+            undefined,
+            { timeout: 15_000 }
+          );
+          const state = await waitForAddress(
+            page,
+            (it) => it.payload?.kit?.name === SHARE_KIT.name,
+            15_000
+          );
+          await shot(page, 's-studio-kit');
+          const url = new URL(page.url());
+          url.searchParams.delete('demo-tools');
+          url.hash = '#/tasks';
+          kitLink = url.href.replace(/=(?=&|$)/g, '');
+          const kit = state.payload?.kit as Record<string, unknown> | undefined;
+          return `${noteCode(report, 'custom kit', page.url())}, kit "${kit?.name}" primary ${(kit?.colors as Record<string, string> | undefined)?.primary}`;
+        }
+      );
+    } finally {
+      await context.close();
+    }
+  }
+  if (kitLink) {
+    const context = await fresh();
+    const page = await context.newPage();
+    try {
+      await step('the custom kit opens in a fresh browser', async () => {
+        await load(page, kitLink as string);
+        await page.waitForTimeout(1500);
+        const got = await viewState(page);
+        const facts = await page.evaluate(() => ({
+          title: document.title,
+          named: document.body.innerText.includes('Sharewerk'),
+        }));
+        await shot(page, 's-custom-kit');
+        if (!got.brandKit?.startsWith('e2e-share'))
+          throw new Error(`kit ${got.brandKit}, title ${facts.title}`);
+        if (got.search.includes('demo-tools'))
+          throw new Error('address gained demo-tools');
+        return `kit ${got.brandKit}, title "${facts.title}", app name shown ${facts.named}, ${got.hash}`;
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 8. A broken code: the plain app, one toast, no page error.
+  {
+    const context = await fresh();
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await step('a corrupt code opens the plain app', async () => {
+        await load(
+          page,
+          `${baseUrl}?s=zNOT-a-real_code&demo-locale=${locale}#/tasks`
+        );
+        const toast = page.getByText(UNREADABLE[locale]);
+        const shown = await toast
+          .first()
+          .waitFor({ state: 'visible', timeout: 20_000 })
+          .then(() => true)
+          .catch(() => false);
+        const got = await viewState(page);
+        await shot(page, 's-corrupt');
+        const toasts = await toast.count();
+        const problems: string[] = [];
+        if (errors.length) problems.push(`page errors: ${errors.join(' | ')}`);
+        if (new URL(page.url()).searchParams.get('s') === 'zNOT-a-real_code')
+          problems.push('broken code kept');
+        if (got.brandKit && got.brandKit !== 'macro-original')
+          problems.push(`kit ${got.brandKit}`);
+        if (!got.hash.startsWith('#/tasks')) problems.push(`hash ${got.hash}`);
+        if (!shown) problems.push('no toast');
+        if (toasts > 1) problems.push(`${toasts} toasts`);
+        if (problems.length) throw new Error(problems.join('; '));
+        return `toast shown once, kit ${got.brandKit ?? 'none'}, ${got.search || 'plain'} ${got.hash}`;
       });
     } finally {
       await context.close();
@@ -591,6 +990,7 @@ async function main(): Promise<void> {
           locale,
           steps: [],
           shots: [],
+          codes: [],
           externalRequests: [],
           pageErrors: [],
           consoleErrors: [],
@@ -652,6 +1052,7 @@ async function main(): Promise<void> {
       externalRequests: entry.externalRequests.length,
       pageErrors: entry.pageErrors.length,
       consoleErrors: entry.consoleErrors.length,
+      codes: entry.codes,
     })),
     failures,
   };

@@ -5,6 +5,7 @@ import {
   type ThemeColorTokens,
   type ThemeV3,
 } from '@theme/types/themeTypes';
+import { addressParam } from '../../url-state/code';
 import {
   DEMO_DARK_THEME_KEY,
   DEMO_LIGHT_THEME_KEY,
@@ -42,7 +43,8 @@ export function isBrandThemeId(id: string): boolean {
 function addressNamesTheme(id: string, mode: ThemeMode): boolean {
   try {
     const key = mode === 'light' ? DEMO_LIGHT_THEME_KEY : DEMO_DARK_THEME_KEY;
-    const value = new URLSearchParams(location.search).get(key);
+    // Readable, or packed into the state code once the sync has run.
+    const value = addressParam(key);
     return !!value && themeSlug(value) === themeSlug(id);
   } catch {
     return false;

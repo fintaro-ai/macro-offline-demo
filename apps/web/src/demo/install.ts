@@ -67,6 +67,12 @@ import { applyThemeBootParam } from './studio/engine/theme-request';
 import { resyncThemeSignals } from './studio/engine/theme-resync';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
+import {
+  applyCarriedState,
+  expandStateCode,
+  stateCodeWasUnreadable,
+} from './url-state/boot';
+import { applyCarriedTabs } from './url-state/carry';
 import { startUrlStateSync } from './url-state/sync';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
 import { adoptStoredInterfaceLanguage } from './variants/page-language';
@@ -141,6 +147,8 @@ async function loadDemo(store: DemoStore): Promise<void> {
     hooks: loadHooks(),
     persistence,
   });
+  // Desktop tabs a link's code carried, for the person now signed in.
+  if (window.parent === window) applyCarriedTabs(store.session.userId);
 
   // One of the demo's tools: the plain page offers agents nothing macro main
   // does not. Not in a Branding Studio device frame: agents see the top page's.
@@ -180,7 +188,15 @@ async function playLinkedLiveScene(): Promise<void> {
   await startRequestedLiveScene();
 }
 
+async function noticeUnreadableCode(): Promise<void> {
+  const { noticeUnreadableCode: notice } = await import('./url-state/notice');
+  await notice();
+}
+
 function install(): void {
+  // A link's state code (`?s=`) becomes readable parameters first, so every
+  // step below applies it as it applies a hand-written link (url-state/boot.ts).
+  expandStateCode();
   // A Branding Studio device frame gets its device's layout, its own scheme
   // and no entries in the page's history (studio/frame.ts).
   applyStudioFrameEnvironment();
@@ -199,6 +215,9 @@ function install(): void {
     applyBootParams();
     applyPendingWipe();
     applySettingsBootParams();
+    // What only the code carries (a custom kit, own themes, the sidebar,
+    // desktop tabs), after the wipe and before the brand boots.
+    applyCarriedState();
     // A link's kit and agent chapter (`?demo-brand=`, `?demo-tour=`), kept
     // after the wipe so a reset link can carry them too.
     applyBrandBootParam();
@@ -247,6 +266,9 @@ function install(): void {
   // the steps above applied stay, and every change rewrites them
   // (url-state/). Not in a frame or the onboarding preview.
   startUrlStateSync();
+  if (stateCodeWasUnreadable()) {
+    detach(noticeUnreadableCode(), 'state code notice');
+  }
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);

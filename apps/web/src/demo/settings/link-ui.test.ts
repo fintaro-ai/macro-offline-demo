@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decodeStateCode } from '../url-state/code';
 import { ORIGINAL_CHOICE } from './choice';
 import {
   currentViewLink,
@@ -44,9 +45,12 @@ describe('sharing the current view', () => {
         'https://example.test/demo/?demo-brand=kira&demo-theme=dark&demo-light-theme=macro-light&demo-tools&demo-live=x#/mail/123?layout=split'
       )
     );
-    expect(link.searchParams.get('demo-brand')).toBe('kira');
-    expect(link.searchParams.get('demo-theme')).toBe('dark');
-    expect(link.searchParams.get('demo-light-theme')).toBe('macro-light');
+    expect(link.searchParams.has('demo-brand')).toBe(false);
+    expect(decodeStateCode(link.searchParams.get('s') ?? '')?.p).toEqual({
+      brand: 'kira',
+      theme: 'dark',
+      'light-theme': 'macro-light',
+    });
     expect(link.searchParams.has('demo-tools')).toBe(false);
     expect(link.searchParams.has('demo-live')).toBe(false);
     expect(link.hash).toBe('#/mail/123?layout=split');

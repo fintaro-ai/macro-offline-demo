@@ -54,6 +54,7 @@ import {
   type DemoLogoVariant,
 } from '../studio/engine/logo-request';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
+import { type CarriedExtras, packUrl, packUrlSync } from '../url-state/code';
 import {
   formatPair,
   serialize,
@@ -206,10 +207,24 @@ export function demoLink(
 /**
  * „Aktuelle Ansicht teilen“: the page's own address, which carries all of its
  * state and its view (`url-state/`), without `?demo-tools`, one-shot actions
- * and frame keys (`shareableUrl`), so the visitor shares what they see.
+ * and frame keys (`shareableUrl`), so the visitor shares what they see. The
+ * state is one state code (`?s=`); readable state keys still in the address
+ * go into it. `packedLink` compresses it for the clipboard.
  */
 export function currentViewLink(href: string): string {
-  return shareableUrl(new URL(href)).toString();
+  return packUrlSync(shareableUrl(new URL(href))).toString();
+}
+
+/**
+ * A link with its state packed into one compressed state code (`?s=`,
+ * `url-state/code.ts`), plus what only a code carries (`extras`: a custom
+ * kit's definition). Actions, `?demo-tools` and the route stay as they are.
+ */
+export async function packedLink(
+  href: string,
+  extras: CarriedExtras = {}
+): Promise<string> {
+  return (await packUrl(new URL(href), extras)).toString();
 }
 
 /** The state part of a link's options, as the address names it. */

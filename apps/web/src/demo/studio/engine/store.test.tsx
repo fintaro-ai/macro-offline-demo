@@ -5,6 +5,7 @@ import {
   userThemes,
 } from '@theme/signals/themeSignals';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { holdCarriedKit } from '../../url-state/carry';
 import { brandThemeId } from './app-theme';
 import { completeKit } from './derive';
 import { brandAppName } from './identity';
@@ -159,5 +160,30 @@ describe('BrandStudioProvider', () => {
     ).toBe(false);
 
     expect(studio.importJson('{"schema":"nope"}').isErr()).toBe(true);
+  });
+
+  it("imports and applies a kit a link's state code carried, once", async () => {
+    const carried = completeKit({
+      ...FINTARO,
+      id: 'fintaro-workspace',
+      name: 'Fintaro edited',
+      updatedAt: '2030-01-01T00:00:00.000Z',
+    });
+    holdCarriedKit(carried);
+    localStorage.setItem('macro-demo:brand-request', 'fintaro-workspace');
+    const studio = await mountStudio();
+    // The preset's id is taken, so the edit comes in as its own kit.
+    const active = studio.activeKit();
+    expect(active.name).toBe('Fintaro edited');
+    expect(active.id).not.toBe('fintaro-workspace');
+    expect(studio.kit('fintaro-workspace')?.name).toBe('Fintaro Workspace');
+    expect(localStorage.getItem('macro-demo:brand-request')).toBeNull();
+    const count = studio.kits().length;
+
+    // The same kit again finds the imported one instead of adding a copy.
+    holdCarriedKit({ ...carried, id: active.id });
+    const again = await mountStudio();
+    expect(again.kits()).toHaveLength(count);
+    expect(again.activeKit().id).toBe(active.id);
   });
 });

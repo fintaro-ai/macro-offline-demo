@@ -2378,6 +2378,8 @@ export default {
     linkCopiedEveryone: 'Öffentlicher Link kopiert',
     linkCopiedView: 'Link zu dieser Ansicht kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
+    stateCodeUnreadable:
+      'Die gespeicherte Ansicht dieses Links konnte nicht gelesen werden. Die Demo wurde unverändert geöffnet.',
     needsReload: 'Lädt die Seite neu',
     reloading: 'Die Seite wird neu geladen, um die Änderung anzuwenden…',
     savePreset: 'Als Voreinstellung speichern',

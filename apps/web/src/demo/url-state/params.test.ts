@@ -76,7 +76,9 @@ describe('serialize', () => {
       choice: { preset: 'sales', hide: ['crm'], show: [] },
     };
     const keys = serialize(state, {}, 'link').map(([key]) => key);
-    expect(keys).toEqual(OWNED_KEYS.filter((key) => key !== 'demo-show'));
+    expect(keys).toEqual(
+      OWNED_KEYS.filter((key) => key !== 'demo-show' && key !== 's')
+    );
   });
 
   it('writes a link field set to false as its off form', () => {

@@ -13,6 +13,7 @@ import {
   useContext,
 } from 'solid-js';
 import { createStore, produce, unwrap } from 'solid-js/store';
+import { sameKitContent, takeCarriedKit } from '../../url-state/carry';
 import { isOriginalKit } from './app-theme';
 import {
   applyBrandKit,
@@ -22,6 +23,7 @@ import {
 } from './apply';
 import { takeBrandRequest } from './brand-request';
 import { frameKit, STUDIO_DRAFTS_KEY } from './draft';
+import { brandJson } from './export';
 import { followPickedKitAppearance } from './kit-appearance';
 import { offerPickedKitLanguage } from './kit-language';
 import { ORIGINAL_KIT_ID, originalMacroKit } from './original';
@@ -31,7 +33,7 @@ import {
   openBrandStorage,
   readBootSnapshot,
 } from './persistence';
-import { type KitParseError, parseKitJson } from './schema';
+import { type KitParseError, parseKitJson, readKit } from './schema';
 import type { BrandKit, UploadedFont } from './types';
 
 export type BrandStudioState = {
@@ -466,14 +468,32 @@ export function BrandStudioProvider(props: {
       applyFrameKit();
       return;
     }
-    // A link's `?demo-brand=` (brand-request.ts) wins over the saved kit.
-    const requested = takeBrandRequest();
+    // A link's `?demo-brand=` (brand-request.ts) wins over the saved kit,
+    // and a kit its state code carried (`url-state/carry.ts`) is imported
+    // like a brand.json and applied in its place.
+    const requested = adoptCarriedKit() ?? takeBrandRequest();
     if (requested && kit(requested) && requested !== state.activeKitId) {
       // A link's kit, like the load: the link's per-mode themes stay.
       activate(requested, true);
     } else {
       applyActive();
     }
+  }
+
+  // The kit a link's state code carried: the kit it already equals, else
+  // imported through the brand.json path. Its id, or undefined for none.
+  function adoptCarriedKit(): string | undefined {
+    const carried = readKit(takeCarriedKit());
+    if (!carried) return undefined;
+    takeBrandRequest();
+    const known = kits().find((candidate) =>
+      sameKitContent(unwrap(candidate), carried)
+    );
+    if (known) return known.id;
+    const parsed = parseKitJson(brandJson(carried));
+    if (parsed.isErr()) return undefined;
+    const [first] = parsed.value;
+    return first ? add(first).id : undefined;
   }
 
   // In a studio frame: the page's kit, or its draft, without saving anything.

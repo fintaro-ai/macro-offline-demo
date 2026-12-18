@@ -115,7 +115,7 @@ node scripts/demo-pages/serve.mjs site --base=/macro-offline-demo/ --port=4173
 | --- | --- |
 | `VITE_DEMO_BASE=./` | Relative Adressen für Skripte, Styles, Worker, WASM, Schriften, Manifest und Icons. Ohne den Schalter bleibt `/app`. |
 | `VITE_DEMO_SOURCEMAP=false` | Keine Source-Maps. |
-| `VITE_DEMO_PAGES=true` | Der Demo-Knopf steht unten rechts dauerhaft (nicht nur beim Überfahren der Ecke), auf dem Handy zeigt das Mehr-Menü die Zeile „Demo-Steuerung“ auch ohne `?demo-tools`. Ein Klick öffnet die Demo-Steuerung; dort kopiert „Aktuelle Ansicht teilen“ die Adresse der Seite mit Marke, Themes, Einstellungen und Ansicht, ohne `?demo-tools`. Ohne den Schalter bleibt die heiße Ecke (`apps/web/src/demo/README.md`, „Hot corner on the plain page“). |
+| `VITE_DEMO_PAGES=true` | Der Demo-Knopf steht unten rechts dauerhaft (nicht nur beim Überfahren der Ecke), auf dem Handy zeigt das Mehr-Menü die Zeile „Demo-Steuerung“ auch ohne `?demo-tools`. Ein Klick öffnet die Demo-Steuerung; dort kopiert „Aktuelle Ansicht teilen“ die Adresse der Seite mit Marke, Themes, Einstellungen und Ansicht, ohne `?demo-tools`. Der Zustand steht dabei gepackt in einem Parameter (`?s=…`, auch eigene Marken-Kits und eigene Themes), sodass der Link in einem frischen Browser dieselbe Ansicht öffnet. Ohne den Schalter bleibt die heiße Ecke (`apps/web/src/demo/README.md`, „Hot corner on the plain page“). |
 | `VITE_DEMO_MODELS_URL=./models/` | Ordner der Website mit den Modellen der lokalen KI (siehe unten). `pack.mjs --models` setzt dasselbe nachträglich. |
 
 `pack.mjs DIST SITE` kopiert den Build ohne Source-Maps, schreibt `.nojekyll`, `404.html`, `LICENSE.txt` und

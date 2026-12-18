@@ -60,6 +60,8 @@ export const DEMO_UI_KEY = 'demo-ui';
 export const DEMO_LOGO_KEY = 'demo-logo';
 export const DEMO_DESKTOP_TABS_KEY = 'demo-desktop-tabs';
 export const WORKSPACE_SHELL_KEY = 'workspace-shell';
+/** The state code (`code.ts`): the whole state packed into one value. */
+export const STATE_CODE_KEY = 's';
 
 /** The keys the sync owns and rewrites, in the order it writes them. */
 export const OWNED_KEYS = [
@@ -78,7 +80,33 @@ export const OWNED_KEYS = [
   DEMO_LOGO_KEY,
   DEMO_DESKTOP_TABS_KEY,
   WORKSPACE_SHELL_KEY,
+  STATE_CODE_KEY,
 ] as const;
+
+/**
+ * State keys the address keeps readable beside the state code: the
+ * presenter's tools, and the workspace shell, whose flag reads its key while
+ * the startup modules load, before the installer can unpack a code.
+ */
+export const READABLE_KEYS: readonly string[] = [
+  DEMO_TOOLS_KEY,
+  WORKSPACE_SHELL_KEY,
+];
+
+/** A state key by the short name the code uses: `brand` for `demo-brand`. */
+export function shortKey(key: string): string {
+  return key.startsWith('demo-') ? key.slice('demo-'.length) : key;
+}
+
+/** The state key a short name stands for, or undefined for one the code may not carry. */
+export function longKey(short: string): string | undefined {
+  const key = (OWNED_KEYS as readonly string[]).includes(`demo-${short}`)
+    ? `demo-${short}`
+    : short;
+  if (!(OWNED_KEYS as readonly string[]).includes(key)) return undefined;
+  if (key === STATE_CODE_KEY || READABLE_KEYS.includes(key)) return undefined;
+  return key;
+}
 
 /** Actions, not state: applied once by their owners and never written back. */
 export const ONE_SHOT_KEYS = [

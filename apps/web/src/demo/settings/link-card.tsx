@@ -24,6 +24,7 @@ import {
   type JSX,
   Show,
 } from 'solid-js';
+import { unwrap } from 'solid-js/store';
 import { AGENT_SPEED_STEPS, type AgentSpeedId } from '../agent/runtime/speed';
 import { FOCUS_MODE_LABELS } from '../focus/control';
 import { DEMO_FOCUS_MODES, isDemoFocusMode } from '../focus/mode';
@@ -34,12 +35,15 @@ import { demoLogoVariant } from '../studio/engine/logo-variant';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
+import { compactKit, isBundledPreset } from '../url-state/carry';
+import { flushUrlState } from '../url-state/notify';
 import { VARIANTS } from '../variants/registry';
 import { WORKSPACE_SHELL_NAME_MAX_LENGTH } from '../workspace-theme/state';
 import {
   currentViewLink,
   DEMO_LINK_PRESETS,
   demoLink,
+  packedLink,
   presenterLogo,
   presetLink,
 } from './link';
@@ -329,10 +333,23 @@ export function DemoLinkCard() {
     });
   };
 
+  /** A custom or edited kit travels with the link (`url-state/carry.ts`). */
+  const carriedKit = () => {
+    const current = kit();
+    if (!withBrand() || !branded() || isBundledPreset(current)) return {};
+    return {
+      kit: compactKit(unwrap(current)) as unknown as Record<string, unknown>,
+    };
+  };
+
   const copy = async (audience: Audience) => {
     try {
+      // The address names the live state before it is copied (`url-state/`).
+      if (audience === 'view') flushUrlState();
       await navigator.clipboard.writeText(
-        audience === 'view' ? currentViewLink(location.href) : link(audience)
+        audience === 'view'
+          ? await packedLink(currentViewLink(location.href))
+          : await packedLink(link(audience), carriedKit())
       );
       toast.success(t(COPIED[audience]));
     } catch {

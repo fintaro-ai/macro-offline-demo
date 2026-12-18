@@ -15,8 +15,21 @@ const { flushUrlState, notifyUrlState, stopUrlState } = await import(
   './notify'
 );
 const { addressFor, startUrlStateSync } = await import('./sync');
+const { decodeStateCode, STATE_CODE_KEY } = await import('./code');
 
-const tick = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+/** Lets the asynchronous compression and the write after it finish. */
+const settle = async () => {
+  for (let round = 0; round < 5; round += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+};
+
+/** The state the address's code carries, as readable pairs. */
+function carried(): Record<string, string | null> | undefined {
+  return decodeStateCode(
+    new URLSearchParams(location.search).get(STATE_CODE_KEY)
+  )?.p;
+}
 
 let stop: (() => void) | undefined;
 
@@ -36,27 +49,86 @@ afterEach(() => {
 });
 
 describe('addressFor', () => {
-  it('writes only what differs from the defaults and keeps the rest', () => {
-    expect(
+  it('packs what differs from the defaults into one code and keeps the rest', () => {
+    const next = new URL(
       addressFor('https://example.test/demo/?demo-clean#/mail', {
         state: { theme: 'dark', focus: 'stage' },
         defaults: { theme: 'system', focus: 'classic' },
       })
-    ).toBe(
-      'https://example.test/demo/?demo-clean&demo-theme=dark&demo-focus=stage#/mail'
     );
+    expect(next.hash).toBe('#/mail');
+    expect([...next.searchParams.keys()]).toEqual(['demo-clean', 's']);
+    expect(decodeStateCode(next.searchParams.get('s'))?.p).toEqual({
+      theme: 'dark',
+      focus: 'stage',
+    });
+  });
+
+  it('writes no code for the defaults, so the plain URL stays plain', () => {
+    expect(
+      addressFor('https://example.test/demo/#/mail', {
+        state: { theme: 'system', focus: 'classic' },
+        defaults: { theme: 'system', focus: 'classic' },
+        extras: {},
+      })
+    ).toBe('https://example.test/demo/#/mail');
+  });
+
+  it('replaces the readable state keys and keeps the tools and the workspace shell readable', () => {
+    const next = new URL(
+      addressFor(
+        'https://example.test/demo/?demo-theme=dark&demo-brand=kira&demo-tools#/a',
+        {
+          state: {
+            theme: 'dark',
+            tools: true,
+            workspaceShell: { on: true, name: 'Kira' },
+          },
+          defaults: { theme: 'system' },
+        }
+      )
+    );
+    expect(next.searchParams.has('demo-theme')).toBe(false);
+    expect(next.searchParams.has('demo-brand')).toBe(false);
+    expect(next.searchParams.has('demo-tools')).toBe(true);
+    expect(next.searchParams.get('workspace-shell')).toBe('Kira');
+    expect(decodeStateCode(next.searchParams.get('s'))?.p).toEqual({
+      theme: 'dark',
+    });
+  });
+
+  it('carries the extras even when every readable value is a default', () => {
+    const next = new URL(
+      addressFor('https://example.test/demo/#/a', {
+        state: {},
+        defaults: {},
+        extras: { sidebarCollapsed: true },
+      })
+    );
+    expect(decodeStateCode(next.searchParams.get('s'))).toEqual({
+      v: 1,
+      sidebarCollapsed: true,
+    });
   });
 });
 
 describe('startUrlStateSync', () => {
-  it('writes the live state with replaceState, keeping the hash, history state and foreign keys', async () => {
+  it('writes the live state as a compressed code with replaceState, keeping the hash, history state and foreign keys', async () => {
     const replace = vi.spyOn(history, 'replaceState');
     const push = vi.spyOn(history, 'pushState');
     stop = startUrlStateSync();
-    setLiveState({ theme: 'dark' });
-    await tick();
+    setLiveState({ theme: 'dark', focus: 'stage', locale: 'de', mono: true });
+    await settle();
 
-    expect(location.search).toBe('?demo-clean&demo-gallery&demo-theme=dark');
+    const params = new URLSearchParams(location.search);
+    expect([...params.keys()]).toEqual(['demo-clean', 'demo-gallery', 's']);
+    expect(params.get('s')?.startsWith('z')).toBe(true);
+    expect(carried()).toEqual({
+      locale: 'de',
+      theme: 'dark',
+      mono: '1',
+      focus: 'stage',
+    });
     expect(location.hash).toBe('#/mail?layout=a');
     expect(history.state).toEqual({ split: 7 });
     expect(replace).toHaveBeenCalledTimes(1);
@@ -67,16 +139,29 @@ describe('startUrlStateSync', () => {
   it('writes nothing while nothing changed', async () => {
     const replace = vi.spyOn(history, 'replaceState');
     stop = startUrlStateSync();
-    await tick();
+    await settle();
     notifyUrlState();
-    await tick();
+    await settle();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('takes the defaults back out of the address', async () => {
+  it('keeps a code that already says the same (a link, a reload)', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ theme: 'dark', focus: 'quiet' });
+    await settle();
+    const first = location.href;
+    stop();
+    const replace = vi.spyOn(history, 'replaceState');
+    stop = startUrlStateSync();
+    await settle();
+    expect(location.href).toBe(first);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('takes the defaults and the readable keys back out of the address', async () => {
     history.replaceState(null, '', '/?demo-theme=dark#/a');
     stop = startUrlStateSync();
-    await tick();
+    await settle();
     expect(location.search).toBe('');
     expect(location.hash).toBe('#/a');
   });
@@ -84,11 +169,12 @@ describe('startUrlStateSync', () => {
   it('writes the live state again over an entry Back restored', async () => {
     stop = startUrlStateSync();
     setLiveState({ focus: 'quiet' });
-    await tick();
+    await settle();
     history.replaceState(null, '', '/?demo-focus=stage#/older');
     window.dispatchEvent(new PopStateEvent('popstate'));
-    await tick();
-    expect(location.search).toBe('?demo-focus=quiet');
+    await settle();
+    expect(new URLSearchParams(location.search).has('demo-focus')).toBe(false);
+    expect(carried()).toEqual({ focus: 'quiet' });
     expect(location.hash).toBe('#/older');
   });
 
@@ -97,18 +183,19 @@ describe('startUrlStateSync', () => {
     stop = startUrlStateSync();
     setLiveState({ theme: 'dark' });
     expect(stopUrlState()).toBe(true);
-    await tick();
+    await settle();
     expect(location.search).toBe('?demo-clean&demo-gallery');
     expect(flushUrlState()).toBe(false);
     expect(stopUrlState()).toBe(false);
   });
 
-  it('flushes at once, and reports when no sync runs', () => {
+  it('flushes at once, uncompressed when the code is new, and reports when no sync runs', () => {
     expect(flushUrlState()).toBe(false);
     stop = startUrlStateSync();
     setLiveState({ theme: 'light' });
     expect(flushUrlState()).toBe(true);
-    expect(location.search).toContain('demo-theme=light');
+    expect(new URLSearchParams(location.search).get('s')?.[0]).toBe('j');
+    expect(carried()).toEqual({ theme: 'light' });
   });
 
   it('never writes in a frame', async () => {
@@ -116,7 +203,7 @@ describe('startUrlStateSync', () => {
     const replace = vi.spyOn(history, 'replaceState');
     stop = startUrlStateSync();
     setLiveState({ theme: 'dark' });
-    await tick();
+    await settle();
     expect(flushUrlState()).toBe(false);
     expect(replace).not.toHaveBeenCalled();
     expect(location.search).toBe('?demo-frame=desktop');
