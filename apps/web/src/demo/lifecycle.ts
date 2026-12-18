@@ -24,14 +24,18 @@ import { DEMO_DATABASE, LOCAL_STORAGE_WORLD_PREFIX } from './store/persistence';
 import { type DemoLocale, demoLocaleFor, isDemoLocale } from './store/types';
 import { DEMO_LOGO_STORAGE_KEY } from './studio/engine/logo-request';
 import { DEMO_TOOLS, DEMO_TOOLS_STORAGE_KEY } from './tools';
+import { flushUrlState, stopUrlState } from './url-state/notify';
+import { stripUrlState } from './url-state/params';
 
 /**
- * One-shot URL parameters, read before the hash: `?demo-reset` reseeds,
- * `?demo-start=onboarding|signed-out|signed-in` picks how the demo starts,
- * `?demo-locale=de|en` picks the world and interface language; any other of
- * Macro's interface languages (`fr`, `ja`, …) picks that interface over the
- * world it shows (`demoLocaleFor`). The installer
- * removes them from the URL once applied. (`?demo-fast` stays: see timing.ts.)
+ * URL parameters read before the hash: `?demo-reset` reseeds and
+ * `?demo-start=onboarding|signed-out|signed-in` picks how the demo starts;
+ * both act once and go from the URL. `?demo-locale=de|en` picks the world and
+ * interface language; any other of Macro's interface languages (`fr`, `ja`,
+ * …) picks that interface over the world it shows (`demoLocaleFor`). The
+ * locale is state, not an action: it stays in the address, which names the
+ * chosen language (`url-state/`), and a boot whose locale and language
+ * already match it changes nothing. (`?demo-fast` stays: see timing.ts.)
  */
 export const DEMO_RESET_PARAM = 'demo-reset';
 export const DEMO_START_PARAM = 'demo-start';
@@ -84,27 +88,35 @@ export function readBootParams(): DemoBootParams {
   };
 }
 
-function urlWithoutBootParams(): string {
+/**
+ * The address without the one-shot parameters; the locale goes with a reset
+ * or start, which set the language themselves.
+ */
+function urlWithoutBootParams(withLocale: boolean): string {
   const url = new URL(location.href);
   url.searchParams.delete(DEMO_RESET_PARAM);
   url.searchParams.delete(DEMO_START_PARAM);
-  url.searchParams.delete(DEMO_LOCALE_PARAM);
   url.searchParams.delete(DEMO_RETURN_PARAM);
+  if (withLocale) url.searchParams.delete(DEMO_LOCALE_PARAM);
   return url.href;
 }
 
 /**
- * Turns this page's one-shot parameters into a pending start and wipe, and
- * removes them from the URL before the router reads it. A reset clears the
- * app and reseeds; a start or locale clears the app and keeps the worlds.
+ * Turns this page's parameters into a pending start and wipe. A reset clears
+ * the app and reseeds; a start clears the app and keeps the worlds; both go
+ * from the URL. A locale that differs from the stored one moves into its
+ * world as a switch at runtime does (the app's caches go, preferences stay);
+ * one that matches changes nothing, so the address can keep it.
  */
 export function applyBootParams(): void {
   const params = readBootParams();
-  if (!params.reset && !params.start && !params.locale) {
+  const search = new URLSearchParams(location.search);
+  if (!params.reset && !params.start) {
     // A return from a handler's URL (checkout) only has its marker to drop.
-    if (new URLSearchParams(location.search).has(DEMO_RETURN_PARAM)) {
-      history.replaceState(history.state, '', urlWithoutBootParams());
+    if (search.has(DEMO_RETURN_PARAM)) {
+      history.replaceState(history.state, '', urlWithoutBootParams(false));
     }
+    if (params.locale) applyLocaleParam(params.locale, params.language);
     return;
   }
 
@@ -126,7 +138,30 @@ export function applyBootParams(): void {
     keepWorlds: !params.reset,
   };
   writeDemoMeta(next);
-  history.replaceState(history.state, '', urlWithoutBootParams());
+  history.replaceState(history.state, '', urlWithoutBootParams(true));
+}
+
+/** A kept `?demo-locale`: nothing when it matches, else a switch into its world. */
+function applyLocaleParam(locale: DemoLocale, language: string = locale): void {
+  const meta = readDemoMeta();
+  if (meta.locale === locale && meta.language === language) return;
+  // The interface starts in the link's language, as after a switch.
+  setInterfaceLanguageHint(language, true);
+  // Only the language changes: the world, caches and preferences stay.
+  if (meta.locale === locale) {
+    writeDemoMeta({ ...meta, language });
+    return;
+  }
+  writeDemoMeta({
+    ...meta,
+    locale,
+    language,
+    pendingWipe: {
+      scope: 'caches',
+      databases: meta.knownDatabases ?? [],
+      keepWorlds: true,
+    },
+  });
 }
 
 function clearLoginCookie(): void {
@@ -281,8 +316,21 @@ async function reloadWith(
   }
   const databases = await listAppDatabases();
   updateDemoMeta({ ...meta, pendingWipe: { ...wipe, databases } });
-  // A URL that differs only in its hash would not reload: replace, then reload.
-  history.replaceState(history.state, '', urlWithoutBootParams());
+  // A URL that differs only in its hash would not reload: replace, then
+  // reload. A reset starts from the plain demo, so the sync stops and the
+  // address loses its state (the hash stays); otherwise the address names
+  // the new state (the language, `url-state/`). Where no sync runs, a stale
+  // locale goes so it cannot switch back.
+  const reset = wipe.scope === 'all' && !wipe.keepWorlds;
+  if (reset && stopUrlState()) {
+    const plain = stripUrlState(new URL(location.href));
+    history.replaceState(history.state, '', plain.href);
+  } else {
+    history.replaceState(history.state, '', urlWithoutBootParams(false));
+    if (reset || !flushUrlState()) {
+      history.replaceState(history.state, '', urlWithoutBootParams(true));
+    }
+  }
   location.reload();
 }
 
@@ -328,7 +376,13 @@ export async function switchDemoLocale(
 ): Promise<void> {
   const store = getDemoStore();
   if (store.locale === locale) return;
-  updateDemoMeta({ session: store.session });
+  // A chosen language follows the switch, so the address names the new one;
+  // an automatic one (unset) stays automatic.
+  const chosen = typeof readDemoMeta().language === 'string';
+  updateDemoMeta({
+    session: store.session,
+    ...(chosen ? { language: interfaceLanguage } : {}),
+  });
   setInterfaceLanguageHint(interfaceLanguage, true);
   if (DEMO_TOOLS) {
     try {

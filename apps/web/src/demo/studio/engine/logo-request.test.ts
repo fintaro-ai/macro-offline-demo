@@ -31,11 +31,11 @@ describe('the logo variant in a link', () => {
     expect(readLogoVariant()).toBe('workspace');
   });
 
-  it('stores classic, removes the parameter and keeps the route', () => {
+  it('stores classic and keeps the parameter and the route', () => {
     history.replaceState(null, '', '/?demo-logo=classic&demo-brand=kira#/mail');
     applyLogoBootParam();
     expect(readLogoVariant()).toBe('classic');
-    expect(location.search).toBe('?demo-brand=kira');
+    expect(location.search).toBe('?demo-logo=classic&demo-brand=kira');
     expect(location.hash).toBe('#/mail');
   });
 
@@ -47,11 +47,11 @@ describe('the logo variant in a link', () => {
     expect(localStorage.getItem(DEMO_LOGO_STORAGE_KEY)).toBeNull();
   });
 
-  it('only drops an unknown value from the address', () => {
+  it('ignores an unknown value and leaves the address alone', () => {
     localStorage.setItem(DEMO_LOGO_STORAGE_KEY, 'classic');
     history.replaceState(null, '', '/?demo-logo=sideways');
     applyLogoBootParam();
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-logo=sideways');
     expect(readLogoVariant()).toBe('classic');
   });
 

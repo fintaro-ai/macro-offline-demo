@@ -66,6 +66,22 @@ describe('bootOpensBranded', () => {
     visit('?demo-reset&demo-brand=fintaro-workspace');
     expect(bootOpensBranded()).toBe(true);
   });
+
+  it('treats the boot after a reset from the running demo as Original Macro', () => {
+    writeBootSnapshot({ kind: 'kit', kit: KIT });
+    visit('');
+    writeDemoMeta({
+      locale: 'en',
+      pendingWipe: { scope: 'all', databases: [], keepWorlds: false },
+    });
+    expect(bootOpensBranded()).toBe(false);
+    // A restart keeps the worlds, and with them the kit.
+    writeDemoMeta({
+      locale: 'en',
+      pendingWipe: { scope: 'all', databases: [], keepWorlds: true },
+    });
+    expect(bootOpensBranded()).toBe(true);
+  });
 });
 
 describe('applyBrandedLanguageDefault', () => {

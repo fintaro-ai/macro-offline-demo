@@ -53,22 +53,22 @@ describe('the stored mode', () => {
 });
 
 describe('applyFocusBootParam', () => {
-  it("stores the link's mode and removes the parameter", () => {
+  it("stores the link's mode and keeps the parameter", () => {
     history.replaceState(null, '', '/?demo-focus=fokus&demo-tools#/mail');
     applyFocusBootParam();
     expect(readFocusMode()).toBe('focus');
     const params = new URLSearchParams(location.search);
-    expect(params.has('demo-focus')).toBe(false);
+    expect(params.get('demo-focus')).toBe('fokus');
     expect(params.has('demo-tools')).toBe(true);
     expect(location.hash).toBe('#/mail');
   });
 
-  it('removes an unknown value and keeps the stored mode', () => {
+  it('ignores an unknown value and keeps the stored mode', () => {
     writeFocusMode('quiet');
     history.replaceState(null, '', '/?demo-focus=nope');
     applyFocusBootParam();
     expect(readFocusMode()).toBe('quiet');
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-focus=nope');
   });
 
   it('changes nothing without the parameter', () => {

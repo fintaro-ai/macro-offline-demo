@@ -1,13 +1,17 @@
 /**
  * The link a presenter copies from "Demo anpassen": the choice of parts
- * (`choiceLink`), plus what else the next visitor should land in. Every
- * parameter is one the installer reads once and removes:
+ * (`choiceLink`), plus what else the next visitor should land in. The state
+ * parameters are the ones the address keeps in sync with the page
+ * (`url-state/`, written by the same encoders); the actions (start, tour,
+ * live scene, dashboard builder) are read once and removed:
  *
  * - `?demo-brand=<kit id>`: the Branding Studio kit (`studio/engine/brand-request.ts`)
  * - `?demo-start=onboarding|signed-in|signed-out`: how the demo starts (`lifecycle.ts`)
  * - `?demo-locale=<language>`: interface language and its world (`lifecycle.ts`)
  * - `?demo-theme=light|dark|system`: the colour mode, for the app and the
  *   kit (`studio/engine/theme-request.ts`)
+ * - `?demo-light-theme=<theme>`, `?demo-dark-theme=<theme>`: a built-in theme
+ *   per mode, and `?demo-mono=1` monochrome icons (`studio/engine/theme-request.ts`)
  * - `?demo-tour[=<chapter>]`: the live agent plays the tour or one chapter
  *   (`agent/runtime/tour-link.ts`); it turns the demo tools on
  * - `?demo-tools`: the demo tools on for the visitor, the link for the team
@@ -23,8 +27,7 @@
  *   desktop program shows it, or without them again
  *   (`desktop-tabs/request.ts`); inert on touch devices
  * - `?workspace-shell[=<name>|off]`: the workspace theme (the workspace shell,
- *   `features/workspace-shell`) on, with a wordmark name, or off again. The
- *   shell reads it on every load and the parameter stays in the address
+ *   `features/workspace-shell`) on, with a wordmark name, or off again
  * - `?demo-dashboard-builder=1`: the Agents composer opens with the dashboard
  *   builder on its Mein Tag template (`my-dashboards/launch.ts`); only with
  *   the route `/agents`
@@ -37,14 +40,10 @@
  * tour once the demo has loaded.
  */
 
-import {
-  normalizeWorkspaceShellName,
-  WORKSPACE_SHELL_PARAM,
-} from '@app/features/workspace-shell/request';
+import { normalizeWorkspaceShellName } from '@app/features/workspace-shell/request';
 import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
-import { DESKTOP_TABS_PARAM } from '../desktop-tabs/request';
-import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
+import type { DemoFocusMode } from '../focus/mode';
 import { LIVE_PARAM } from '../live-edit/request';
 import { DASHBOARD_BUILDER_PARAM } from '../my-dashboards/launch';
 import { invoice } from '../seed/email/invoice';
@@ -52,11 +51,15 @@ import { ids } from '../store/ids';
 import type { DemoStartFlow } from '../store/meta';
 import {
   DEFAULT_LOGO_VARIANT,
-  DEMO_LOGO_PARAM,
   type DemoLogoVariant,
 } from '../studio/engine/logo-request';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
-import { DEMO_UI_PARAM } from '../variants/ui-request';
+import {
+  formatPair,
+  serialize,
+  type UrlPair,
+  type UrlState,
+} from '../url-state/params';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
 import { DASHBOARDS_PRESET_ID, demoPreset } from './presets';
 
@@ -66,6 +69,11 @@ export type DemoLinkOptions = {
   language?: string;
   /** The colour mode; left out keeps the visitor's (or the brand's default). */
   theme?: DemoThemeRequest;
+  /** Built-in theme ids for light and dark mode; left out keeps the visitor's. */
+  lightTheme?: string;
+  darkTheme?: string;
+  /** Monochrome icons on (or off); left out keeps the visitor's. */
+  mono?: boolean;
   /** `tour` for the whole tour, else a chapter id. */
   tour?: string;
   /** How fast the agent plays `tour`; left out without a tour. */
@@ -132,13 +140,21 @@ export function demoLink(
     .filter(
       (part) => part && !((options.tour || options.tools) && part === CLEAN)
     );
-  if (options.brand)
-    parts.push(`demo-brand=${encodeURIComponent(options.brand)}`);
+  // The state the link carries is written by the address's own encoders
+  // (`url-state/params.ts`); the one-shot actions sit between them.
+  const push = (pairs: readonly UrlPair[]) => {
+    parts.push(...pairs.map(formatPair));
+  };
+  const state = linkState(options);
+  push(serialize(pick(state, 'brand'), {}, 'link'));
   if (options.start) parts.push(`demo-start=${options.start}`);
-  if (options.language) {
-    parts.push(`demo-locale=${encodeURIComponent(options.language)}`);
-  }
-  if (options.theme) parts.push(`demo-theme=${options.theme}`);
+  push(
+    serialize(
+      pick(state, 'locale', 'theme', 'lightTheme', 'darkTheme', 'mono'),
+      {},
+      'link'
+    )
+  );
   if (options.tour) {
     parts.push(
       options.tour === 'tour'
@@ -147,28 +163,21 @@ export function demoLink(
     );
     if (options.tourSpeed) parts.push(`demo-tour-speed=${options.tourSpeed}`);
   }
-  if (options.tools && !options.tour) parts.push('demo-tools');
-  if (options.focus) parts.push(`${DEMO_FOCUS_PARAM}=${options.focus}`);
-  if (options.ui) {
-    parts.push(`${DEMO_UI_PARAM}=${encodeURIComponent(options.ui)}`);
-  }
-  if (options.logo) parts.push(`${DEMO_LOGO_PARAM}=${options.logo}`);
-  if (options.desktopTabs !== undefined) {
-    parts.push(
-      options.desktopTabs ? DESKTOP_TABS_PARAM : `${DESKTOP_TABS_PARAM}=off`
-    );
-  }
-  if (options.workspaceShell) {
-    const { on, name } = options.workspaceShell;
-    const named = on ? normalizeWorkspaceShellName(name) : undefined;
-    parts.push(
-      !on
-        ? `${WORKSPACE_SHELL_PARAM}=off`
-        : named
-          ? `${WORKSPACE_SHELL_PARAM}=${encodeURIComponent(named)}`
-          : WORKSPACE_SHELL_PARAM
-    );
-  }
+  push(
+    serialize(
+      pick(
+        state,
+        'tools',
+        'focus',
+        'ui',
+        'logo',
+        'desktopTabs',
+        'workspaceShell'
+      ),
+      {},
+      'link'
+    )
+  );
   if (options.dashboardBuilder) parts.push(`${DASHBOARD_BUILDER_PARAM}=1`);
   if (options.live) {
     parts.push(`${LIVE_PARAM}=${encodeURIComponent(options.live)}`);
@@ -181,6 +190,39 @@ export function demoLink(
       ? 'agents'
       : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
+}
+
+/** The state part of a link's options, as the address names it. */
+export function linkState(options: DemoLinkOptions): UrlState {
+  const shell = options.workspaceShell;
+  return {
+    brand: options.brand,
+    locale: options.language,
+    theme: options.theme,
+    lightTheme: options.lightTheme,
+    darkTheme: options.darkTheme,
+    mono: options.mono,
+    tools: options.tools && !options.tour ? true : undefined,
+    focus: options.focus,
+    ui: options.ui,
+    logo: options.logo,
+    desktopTabs: options.desktopTabs,
+    workspaceShell: shell
+      ? {
+          on: shell.on,
+          name: shell.on ? normalizeWorkspaceShellName(shell.name) : undefined,
+        }
+      : undefined,
+  };
+}
+
+function pick<K extends keyof UrlState>(
+  state: UrlState,
+  ...keys: K[]
+): Pick<UrlState, K> {
+  const picked: Partial<UrlState> = {};
+  for (const key of keys) picked[key] = state[key];
+  return picked as Pick<UrlState, K>;
 }
 
 /**

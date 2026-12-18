@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { clearViewPrefs } from '../gallery/view-state';
 import { clearNetzplanView } from '../netzplan/view-state';
 import { DEMO_STORAGE_PREFIX } from '../store/meta';
+import { ONE_SHOT_KEYS, OWNED_KEYS } from '../url-state/params';
 
 export const DEMO_SHELL_STORAGE_KEY = `${DEMO_STORAGE_PREFIX}shell`;
 
@@ -58,27 +59,20 @@ export function clearShellState(): void {
 }
 
 /**
- * The boot parameters that decide how the demo starts: the start, reset and
- * language (`lifecycle.ts`), and what a copied link adds (`settings/link.ts`):
- * the kit, the colour mode, the live agent's tour, the UI kit variant, the
- * focus mode, the logo variant, the gallery, the Netzplan and desktop tabs,
- * which the start dialog would otherwise cover.
+ * The parameters that decide how the demo starts, which the start dialog
+ * would otherwise cover: every state the address carries (`url-state/`:
+ * the kit, colour mode, themes, language, parts, focus, logo, UI kit,
+ * desktop tabs, workspace theme), every one-shot action (start, reset,
+ * tour, live scene, dashboard builder) and the gallery and Netzplan routes.
+ * A page whose address names any state was set up already. `?demo-tools`
+ * alone is how a presenter opens the demo, so it still shows the dialog.
  */
-export const START_PARAMS = [
-  'demo-start',
-  'demo-reset',
-  'demo-locale',
-  'demo-brand',
-  'demo-theme',
-  'demo-tour',
-  'demo-ui',
-  'demo-focus',
-  'demo-logo',
+export const START_PARAMS: readonly string[] = [
+  ...OWNED_KEYS.filter((key) => key !== 'demo-tools'),
+  ...ONE_SHOT_KEYS,
   'demo-gallery',
   'demo-map',
-  'demo-desktop-tabs',
-  'demo-live',
-  'workspace-shell',
+  'meeting-live',
 ];
 
 /**

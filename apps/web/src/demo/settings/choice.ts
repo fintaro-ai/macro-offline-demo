@@ -8,10 +8,12 @@
  *   demo reset.
  * - `macro-demo:settings-sets`: the presenter's saved sets. Kept by resets.
  *
- * URL parameters, read before the hash and removed once applied:
- * `?demo-preset=<id>` starts from a preset, `?demo-hide=<id,id>` hides more
- * parts and `?demo-show=<id,id>` shows parts again.
+ * URL parameters, read before the hash and kept in sync with the choice
+ * (`../url-state/`): `?demo-preset=<id>` starts from a preset,
+ * `?demo-hide=<id,id>` hides more parts and `?demo-show=<id,id>` shows parts
+ * again. Parameters that name the stored parts change nothing.
  */
+import { encode, formatPairs, type UrlChoice } from '../url-state/params';
 import {
   DEMO_PARTS,
   isDemoPartId,
@@ -298,14 +300,12 @@ export function applyChoiceParams(
 }
 
 /**
- * The link that opens this demo with the choice, for a visitor: the page
- * without its hash and other parameters, the choice, and no demo controls.
- * It names a built-in preset and only what differs from it.
+ * The choice as a link and the address write it: a built-in preset (the
+ * remembered one, else one with the same parts, else the original) and, per
+ * part, what differs from it. A saved set is local, so it never travels by
+ * id: its parts do.
  */
-export function choiceLink(href: string, choice: DemoChoice): string {
-  const url = new URL(href);
-  url.hash = '';
-  url.search = '';
+export function choiceParams(choice: DemoChoice): UrlChoice {
   const base =
     (choice.preset ? demoPreset(choice.preset) : undefined) ??
     DEMO_PRESETS.find((preset) => sameHidden(preset.hidden, choice.hidden)) ??
@@ -317,22 +317,32 @@ export function choiceLink(href: string, choice: DemoChoice): string {
   const differs = DEMO_PARTS.filter(
     (part) => partShownIn(hidden, part.id) !== partShownIn(baseHidden, part.id)
   );
-  const hide = normalizeHidden(
-    differs
-      .filter((part) => !partShownIn(hidden, part.id))
-      .map((part) => part.id)
-  );
-  const show = normalizeHidden(
-    differs
-      .filter((part) => partShownIn(hidden, part.id))
-      .map((part) => part.id)
-  );
+  return {
+    preset: base?.id ?? ORIGINAL_PRESET_ID,
+    hide: normalizeHidden(
+      differs
+        .filter((part) => !partShownIn(hidden, part.id))
+        .map((part) => part.id)
+    ),
+    show: normalizeHidden(
+      differs
+        .filter((part) => partShownIn(hidden, part.id))
+        .map((part) => part.id)
+    ),
+  };
+}
 
-  // Written by hand: part ids need no escaping, and commas stay readable.
+/**
+ * The link that opens this demo with the choice, for a visitor: the page
+ * without its hash and other parameters, the choice, and no demo controls.
+ * It names a built-in preset and only what differs from it.
+ */
+export function choiceLink(href: string, choice: DemoChoice): string {
+  const url = new URL(href);
+  url.hash = '';
+  url.search = '';
   const query = [
-    `${DEMO_PRESET_PARAM}=${base?.id ?? ORIGINAL_PRESET_ID}`,
-    ...(hide.length > 0 ? [`${DEMO_HIDE_PARAM}=${hide.join(',')}`] : []),
-    ...(show.length > 0 ? [`${DEMO_SHOW_PARAM}=${show.join(',')}`] : []),
+    formatPairs(encode.choice(choiceParams(choice))),
     DEMO_CLEAN_PARAM,
   ].join('&');
   return `${url.href}?${query}`;
@@ -379,6 +389,18 @@ export function kitChoice(
   };
 }
 
+/**
+ * The parts a kit opens with when nobody chose by hand (Original Macro and
+ * a kit without its own choice: none hidden). The address leaves out a
+ * choice equal to it.
+ */
+export function kitDefaultHidden(
+  kit: { id: string; demo?: KitDemoChoice } | undefined
+): readonly string[] {
+  if (!kit) return ORIGINAL_CHOICE.hidden;
+  return kitChoice({ ...ORIGINAL_CHOICE }, kit, []).hidden;
+}
+
 /** What a page with this query and storage boots with. */
 export function computeBootChoice(
   search: string,
@@ -387,7 +409,11 @@ export function computeBootChoice(
   const stored = readChoice(storage);
   const params = readChoiceParams(search);
   if (!params) return stored;
-  return applyChoiceParams(stored, params, readCustomSets(storage));
+  const next = applyChoiceParams(stored, params, readCustomSets(storage));
+  // The address carries the choice on every load: the same parts keep the
+  // stored choice, and with it who made it (a kit's choice stays the kit's).
+  if (!params.reset && sameHidden(next.hidden, stored.hidden)) return stored;
+  return next;
 }
 
 let boot: DemoChoice | undefined;
@@ -406,26 +432,28 @@ export function bootChoice(): DemoChoice {
   return boot;
 }
 
-function urlWithoutChoiceParams(): string {
-  const url = new URL(location.href);
-  url.searchParams.delete(DEMO_PRESET_PARAM);
-  url.searchParams.delete(DEMO_HIDE_PARAM);
-  url.searchParams.delete(DEMO_SHOW_PARAM);
-  return url.href;
+function sameChoice(a: DemoChoice, b: DemoChoice): boolean {
+  return (
+    sameHidden(a.hidden, b.hidden) &&
+    a.preset === b.preset &&
+    a.origin === b.origin &&
+    a.kit === b.kit
+  );
 }
 
 /**
- * Stores what the URL asked for and removes the parameters before the
- * router reads the URL. The installer calls it before the lifecycle removes
- * `?demo-reset`.
+ * Stores what the URL asked for, when it differs from what is stored. The
+ * parameters stay in the address, which the URL sync keeps equal to the
+ * choice (`../url-state/sync.ts`). The installer calls it before the
+ * lifecycle removes `?demo-reset`.
  */
 export function applySettingsBootParams(): void {
   const params = readChoiceParams(location.search);
   if (!params) return;
   const choice = bootChoice();
+  if (sameChoice(choice, readChoice())) return;
   if (choice === ORIGINAL_CHOICE) clearChoice();
   else writeChoice(choice);
-  history.replaceState(history.state, '', urlWithoutChoiceParams());
 }
 
 /** Flags the boot choice's hidden parts turn off, for `../flags.ts`. */

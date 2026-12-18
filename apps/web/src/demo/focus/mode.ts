@@ -5,8 +5,8 @@
  * layer over the real app (`layer.ts`, `focus.css`) that changes nothing
  * but what is dimmed, hidden or faded.
  *
- * Kept for this viewer in localStorage; a `?demo-reset` brings `classic`
- * back (`../lifecycle.ts`). Import-free, so the installer reads it at boot.
+ * Kept for this viewer in localStorage and named in the address
+ * (`../url-state/`); a `?demo-reset` brings `classic` back (`../lifecycle.ts`). Import-free, so the installer reads it at boot.
  */
 
 export const DEMO_FOCUS_PARAM = 'demo-focus';
@@ -88,14 +88,13 @@ export function writeFocusMode(mode: DemoFocusMode): void {
 }
 
 /**
- * Stores a link's mode and removes the parameter. Runs after the boot wipe,
- * so a reset link can carry it. An unknown value changes nothing.
+ * Stores a link's mode when it differs from the stored one. Runs after the
+ * boot wipe, so a reset link can carry it. The parameter stays: the address
+ * names the mode (`../url-state/`). An unknown value changes nothing.
  */
 export function applyFocusBootParam(): void {
-  const url = new URL(location.href);
-  if (!url.searchParams.has(DEMO_FOCUS_PARAM)) return;
-  const mode = focusModeRequest(url.searchParams.get(DEMO_FOCUS_PARAM));
-  url.searchParams.delete(DEMO_FOCUS_PARAM);
-  history.replaceState(history.state, '', url.href);
-  if (mode) writeFocusMode(mode);
+  const params = new URLSearchParams(location.search);
+  if (!params.has(DEMO_FOCUS_PARAM)) return;
+  const mode = focusModeRequest(params.get(DEMO_FOCUS_PARAM));
+  if (mode && readFocusMode() !== mode) writeFocusMode(mode);
 }

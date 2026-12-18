@@ -6,6 +6,7 @@ import {
   keepOutOfHistory,
 } from '../booking/frame-env';
 import { FRAME_PARAM } from '../mode';
+import { stripUrlState } from '../url-state/params';
 import { FRAME_KIT_PARAM, type FrameKit } from './engine/draft';
 
 // The Branding Studio's device frames (Devices section) load the app with
@@ -73,13 +74,18 @@ export type FrameOptions = {
   kit?: FrameKit;
 };
 
-/** The app's own address with a device frame's parameters and hash route. */
+/**
+ * The app's own address with a device frame's parameters and hash route.
+ * The page's state and one-shot parameters stay out (`url-state/params.ts`):
+ * the frame shares the page's storage, and a kept `?demo-locale` or
+ * `?demo-reset` would act on it again.
+ */
 export function frameAddress(
   device: FrameDevice,
   path: string,
   options: FrameOptions = {}
 ): string {
-  const url = new URL(location.href);
+  const url = stripUrlState(new URL(location.href));
   url.hash = '';
   url.searchParams.set(FRAME_PARAM, device);
   url.searchParams.set(FRAME_KIT_PARAM, options.kit ?? 'draft');

@@ -9,6 +9,7 @@
  * folded `DEMO_MODE` keeps none of it.
  */
 import { type Accessor, createSignal, type Setter } from 'solid-js';
+import { flushUrlState } from '../url-state/notify';
 import {
   bootChoice,
   type DemoChoice,
@@ -127,6 +128,8 @@ let reloadPage = (reopenControls: boolean): void => {
   } catch {
     // Without storage the controls simply stay closed.
   }
+  // The address carries the state the reload applies (`../url-state/`).
+  flushUrlState();
   location.reload();
 };
 let reloadTimer: ReturnType<typeof setTimeout> | undefined;

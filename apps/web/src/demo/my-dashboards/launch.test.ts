@@ -44,3 +44,14 @@ it('does not open a generator after navigation during startup', async () => {
   location.hash = '#/agents';
   expect(takeBuilderLaunch()).toBe(false);
 });
+
+it('takes the one-shot out of the address at boot and still opens the builder once', async () => {
+  const { releaseBuilderParam, takeBuilderLaunch } = await launch(
+    '/?demo-dashboard-builder=1&demo-brand=kira#/agents'
+  );
+  releaseBuilderParam();
+  expect(location.search).toBe('?demo-brand=kira');
+  expect(history.state).toEqual({ from: 'demo' });
+  expect(takeBuilderLaunch()).toBe(true);
+  expect(takeBuilderLaunch()).toBe(false);
+});

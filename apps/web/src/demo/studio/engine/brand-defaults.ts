@@ -48,6 +48,10 @@ export function bootOpensBranded(): boolean {
       return id !== undefined && id !== ORIGINAL_KIT_ID;
     }
     if (params.has(DEMO_RESET_PARAM)) return false;
+    // A reset from the running demo (`resetDemo`) wipes the kit's snapshot
+    // after this reads it: that boot opens Original Macro too.
+    const wipe = readDemoMeta().pendingWipe;
+    if (wipe?.scope === 'all' && !wipe.keepWorlds) return false;
     const snapshot = readBootSnapshot();
     return snapshot?.kind === 'kit' && !isOriginalKit(snapshot.kit);
   } catch {

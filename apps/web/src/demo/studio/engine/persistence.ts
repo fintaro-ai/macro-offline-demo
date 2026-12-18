@@ -1,6 +1,7 @@
 import { readDemoMeta } from '../../store/meta';
 import { openDemoPersistence } from '../../store/persistence';
 import type { DemoWorld } from '../../store/types';
+import { notifyUrlState } from '../../url-state/notify';
 import { frameKit, readDrafts } from './draft';
 import { readKit, readUploadedFont } from './schema';
 import type { BrandKit, UploadedFont } from './types';
@@ -134,4 +135,6 @@ export function writeBootSnapshot(snapshot: BootSnapshot): void {
   } catch {
     // Full or unavailable storage: the next load applies the kit after boot.
   }
+  // The address names the kit (`../../url-state/`).
+  notifyUrlState();
 }

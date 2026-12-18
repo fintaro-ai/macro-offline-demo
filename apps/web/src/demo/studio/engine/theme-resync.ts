@@ -1,7 +1,8 @@
 /**
  * Brings the theme feature's persisted signals (`themeSignals.ts`) in line
  * with what the installer left in storage: the boot wipe, a link's
- * `?demo-theme=`, the branded light default and the kit `bootBrand` seeds.
+ * `?demo-theme=`, `?demo-light-theme=`, `?demo-dark-theme=`, `?demo-mono=`,
+ * the branded light default and the kit `bootBrand` seeds.
  *
  * Those writes are meant to land before the theme module reads its keys,
  * but a production build cannot promise that: the startup chunks put code
@@ -31,10 +32,13 @@ import {
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { normalizeThemeColorTokens } from '@theme/utils/themeColorTokens';
 import { isThemeV3 } from '@theme/utils/themeValidation';
+import { monochromeIcons, setMonochromeIcons } from '@ui/signals/signals';
 
 const USER_THEMES_KEY = 'macro-user-themes';
-const LIGHT_THEME_KEY = 'macro-light-mode-theme';
-const DARK_THEME_KEY = 'macro-dark-mode-theme';
+export const LIGHT_THEME_KEY = 'macro-light-mode-theme';
+export const DARK_THEME_KEY = 'macro-dark-mode-theme';
+/** `components/ui/signals/signals.ts`'s persisted switch. */
+export const MONOCHROME_ICONS_KEY = 'enable-monochrome-icons';
 const THEME_MODE_KEY = 'macro-theme-mode';
 
 /** A stored JSON value: missing (`null`), unreadable (`undefined`) or the value. */
@@ -71,7 +75,7 @@ function storedThemes(value: unknown): ThemeV3[] {
   }));
 }
 
-/** Re-reads the theme feature's mode, per-mode themes and user themes. */
+/** Re-reads the theme feature's mode, per-mode themes, user themes and monochrome icons. */
 export function resyncThemeSignals(): void {
   try {
     const themes = readStored(USER_THEMES_KEY);
@@ -108,6 +112,15 @@ export function resyncThemeSignals(): void {
     // An unset mode follows the system, as on a first visit.
     if (known !== themeMode()) setThemeMode(known);
     if (mode === null) localStorage.removeItem(THEME_MODE_KEY);
+
+    const mono = readStored(MONOCHROME_ICONS_KEY);
+    follow(
+      MONOCHROME_ICONS_KEY,
+      monochromeIcons(),
+      mono === true,
+      setMonochromeIcons,
+      mono === null
+    );
   } catch {
     // Without storage the signals keep what the theme module read.
   }

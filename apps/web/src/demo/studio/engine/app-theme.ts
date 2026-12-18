@@ -6,6 +6,11 @@ import {
   type ThemeV3,
 } from '@theme/types/themeTypes';
 import {
+  DEMO_DARK_THEME_KEY,
+  DEMO_LIGHT_THEME_KEY,
+  themeSlug,
+} from '../../url-state/params';
+import {
   composite,
   formatHex,
   mixOklch,
@@ -31,6 +36,37 @@ export function brandThemeId(kitId: string, mode: ThemeMode): string {
 
 export function isBrandThemeId(id: string): boolean {
   return id.startsWith(BRAND_THEME_PREFIX);
+}
+
+/** Whether the address names `id` as this mode's theme (`?demo-dark-theme=macro-dark`). */
+function addressNamesTheme(id: string, mode: ThemeMode): boolean {
+  try {
+    const key = mode === 'light' ? DEMO_LIGHT_THEME_KEY : DEMO_DARK_THEME_KEY;
+    const value = new URLSearchParams(location.search).get(key);
+    return !!value && themeSlug(value) === themeSlug(id);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a mode keeps the theme a person picked instead of moving to
+ * `target`: a non-brand theme other than Macro's default for that mode (a
+ * built-in like Ember, or one of their own). A brand's theme gives way to
+ * the kit being applied, and so does Macro's default, unless the address
+ * names it for that mode (a branded page where it was picked by hand).
+ */
+export function keepsPickedTheme(
+  stored: unknown,
+  target: string,
+  mode: ThemeMode
+): boolean {
+  return (
+    typeof stored === 'string' &&
+    stored !== target &&
+    !isBrandThemeId(stored) &&
+    (stored !== ORIGINAL_THEME_IDS[mode] || addressNamesTheme(stored, mode))
+  );
 }
 
 /** The original kit keeps the app's own Macro Light / Macro Dark themes. */

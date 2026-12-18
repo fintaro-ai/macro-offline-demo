@@ -9,13 +9,22 @@ let requested =
   new URLSearchParams(location.search).get(param) === '1';
 let preset = false;
 
+/** Takes the one-shot out of the address (the router's history state kept),
+ * so a copied or reloaded address never opens the builder again. The installer
+ * calls it at boot; the request itself was read when this module loaded. */
+export function releaseBuilderParam() {
+  if (typeof location === 'undefined') return;
+  const url = new URL(location.href);
+  if (!url.searchParams.has(param)) return;
+  url.searchParams.delete(param);
+  history.replaceState(history.state, '', url.href);
+}
+
 export function takeBuilderLaunch() {
   if (!requested) return false;
   requested = false;
-  const url = new URL(location.href);
-  if (!agents() || url.searchParams.get(param) !== '1') return false;
-  url.searchParams.delete(param);
-  history.replaceState(history.state, '', url.href);
+  if (!agents()) return false;
+  releaseBuilderParam();
   preset = true;
   return true;
 }

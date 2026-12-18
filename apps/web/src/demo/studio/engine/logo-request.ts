@@ -10,8 +10,8 @@
  *   rail, as the demo first placed it
  *
  * Only a kit's sidebar changes: under Original Macro both render Macro's
- * own header. Kept for this viewer in localStorage; a `?demo-reset` brings
- * the default back (`../../lifecycle.ts`). Import-free, so the installer
+ * own header. Kept for this viewer in localStorage and named in the address
+ * (`../../url-state/`); a `?demo-reset` brings the default back (`../../lifecycle.ts`). Import-free, so the installer
  * reads it at boot.
  */
 
@@ -85,16 +85,16 @@ export function bootLogoVariant(): DemoLogoVariant {
 }
 
 /**
- * Stores a link's variant and removes the parameter. Runs after the boot
- * wipe, so a reset link can carry it. An unknown value changes nothing.
+ * Stores a link's variant when it differs from the stored one. Runs after
+ * the boot wipe, so a reset link can carry it. The parameter stays: the
+ * address names the variant (`../../url-state/`). An unknown value changes
+ * nothing.
  */
 export function applyLogoBootParam(): void {
-  const url = new URL(location.href);
-  if (!url.searchParams.has(DEMO_LOGO_PARAM)) return;
-  const variant = logoVariantRequest(url.searchParams.get(DEMO_LOGO_PARAM));
-  url.searchParams.delete(DEMO_LOGO_PARAM);
-  history.replaceState(history.state, '', url.href);
+  const params = new URLSearchParams(location.search);
+  if (!params.has(DEMO_LOGO_PARAM)) return;
+  const variant = logoVariantRequest(params.get(DEMO_LOGO_PARAM));
   if (!variant) return;
   linkedThisLoad = variant;
-  writeLogoVariant(variant);
+  if (readLogoVariant() !== variant) writeLogoVariant(variant);
 }

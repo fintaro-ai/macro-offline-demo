@@ -234,15 +234,17 @@ export function BrandStudioProvider(props: {
   const fonts = () => Object.values(state.fonts);
   const isPreset = (id: string) => presetIds().has(id);
 
+  // A load applies the kit it booted with: a theme the person picked for a
+  // mode stays (the address may name it, `url-state/`).
   const applyActive = () => {
-    applyBrandKit(activeKit(), { fonts: fonts() });
+    applyBrandKit(activeKit(), { fonts: fonts(), keepPickedThemes: true });
   };
 
-  const activate = (id: string) => {
+  const activate = (id: string, keepPickedThemes = false) => {
     const target = kit(id);
     if (!target) return;
     setState('activeKitId', target.id);
-    applyBrandKit(target, { fonts: fonts() });
+    applyBrandKit(target, { fonts: fonts(), keepPickedThemes });
     scheduleSave();
   };
 
@@ -467,7 +469,8 @@ export function BrandStudioProvider(props: {
     // A link's `?demo-brand=` (brand-request.ts) wins over the saved kit.
     const requested = takeBrandRequest();
     if (requested && kit(requested) && requested !== state.activeKitId) {
-      activate(requested);
+      // A link's kit, like the load: the link's per-mode themes stay.
+      activate(requested, true);
     } else {
       applyActive();
     }

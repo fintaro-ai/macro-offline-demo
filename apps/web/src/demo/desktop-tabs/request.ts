@@ -3,7 +3,8 @@
  * program shows Macro: a tab strip in the title area, one split layout per
  * tab (`components/app/tab-layout`). `?demo-desktop-tabs` turns the mode on,
  * `?demo-desktop-tabs=off` turns it off again; the choice is remembered in
- * localStorage, and the demo controls switch it too (`./state.ts`). The key
+ * localStorage, named in the address (`../url-state/`), and the demo
+ * controls switch it too (`./state.ts`). The key
  * carries the demo's storage prefix, so starts and locale switches keep it
  * and a full reset (`?demo-reset`) brings the plain app back
  * (`../lifecycle.ts`). Works with the demo tools on or off.
@@ -63,24 +64,21 @@ export function bootDesktopTabsRequested(): boolean {
 }
 
 /**
- * Stores a link's choice, removes the parameter (so the demo controls can
- * switch the mode later without the address overriding them) and pins the
- * page's mode. Runs after the boot wipe, so a reset link can carry it. An
- * unknown value changes nothing.
+ * Stores a link's choice when it differs from the stored one and pins the
+ * page's mode. Runs after the boot wipe, so a reset link can carry it. The
+ * parameter stays: the address names the mode (`../url-state/`), and a
+ * switch in the demo controls rewrites it before its reload. An unknown
+ * value changes nothing.
  */
 export function applyDesktopTabsBootParam(): void {
-  const url = new URL(location.href);
-  if (url.searchParams.has(DESKTOP_TABS_PARAM)) {
-    const request = desktopTabsRequest(
-      url.searchParams.get(DESKTOP_TABS_PARAM)
-    );
-    url.searchParams.delete(DESKTOP_TABS_PARAM);
-    history.replaceState(history.state, '', url.href);
-    // A page without storage keeps the link's choice for this load.
-    if (request !== undefined) {
+  const params = new URLSearchParams(location.search);
+  const request = desktopTabsRequest(params.get(DESKTOP_TABS_PARAM));
+  // A page without storage keeps the link's choice for this load.
+  if (request !== undefined) {
+    if (readDesktopTabsRequested() !== request) {
       writeDesktopTabsRequested(request);
-      booted = request;
     }
+    booted = request;
   }
   bootDesktopTabsRequested();
 }

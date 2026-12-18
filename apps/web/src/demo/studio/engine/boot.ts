@@ -4,8 +4,8 @@ import { ensureKitFontFaces } from '../fonts/font-faces';
 import { PRESET_REVISIONS } from '../presets/revisions';
 import {
   bootShellColors,
-  isBrandThemeId,
   isOriginalKit,
+  keepsPickedTheme,
   kitAppThemes,
   ORIGINAL_THEME_IDS,
 } from './app-theme';
@@ -56,11 +56,9 @@ export function isOutdatedPreset(
   return revision !== undefined && kit.updatedAt < revision;
 }
 
-/** Points a mode at `id` unless the person picked another (non-brand) theme for it. */
-function seedModeTheme(key: string, id: string): void {
-  const stored = readJson(key);
-  if (typeof stored === 'string' && stored !== id && !isBrandThemeId(stored))
-    return;
+/** Points a mode at `id` unless the person picked another theme for it (`keepsPickedTheme`). */
+function seedModeTheme(key: string, id: string, mode: ThemeMode): void {
+  if (keepsPickedTheme(readJson(key), id, mode)) return;
   localStorage.setItem(key, JSON.stringify(id));
 }
 
@@ -118,15 +116,15 @@ export function bootBrand(): void {
     const kit = snapshot?.kind === 'kit' ? snapshot.kit : undefined;
 
     if (!kit || isOriginalKit(kit) || isOutdatedPreset(kit)) {
-      seedModeTheme(LIGHT_THEME_KEY, ORIGINAL_THEME_IDS.light);
-      seedModeTheme(DARK_THEME_KEY, ORIGINAL_THEME_IDS.dark);
+      seedModeTheme(LIGHT_THEME_KEY, ORIGINAL_THEME_IDS.light, 'light');
+      seedModeTheme(DARK_THEME_KEY, ORIGINAL_THEME_IDS.dark, 'dark');
       return;
     }
 
     const themes = kitAppThemes(kit);
     seedUserThemes([themes.light, themes.dark]);
-    seedModeTheme(LIGHT_THEME_KEY, themes.light.id);
-    seedModeTheme(DARK_THEME_KEY, themes.dark.id);
+    seedModeTheme(LIGHT_THEME_KEY, themes.light.id, 'light');
+    seedModeTheme(DARK_THEME_KEY, themes.dark.id, 'dark');
 
     ensureKitFontFaces(document, kit);
     const style = document.createElement('style');

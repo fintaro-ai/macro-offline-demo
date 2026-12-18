@@ -57,6 +57,6 @@ describe('demoLogoVariant', () => {
 
     expect(bootLogoVariant()).toBe('classic');
     expect(demoLogoVariant()).toBe('classic');
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-logo=classic');
   });
 });

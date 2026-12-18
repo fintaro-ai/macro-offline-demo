@@ -6,7 +6,8 @@
  * Its static imports are demo modules and side-effect-free app constants
  * only, plus the theme signals (`studio/engine/theme-resync.ts`) and the
  * interface language (`variants/page-language.ts`), which a production build
- * evaluates before this module anyway. Everything here is
+ * evaluates before this module anyway, and the address sync
+ * (`url-state/sync.ts`), which reads those and the demo's own signals. Everything here is
  * synchronous until the network is patched; the domain handlers and seeds,
  * which may import app modules, load afterwards and the router waits for
  * them (`store.ready`).
@@ -30,6 +31,7 @@ import {
 import { applyLiveEditBootParam, liveEditLinked } from './live-edit/request';
 import { installFailedLoadSeat } from './live-together/failed-load';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
+import { releaseBuilderParam } from './my-dashboards/launch';
 import { applyNetzplanBootParam } from './netzplan/request';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
@@ -65,6 +67,7 @@ import { applyThemeBootParam } from './studio/engine/theme-request';
 import { resyncThemeSignals } from './studio/engine/theme-resync';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
+import { startUrlStateSync } from './url-state/sync';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
 import { adoptStoredInterfaceLanguage } from './variants/page-language';
 import { applyUiBootParam } from './variants/ui-request';
@@ -204,6 +207,9 @@ function install(): void {
     applyUiBootParam();
     // A gallery link (`?demo-gallery`) opens the gallery's route, without tools.
     applyGalleryBootParam();
+    // The builder's one-shot (`?demo-dashboard-builder=1`) leaves the address now;
+    // the request was read when its module loaded.
+    releaseBuilderParam();
     // A Netzplan link (`?demo-map=1`) opens the Netzplan's route, without tools.
     applyNetzplanBootParam();
     // A link's logo variant (`?demo-logo=workspace|classic`) for a kit's sidebar.
@@ -237,6 +243,10 @@ function install(): void {
   // ... and the theme signals follow: a production build has evaluated the
   // theme module before this installer (shared startup chunks run first).
   resyncThemeSignals();
+  // From here on the address follows what the page shows: the parameters
+  // the steps above applied stay, and every change rewrites them
+  // (url-state/). Not in a frame or the onboarding preview.
+  startUrlStateSync();
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);

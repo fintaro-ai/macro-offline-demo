@@ -6,6 +6,7 @@
  */
 import { type Accessor, createSignal, type Setter } from 'solid-js';
 import { RELOAD_DELAY_MS, reloadDemoPage } from '../settings/state';
+import { flushUrlState } from '../url-state/notify';
 import { demoDesktopTabsBooted } from './active';
 import { writeDesktopTabsRequested } from './request';
 
@@ -41,6 +42,8 @@ export function setDemoDesktopTabs(on: boolean, reopenControls: boolean): void {
   const { setOn } = state();
   writeDesktopTabsRequested(on);
   setOn(on);
+  // The address names the mode the reload applies (`../url-state/`).
+  flushUrlState();
   clearTimeout(reloadTimer);
   if (!demoDesktopTabsReloading()) return;
   reloadTimer = setTimeout(() => {

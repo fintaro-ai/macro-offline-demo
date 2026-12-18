@@ -9,6 +9,7 @@ const storedTheme = (key: string): unknown =>
 
 afterEach(() => {
   localStorage.clear();
+  history.replaceState(null, '', '/');
   document.getElementById('brand-kit-style')?.remove();
   delete document.documentElement.dataset.brandKit;
 });
@@ -31,6 +32,28 @@ describe('bootBrand', () => {
     bootBrand();
     expect(document.documentElement.dataset.brandKit).toBe('kira-editorial');
     expect(document.getElementById('brand-kit-style')).not.toBeNull();
+  });
+
+  it("gives Macro's default way to the kit unless the address names it", async () => {
+    const kit = await loadPreset('kira-editorial');
+    if (!kit) throw new Error('The bundled preset Kira A is missing.');
+    writeBootSnapshot({ kind: 'kit', kit });
+    localStorage.setItem(
+      'macro-dark-mode-theme',
+      JSON.stringify(ORIGINAL_THEME_IDS.dark)
+    );
+    bootBrand();
+    expect(storedTheme('macro-dark-mode-theme')).toBe(
+      'brand:kira-editorial:dark'
+    );
+
+    localStorage.setItem(
+      'macro-dark-mode-theme',
+      JSON.stringify(ORIGINAL_THEME_IDS.dark)
+    );
+    history.replaceState(null, '', '/?demo-dark-theme=macro-dark');
+    bootBrand();
+    expect(storedTheme('macro-dark-mode-theme')).toBe(ORIGINAL_THEME_IDS.dark);
   });
 
   it('does not paint a snapshot of an older revision of a preset', async () => {

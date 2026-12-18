@@ -17,6 +17,7 @@ import {
   brandThemeId,
   isBrandThemeId,
   isOriginalKit,
+  keepsPickedTheme,
   kitAppThemes,
   ORIGINAL_THEME_IDS,
 } from './app-theme';
@@ -44,6 +45,12 @@ export type ApplyOptions = {
    * read, keeps the saved kit. Default true.
    */
   persist?: boolean;
+  /**
+   * Keep a theme the person picked for a mode (`keepsPickedTheme`) instead
+   * of the kit's: a load or a link applying the kit, where the address or
+   * storage already names that pick. A kit picked by hand shows its own.
+   */
+  keepPickedThemes?: boolean;
 };
 
 function uploadedLookup(
@@ -247,10 +254,18 @@ function restoreDocumentChrome(): void {
   manifestUrl = undefined;
 }
 
-function setPerModeThemes(ids: Readonly<Record<ThemeMode, string>>): void {
+function setPerModeThemes(
+  ids: Readonly<Record<ThemeMode, string>>,
+  keepPicked = false
+): void {
+  const keeps = (current: string, mode: ThemeMode) =>
+    keepPicked && keepsPickedTheme(current, ids[mode], mode);
   batch(() => {
-    if (lightModeTheme() !== ids.light) setLightModeTheme(ids.light);
-    if (darkModeTheme() !== ids.dark) setDarkModeTheme(ids.dark);
+    const light = lightModeTheme();
+    if (light !== ids.light && !keeps(light, 'light'))
+      setLightModeTheme(ids.light);
+    const dark = darkModeTheme();
+    if (dark !== ids.dark && !keeps(dark, 'dark')) setDarkModeTheme(ids.dark);
   });
   // Same id with new tokens (an edit) does not move resolveActiveThemeId.
   applyTheme(resolveActiveThemeId());
@@ -273,10 +288,13 @@ export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
   const fonts = options.fonts ?? [];
   const uploaded = uploadedLookup(fonts);
   registerKitThemes(kit);
-  setPerModeThemes({
-    light: brandThemeId(kit.id, 'light'),
-    dark: brandThemeId(kit.id, 'dark'),
-  });
+  setPerModeThemes(
+    {
+      light: brandThemeId(kit.id, 'light'),
+      dark: brandThemeId(kit.id, 'dark'),
+    },
+    options.keepPickedThemes
+  );
 
   ensureKitFontFaces(document, kit);
   const named = new Set(
@@ -362,9 +380,9 @@ export async function registerAllUploadedFonts(
 /** Hands the app back its own identity: Macro Light / Macro Dark, fonts, name and mark. */
 export function restoreOriginalBrand(
   originalKitId = ORIGINAL_KIT_ID,
-  options: Pick<ApplyOptions, 'persist'> = {}
+  options: Pick<ApplyOptions, 'persist' | 'keepPickedThemes'> = {}
 ): void {
-  setPerModeThemes(ORIGINAL_THEME_IDS);
+  setPerModeThemes(ORIGINAL_THEME_IDS, options.keepPickedThemes);
   writeStyleSheet(undefined);
   delete document.documentElement.dataset.brandKit;
   setAppliedIdentity(undefined);

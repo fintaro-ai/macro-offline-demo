@@ -8,11 +8,11 @@ import type { UserHotkeyProfiles } from '@service-auth/generated/schemas/userHot
 import type { UserName } from '@service-auth/generated/schemas/userName';
 import type { UserProfilePicture } from '@service-auth/generated/schemas/userProfilePicture';
 import { switchDemoLocale } from '../../lifecycle';
-import { emitGateway } from '../../runtime/ws/gateway';
 import { noContent, status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import { scheduleDemoEvent } from '../../runtime/timing';
-import { updateDemoMeta } from '../../store/meta';
+import { emitGateway } from '../../runtime/ws/gateway';
+import { readDemoMeta, updateDemoMeta } from '../../store/meta';
 import type { DemoStore } from '../../store/store';
 import { demoLocaleFor } from '../../store/types';
 import { currentUser, type DemoUserRow, teamOf, users } from './model';
@@ -46,7 +46,14 @@ export function followInterfaceLanguage(
 ): void {
   const language = effectiveLanguage(store, user);
   const locale = demoLocaleFor(language);
-  if (locale === store.locale) return;
+  if (locale === store.locale) {
+    // Same world: a chosen language still follows, so the address names it
+    // (`../../url-state/`); an automatic one (unset) stays automatic.
+    const chosen = readDemoMeta().language;
+    if (typeof chosen === 'string' && chosen !== language)
+      updateDemoMeta({ language });
+    return;
+  }
   scheduleDemoEvent(LOCALE_SWITCH_DELAY_MS, () =>
     switchDemoLocale(locale, language)
   );

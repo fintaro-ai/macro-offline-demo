@@ -1,13 +1,16 @@
 /**
  * `?demo-brand=<kit id>` in a link: the Branding Studio kit the demo opens
  * in, e.g. `kira`, `fintaro-workspace`, or `macro` for Original Macro. The
- * installer reads it after the boot wipe and removes it from the URL; the
- * studio's store applies it once its kits have loaded (`takeBrandRequest`)
- * and keeps it like a kit picked by hand. An unknown id changes nothing.
+ * installer reads it after the boot wipe; the studio's store applies it once
+ * its kits have loaded (`takeBrandRequest`) and keeps it like a kit picked by
+ * hand. The parameter stays: the address names the applied kit
+ * (`../../url-state/`), and the kit already applied is not applied again.
+ * An unknown id changes nothing.
  */
 import { DEMO_STORAGE_PREFIX } from '../../store/meta';
+import { notifyUrlState } from '../../url-state/notify';
 import { ORIGINAL_KIT_ID } from './original';
-import { writeBootSnapshot } from './persistence';
+import { readBootSnapshot, writeBootSnapshot } from './persistence';
 
 export const DEMO_BRAND_PARAM = 'demo-brand';
 
@@ -24,19 +27,17 @@ export function brandRequestId(value: string | null): string | undefined {
 }
 
 /**
- * Records the link's kit and removes the parameter. Original Macro also goes
- * into the boot snapshot at once, so this very boot paints no other brand.
+ * Records the link's kit. Original Macro also goes into the boot snapshot at
+ * once, so this very boot paints no other brand.
  */
 export function applyBrandBootParam(): void {
-  const url = new URL(location.href);
-  if (!url.searchParams.has(DEMO_BRAND_PARAM)) return;
-  const id = brandRequestId(url.searchParams.get(DEMO_BRAND_PARAM));
-  url.searchParams.delete(DEMO_BRAND_PARAM);
-  history.replaceState(history.state, '', url.href);
+  const params = new URLSearchParams(location.search);
+  if (!params.has(DEMO_BRAND_PARAM)) return;
+  const id = brandRequestId(params.get(DEMO_BRAND_PARAM));
   if (!id) return;
   try {
     localStorage.setItem(REQUEST_KEY, id);
-    if (id === ORIGINAL_KIT_ID) {
+    if (id === ORIGINAL_KIT_ID && readBootSnapshot()?.kind !== 'original') {
       writeBootSnapshot({ kind: 'original', kitId: ORIGINAL_KIT_ID });
     }
   } catch {
@@ -61,6 +62,7 @@ export function takeBrandRequest(): string | undefined {
   try {
     const id = localStorage.getItem(REQUEST_KEY) ?? undefined;
     localStorage.removeItem(REQUEST_KEY);
+    if (id !== undefined) notifyUrlState();
     return id;
   } catch {
     return undefined;

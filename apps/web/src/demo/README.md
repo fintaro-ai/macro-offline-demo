@@ -155,7 +155,42 @@ Double-click `Macro-Offline.html` to use the full client with the synthetic
 demo workspace. The adjacent `.report.json` records the bundled entry,
 module, worker and asset counts.
 
-### URL parameters (read before the hash, removed once applied)
+### URL parameters (read before the hash)
+
+The address always names what the page shows (`url-state/`): copy it, reload
+it or open it elsewhere and the same page opens, in the same brand, colour
+mode, themes, language, parts, focus mode, logo, UI kit, desktop tabs and
+workspace theme, on the same view (the view and its splits live in the hash,
+`#/<route>?layout=…`, which the split router keeps). Two kinds of parameters:
+
+- **State** (`url-state/params.ts`, `OWNED_KEYS`): `demo-preset`, `demo-hide`,
+  `demo-show`, `demo-brand`, `demo-locale`, `demo-theme`, `demo-light-theme`,
+  `demo-dark-theme`, `demo-mono`, `demo-tools`, `demo-focus`, `demo-ui`,
+  `demo-logo`, `demo-desktop-tabs`, `workspace-shell`. Each feature reads its
+  key on every load and stores it only when it differs from what is stored;
+  the key stays. While the page runs, `url-state/sync.ts` (started by the
+  installer) rewrites these keys, in that order, whenever the state changes:
+  every value equal to its default is left out, so the plain page keeps the
+  plain URL (macro main) and a branded page names only its kit. A key the
+  address leaves out keeps what this browser stored. The sync only calls
+  `history.replaceState(history.state, …)`: never a new history entry, never a
+  different hash, and the router's history state stays; after Back or Forward
+  it writes the live state over the restored entry. Device frames (studio,
+  booking simulator, UI kit live frames) and the onboarding preview never
+  write an address, and `frameAddress` (`studio/frame.ts`) leaves state and
+  actions out of a frame's own address (`stripUrlState`). State without a
+  signal (the boot snapshot's kit, `DemoMeta.language`) reports changes
+  through `url-state/notify.ts`; code that reloads calls `flushUrlState()`
+  first, so the reload carries the new state. Custom themes and saved kits
+  travel by id only, and device-only view state (sidebar widths, collapsed
+  panes) stays on the device. The live agent's API key is never in the URL.
+- **Actions** (`ONE_SHOT_KEYS`): `demo-reset`, `demo-start`, `demo-return`,
+  `demo-tour`, `demo-tour-speed`, `demo-live*`, `demo-dashboard-builder`,
+  `demo-connect`, `wt-intro`. Applied once and removed; never written back.
+
+The presenter's copied link (`settings/link.ts`, `demoLink`) writes the same
+state keys with the same encoders (`serialize(…, 'link')`), plus the actions
+it carries.
 
 | Parameter | Effect |
 | --- | --- |
@@ -163,17 +198,19 @@ module, worker and asset counts.
 | `?demo-start=signed-in` | Clean app, signed in as Lena (the default). |
 | `?demo-start=onboarding` | Clean app, signed in as the new hire Clara Neumann (`tutorialComplete: false`): the real onboarding runs. |
 | `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Continue on the email step signs in at once: the backend hands over the code and the app verifies it, so no code is asked for (`email-login.ts`, `auth-requests.ts`); the code step appears only if that fails; Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
-| `?demo-locale=de\|en` | Loads that locale's world and interface language. |
-| `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. |
-| `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
+| `?demo-locale=<language>` | Loads that locale's world (`de` or `en`, by language) and interface language. State: kept in the address while the person has chosen a language (`DemoMeta.language`); a language that follows the browser writes none. On load (`lifecycle.ts`, `applyBootParams`) a value equal to the stored locale and language changes nothing; another language of the same world only sets the interface language; another world is a switch as at runtime (`pendingWipe` with `scope: 'caches'`, worlds and preferences kept). With `?demo-reset` or `?demo-start` it is applied with their full wipe and removed with them. |
+| `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. State: stays in the address while that kit is applied (Original Macro writes none); a link's kit is applied only when it differs from the applied one, so a reload changes nothing. A custom kit travels by id: on another browser it opens only if that browser has it. Applying a kit keeps a theme the person picked (a built-in one other than Macro's default for that mode, `keepsPickedTheme` in `studio/engine/app-theme.ts`). |
+| `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. State: written only when it differs from the default (`system` for Original Macro, `light` for a kit), so a branded page in `system` writes `demo-theme=system`; an unknown value changes nothing. |
+| `?demo-light-theme=<id>`, `?demo-dark-theme=<id>` | The built-in theme for light and dark mode (Settings > Appearance), by id or its slug (`macro-light`, `macro-dark`, …; `themeIdFromParam`), read in `studio/engine/theme-request.ts` (`applyAppearanceParams`) into `macro-light-theme` and `macro-dark-theme`. State: written for a built-in theme other than Macro's default; a kit's or a custom theme writes none. |
+| `?demo-mono=1\|0` | Monochrome icons (`enable-monochrome-icons`, Settings > Appearance; `switchParam` words). State: written while they are on. |
 | `?demo-tour[=<chapter>]` | `?demo-tour` or `?demo-tour=tour` starts the full tour on load. A known chapter ID starts that chapter. A tour enables tools for this page only. An invalid or repeated tour parameter, or a tour paired with `demo-tools=off`, cancels pending tours and ignores the accompanying speed. A valid link waits up to five minutes for the agent to load (`agent/runtime/tour-link.ts`). `?demo-tour-speed=slow\|normal\|fast\|turbo` also works alone. |
-| `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`; with `?demo-theme` the kit's own theme setting opens in that mode too (`system` is the kit's Auto), kept under `macro-demo:world:ui-kit-theme` until the kit takes it (`takeUiKitTheme`). |
-| `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
-| `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
-| `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts the page on `#/demo-gallery` and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
-| `?demo-map=1` | Opens the [Netzplan](#netzplan-netzplan) (`netzplan/request.ts`) without the demo's tools, like `?demo-gallery`: the installer puts the page on `#/netzplan` and the parameter stays in the address (the hash routes never change the query), so a reload opens the Netzplan again, also after Close or a move to another page. It counts as a start choice (`START_PARAMS`, `ui/state.ts`), so a link with `?demo-tools` too opens without the start dialog. The plain URL never shows it. With `?demo-tools` the route also opens from the demo overview's card. |
+| `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read after the boot wipe and remembered under the world prefix (`macro-demo:world:ui-kit`). Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. State (`variants/ui-request.ts`): read on every load and kept in the address; a page without a route is put on the kit's route, one that shows a route keeps it, so a reload or a copied address stays on its view. `macro` and an unknown value go from the address. The kit's theme from `?demo-theme` is handed over only when the link names another kit than the remembered one. Warmthunder keeps its own arrangement in its route's hash query (`#/variants/warmthunder?wt-tab=…&wt-split=…&wt-windows=…&wt-layout=…&wt-reveal=…&wt-focus=…&wt-theme=…`, `variants/warmthunder/intro.ts`), each written only when it differs from the kit's default; parameters before the hash move there once read, and `wt-intro` is one-shot. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`; with `?demo-theme` the kit's own theme setting opens in that mode too (`system` is the kit's Auto), kept under `macro-demo:world:ui-kit-theme` until the kit takes it (`takeUiKitTheme`). |
+| `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. State: written when it is not `classic`. Works without `?demo-tools`. |
+| `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe. State: written while a kit is applied and the variant is not `workspace`; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
+| `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts a page without a route on `#/demo-gallery` (one that shows a route keeps it, `boot-route.ts`) and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
+| `?demo-map=1` | Opens the [Netzplan](#netzplan-netzplan) (`netzplan/request.ts`) without the demo's tools, like `?demo-gallery`: the installer puts a page without a route on `#/netzplan` (one that shows a route keeps it, `boot-route.ts`) and the parameter stays in the address (the hash routes never change the query), so a reload or a copied address stays on the view it shows. It counts as a start choice (`START_PARAMS`, `ui/state.ts`), so a link with `?demo-tools` too opens without the start dialog. The plain URL never shows it. With `?demo-tools` the route also opens from the demo overview's card. |
 | `?meeting-live=de\|en` | Replaces the whole app with the Meeting Live page (`studio/brand-root.tsx`, `meeting-live/`): `DemoBrandRoot` renders only the meeting, without the router, the app's providers, the demo shell or a tour. The value picks the meeting's language; another value or none takes the interface language's. Works without `?demo-tools` and stays in the address, so a reload opens the meeting again; leaving the meeting removes it. With `?demo-tools` the start dialog and the demo overview open it (`meeting-live/entry.tsx`). The plain URL never shows it. |
-| `?demo-dashboard-builder=1` | One-shot, only on `#/agents` and only with `?demo-tools`, whose builder entries read it: opens the [dashboard builder](#personal-dashboards-in-the-native-ui) in the new-chat composer with the **Mein Tag** template selected (`my-dashboards/launch.ts`; on touch the phone composer's sheet). Removed from the address once applied (the router's history state kept). Another value, another route or a move away before the builder mounts leaves it unused. |
+| `?demo-dashboard-builder=1` | One-shot, only on `#/agents` and only with `?demo-tools`, whose builder entries read it: opens the [dashboard builder](#personal-dashboards-in-the-native-ui) in the new-chat composer with the **Mein Tag** template selected (`my-dashboards/launch.ts`; on touch the phone composer's sheet). Read when `my-dashboards/launch.ts` loads and taken out of the address at boot (`releaseBuilderParam`, the router's history state kept), so a copied or reloaded address never opens the builder again. Another value, another route or a move away before the builder mounts leaves it unused. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -183,11 +220,11 @@ module, worker and asset counts.
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
-| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
-| `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
-| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
-| `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
-| `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
+| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied and stored before the app loads, when it differs from the stored choice. State: written as a built-in preset plus what differs from it (`choiceParams`), and left out when the parts equal the default (none hidden, or a kit's own choice); a saved set travels by its parts. |
+| `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. State, with `?demo-preset`; the same parts keep the stored choice and who made it (`computeBootChoice`). `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. State: kept in the address only while it already names them and this browser remembers them; the sync never adds it, so a copied address does not turn the presenter's tools on in another browser (a tour turns them on for one page only and writes none). |
+| `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); State: the sync writes the new choice into the address before that reload (without a running sync the parameter is removed, or it would win again). |
+| `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key), written only when it differs; State: written while it is on; works with the demo tools on or off, inert on touch devices and in demo frames. |
 | `?demo-connect=1`, `?demo-connect=host#pair=…`, `?demo-connect=join#pair=…`, `?demo-connect=join#offer=ML2.…` | Opens [Live together](live-together/README.md): the start, a host's invite, a guest connecting to the host at once, or a scanned direct invite that connects only after **Join**. `public/demo-live/client.js` takes them out of the address before the app routes. |
 | `?demo-live=<scene>`, `&demo-live-agents=<n>`, `&demo-live-speed=slow\|normal\|fast` | Starts a live editing scene once the app is shown ([Live editing](#live-editing-live-edit)): agents write into a real file while you watch. Removed from the address, so a reload does not play it again; works with the demo tools on or off. An unknown scene id says so in a toast. |
 
@@ -838,7 +875,7 @@ everything else.
 | `macro-demo:overview-modules` | The overview's Modules section: its on/off filter (`gallery/view-state.ts`); cards or list follow `macro-demo:overview-view`, a per-viewer convenience, kept and cleared like `macro-demo:overview-view`. |
 | `macro-demo:netzplan-view` | The [Netzplan](#netzplan-netzplan)'s view, `map` or `list` (`netzplan/view-state.ts`); absent means the map on a desktop and the list on a phone. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ with `macro-demo:shell` (`clearShellState`). An opened snapshot file is never stored. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
-| `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
+| `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `macro-demo:studio-font-catalog` | `'on'` once a presenter loaded the Branding Studio's online font catalog in this browser ([Branding Studio fonts](#branding-studio-fonts)); **Turn off catalog** removes it. Absent: the studio never contacts the catalog. |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
@@ -1284,8 +1321,9 @@ Macro's phone layout (`demo-frame=phone`, loaded again once when the window
 crosses 700 px). It opens with an introduction
 on the real tabs (on the window desktop: real windows, Mail, Calendar beside
 it, the board, the overview) the first time and dims the pane out of focus; its own link
-parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`,
-`wt-windows`, `wt-layout`) and
+parameters (`wt-intro`, one-shot; `wt-reveal`, `wt-focus`, `wt-theme`, `wt-tab`,
+`wt-split`, `wt-windows`, `wt-layout`, kept in the route's hash query so the
+address names the arrangement) and
 settings are in that README. It follows an applied Branding Studio kit
 (colour, fonts, mark) and has the brand's house AI (Kira, Fintaro) as its
 assistant, which opens the business process (booking, mail, offer, contract)
@@ -2656,6 +2694,12 @@ running page's signal; app code reads it through one accessor per kind in
 - **Links**: „Link kopieren“ writes `?demo-preset=…&demo-hide=…&demo-show=…&demo-clean`
   (no `?demo-tools`): the visitor sees the original app minus the hidden
   parts, without demo controls.
+- **Address**: the running page's own address carries the same keys
+  (`choiceParams`, through `url-state/`) while the parts differ from the
+  default (none hidden, or the applied kit's own choice, `kitDefaultHidden`),
+  so a reload or a copied address keeps them. Loading the same parts again
+  keeps the stored choice and who made it (`computeBootChoice`), and
+  `applySettingsBootParams` stores only a different one.
 - **Link for the next visitor** („Link für die nächsten Besucher“,
   `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
   brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
@@ -2665,9 +2709,14 @@ running page's signal; app code reads it through one accessor per kind in
   `workspace`), the page (`#/…`) and the
   live agent's tour or chapter with its speed (`?demo-tour`,
   `?demo-tour-speed`), and the interface (`?demo-ui`, **Interface**: Macro or
-  a UI kit; a kit drops the page). Everything it carries starts on load, with no click: a
-  link with any of these keeps the start dialog closed (`ui/state.ts`,
-  `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
+  a UI kit; a kit drops the page), the light and dark themes and monochrome
+  icons (`lightTheme`, `darkTheme`, `mono`). The state keys come from
+  `url-state/params.ts` (`linkState`, `serialize(…, 'link')`), the encoders the
+  page's own address uses. Everything it carries starts on load, with no click: a
+  link with any state key except `?demo-tools`, or any action, keeps the start
+  dialog closed (`ui/state.ts`, `START_PARAMS`: `OWNED_KEYS` without
+  `demo-tools`, `ONE_SHOT_KEYS`, `demo-gallery`, `demo-map`, `meeting-live`),
+  and the agent starts once the demo has loaded. „Fertiger
   Link“ offers ready-made links (`DEMO_LINK_PRESETS`). “Fintaro · Rechnung prüfen”
   opens the seeded customer thread with an editable reply in a fresh profile.
   It never resets an existing world. Drive and Mail render the same invoice
@@ -2717,8 +2766,9 @@ in a browser is the platform check.
   controls); the strip, back/forward and split buttons are the app's own
   `DesktopTitleBar` and `DesktopTabStrip`, so nothing is redrawn.
 - **Switch**: `?demo-desktop-tabs` / `?demo-desktop-tabs=off`
-  (`request.ts`), read by the installer after the boot wipe, stored as
-  `macro-demo:desktop-tabs` and removed from the address. The mode is decided
+  (`request.ts`), read by the installer after the boot wipe on every load,
+  stored as `macro-demo:desktop-tabs` when it differs, and kept in the
+  address, which the URL sync keeps equal to the mode (`url-state/`). The mode is decided
   once per page (`active.ts`), so the controls switch it with one reload
   (`state.ts`): the Desktop tabs row in "Demo anpassen" (`control.tsx`), the
   Desktop tabs card in the overview (`gallery/overview-cards.ts`, command
@@ -2754,9 +2804,11 @@ of the demo, selectable the way Desktop tabs is. The shell itself, its
   (`settings/link.ts` option `workspaceShell`, `link-card.tsx`) use the same
   state. The shell is decided once per page, so a switch is stored at once
   (`writeWorkspaceShellChoice`) and applied by one reload (`state.ts`).
-- **Parameter**: unlike `?demo-desktop-tabs`, `?workspace-shell` is read on
-  every load and stays in the address, and the address wins over the stored
-  choice. A switch therefore removes it first (`dropWorkspaceShellParam`);
+- **Parameter**: `?workspace-shell` is read on every load and stays in the
+  address, and the address wins over the stored choice. A switch therefore
+  writes the new choice into the address before its reload (`flushUrlState`,
+  `url-state/notify.ts`), or removes the parameter where no sync runs
+  (`dropWorkspaceShellParam`);
   switching off also leaves a `#/workspace/<page>` route, which exists only
   while the theme is on. A reset (`?demo-reset`) keeps the choice, as before.
 - **Link**: `?workspace-shell` (on), `?workspace-shell=<name>` (on, named),
@@ -2774,7 +2826,8 @@ of the demo, selectable the way Desktop tabs is. The shell itself, its
 
 How the demo presents itself, in the onboarding tour and, if chosen, while
 it is used. Picked with `?demo-focus=` or in „Demo anpassen“ (Fokusmodus,
-`focus/control.tsx`, applies at once, no reload). `classic` is the original
+`focus/control.tsx`, applies at once, no reload). The parameter stays in the
+address, and the address follows the mode (`url-state/`; `classic` writes none). `classic` is the original
 app and the default: the plain URL and a reset load none of the layer.
 
 - **Layer, no app patch**: the mode is `data-demo-focus` on `<html>`, and
@@ -2909,7 +2962,7 @@ steps under `pageCrashes`.
 | `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`); every `t()` message, the sign-in page's included. |
 | `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
-| `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. With `?meeting-live` it renders only the Meeting Live page instead (`meeting-live/`, [URL parameters](#url-parameters-read-before-the-hash-removed-once-applied)). |
+| `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. With `?meeting-live` it renders only the Meeting Live page instead (`meeting-live/`, [URL parameters](#url-parameters-read-before-the-hash)). |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
 | `src/features/auth/views/auth-view.tsx`, `src/features/auth/components/login-picker.tsx` | Behind `enableDemoSyncLogin` (`ENABLE_DEMO_SYNCLOGIN`, on only with `?demo-tools`): **Continue with SyncLogin** above Google, which then turns outlined, and the simulated SyncLogin steps (`synclogin/login-flow.tsx`) in the same sign-in card. Flag off, the original picker renders. |
@@ -2936,7 +2989,7 @@ steps under `pageCrashes`.
 | `src/routes/routes.ts` | Only under `DEMO_MODE && DEMO_TOOLS`, `LEGACY_TYPES_OPEN_TO_AGENTS` gains `artifact`, so the agent can open a dashboard it built (`artifact/<id>`). Without the tools: Macro's list. |
 | `src/demo/handlers/ai-agents-routines-search/index.ts` | The dashboard chat provider (`DASHBOARD_PROVIDER`, `ai/dashboard.ts`: the builder's explicit commands in a native agent session) registers only with `?demo-tools`; without them the other offline providers answer. |
 | `src/features/block-artifact/artifact-block.tsx`, `views/artifact-frame-view.tsx` | With `?demo-tools` an artifact's header carries the dashboard publish button and its frame the records overlay (`my-dashboards/publish.tsx`, `records.tsx`). `DEMO_MODE` alone: a `file:` page renders the offline snapshot through `srcdoc`, which only makes the original viewer work offline. |
-| `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash-removed-once-applied)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
+| `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
 | `src/components/app/sidebar-next/sidebar-rail.tsx` (expand button) | Demo builds lazily wrap the expand button's icon in `studio/rail-brand.tsx`: with a kit applied and the `workspace` logo variant it shows the kit's mark (`BrandMark`: its icon file, else its monogram) sized `--rail-button-size` minus 0.75rem, and the sidebar icon on hover or keyboard focus, in the same slot, so the rail's fit count does not change. Original Macro and `classic`: only the icon. |
 | `src/components/app/sidebar-next/recents-section.tsx` | With the flag `demo-compact-recents` (on in every demo) Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only") and the section hides while it has no rows and the filter is off (`recents-visibility.ts`), including while its query loads. Flag off: Macro's header with the "Unread only" switch, always shown. |
 | `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |

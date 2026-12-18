@@ -15,6 +15,7 @@ import {
 } from '@app/features/workspace-shell/request';
 import { type Accessor, createSignal, type Setter } from 'solid-js';
 import { RELOAD_DELAY_MS, reloadDemoPage } from '../settings/state';
+import { flushUrlState } from '../url-state/notify';
 
 export { WORKSPACE_SHELL_NAME_MAX_LENGTH };
 
@@ -61,9 +62,10 @@ export function demoWorkspaceThemeReloading(): boolean {
 
 function apply(reopenControls: boolean): void {
   const { on, name } = state();
-  // The link's value would win over the stored choice on the next load.
-  dropWorkspaceShellParam();
   writeWorkspaceShellChoice(on(), name());
+  // The address's value wins over the stored choice on the next load: it is
+  // rewritten to the new one, or dropped where no URL sync runs.
+  if (!flushUrlState()) dropWorkspaceShellParam();
   if (!on() && location.hash.startsWith('#/workspace')) {
     // The workspace pages exist only while the theme is on.
     history.replaceState(

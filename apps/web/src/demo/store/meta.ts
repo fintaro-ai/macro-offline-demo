@@ -1,4 +1,5 @@
 import { browserLanguage } from '@app/lib/i18n/languages';
+import { notifyUrlState } from '../url-state/notify';
 import {
   type DemoLocale,
   type DemoSession,
@@ -131,6 +132,8 @@ export function writeDemoMeta(meta: DemoMeta): void {
   } catch {
     // Without storage the demo still runs; it starts fresh on reload.
   }
+  // The address names the chosen language (`../url-state/`).
+  notifyUrlState();
 }
 
 export function updateDemoMeta(patch: Partial<DemoMeta>): DemoMeta {

@@ -38,7 +38,7 @@ describe('the focus mode in a link', () => {
       history.replaceState(null, '', `${link.search}${link.hash}`);
       applyFocusBootParam();
       expect(readFocusMode()).toBe(mode);
-      expect(location.search).not.toContain('demo-focus');
+      expect(new URLSearchParams(location.search).get('demo-focus')).toBe(mode);
       expect(location.hash).toBe('#/mail');
     }
   });

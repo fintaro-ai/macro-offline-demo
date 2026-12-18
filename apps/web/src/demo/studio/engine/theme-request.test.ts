@@ -33,13 +33,14 @@ describe('themeRequest', () => {
 });
 
 describe('applyThemeBootParam', () => {
-  it('stores the mode as the theme feature does and removes the parameter', () => {
+  it('stores the mode as the theme feature does and keeps the parameter', () => {
     visit('?demo-tools&demo-theme=dark');
     applyThemeBootParam();
 
     expect(localStorage.getItem(THEME_MODE_KEY)).toBe(JSON.stringify('dark'));
     expect([...new URLSearchParams(location.search).keys()]).toEqual([
       'demo-tools',
+      'demo-theme',
     ]);
     expect(location.hash).toBe('#/onboarding');
   });
@@ -62,12 +63,12 @@ describe('applyThemeBootParam', () => {
     expect(localStorage.getItem(THEME_MODE_KEY)).toBe(JSON.stringify('light'));
   });
 
-  it('removes a value it cannot read and keeps the mode chosen before', () => {
+  it('ignores a value it cannot read and keeps the mode chosen before', () => {
     localStorage.setItem(THEME_MODE_KEY, JSON.stringify('light'));
     visit('?demo-theme=sepia');
     applyThemeBootParam();
 
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-theme=sepia');
     expect(localStorage.getItem(THEME_MODE_KEY)).toBe(JSON.stringify('light'));
   });
 

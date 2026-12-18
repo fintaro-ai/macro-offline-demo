@@ -69,13 +69,13 @@ describe('the stored choice', () => {
 });
 
 describe('the boot parameter', () => {
-  it('stores the choice and removes the parameter, keeping the rest', () => {
+  it('stores the choice and keeps the parameter and the rest', () => {
     history.replaceState(null, '', '/app/?demo-tools&demo-desktop-tabs#/mail');
 
     applyDesktopTabsBootParam();
 
     expect(readDesktopTabsRequested()).toBe(true);
-    expect(location.search).not.toContain('demo-desktop-tabs');
+    expect(location.search).toContain('demo-desktop-tabs');
     expect(location.search).toContain('demo-tools');
     expect(location.hash).toBe('#/mail');
   });
@@ -87,17 +87,17 @@ describe('the boot parameter', () => {
     applyDesktopTabsBootParam();
 
     expect(readDesktopTabsRequested()).toBe(false);
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-desktop-tabs=off');
   });
 
-  it('changes nothing for an unknown value, but still removes it', () => {
+  it('changes nothing for an unknown value and leaves the address alone', () => {
     writeDesktopTabsRequested(true);
     history.replaceState(null, '', '/app/?demo-desktop-tabs=maybe');
 
     applyDesktopTabsBootParam();
 
     expect(readDesktopTabsRequested()).toBe(true);
-    expect(location.search).toBe('');
+    expect(location.search).toBe('?demo-desktop-tabs=maybe');
   });
 
   it('leaves a page without the parameter alone', () => {

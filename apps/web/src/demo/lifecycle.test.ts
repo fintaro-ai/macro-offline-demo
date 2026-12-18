@@ -1,19 +1,31 @@
 import { interfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  applyBootParams,
   applyPendingWipe,
+  resetDemo,
+  restartDemo,
   setInterfaceLanguageHint,
+  switchDemoLocale,
   syncLoginHint,
 } from './lifecycle';
-import { writeDemoMeta } from './store/meta';
+import { setDemoStore } from './store/current';
+import { readDemoMeta, writeDemoMeta } from './store/meta';
+import type { DemoStore } from './store/store';
 import { DEMO_TOOLS_STORAGE_KEY } from './tools';
+import { setUrlStateFlusher, setUrlStateStopper } from './url-state/notify';
 import { adoptStoredInterfaceLanguage } from './variants/page-language';
 
 beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setUrlStateFlusher(undefined);
+  setUrlStateStopper(undefined);
+  history.replaceState(null, '', '/');
+});
 
 describe('the login hint', () => {
   it('raises the storage event the identity gate waits for when signing in', () => {
@@ -84,5 +96,143 @@ describe('the boot language', () => {
     adoptStoredInterfaceLanguage();
 
     expect(interfaceLanguage()).toBe('en');
+  });
+});
+
+describe('a kept ?demo-locale', () => {
+  it('changes nothing when it names the stored locale and language', () => {
+    writeDemoMeta({ locale: 'de', language: 'de' });
+    history.replaceState(null, '', '/?demo-locale=de#/mail');
+
+    applyBootParams();
+
+    expect(readDemoMeta().pendingWipe).toBeUndefined();
+    expect(location.search).toBe('?demo-locale=de');
+    expect(location.hash).toBe('#/mail');
+  });
+
+  it('moves into another locale as a switch does: caches go, worlds stay', () => {
+    writeDemoMeta({ locale: 'en' });
+    history.replaceState(null, '', '/?demo-locale=de');
+
+    applyBootParams();
+
+    const meta = readDemoMeta();
+    expect(meta.locale).toBe('de');
+    expect(meta.language).toBe('de');
+    expect(meta.pendingWipe).toMatchObject({
+      scope: 'caches',
+      keepWorlds: true,
+    });
+    expect(location.search).toBe('?demo-locale=de');
+  });
+
+  it('goes with a start, which wipes all and drops its own parameters', () => {
+    writeDemoMeta({ locale: 'en' });
+    history.replaceState(
+      null,
+      '',
+      '/?demo-start=onboarding&demo-locale=de&demo-focus=stage#/a'
+    );
+
+    applyBootParams();
+
+    const meta = readDemoMeta();
+    expect(meta.pendingWipe).toMatchObject({ scope: 'all', keepWorlds: true });
+    expect(meta.pendingStart).toBe('onboarding');
+    expect(location.search).toBe('?demo-focus=stage');
+    expect(location.hash).toBe('#/a');
+  });
+
+  it('goes with a reset, which wipes the worlds too', () => {
+    history.replaceState(null, '', '/?demo-reset&demo-locale=en');
+
+    applyBootParams();
+
+    expect(readDemoMeta().pendingWipe).toMatchObject({
+      scope: 'all',
+      keepWorlds: false,
+    });
+    expect(location.search).toBe('');
+  });
+});
+
+describe('reloads and the address', () => {
+  const fakeStore = (locale: 'de' | 'en') =>
+    ({
+      locale,
+      session: undefined,
+      flush: () => Promise.resolve(),
+    }) as unknown as DemoStore;
+
+  it('switching locale names the new language before the reload', async () => {
+    writeDemoMeta({ locale: 'en', language: 'en' });
+    setDemoStore(fakeStore('en'));
+    history.replaceState(null, '', '/?demo-locale=en#/mail');
+    const flushed: (string | null | undefined)[] = [];
+    setUrlStateFlusher(() => {
+      const language = readDemoMeta().language;
+      flushed.push(language);
+      const url = new URL(location.href);
+      url.searchParams.set('demo-locale', String(language));
+      history.replaceState(history.state, '', url.href);
+    });
+
+    await switchDemoLocale('de');
+
+    expect(flushed).toEqual(['de']);
+    expect(location.search).toBe('?demo-locale=de');
+    expect(location.hash).toBe('#/mail');
+  });
+
+  it('a reset stops the sync and leaves the plain address with its hash', async () => {
+    setDemoStore(fakeStore('de'));
+    history.replaceState(
+      null,
+      '',
+      '/?demo-brand=kira&demo-locale=de&demo-focus=stage&demo-clean#/agents'
+    );
+    const flush = vi.fn();
+    const stop = vi.fn(() => {
+      setUrlStateFlusher(undefined);
+      setUrlStateStopper(undefined);
+    });
+    setUrlStateFlusher(flush);
+    setUrlStateStopper(stop);
+
+    await resetDemo('de');
+
+    expect(stop).toHaveBeenCalledOnce();
+    expect(flush).not.toHaveBeenCalled();
+    expect(location.search).toBe('?demo-clean');
+    expect(location.hash).toBe('#/agents');
+    expect(readDemoMeta().language).toBe('de');
+  });
+
+  it('a restart keeps the live state in the address', async () => {
+    setDemoStore(fakeStore('de'));
+    history.replaceState(null, '', '/?demo-brand=kira#/agents');
+    const flush = vi.fn();
+    const stop = vi.fn();
+    setUrlStateFlusher(flush);
+    setUrlStateStopper(stop);
+
+    await restartDemo('signed-out');
+
+    expect(flush).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
+    expect(location.search).toBe('?demo-brand=kira');
+  });
+
+  it('a reset without a running sync drops the locale from the address', async () => {
+    setDemoStore(fakeStore('de'));
+    history.replaceState(null, '', '/?demo-locale=de&demo-clean#/mail');
+
+    await resetDemo();
+
+    expect(readDemoMeta().language).toBeUndefined();
+    expect([...new URLSearchParams(location.search).keys()]).toEqual([
+      'demo-clean',
+    ]);
   });
 });
