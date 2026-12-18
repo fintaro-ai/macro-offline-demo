@@ -24,6 +24,26 @@ export function demoShellVisible(): boolean {
   return !navigator.webdriver || params.has(DEMO_SHELL_PARAM);
 }
 
+/**
+ * Whether the phone's More menu offers its "Demo" row: with the demo shell,
+ * and in the GitHub Pages build (`DEMO_PAGES`) also without `?demo-tools`,
+ * where it opens the page again with the tools, as the desktop's Demo button
+ * does. There, as for that button, `?demo-clean` hides it and under
+ * automation only `?demo-shell` shows it.
+ */
+export function demoMoreRowShown(env: {
+  shellVisible: boolean;
+  pages: boolean;
+  search: string;
+  automated: boolean;
+}): boolean {
+  if (env.shellVisible) return true;
+  if (!env.pages) return false;
+  const params = new URLSearchParams(env.search);
+  if (params.has(DEMO_CLEAN_PARAM)) return false;
+  return !env.automated || params.has(DEMO_SHELL_PARAM);
+}
+
 /** What another part of the app can ask the shell to open. */
 export type DemoShellSurface =
   | 'panel'

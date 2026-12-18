@@ -12,6 +12,7 @@ import {
   isFramedDocument,
   OWNED_KEYS,
   serialize,
+  shareableUrl,
   stripUrlState,
   switchParam,
   themeIdFromParam,
@@ -192,6 +193,26 @@ describe('stripUrlState', () => {
     );
     expect(url.search).toBe('?demo-scheme=dark');
     expect(url.hash).toBe('#/a');
+  });
+});
+
+describe('shareableUrl', () => {
+  it('keeps state and view, drops the tools, actions and frame keys', () => {
+    const url = shareableUrl(
+      new URL(
+        'https://example.test/demo/?demo-brand=kira&demo-tools&demo-reset&demo-locale=de&demo-tour=x&demo-frame=phone&demo-clean&demo-theme=dark#/mail?layout=a'
+      )
+    );
+    expect(url.search).toBe(
+      '?demo-brand=kira&demo-locale=de&demo-clean&demo-theme=dark'
+    );
+    expect(url.hash).toBe('#/mail?layout=a');
+  });
+
+  it('leaves the plain page plain', () => {
+    expect(
+      shareableUrl(new URL('https://example.test/demo/?demo-tools#/home')).href
+    ).toBe('https://example.test/demo/#/home');
   });
 });
 

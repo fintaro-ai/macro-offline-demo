@@ -2314,6 +2314,9 @@ export default {
       'Link mit Demo-Werkzeugen: Das Team sieht den Demo-Knopf und den Agent',
     shareEveryone: 'Für alle teilen',
     shareEveryoneHint: 'Schlichter Link ohne Demo-Werkzeuge, für alle',
+    shareView: 'Aktuelle Ansicht teilen',
+    shareViewHint:
+      'Kopiert die Adresse dieser Seite mit Marke, Themes, Einstellungen und Ansicht, ohne Demo-Werkzeuge',
     linkTitle: 'Link für die nächsten Besucher',
     linkSubtitle:
       'Marke, Start, Sprache, Seite und Live-Agent: Ein Link öffnet die Demo mit allem zusammen.',
@@ -2373,6 +2376,7 @@ export default {
     linkCopied: 'Link kopiert',
     linkCopiedTeam: 'Team-Link kopiert (mit Demo-Werkzeugen)',
     linkCopiedEveryone: 'Öffentlicher Link kopiert',
+    linkCopiedView: 'Link zu dieser Ansicht kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
     reloading: 'Die Seite wird neu geladen, um die Änderung anzuwenden…',

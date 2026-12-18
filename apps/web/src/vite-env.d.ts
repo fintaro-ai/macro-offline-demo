@@ -22,6 +22,11 @@ interface ImportMetaEnv {
   readonly VITE_DEMO_MODELS_URL?: string;
   /** The demo site's public address; set, the page carries the link-preview tags. */
   readonly VITE_DEMO_SITE_URL?: string;
+  /**
+   * `true` in the GitHub Pages build (`demo:pages:build`): the Demo button
+   * shows at rest at the bottom right (`DEMO_PAGES` in `src/demo/mode.ts`).
+   */
+  readonly VITE_DEMO_PAGES?: string;
   /** `true` turns the workspace shell on over the app (`WORKSPACE_SHELL`). */
   readonly VITE_WORKSPACE_SHELL?: string;
   /** The workspace shell's wordmark name (`workspaceShellName`). */

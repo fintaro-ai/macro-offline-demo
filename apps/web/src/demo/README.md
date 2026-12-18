@@ -123,7 +123,8 @@ mkdir -p /tmp/demo-serve && ln -sfn "$PWD/dist" /tmp/demo-serve/app
 python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 
 # Static host build (GitHub Pages, any folder of any web server): relative
-# base, no source maps, then .nojekyll, 404.html and the size checks.
+# base, no source maps, the Demo button at rest (VITE_DEMO_PAGES=true, see
+# "Hot corner on the plain page"), then .nojekyll, 404.html and the size checks.
 # docs/demo/HOSTING.md has the hosting side.
 bun run demo:pages                       # dist/ and ../../site (275 MB)
 node ../../scripts/demo-pages/serve.mjs ../../site --base=/macro-offline-demo/ --port=4173
@@ -215,14 +216,14 @@ it carries.
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
 | `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools`; without them it lets the [hot corner](#hot-corner-on-the-plain-page) work under automation (stays in the URL). |
-| `?demo-clean` | Hides the demo shell and the hot corner, for screenshots (stays in the URL). Without `?demo-tools` the shell is hidden anyway. |
+| `?demo-clean` | Hides the demo shell and the hot corner (also the Pages build's pinned Demo button and its phone More row), for screenshots (stays in the URL). Without `?demo-tools` the shell is hidden anyway. |
 | `?demo-chrome=none` | Only inside an iframe: the app draws no navigation chrome (no single sidebar, rail or phone dock) and its content card fills the frame; `variants/frame-nav.tsx` reports and drives the navigation for the page around it instead (`mode.ts`, `demoFrameChromeless`; stays in the URL). Warmthunder's live frame loads with it. |
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied and stored before the app loads, when it differs from the stored choice. State: written as a built-in preset plus what differs from it (`choiceParams`), and left out when the parts equal the default (none hidden, or a kit's own choice); a saved set travels by its parts. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. State, with `?demo-preset`; the same parts keep the stored choice and who made it (`computeBootChoice`). `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
-| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. State: kept in the address only while it already names them and this browser remembers them; the sync never adds it, so a copied address does not turn the presenter's tools on in another browser (a tour turns them on for one page only and writes none). |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right (at rest in the GitHub Pages build, `VITE_DEMO_PAGES=true`), and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. State: kept in the address only while it already names them and this browser remembers them; the sync never adds it, so a copied address does not turn the presenter's tools on in another browser (a tour turns them on for one page only and writes none). |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); State: the sync writes the new choice into the address before that reload (without a running sync the parameter is removed, or it would win again). |
 | `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key), written only when it differs; State: written while it is on; works with the demo tools on or off, inert on touch devices and in demo frames. |
 | `?demo-connect=1`, `?demo-connect=host#pair=…`, `?demo-connect=join#pair=…`, `?demo-connect=join#offer=ML2.…` | Opens [Live together](live-together/README.md): the start, a host's invite, a guest connecting to the host at once, or a scanned direct invite that connects only after **Join**. `public/demo-live/client.js` takes them out of the address before the app routes. |
@@ -1147,6 +1148,21 @@ focus, so Enter opens it; a mouse click's focus does not hold it.
   menu; a pointer that is not a mouse is ignored too), under automation unless
   `?demo-shell` asks, with `?demo-clean`, and while the demo shell shows
   (`?demo-tools`: the shell owns the button, so there is no duplicate).
+- **GitHub Pages build** (`VITE_DEMO_PAGES=true`, set by `demo:pages:build`;
+  `DEMO_PAGES` in `mode.ts`; by the user's decision): the same button stays at
+  rest at the bottom right (`hotCornerMode` gives `pinned`, the component's
+  `pinned` prop, `data-demo-hot-corner-pinned`): no zone, no fade-out, the
+  same look, names, dwell guard and click. The rules above still hold
+  (`?demo-clean`, the shell, automation without `?demo-shell`, a page that
+  takes the corner), and touch still has no floating button: there the phone
+  More menu shows its „Demo-Steuerung“ row (`demo.shellMenuItem`) without `?demo-tools` (`demoMoreRowShown`,
+  `ui/visibility.ts`), which opens the page with the tools like the button.
+  The default demo build and the plain repo URL keep the hot corner. The
+  controls the click opens carry „Aktuelle Ansicht teilen“ (see
+  [Tailor the demo](#tailor-the-demo)). The link card's own links leave
+  `?demo-clean` out in this build (`corner` in `demoLink`/`presetLink`), so
+  the next visitor sees the button too.
+  `tests/demo-e2e/pages-share.spec.ts` checks all of it on a packed Pages site.
 - It takes no clicks from the app: there is no element over the page. One
   passive document `pointermove` listener tests the zone, the button is in the
   DOM only while shown, a held mouse button (a drag through the corner) does not
@@ -2744,6 +2760,13 @@ running page's signal; app code reads it through one accessor per kind in
   `demo-dashboard-builder=1` and always opens on `/agents`), the second plays
   the scene (`DemoLinkOptions.live`, `demo-live=<scene>`):
   `?demo-preset=dashboards&demo-clean&demo-start=signed-in&demo-locale=de&demo-theme=light&workspace-shell=off&demo-dashboard-builder=1#/agents`.
+- **Share current view** („Aktuelle Ansicht teilen“, the third button in the
+  link card's header, `data-demo-share="view"`): copies the page's own address
+  (`currentViewLink` in `settings/link.ts`), which `url-state/` keeps current
+  with every state key and the view in the hash, without `?demo-tools`,
+  one-shot actions and frame keys (`shareableUrl`, `url-state/params.ts`). A
+  visitor shares exactly what they see; the other options of the card are for
+  building a different link.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.

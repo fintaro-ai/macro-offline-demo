@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type DemoShellSurface,
+  demoMoreRowShown,
   onDemoShellRequest,
   requestDemoShell,
   SHELL_REQUEST_HOLD_MS,
@@ -84,5 +85,35 @@ describe('requests made before the shell mounts', () => {
     requestDemoShell('panel-toggle', 5100);
     stop();
     expect(seen).toEqual(['panel-toggle']);
+  });
+});
+
+describe('the phone More menu’s Demo row', () => {
+  const plain = {
+    shellVisible: false,
+    pages: false,
+    search: '',
+    automated: false,
+  };
+
+  it('shows with the shell in every build', () => {
+    expect(demoMoreRowShown({ ...plain, shellVisible: true })).toBe(true);
+  });
+
+  it('stays away without the tools in the default build', () => {
+    expect(demoMoreRowShown(plain)).toBe(false);
+  });
+
+  it('shows without the tools in the Pages build', () => {
+    expect(demoMoreRowShown({ ...plain, pages: true })).toBe(true);
+  });
+
+  it('follows ?demo-clean and automation in the Pages build', () => {
+    const pages = { ...plain, pages: true };
+    expect(demoMoreRowShown({ ...pages, search: '?demo-clean' })).toBe(false);
+    expect(demoMoreRowShown({ ...pages, automated: true })).toBe(false);
+    expect(
+      demoMoreRowShown({ ...pages, automated: true, search: '?demo-shell' })
+    ).toBe(true);
   });
 });

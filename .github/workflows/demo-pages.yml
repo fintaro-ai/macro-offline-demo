@@ -131,6 +131,8 @@ jobs:
         continue-on-error: true
       - name: Build the demo
         if: inputs.prebuilt_release == ''
+        # The script sets the Pages switches, among them VITE_DEMO_PAGES=true
+        # (the Demo button at rest at the bottom right, docs/demo/HOSTING.md).
         run: bun run demo:pages:build
         env:
           NODE_OPTIONS: --max-old-space-size=8192

@@ -21,6 +21,9 @@ export default {
     'Link with the demo tools on: the team sees the Demo button and the agent',
   shareEveryone: 'Share with everyone',
   shareEveryoneHint: 'Plain link without the demo tools, for anyone',
+  shareView: 'Share current view',
+  shareViewHint:
+    'Copies this page’s address with its brand, themes, settings and view, without the demo tools',
   linkTitle: 'Link for the next visitor',
   linkSubtitle:
     'Brand, start, language, page and the live agent: one link opens the demo with all of it.',
@@ -79,6 +82,7 @@ export default {
   linkCopied: 'Link copied',
   linkCopiedTeam: 'Team link copied (with demo tools)',
   linkCopiedEveryone: 'Public link copied',
+  linkCopiedView: 'Link to this view copied',
   linkCopyFailed: 'The link could not be copied',
   needsReload: 'Reloads the page',
   reloading: 'Reloading to apply the change…',

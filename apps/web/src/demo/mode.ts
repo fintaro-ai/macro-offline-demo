@@ -6,6 +6,15 @@
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 /**
+ * True in the GitHub Pages build (`VITE_DEMO_PAGES=true`, set by
+ * `demo:pages:build`): the Demo button stays at the bottom right at rest
+ * instead of only on hover, and the phone's More menu offers its Demo row
+ * without `?demo-tools`. Other demo builds keep the hot corner.
+ */
+export const DEMO_PAGES =
+  DEMO_MODE && import.meta.env.VITE_DEMO_PAGES === 'true';
+
+/**
  * The origin every demo service resolves to. `.invalid` never resolves
  * (RFC 2606), so a request that escaped the in-page router could not reach
  * a real host either.

@@ -7,7 +7,8 @@ import { lazy } from '@core/util/lazy';
 import { ErrorBoundary, onCleanup, onMount, Show, Suspense } from 'solid-js';
 import { registerLiveTogetherHotkey } from '../live-together/hotkey';
 import { liveTogetherWanted } from '../live-together/request';
-import { hotCornerAvailable } from './hot-corner';
+import { DEMO_PAGES } from '../mode';
+import { type HotCornerMode, hotCornerMode } from './hot-corner';
 import {
   DEMO_CLEAN_PARAM,
   DEMO_SHELL_PARAM,
@@ -27,19 +28,22 @@ const LiveTogetherMount = /* @__PURE__ */ lazy(
 
 /**
  * The plain page's hot corner (`hot-corner.ts`): the Demo button when a mouse
- * enters the bottom right corner. Not on touch, not with the shell (it owns
- * the button), not with `?demo-clean`, not under automation unless
- * `?demo-shell` asks.
+ * enters the bottom right corner, or at rest in the GitHub Pages build
+ * (`DEMO_PAGES`). Not on touch, not with the shell (it owns the button), not
+ * with `?demo-clean`, not under automation unless `?demo-shell` asks.
  */
-function hotCornerWanted(): boolean {
+function hotCornerWanted(): HotCornerMode {
   const params = new URLSearchParams(location.search);
-  return hotCornerAvailable({
-    touch: isTouchDevice(),
-    automated: navigator.webdriver === true,
-    clean: params.has(DEMO_CLEAN_PARAM),
-    shellRequested: params.has(DEMO_SHELL_PARAM),
-    shellVisible: demoShellVisible(),
-  });
+  return hotCornerMode(
+    {
+      touch: isTouchDevice(),
+      automated: navigator.webdriver === true,
+      clean: params.has(DEMO_CLEAN_PARAM),
+      shellRequested: params.has(DEMO_SHELL_PARAM),
+      shellVisible: demoShellVisible(),
+    },
+    DEMO_PAGES
+  );
 }
 
 /**
@@ -95,7 +99,7 @@ export function DemoShellMount() {
           </Suspense>
         </ErrorBoundary>
       </Show>
-      <Show when={hotCornerWanted()}>
+      <Show when={hotCornerWanted() !== 'off'}>
         <ErrorBoundary
           fallback={(error) => {
             console.error('[demo] the hot corner failed', error);
@@ -103,7 +107,7 @@ export function DemoShellMount() {
           }}
         >
           <Suspense>
-            <DemoHotCorner />
+            <DemoHotCorner pinned={hotCornerWanted() === 'pinned'} />
           </Suspense>
         </ErrorBoundary>
       </Show>

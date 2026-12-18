@@ -61,6 +61,7 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
   row, start dialog, guide, live-event toasts, About this demo, Customize demo /
   demo settings, WebMCP panel or tools, local-AI panel, live agent, Branding
   Studio entry or route, booking simulator, demo help-menu items.
+- Exception by the user's decision: the GitHub Pages build (`VITE_DEMO_PAGES=true`) shows the hot corner's Demo button at rest and the phone More "Demo controls" row without `?demo-tools`; other builds keep the hover-only hot corner.
 - Gate demo-owned UI on `DEMO_MODE && DEMO_TOOLS` (`apps/web/src/demo/tools.ts`),
   never on `DEMO_MODE` alone. Gate what only makes the offline app work on `DEMO_MODE`.
 - Look for debug-looking artefacts on the plain URL (an "OFFLINE" chip in a

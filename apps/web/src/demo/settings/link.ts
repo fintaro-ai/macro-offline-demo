@@ -57,6 +57,7 @@ import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import {
   formatPair,
   serialize,
+  shareableUrl,
   type UrlPair,
   type UrlState,
 } from '../url-state/params';
@@ -104,6 +105,11 @@ export type DemoLinkOptions = {
   dashboardBuilder?: boolean;
   /** A live editing scene to play once the demo has loaded (`html-dashboard`). */
   live?: string;
+  /**
+   * Keeps the visitor's Demo button: no `?demo-clean`. The GitHub Pages build
+   * (`DEMO_PAGES`) shows the button on every page, links included.
+   */
+  corner?: boolean;
   /** A hash route such as `/mail`. */
   route?: string;
   /**
@@ -126,7 +132,10 @@ export function presenterLogo(
   return carriesKit && variant !== DEFAULT_LOGO_VARIANT ? variant : undefined;
 }
 
-/** `?demo-clean` hides the demo controls, which a link with the agent needs. */
+/**
+ * `?demo-clean` hides the demo controls; a link with the agent, with the
+ * tools, or for the Pages build's Demo button (`corner`) leaves it out.
+ */
 const CLEAN = 'demo-clean';
 
 export function demoLink(
@@ -138,7 +147,9 @@ export function demoLink(
   const parts = query
     .split('&')
     .filter(
-      (part) => part && !((options.tour || options.tools) && part === CLEAN)
+      (part) =>
+        part &&
+        !((options.tour || options.tools || options.corner) && part === CLEAN)
     );
   // The state the link carries is written by the address's own encoders
   // (`url-state/params.ts`); the one-shot actions sit between them.
@@ -190,6 +201,15 @@ export function demoLink(
       ? 'agents'
       : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
+}
+
+/**
+ * „Aktuelle Ansicht teilen“: the page's own address, which carries all of its
+ * state and its view (`url-state/`), without `?demo-tools`, one-shot actions
+ * and frame keys (`shareableUrl`), so the visitor shares what they see.
+ */
+export function currentViewLink(href: string): string {
+  return shareableUrl(new URL(href)).toString();
 }
 
 /** The state part of a link's options, as the address names it. */
@@ -247,8 +267,12 @@ export const DASHBOARDS_CHOICE: DemoChoice = {
 };
 
 /** The link a ready-made preset builds, independent of the presenter's choice. */
-export function presetLink(href: string, preset: DemoLinkPreset): string {
-  return demoLink(href, preset.choice, preset.options);
+export function presetLink(
+  href: string,
+  preset: DemoLinkPreset,
+  extra: Pick<DemoLinkOptions, 'corner'> = {}
+): string {
+  return demoLink(href, preset.choice, { ...preset.options, ...extra });
 }
 
 export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [

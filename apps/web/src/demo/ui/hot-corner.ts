@@ -4,6 +4,7 @@
  * again a moment after the mouse left the zone and the button. The rules here
  * are pure, so they are tested without a page; nothing here imports an app
  * module. The component is `hot-corner-button.tsx`, the button is the launcher's.
+ * The GitHub Pages build (`DEMO_PAGES`) pins the same button at rest instead.
  */
 
 /** Side of the square zone at the bottom right corner of the page, in px. */
@@ -43,6 +44,21 @@ export type HotCornerEnvironment = {
 export function hotCornerAvailable(env: HotCornerEnvironment): boolean {
   if (env.touch || env.clean || env.shellVisible) return false;
   return !env.automated || env.shellRequested;
+}
+
+/**
+ * How the corner's Demo button shows: `off`, `hover` (the hot corner, every
+ * demo build) or `pinned` (at rest, the GitHub Pages build, `DEMO_PAGES`).
+ * The same rules decide whether it exists at all.
+ */
+export type HotCornerMode = 'off' | 'hover' | 'pinned';
+
+export function hotCornerMode(
+  env: HotCornerEnvironment,
+  pages: boolean
+): HotCornerMode {
+  if (!hotCornerAvailable(env)) return 'off';
+  return pages ? 'pinned' : 'hover';
 }
 
 /** `hidden`: no button in the page. `leaving`: fading out. */

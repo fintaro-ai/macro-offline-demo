@@ -5,7 +5,9 @@
 // interface (Macro or a UI kit variant such as Warmthunder, `../variants/`),
 // the page and the live agent's tour or chapter and its speed, or one of the
 // ready-made links (`DEMO_LINK_PRESETS`). Built by `demoLink` (./link.ts);
-// the link starts all of it on load, with no click.
+// the link starts all of it on load, with no click. „Aktuelle Ansicht
+// teilen“ copies the page's own address instead (`currentViewLink`), which
+// already carries every setting and the open view.
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
@@ -26,6 +28,7 @@ import { AGENT_SPEED_STEPS, type AgentSpeedId } from '../agent/runtime/speed';
 import { FOCUS_MODE_LABELS } from '../focus/control';
 import { DEMO_FOCUS_MODES, isDemoFocusMode } from '../focus/mode';
 import { demoFocusMode } from '../focus/state';
+import { DEMO_PAGES } from '../mode';
 import type { DemoStartFlow } from '../store/meta';
 import { demoLogoVariant } from '../studio/engine/logo-variant';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
@@ -33,13 +36,28 @@ import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { VARIANTS } from '../variants/registry';
 import { WORKSPACE_SHELL_NAME_MAX_LENGTH } from '../workspace-theme/state';
-import { DEMO_LINK_PRESETS, demoLink, presenterLogo, presetLink } from './link';
+import {
+  currentViewLink,
+  DEMO_LINK_PRESETS,
+  demoLink,
+  presenterLogo,
+  presetLink,
+} from './link';
 import { demoChoice } from './state';
 
 type Option = { id: string; label: string };
 
-/** Who the link is for: the team (demo tools on, the default) or everyone. */
-type Audience = 'team' | 'everyone';
+/**
+ * Who the link is for: the team (demo tools on, the default), everyone, or
+ * the page as it is now (`view`, its own address without the tools).
+ */
+type Audience = 'team' | 'everyone' | 'view';
+
+const COPIED = {
+  team: 'demoSettings.linkCopiedTeam',
+  everyone: 'demoSettings.linkCopiedEveryone',
+  view: 'demoSettings.linkCopiedView',
+} as const;
 
 const KEEP = 'keep';
 const NO_AGENT = 'none';
@@ -287,9 +305,9 @@ export function DemoLinkCard() {
   );
 
   /** The team's link carries the demo tools; the public one stays plain. */
-  const link = (audience: Audience = 'team') => {
+  const link = (audience: Exclude<Audience, 'view'> = 'team') => {
     const ready = preset();
-    if (ready) return presetLink(location.href, ready);
+    if (ready) return presetLink(location.href, ready, { corner: DEMO_PAGES });
     const startId = start();
     const themeId = theme();
     const focusId = focus();
@@ -307,19 +325,16 @@ export function DemoLinkCard() {
       desktopTabs: desktopTabsOf(tabs()),
       workspaceShell: workspaceShellOf(shell(), shellName()),
       tools: audience === 'team',
+      corner: DEMO_PAGES,
     });
   };
 
   const copy = async (audience: Audience) => {
     try {
-      await navigator.clipboard.writeText(link(audience));
-      toast.success(
-        t(
-          audience === 'team'
-            ? 'demoSettings.linkCopiedTeam'
-            : 'demoSettings.linkCopiedEveryone'
-        )
+      await navigator.clipboard.writeText(
+        audience === 'view' ? currentViewLink(location.href) : link(audience)
       );
+      toast.success(t(COPIED[audience]));
     } catch {
       toast.failure(t('demoSettings.linkCopyFailed'));
     }
@@ -375,6 +390,16 @@ export function DemoLinkCard() {
             }
           >
             {t('demoSettings.shareEveryone')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            class="shrink-0"
+            data-demo-share="view"
+            tooltip={{ content: t('demoSettings.shareViewHint') }}
+            onClick={() => fireAndForget(copy('view'), 'demo-settings-link')}
+          >
+            {t('demoSettings.shareView')}
           </Button>
         </div>
       </div>

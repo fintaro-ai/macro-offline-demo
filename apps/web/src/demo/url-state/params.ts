@@ -261,6 +261,24 @@ export function stripUrlState(url: URL): URL {
   return url;
 }
 
+const NOT_SHARED: ReadonlySet<string> = new Set([
+  DEMO_TOOLS_KEY,
+  ...ONE_SHOT_KEYS,
+  ...FRAME_KEYS,
+]);
+
+/**
+ * `url` as a visitor shares it ("Aktuelle Ansicht teilen"): the state and the
+ * view stay, `?demo-tools`, one-shot actions and frame keys go, so the link
+ * opens what the page shows without the presenter's tools or a replayed
+ * action. Foreign keys and the hash are kept. Returns the same `url`.
+ */
+export function shareableUrl(url: URL): URL {
+  const kept = withoutKeys(url.search, NOT_SHARED);
+  url.search = kept.length > 0 ? `?${kept.join('&')}` : '';
+  return url;
+}
+
 /**
  * Whether this document is one of the demo's frames (a studio device, the
  * booking simulator, a UI kit's live frame): it never writes an address.

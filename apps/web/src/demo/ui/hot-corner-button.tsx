@@ -2,7 +2,10 @@
 // when a mouse enters a small zone at the bottom right (`hot-corner.ts`) and a
 // click does what Alt+Shift+D does there. There is no element over the app:
 // one document-level pointer listener tests the zone, and the button exists
-// in the page only while it shows. Loaded lazily by `mount.tsx`.
+// in the page only while it shows. With `pinned` (the GitHub Pages build,
+// `DEMO_PAGES`) the same button stays at rest instead, and only a page that
+// takes the corner (`data-demo-trigger-hidden`) hides it. Loaded lazily by
+// `mount.tsx`.
 import { t } from '@app/lib/i18n';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { Button, Tooltip } from '@ui';
@@ -22,6 +25,7 @@ import {
 } from './launcher';
 import { openDemoToolsPage } from './launcher-hotkey';
 import {
+  createTriggerPlacement,
   measureTrigger,
   type TriggerPlacement,
   triggerStyle,
@@ -41,13 +45,17 @@ function focusIsVisible(target: EventTarget | null): boolean {
   }
 }
 
-export default function DemoHotCorner() {
+export default function DemoHotCorner(props: { pinned?: boolean }) {
+  if (props.pinned) return <PinnedDemoButton />;
+  return <HoverDemoButton />;
+}
+
+/** The hot corner: the button shows while a mouse is in the zone. */
+function HoverDemoButton() {
   const [phase, setPhase] = createSignal<HotCornerPhase>('hidden');
   const [placement, setPlacement] = createSignal<TriggerPlacement>({
     aboveDock: undefined,
   });
-  const guard = createLauncherGuard();
-  let sleep: ReturnType<typeof setTimeout> | undefined;
 
   const corner = createHotCorner({
     fadeMs: () => (prefersReducedMotion() ? 0 : HOT_CORNER_FADE_MS),
@@ -93,63 +101,102 @@ export default function DemoHotCorner() {
     onCleanup(() => {
       document.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
-      clearTimeout(sleep);
       corner.reset();
     });
   });
 
+  return (
+    <Show when={phase() !== 'hidden'}>
+      <CornerButton
+        placement={placement()}
+        leaving={phase() === 'leaving'}
+        onFocusHeld={(held) => corner.hold('focus', held)}
+        onHover={(held) => corner.hold('button', held)}
+        onPress={() => corner.hold('awake', false)}
+        onWake={(awake) => corner.hold('awake', awake)}
+      />
+    </Show>
+  );
+}
+
+/** The GitHub Pages build: the button stays at the bottom right at rest. */
+function PinnedDemoButton() {
+  const placement = createTriggerPlacement();
+  return (
+    <Show when={!placement().hidden}>
+      <CornerButton placement={placement()} pinned />
+    </Show>
+  );
+}
+
+/**
+ * The launcher's Demo button in the corner. A click does what Alt+Shift+D
+ * does on the plain page, behind the launcher's dwell guard: a quick first
+ * press only wakes it for the next one.
+ */
+function CornerButton(props: {
+  placement: TriggerPlacement;
+  pinned?: boolean;
+  leaving?: boolean;
+  onFocusHeld?: (held: boolean) => void;
+  onHover?: (held: boolean) => void;
+  onPress?: () => void;
+  onWake?: (awake: boolean) => void;
+}) {
+  const guard = createLauncherGuard();
+  let sleep: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(sleep));
+
   const press = (event: MouseEvent) => {
     clearTimeout(sleep);
     if (guard.press(launcherPressOf(event)) === 'open') {
-      corner.hold('awake', false);
+      props.onPress?.();
       openDemoToolsPage();
       return;
     }
-    // A quick first press only wakes the button; the next one opens.
-    corner.hold('awake', true);
-    sleep = setTimeout(() => corner.hold('awake', false), LAUNCHER_WAKE_MS);
+    props.onWake?.(true);
+    sleep = setTimeout(() => props.onWake?.(false), LAUNCHER_WAKE_MS);
   };
 
   return (
-    <Show when={phase() !== 'hidden'}>
-      <div
-        data-demo-hot-corner
-        data-leaving={phase() === 'leaving' ? '' : undefined}
-        class="fixed z-float"
-        style={{
-          ...triggerStyle(placement()),
-          '--demo-hot-corner-fade': `${HOT_CORNER_FADE_MS}ms`,
-        }}
-        onFocusIn={(event) => {
-          if (focusIsVisible(event.target)) corner.hold('focus', true);
-        }}
-        onFocusOut={() => corner.hold('focus', false)}
+    <div
+      data-demo-hot-corner
+      data-demo-hot-corner-pinned={props.pinned ? '' : undefined}
+      data-leaving={props.leaving ? '' : undefined}
+      class="fixed z-float"
+      style={{
+        ...triggerStyle(props.placement),
+        '--demo-hot-corner-fade': `${HOT_CORNER_FADE_MS}ms`,
+      }}
+      onFocusIn={(event) => {
+        if (focusIsVisible(event.target)) props.onFocusHeld?.(true);
+      }}
+      onFocusOut={() => props.onFocusHeld?.(false)}
+    >
+      <Tooltip
+        label={t('demo.shellMenuItem')}
+        shortcut={DEMO_LAUNCHER_HOTKEY}
+        placement="left"
+        as="span"
       >
-        <Tooltip
-          label={t('demo.shellMenuItem')}
-          shortcut={DEMO_LAUNCHER_HOTKEY}
-          placement="left"
-          as="span"
+        <Button
+          variant="secondary"
+          size="icon-sm"
+          aria-label={t('demo.shellTriggerLabel')}
+          aria-haspopup="dialog"
+          onPointerEnter={() => {
+            guard.enter();
+            props.onHover?.(true);
+          }}
+          onPointerLeave={() => {
+            guard.leave();
+            props.onHover?.(false);
+          }}
+          onClick={press}
         >
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            aria-label={t('demo.shellTriggerLabel')}
-            aria-haspopup="dialog"
-            onPointerEnter={() => {
-              guard.enter();
-              corner.hold('button', true);
-            }}
-            onPointerLeave={() => {
-              guard.leave();
-              corner.hold('button', false);
-            }}
-            onClick={press}
-          >
-            <PresentationIcon class="size-4 shrink-0" />
-          </Button>
-        </Tooltip>
-      </div>
-    </Show>
+          <PresentationIcon class="size-4 shrink-0" />
+        </Button>
+      </Tooltip>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type HotCornerPhase,
   type HotCornerTimers,
   hotCornerAvailable,
+  hotCornerMode,
   inHotCorner,
 } from './hot-corner';
 
@@ -116,6 +117,34 @@ describe('where the hot corner exists', () => {
     expect(
       hotCornerAvailable({ ...plain, automated: true, shellRequested: true })
     ).toBe(true);
+  });
+});
+
+describe('how the corner button shows', () => {
+  const plain: HotCornerEnvironment = {
+    touch: false,
+    automated: false,
+    clean: false,
+    shellRequested: false,
+    shellVisible: false,
+  };
+
+  it('shows on hover in the default build and at rest in the Pages build', () => {
+    expect(hotCornerMode(plain, false)).toBe('hover');
+    expect(hotCornerMode(plain, true)).toBe('pinned');
+  });
+
+  it('keeps the Pages build out of touch, ?demo-clean and the shell', () => {
+    expect(hotCornerMode({ ...plain, touch: true }, true)).toBe('off');
+    expect(hotCornerMode({ ...plain, clean: true }, true)).toBe('off');
+    expect(hotCornerMode({ ...plain, shellVisible: true }, true)).toBe('off');
+  });
+
+  it('pins it under automation only with ?demo-shell', () => {
+    expect(hotCornerMode({ ...plain, automated: true }, true)).toBe('off');
+    expect(
+      hotCornerMode({ ...plain, automated: true, shellRequested: true }, true)
+    ).toBe('pinned');
   });
 });
 

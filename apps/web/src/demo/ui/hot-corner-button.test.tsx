@@ -286,3 +286,39 @@ describe('the keyboard', () => {
     expect(button()).toBeNull();
   });
 });
+
+describe('the pinned button (GitHub Pages build)', () => {
+  it('is in the page at rest, without the mouse in the corner', () => {
+    render(() => <DemoHotCorner pinned />);
+    expect(button()).not.toBeNull();
+    expect(wrapper()?.hasAttribute('data-demo-hot-corner-pinned')).toBe(true);
+    screen.getByRole('button', { name: 'Open the demo controls' });
+  });
+
+  it('never fades out', () => {
+    render(() => <DemoHotCorner pinned />);
+    enterCorner();
+    leaveCorner();
+    vi.advanceTimersByTime(HOT_CORNER_HIDE_MS + HOT_CORNER_FADE_MS + 1000);
+    expect(button()).not.toBeNull();
+    expect(wrapper()?.hasAttribute('data-leaving')).toBe(false);
+  });
+
+  it('opens the demo tools page like the hot corner does', () => {
+    render(() => <DemoHotCorner pinned />);
+    const shown = button();
+    if (!shown) throw new Error('no button');
+    fireEvent.pointerEnter(shown);
+    vi.advanceTimersByTime(LAUNCHER_DWELL_MS);
+    fireEvent.click(shown, { detail: 1 });
+    expect(state.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives way to a page that takes the corner', () => {
+    const own = document.createElement('div');
+    own.setAttribute('data-demo-trigger-hidden', '');
+    document.body.append(own);
+    render(() => <DemoHotCorner pinned />);
+    expect(button()).toBeNull();
+  });
+});

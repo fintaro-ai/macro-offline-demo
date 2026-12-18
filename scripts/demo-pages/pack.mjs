@@ -2,7 +2,7 @@
 // Turns a relative-base demo build into a folder a static host can publish
 // (GitHub Pages, any web server, a sub-folder of one). See docs/demo/HOSTING.md.
 //
-//   (cd apps/web && VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false bunx vite build --mode demo)
+//   (cd apps/web && bun run demo:pages:build)   # relative base, VITE_DEMO_PAGES=true
 //   node scripts/demo-pages/pack.mjs apps/web/dist site \
 //     [--base-path=/macro-offline-demo/] [--models=<models folder>] \
 //     [--models-url=./models/] [--source-url=<where the source is offered>] \
