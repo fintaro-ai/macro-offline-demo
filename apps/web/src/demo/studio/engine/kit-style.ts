@@ -68,7 +68,20 @@ const SHADOWS: Readonly<
 export type UploadedFontLookup = (id: string) => { family: string } | undefined;
 
 function quoteFamily(family: string): string {
-  return `"${family.replace(/["\\]/g, '').trim()}"`;
+  // Quotes, backslashes and control characters would end the CSS string.
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: stripped on purpose
+  return `"${family.replace(/["\\\u0000-\u001f\u007f]/g, '').trim()}"`;
+}
+
+/**
+ * A kit's fallback stack as it may enter a stylesheet: family names,
+ * quotes, commas and spaces only. Anything else (a `;`, a brace, `url(`)
+ * comes from an edited or linked kit and falls back to the app's stack.
+ */
+function safeFallback(fallback: string | undefined): string {
+  return fallback && /^[\w\s,"'-]+$/.test(fallback)
+    ? fallback
+    : FONT_FALLBACKS['sans-serif'];
 }
 
 /** The CSS `font-family` value for a kit font, with the app's fallbacks behind it. */
@@ -85,10 +98,10 @@ export function fontFamilyValue(
   if (ref.source === 'uploaded') {
     const file = ref.fileIds?.[0] ? uploaded?.(ref.fileIds[0]) : undefined;
     const family = file?.family ?? ref.family;
-    return `${quoteFamily(family)}, ${ref.fallback ?? FONT_FALLBACKS['sans-serif']}`;
+    return `${quoteFamily(family)}, ${safeFallback(ref.fallback)}`;
   }
 
-  return `${quoteFamily(ref.family)}, ${ref.fallback ?? FONT_FALLBACKS['sans-serif']}`;
+  return `${quoteFamily(ref.family)}, ${safeFallback(ref.fallback)}`;
 }
 
 function rem(value: number): string {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { completeKit } from './derive';
-import { fontPreviewStyleSheet, kitModeVars, kitStyleSheet } from './kit-style';
+import {
+  fontFamilyValue,
+  fontPreviewStyleSheet,
+  kitModeVars,
+  kitStyleSheet,
+} from './kit-style';
 import type { BrandKit } from './types';
 
 function kit(primaryButton: BrandKit['shape']['primaryButton']): BrandKit {
@@ -88,5 +93,39 @@ describe('font previews over Original Macro', () => {
         fallback: 'serif',
       })
     ).toContain('--font-sans: "Gentium Book Plus", serif;');
+  });
+});
+
+describe('font values from an edited or linked kit', () => {
+  it('keep a family inside its CSS string', () => {
+    const value = fontFamilyValue({
+      family: 'Evil"; } body { display: none } x {\n',
+      source: 'system',
+      fallback: 'serif',
+    });
+    expect(value).toBe('"Evil; } body { display: none } x {", serif');
+  });
+
+  it('replace a fallback that is more than family names', () => {
+    for (const fallback of [
+      'serif; } body { background: url(https://example.test/t.png) }',
+      'serif</style><script>alert(1)</script>',
+    ]) {
+      const value = fontFamilyValue({
+        family: 'Own',
+        source: 'system',
+        fallback,
+      });
+      expect(value).not.toContain('url(');
+      expect(value).not.toContain('<');
+      expect(value).not.toContain(';');
+    }
+    expect(
+      fontFamilyValue({
+        family: 'Own',
+        source: 'system',
+        fallback: 'ui-serif, Georgia, "Times New Roman", serif',
+      })
+    ).toBe('"Own", ui-serif, Georgia, "Times New Roman", serif');
   });
 });

@@ -95,8 +95,8 @@ ${localized(kit.statusNote) ? `<p><strong>${escapeHtml(localized(kit.statusNote)
 ${contrastTables}
 <h2>${escapeHtml(t('brandingStudio.sectionTypography'))}</h2>
 <div class="type">
-<p style="font-family:${heading};font-size:${sizes['2xl']}px;font-weight:${kit.typography.headingWeight ?? 600}">${escapeHtml(kit.typography.heading.family)}</p>
-<p style="font-family:${body}">${escapeHtml(kit.typography.body.family)} · ${escapeHtml(t('brandingStudio.previewBody'))}</p>
+<p style="font-family:${escapeHtml(heading)};font-size:${sizes['2xl']}px;font-weight:${kit.typography.headingWeight ?? 600}">${escapeHtml(kit.typography.heading.family)}</p>
+<p style="font-family:${escapeHtml(body)}">${escapeHtml(kit.typography.body.family)} · ${escapeHtml(t('brandingStudio.previewBody'))}</p>
 <p><code>${escapeHtml(kit.typography.mono.family)} · 0123456789</code></p>
 <p>${escapeHtml(t('brandingStudio.tplTypeScale'))}: ${Object.entries(sizes)
     .map(([name, size]) => `${name} ${size} px`)
