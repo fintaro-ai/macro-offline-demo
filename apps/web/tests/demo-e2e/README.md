@@ -168,8 +168,9 @@ Findings that are not the suite's:
 
 Narrower specs on the same helpers, each `bun tests/demo-e2e/<name>.spec.ts <url>`:
 `calendar-contacts-crm`, `tasks-projects-databases`, `polish-i18n-brand`,
-`local-ai-webgpu`, `booking-flows`, `booking-simulator-sync`, `demo-settings`
-and `static-hosting`. `src/demo/README.md` lists what each checks. The
+`local-ai-webgpu`, `booking-flows`, `booking-simulator-sync`, `demo-settings`,
+`static-hosting` and `pages-share` (the GitHub Pages build's Demo button and
+"Share current view", against a site packed from `demo:pages:build`). `src/demo/README.md` lists what each checks. The
 acceptance suite does not replace them: it reaches every page and control
 once, they walk one domain's flows in depth (booking links, the simulator,
-every demo switch, a packed static site).
+every demo switch, a packed static site, a shared link).
