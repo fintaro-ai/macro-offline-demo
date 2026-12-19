@@ -111,7 +111,13 @@ describe('Macro videos part', () => {
   });
 
   it('is hidden by the presets that drop setup noise, shown by the original', () => {
-    for (const id of ['sales', 'communication', 'minimal', 'dashboards']) {
+    for (const id of [
+      'sales',
+      'communication',
+      'minimal',
+      'dashboards',
+      'synclogin',
+    ]) {
       expect(demoPreset(id)?.hidden, id).toContain(PART);
     }
     expect(demoPreset(ORIGINAL_PRESET_ID)?.hidden).not.toContain(PART);
@@ -121,6 +127,7 @@ describe('Macro videos part', () => {
       'communication',
       'minimal',
       'dashboards',
+      'synclogin',
     ]);
 
     render(() => <Entries />);

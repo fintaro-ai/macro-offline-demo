@@ -41,6 +41,7 @@ export const MODULE_SPECS: Readonly<Record<string, ModuleSpec>> = {
   'setup-prompts': { route: '/home' },
   'download-app': { route: '/settings/downloads' },
   billing: { route: '/settings/billing' },
+  'macro-settings': { route: '/settings/team' },
   // Navigation
   mail: { route: '/mail', shot: 'feature-mail' },
   calendar: { route: '/calendar', shot: 'feature-calendar' },
