@@ -21,6 +21,7 @@ import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import LockKeyIcon from '@icon/system/regular/lock-key.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
+import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import SwatchesIcon from '@icon/system/regular/swatches.svg';
@@ -141,6 +142,27 @@ export const NATIVE_APP_TAB_ITEM: SettingsTabItem = {
 };
 
 /**
+ * Macro's MCP server. With the demo's SyncLogin (`enableDemoSyncLogin`,
+ * demo tools only) it is named for SyncLogin, the one server agents connect
+ * to; everywhere else it keeps its name.
+ */
+const MCP_SERVER_TAB_ITEM: SettingsTabItem = {
+  tab: 'Agent',
+  icon: PlugIcon,
+  keywords: ['mcp', 'server', 'protocol'],
+  get label() {
+    return t(`settingsNav.${mcpServerLabelKey()}`);
+  },
+  get englishLabel() {
+    return settingsNavMessages[mcpServerLabelKey()];
+  },
+};
+
+function mcpServerLabelKey(): SettingsNavMessage {
+  return enableDemoSyncLogin.enabled ? 'tabSyncLoginMcp' : 'tabMcpServer';
+}
+
+/**
  * Single source of truth for the settings categories: ordering, labels, icons
  * and grouping. Consumed by the settings panel's side nav (and bottom tabs) and
  * the app sidebar's settings dropdown. Group ids retain desktop sidebar ordering
@@ -236,6 +258,12 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         tab: 'SyncLogin',
         icon: LockKeyIcon,
         keywords: ['sign in', 'login', 'passkey', 'devices', 'apps', 'sso'],
+      }),
+      // Demo tools only (`enableDemoSyncLogin`).
+      tabItem('tabSyncLoginApprovals', {
+        tab: 'SyncLogin Approvals',
+        icon: ShieldCheckIcon,
+        keywords: ['approvals', 'approve', 'confirm', 'sign', 'agent'],
       }),
       tabItem('tabAppearance', {
         tab: 'Appearance',
@@ -349,11 +377,7 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
           'api key',
         ],
       }),
-      tabItem('tabMcpServer', {
-        tab: 'Agent',
-        icon: PlugIcon,
-        keywords: ['mcp', 'server', 'protocol'],
-      }),
+      MCP_SERVER_TAB_ITEM,
       tabItem('tabApiKeys', {
         tab: 'API Keys',
         icon: KeyIcon,
@@ -389,6 +413,7 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
 const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Account: 'account',
   SyncLogin: 'synclogin',
+  'SyncLogin Approvals': 'synclogin-approvals',
   'API Keys': 'api-keys',
   'Account Managers': 'account-managers',
   Notifications: 'notifications',
@@ -476,6 +501,7 @@ export const useSettingsTabAvailable = () => {
       case 'Billing':
         return true;
       case 'SyncLogin':
+      case 'SyncLogin Approvals':
         return enableDemoSyncLogin.enabled;
       case 'Email':
         return ENABLE_EMAIL;
