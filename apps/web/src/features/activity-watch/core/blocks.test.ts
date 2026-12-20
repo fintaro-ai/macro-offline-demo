@@ -87,6 +87,54 @@ describe('mergeActivityEvents', () => {
     expect(blocks.map((block) => block.app)).toEqual(['Slack']);
   });
 
+  it('terminates and cuts correctly on a 25-hour day', () => {
+    // The clocks go back at 03:00 on 2026-10-25 in Europe/Vienna and at
+    // 02:00 on 2026-11-01 in America/New_York, so one local day is 25 hours.
+    const blocks = mergeActivityEvents([
+      event('a', 'Code', '2026-10-25T22:00:00', 240),
+    ]);
+
+    expect(blocks.length).toBeLessThanOrEqual(2);
+    expect(blocks.reduce((total, block) => total + block.minutes, 0)).toBe(240);
+    expect(new Set(blocks.map((block) => block.id)).size).toBe(blocks.length);
+  });
+
+  it('cuts at local midnight on a 23-hour day, not 24 fixed hours', () => {
+    // The clocks go forward on 2026-03-29 in Europe/Vienna and on
+    // 2026-03-08 in America/New_York.
+    const blocks = mergeActivityEvents([
+      event('a', 'Code', '2026-03-29T22:00:00', 240),
+    ]);
+
+    // Every piece begins and ends inside one local date.
+    for (const block of blocks) {
+      const lastInstant = new Date(block.end.getTime() - 1);
+      expect(lastInstant.getDate()).toBe(block.start.getDate());
+    }
+    expect(blocks.reduce((total, block) => total + block.minutes, 0)).toBe(240);
+  });
+
+  it('keeps both pieces of a block that cleared the floor before the cut', () => {
+    const blocks = mergeActivityEvents([
+      event('a', 'Code', '2026-03-04T23:57:00', 6),
+    ]);
+
+    expect(blocks.map((block) => block.minutes)).toEqual([3, 3]);
+  });
+
+  it('never offers more minutes than were recorded', () => {
+    // 4 min 40 s is under the five-minute floor, and rounding it up would
+    // both pass the floor and offer time nobody worked.
+    expect(
+      mergeActivityEvents([
+        {
+          ...event('a', 'Code', '2026-03-04T09:00:00', 0),
+          durationSeconds: 280,
+        },
+      ])
+    ).toEqual([]);
+  });
+
   it('ignores an event with no duration', () => {
     expect(
       mergeActivityEvents([event('a', 'Code', '2026-03-04T09:00:00', 0)])

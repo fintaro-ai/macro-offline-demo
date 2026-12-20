@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeCalendarOverlays } from '../../calendar-team/core/merge';
-import { drawableMembers, toTimeLayerEvents } from './layer';
+import { drawableMembers, timeLayerDays } from './layer';
 import type { SharedTimeDay, TimeLayerMember } from './model';
-import { TIME_LAYER_SOURCE_ID } from './model';
 
 const LENA: TimeLayerMember = {
   userId: 'lena',
@@ -32,32 +30,23 @@ describe('drawableMembers', () => {
   });
 });
 
-describe('toTimeLayerEvents', () => {
-  it('draws one all-day event per day, with an exclusive end', () => {
-    const [event] = toTimeLayerEvents([day('anna', '2026-03-04', 380)], [ANNA]);
+describe('timeLayerDays', () => {
+  it('reads one day per share, ending on the next date', () => {
+    const [entry] = timeLayerDays([day('anna', '2026-03-04', 380)], [ANNA]);
 
-    expect(event).toMatchObject({
-      allDay: true,
-      start: '2026-03-04',
-      end: '2026-03-05',
+    expect(entry).toEqual({
+      ownerId: 'anna',
+      ownerName: 'Anna S.',
+      sourceId: 'team-time:anna',
+      date: '2026-03-04',
+      endDate: '2026-03-05',
       title: 'Anna S.: 6h 20m',
-      isReadOnly: true,
-      sourceCalendarIds: [TIME_LAYER_SOURCE_ID],
+      kind: 'busy',
     });
   });
 
-  it('grants no capability and claims nothing about availability', () => {
-    const [event] = toTimeLayerEvents([day('anna', '2026-03-04', 60)], [ANNA]);
-
-    expect(Object.values(event?.viewerCan ?? {})).not.toContain(true);
-    expect(event?.teamProjection).toEqual({ ownerId: 'anna', kind: 'busy' });
-    expect(event?.teamProjection).not.toHaveProperty(
-      'contributesToAvailability'
-    );
-  });
-
   it('lists tasks longest first for someone sharing details', () => {
-    const [event] = toTimeLayerEvents(
+    const [entry] = timeLayerDays(
       [
         {
           userId: 'lena',
@@ -72,12 +61,12 @@ describe('toTimeLayerEvents', () => {
       [LENA]
     );
 
-    expect(event?.description).toBe('Migration: 2h 15m\nReview: 45m');
-    expect(event?.teamProjection?.kind).toBe('details');
+    expect(entry?.description).toBe('Migration: 2h 15m\nReview: 45m');
+    expect(entry?.kind).toBe('details');
   });
 
   it('never names a task for someone who shares only a total', () => {
-    const [event] = toTimeLayerEvents(
+    const [entry] = timeLayerDays(
       [
         {
           userId: 'anna',
@@ -89,24 +78,22 @@ describe('toTimeLayerEvents', () => {
       [ANNA]
     );
 
-    expect(JSON.stringify(event)).not.toContain('Migration');
+    expect(JSON.stringify(entry)).not.toContain('Migration');
   });
 
   it('draws nothing for someone who shares nothing', () => {
-    expect(
-      toTimeLayerEvents([day('tobias', '2026-03-04', 480)], [TOBIAS])
-    ).toEqual([]);
-  });
-
-  it('draws nothing for a person the member list does not hold', () => {
-    expect(toTimeLayerEvents([day('max', '2026-03-04', 480)], [ANNA])).toEqual(
+    expect(timeLayerDays([day('tobias', '2026-03-04', 480)], [TOBIAS])).toEqual(
       []
     );
   });
 
+  it('draws nothing for a person the member list does not hold', () => {
+    expect(timeLayerDays([day('max', '2026-03-04', 480)], [ANNA])).toEqual([]);
+  });
+
   it('skips an empty day and an unreadable date', () => {
     expect(
-      toTimeLayerEvents(
+      timeLayerDays(
         [day('anna', '2026-03-04', 0), day('anna', 'not-a-date', 60)],
         [ANNA]
       )
@@ -114,7 +101,7 @@ describe('toTimeLayerEvents', () => {
   });
 
   it('orders by day, then by name', () => {
-    const events = toTimeLayerEvents(
+    const entries = timeLayerDays(
       [
         day('lena', '2026-03-05', 60),
         day('anna', '2026-03-04', 60),
@@ -123,17 +110,51 @@ describe('toTimeLayerEvents', () => {
       [LENA, ANNA]
     );
 
-    expect(events.map((event) => event.title)).toEqual([
+    expect(entries.map((entry) => entry.title)).toEqual([
       'Anna S.: 1h',
       'Lena H.: 1h',
       'Lena H.: 1h',
     ]);
   });
+});
 
-  it('keeps the viewer\u2019s own events authoritative when merged', () => {
-    const layer = toTimeLayerEvents([day('anna', '2026-03-04', 60)], [ANNA]);
-    const own = { ...layer[0], title: 'Mine' } as (typeof layer)[number];
+describe('drawableMembers, on a sharing value this build does not know', () => {
+  it('draws nothing rather than everything', () => {
+    const unknown = {
+      userId: 'max',
+      name: 'Max G.',
+      sharing: 'requested' as unknown as TimeLayerMember['sharing'],
+    };
 
-    expect(mergeCalendarOverlays([own], layer)).toEqual([own]);
+    expect(drawableMembers([unknown])).toEqual([]);
+    expect(timeLayerDays([day('max', '2026-03-04', 480)], [unknown])).toEqual(
+      []
+    );
+  });
+
+  it('draws nothing when a setting is missing altogether', () => {
+    const unset = {
+      userId: 'max',
+      name: 'Max G.',
+      sharing: undefined as unknown as TimeLayerMember['sharing'],
+    };
+
+    expect(timeLayerDays([day('max', '2026-03-04', 480)], [unset])).toEqual([]);
+  });
+
+  it('lets a withdrawal win over a stale record for the same person', () => {
+    const stale: TimeLayerMember = {
+      userId: 'max',
+      name: 'Max G.',
+      sharing: 'details',
+    };
+    const withdrawn: TimeLayerMember = { ...stale, sharing: 'none' };
+
+    expect(
+      timeLayerDays([day('max', '2026-03-04', 480)], [stale, withdrawn])
+    ).toEqual([]);
+    expect(
+      timeLayerDays([day('max', '2026-03-04', 480)], [withdrawn, stale])
+    ).toEqual([]);
   });
 });

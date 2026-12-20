@@ -1,4 +1,4 @@
-import { addMilliseconds, startOfDay } from 'date-fns';
+import { addDays, addMilliseconds, startOfDay } from 'date-fns';
 import {
   type ActivityBlock,
   type ActivityEvent,
@@ -22,8 +22,13 @@ type OpenBlock = {
   eventIds: string[];
 };
 
+/**
+ * Whole minutes, rounded down. A suggestion must never offer more time than
+ * was recorded, and the pieces of a split block must never add up to more
+ * than the block they came from.
+ */
 function minutesBetween(from: Date, to: Date): number {
-  return Math.round((to.getTime() - from.getTime()) / MS_PER_MINUTE);
+  return Math.floor((to.getTime() - from.getTime()) / MS_PER_MINUTE);
 }
 
 function seal(block: OpenBlock): ActivityBlock {
@@ -46,11 +51,12 @@ function splitAtMidnight(block: ActivityBlock): ActivityBlock[] {
   const pieces: ActivityBlock[] = [];
   let pieceStart = block.start;
   while (pieceStart < block.end) {
-    const nextMidnight = addMilliseconds(
-      startOfDay(pieceStart),
-      24 * 60 * MS_PER_MINUTE
-    );
+    // The next local midnight, not 24 fixed hours: a day is 23 or 25 hours
+    // where the clocks change, and fixed hours then land before the day it
+    // started in has ended, which cuts nothing and never terminates.
+    const nextMidnight = addDays(startOfDay(pieceStart), 1);
     const pieceEnd = nextMidnight < block.end ? nextMidnight : block.end;
+    if (pieceEnd <= pieceStart) break;
     pieces.push({
       ...block,
       id: `${block.app}@${pieceStart.toISOString()}`,
@@ -109,8 +115,10 @@ export function mergeActivityEvents(
   }
   for (const current of open.values()) sealed.push(seal(current));
 
+  // The floor judges the run a person worked, before it is cut at midnight:
+  // cutting first lets both pieces of a long block fall under it and vanish.
   return sealed
-    .flatMap(splitAtMidnight)
     .filter((block) => block.minutes >= floor)
+    .flatMap(splitAtMidnight)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 }

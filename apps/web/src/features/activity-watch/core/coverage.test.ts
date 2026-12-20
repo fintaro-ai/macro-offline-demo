@@ -3,11 +3,16 @@ import { mergeActivityEvents } from './blocks';
 import { blocksByDay, dayCoverage, recordedMinutes } from './coverage';
 import type { ActivityEvent } from './model';
 
-function event(id: string, start: string, minutes: number): ActivityEvent {
+function event(
+  id: string,
+  start: string,
+  minutes: number,
+  app = 'Code'
+): ActivityEvent {
   return {
     id,
     bucket: 'aw-watcher-window_host',
-    app: 'Code',
+    app,
     start: new Date(start),
     durationSeconds: minutes * 60,
   };
@@ -52,5 +57,47 @@ describe('blocksByDay', () => {
 
     expect([...byDay.keys()]).toEqual(['2026-03-04', '2026-03-05']);
     expect(recordedMinutes(byDay.get('2026-03-05') ?? [])).toBe(60);
+  });
+});
+
+describe('recordedMinutes', () => {
+  it('counts an hour spent in two applications as one hour', () => {
+    const blocks = mergeActivityEvents([
+      event('a', '2026-03-04T09:00:00', 60, 'Code'),
+      event('b', '2026-03-04T09:00:00', 60, 'Chrome'),
+    ]);
+
+    expect(blocks).toHaveLength(2);
+    expect(recordedMinutes(blocks)).toBe(60);
+  });
+
+  it('adds spans that do not touch', () => {
+    const blocks = mergeActivityEvents([
+      event('a', '2026-03-04T09:00:00', 60, 'Code'),
+      event('b', '2026-03-04T11:00:00', 30, 'Chrome'),
+    ]);
+
+    expect(recordedMinutes(blocks)).toBe(90);
+  });
+
+  it('counts a partly overlapping pair once over the clock', () => {
+    const blocks = mergeActivityEvents([
+      event('a', '2026-03-04T09:00:00', 60, 'Code'),
+      event('b', '2026-03-04T09:30:00', 60, 'Chrome'),
+    ]);
+
+    expect(recordedMinutes(blocks)).toBe(90);
+  });
+
+  it('does not inflate what looks unlogged when applications overlap', () => {
+    const blocks = mergeActivityEvents([
+      event('a', '2026-03-04T09:00:00', 60, 'Code'),
+      event('b', '2026-03-04T09:00:00', 60, 'Chrome'),
+    ]);
+
+    expect(dayCoverage(blocks, 60)).toMatchObject({
+      recordedMinutes: 60,
+      unloggedMinutes: 0,
+    });
   });
 });
