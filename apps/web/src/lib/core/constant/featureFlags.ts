@@ -872,6 +872,26 @@ export const enableCalendarTeamSharing = defineFlag({
   default: onInDev,
 });
 
+// Logged time drawn on the calendar as a read-only all-day layer, for the
+// people who share it. Purely additive: when off, the layer never mounts and
+// no shared-time query is issued. Each person's own sharing setting still
+// decides what the layer may draw. Override with
+// VITE_ENABLE_CALENDAR_TIME_LAYER.
+export const enableCalendarTimeLayer = defineFlag({
+  key: 'enable-calendar-time-layer',
+  env: 'ENABLE_CALENDAR_TIME_LAYER',
+  default: onInDev,
+});
+
+// Reading a local activity recorder beside logged time: the day's recorded
+// minutes and the entries it suggests. Nothing is ever logged without a
+// person confirming it. Local-only until a real recorder has been read on
+// dev; there is no PostHog flag yet. Override with VITE_ENABLE_ACTIVITY_WATCH.
+export const enableActivityWatch = defineFlag({
+  env: 'ENABLE_ACTIVITY_WATCH',
+  default: DEV_MODE_ENV,
+});
+
 // A guest adding guests: the event details "Add guests" action and the
 // composer's add-only guest editing. The invite endpoints enforce the
 // organizer's policy unflagged, so this only hides the entry points.
