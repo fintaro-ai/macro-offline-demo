@@ -1,0 +1,1 @@
+export{t as default}from"./CollapseTransition.docs-DPhvs37W.js";

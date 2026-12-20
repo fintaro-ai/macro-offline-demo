@@ -1,1 +1,0 @@
-import{sc as e}from"./startup-app-canvasRender-4-Dlst5o5R.js";import{Ai as t,Gn as n,Kn as r,qn as i}from"./startup-app-1-CjNILWIe.js";import{r as a}from"./store-ChkcFLuK.js";function o(o,s,c=new Map){let l=n(s),u=i(l,r(o,l),c);u.length&&t(`soupUpdates`,u),e.invalidateQueries({refetchType:`active`}),a(o)}export{o as refreshAfterRemoteWrites};

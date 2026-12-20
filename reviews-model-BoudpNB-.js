@@ -1,1 +1,0 @@
-import{r as e}from"./model-B09W74Ks.js";function t(t){return t.table(e.prs)}var n=(e,t)=>t;function r(e){n=e}function i(e,r){return t(e).list(e=>e.taskIds.includes(r)).map(t=>n(e,t))}export{t as n,r,i as t};

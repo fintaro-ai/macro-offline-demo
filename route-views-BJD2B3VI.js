@@ -1,1 +1,0 @@
-import{Ct as e}from"./vendor-1-Bjw7c5lg.js";import{Wn as t,z as n}from"./startup-app-3-DgRM98UE.js";import{kn as r,yn as i}from"./startup-app-4-aZIXNUPM.js";import{t as a}from"./calendar-view-Bg8eiZI_.js";var o=r(()=>(i(),e(a,{route:n})),t);export{o as CalendarRouteView};

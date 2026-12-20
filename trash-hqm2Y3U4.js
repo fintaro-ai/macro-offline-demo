@@ -1,1 +1,0 @@
-export{Ya as default}from"./startup-app-canvasRender-5-DWfpfyQm.js";

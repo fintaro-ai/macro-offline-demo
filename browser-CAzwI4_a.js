@@ -1,0 +1,1 @@
+export{X as zipSync}from"./vendor-2-CJh-5pyh.js";

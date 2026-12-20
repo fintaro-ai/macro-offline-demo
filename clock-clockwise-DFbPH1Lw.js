@@ -1,1 +1,0 @@
-export{wr as default}from"./startup-app-4-aZIXNUPM.js";

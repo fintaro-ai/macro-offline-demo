@@ -1,0 +1,1 @@
+import{ti as e}from"./startup-app-canvasRender-1-BxqxK8Ay.js";import{_a as t,ba as n,ya as r}from"./startup-app-1-Cz46xQGo.js";function i(){return r({demoMode:!0,tools:e,linked:n()})}function a(){location.hash=`#${t}`}export{a as n,i as t};

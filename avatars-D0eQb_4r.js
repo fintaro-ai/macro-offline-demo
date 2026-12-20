@@ -1,0 +1,1 @@
+export{Ki as initialsAvatar}from"./startup-app-1-Cz46xQGo.js";

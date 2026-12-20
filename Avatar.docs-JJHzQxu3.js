@@ -1,1 +1,0 @@
-export{t as default}from"./Avatar.docs-Dd1MuVvw.js";

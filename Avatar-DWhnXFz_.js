@@ -1,1 +1,0 @@
-export{I as Avatar,L as AvatarGroup,R as avatarClasses,z as avatarShapeClasses,B as avatarVariants}from"./startup-app-canvasRender-2-CJeUofZz.js";

@@ -1,0 +1,1 @@
+export{qr as default}from"./startup-app-canvasRender-12-CNGOlrSk.js";

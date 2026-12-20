@@ -1,1 +1,0 @@
-export{r as default}from"./startup-app-1-CjNILWIe.js";

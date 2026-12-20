@@ -1,0 +1,1 @@
+export{t as default}from"./TabSelector.docs-Csl2J1Vq.js";

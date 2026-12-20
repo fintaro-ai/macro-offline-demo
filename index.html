@@ -3,6 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: data: blob: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' file: data: blob: 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data: blob:; media-src 'self' file: data: blob:; connect-src 'self' file: data: blob: https://api.anthropic.com https://api.fontsource.org https://cdn.jsdelivr.net; worker-src 'self' file: data: blob:; frame-src 'self' file: data: blob: about:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fintaro-ai.github.io/macro-offline-demo/" />
+    <meta property="og:title" content="Macro Offline-Demo" />
+    <meta property="og:description" content="Der Macro-Webclient im Browser, ohne Server: E-Mail, Aufgaben, Dokumente, Chat, Kalender und Agenten mit erfundenen Daten, auf Deutsch und Englisch." />
+    <meta property="og:image" content="https://fintaro-ai.github.io/macro-offline-demo/demo-gallery/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Macro Offline-Demo" />
+    <meta name="twitter:description" content="Der Macro-Webclient im Browser, ohne Server: E-Mail, Aufgaben, Dokumente, Chat, Kalender und Agenten mit erfundenen Daten, auf Deutsch und Englisch." />
+    <meta name="twitter:image" content="https://fintaro-ai.github.io/macro-offline-demo/demo-gallery/social-preview.png" />
     <script data-bridge-guard>
 // Instagram and Facebook's Android browser reports "Java object is gone"
 // when its injected navigation logger calls a collected Java bridge.
@@ -114,50 +125,50 @@
       dismissBootShell).
     -->
     <style>#boot-shell{--bs-page:#0e0e0e;--bs-panel:#121212;--bs-ink:lab(100% 0 0);--bs-edge:color-mix(in oklch, var(--bs-ink) 8%, transparent);z-index:2147483000;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;background:var(--bs-page);color:var(--bs-ink);pointer-events:none;-o-transition:opacity .18s ease-out;-webkit-transition:opacity .18s ease-out;-moz-transition:opacity .18s ease-out;-ms-transition:opacity .18s ease-out;-o-transition:opacity .18s ease-out;transition:opacity .18s ease-out;display:-webkit-flex;display:-ms-flexbox;display:flex;position:fixed;inset:0}@media (prefers-color-scheme:light){#boot-shell{--bs-page:lab(95.824% -.0000298023 0);--bs-panel:lab(100% 0 0);--bs-ink:lab(3.6999% 0 0)}}#boot-shell[data-leaving]{opacity:0}.bs-rail{-o-flex:none;-moz-box-flex:0;-webkit-flex:none;-ms-flex:none;-o-flex:none;flex:none;width:56px}#boot-shell[data-dock-size=small] .bs-rail{width:44px}#boot-shell[data-dock-position=right]{-o-flex-direction:row-reverse;-moz-box-orient:horizontal;-moz-box-direction:reverse;-webkit-flex-direction:row-reverse;-ms-flex-direction:row-reverse;-o-flex-direction:row-reverse;flex-direction:row-reverse}#boot-shell[data-dock-position=top]{-o-flex-direction:column;-moz-box-orient:vertical;-moz-box-direction:normal;-webkit-flex-direction:column;-ms-flex-direction:column;-o-flex-direction:column;flex-direction:column}#boot-shell[data-dock-position=bottom]{-o-flex-direction:column-reverse;-moz-box-orient:vertical;-moz-box-direction:reverse;-webkit-flex-direction:column-reverse;-ms-flex-direction:column-reverse;-o-flex-direction:column-reverse;flex-direction:column-reverse}#boot-shell[data-dock-position=top] .bs-rail,#boot-shell[data-dock-position=bottom] .bs-rail{width:auto;height:56px}#boot-shell[data-dock-position=top][data-dock-size=small] .bs-rail,#boot-shell[data-dock-position=bottom][data-dock-size=small] .bs-rail{height:44px}.bs-content{-o-flex:1;-moz-box-flex:1;-webkit-flex:1;-ms-flex:1;-o-flex:1;flex:1;min-width:0}@media (pointer:fine){.bs-content{border:1px solid var(--bs-edge);background:var(--bs-panel);-ms-border-radius:8px;-o-border-radius:8px;-webkit-border-radius:8px;-moz-border-radius:8px;-ms-border-radius:8px;-o-border-radius:8px;border-radius:8px;margin:6px 6px 6px 0}#boot-shell[data-dock-position=right] .bs-content{margin:6px 0 6px 6px}#boot-shell[data-dock-position=top] .bs-content{margin:0 6px 6px}#boot-shell[data-dock-position=bottom] .bs-content{margin:6px 6px 0}}.bs-mark{width:44px;height:44px;fill:color-mix(in oklch, var(--bs-ink) 18%, transparent);margin:auto}@media (pointer:coarse){#boot-shell{background:var(--bs-page)}.bs-rail{display:none}}#boot-shell[data-look=workspace]{--bs-ws-bg:#e9ecf2;--bs-ws-card:#ffffff6b;--bs-ws-rim:#fffffff2;--bs-ws-ink:#1d1d1f;--bs-ws-a:#ffb45e8c;--bs-ws-b:#8db8ff8c;--bs-ws-c:#ffd0de80;background:radial-gradient(900px 900px at 92% -12%, var(--bs-ws-a), transparent 62%), radial-gradient(1000px 1000px at -8% 108%, var(--bs-ws-b), transparent 62%), radial-gradient(700px 700px at 48% 62%, var(--bs-ws-c), transparent 64%), var(--bs-ws-bg);padding:12px}#boot-shell[data-look=workspace][data-look-dark]{--bs-ws-bg:#07080c;--bs-ws-card:#2629346b;--bs-ws-rim:#ffffff59;--bs-ws-ink:#f2f3f5;--bs-ws-a:#ff8c2847;--bs-ws-b:#4678ff42;--bs-ws-c:#be50a033}.bs-ws-side{-webkit-box-sizing:border-box;-moz-box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;border:1px solid var(--bs-ws-rim);background:var(--bs-ws-card);width:240px;color:var(--bs-ws-ink);-ms-border-radius:28px;-o-border-radius:28px;-o-flex:none;-webkit-border-radius:28px;-moz-border-radius:28px;-ms-border-radius:28px;-o-border-radius:28px;border-radius:28px;-moz-box-flex:0;-webkit-flex:none;-ms-flex:none;-o-flex:none;flex:none;padding:16px;font:600 15px Inter Variable,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif}@media (pointer:coarse){.bs-ws-side{display:none}}</style>
-    <script type="module" crossorigin src="./app-DDsVd1-K.js"></script>
+    <script type="module" crossorigin src="./app-BVaicG8Q.js"></script>
     <link rel="modulepreload" crossorigin href="./modulepreload-polyfill-P2Xu9kJm.js">
     <link rel="modulepreload" crossorigin href="./vendor-1-Bjw7c5lg.js">
-    <link rel="modulepreload" crossorigin href="./rolldown-runtime-COiEfhsA.js">
     <link rel="modulepreload" crossorigin href="./api-schemas-1-jfVcaqru.js">
-    <link rel="modulepreload" crossorigin href="./vendor-2-CojF09fn.js">
-    <link rel="modulepreload" crossorigin href="./vendor-3-D8xupl4Y.js">
-    <link rel="modulepreload" crossorigin href="./vendor-4-hemkqbIt.js">
-    <link rel="modulepreload" crossorigin href="./vendor-5-CYPzu54A.js">
-    <link rel="modulepreload" crossorigin href="./vendor-6-na4nszzY.js">
-    <link rel="modulepreload" crossorigin href="./vendor-7-D7uOA_Vk.js">
-    <link rel="modulepreload" crossorigin href="./vendor-8-COWa1s-A.js">
-    <link rel="modulepreload" crossorigin href="./vendor-9-6vNyDhzQ.js">
-    <link rel="modulepreload" crossorigin href="./vendor-10-FO8xRq-U.js">
-    <link rel="modulepreload" crossorigin href="./vendor-11-CUzVesbD.js">
-    <link rel="modulepreload" crossorigin href="./vendor-12-DiXD0lpH.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-1-DYK0bpIe.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-2-CJeUofZz.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-3-DxZiA92V.js">
+    <link rel="modulepreload" crossorigin href="./vendor-2-CJh-5pyh.js">
+    <link rel="modulepreload" crossorigin href="./vendor-3-CbiU5Ooy.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-1-BxqxK8Ay.js">
+    <link rel="modulepreload" crossorigin href="./rolldown-runtime-COiEfhsA.js">
+    <link rel="modulepreload" crossorigin href="./vendor-4-C9WUZEQ1.js">
+    <link rel="modulepreload" crossorigin href="./vendor-5-uX5ruD9a.js">
+    <link rel="modulepreload" crossorigin href="./vendor-6-DwkdxL6t.js">
+    <link rel="modulepreload" crossorigin href="./vendor-7-Chia7Ewb.js">
+    <link rel="modulepreload" crossorigin href="./vendor-8-CbNKH7cx.js">
+    <link rel="modulepreload" crossorigin href="./vendor-9-CRuWN-9U.js">
+    <link rel="modulepreload" crossorigin href="./vendor-10-CT2A6Tdb.js">
+    <link rel="modulepreload" crossorigin href="./vendor-11-9jrNmPpM.js">
+    <link rel="modulepreload" crossorigin href="./vendor-12-Cbgee5Ui.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-2-CSFyNpo-.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-3-BLt6Fsi0.js">
     <link rel="modulepreload" crossorigin href="./api-schemas-2-Dfyx85Po.js">
-    <link rel="modulepreload" crossorigin href="./vendor-13-D1WMJgSR.js">
-    <link rel="modulepreload" crossorigin href="./api-schemas-3-5PgqTpu_.js">
+    <link rel="modulepreload" crossorigin href="./vendor-13-Bn07k6gd.js">
+    <link rel="modulepreload" crossorigin href="./api-schemas-3-Djb94PW_.js">
     <link rel="modulepreload" crossorigin href="./startup-app-pipedreamConnect-canvasRender-CdNHPF7E.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-4-Dlst5o5R.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-5-DWfpfyQm.js">
-    <link rel="modulepreload" crossorigin href="./vendor-14-u0SI6yJc.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-6-D-q2iw0Z.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-7-DapMXoa_.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-8-BgKI_eCH.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-9-BE4BkqWd.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-10-BuKCjW2j.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-11-D64HFG_3.js">
-    <link rel="modulepreload" crossorigin href="./vendor-15-DzovCHcw.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-12-Cb0qmsmb.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-4-BDTQo0vV.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-5-DC6J0FXj.js">
+    <link rel="modulepreload" crossorigin href="./vendor-14-CfpEhUQJ.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-6-BzAtXDG0.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-7-BO-CQ9Jn.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-8-BA31Ja3_.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-9-gtV71nf4.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-10-CZPmnYbk.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-11-BysM82eF.js">
+    <link rel="modulepreload" crossorigin href="./vendor-15-CqUdLOKR.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-12-CNGOlrSk.js">
     <link rel="modulepreload" crossorigin href="./api-schemas-4-p-FU1U8T.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-13-CUzAODqg.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-1-CjNILWIe.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-14-DLiKPyXM.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-2-DGk4zkqU.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-3-DgRM98UE.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-4-aZIXNUPM.js">
-    <link rel="modulepreload" crossorigin href="./startup-app-5-C00jwXzG.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-13-CEeDyfpS.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-1-Cz46xQGo.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-14-BjgswLjy.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-2-B81HGzP3.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-3-BgwQr7yH.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-4-DT-ek-e8.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-5-ujHmi-u-.js">
     <link rel="stylesheet" crossorigin href="./assets/vendor-4-RJu9NKN9.css">
-    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-2-D8nikMNv.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-2-BX3fHce5.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-3-BmaLCxip.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-6-fbsh2xlR.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-8-CPpiXFZz.css">
@@ -168,7 +179,7 @@
     <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-13-BEolT21J.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-2-zdQCL9Rh.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-3-BqqyK6fu.css">
-    <link rel="stylesheet" crossorigin href="./assets/startup-app-4-CgsCRYjx.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-4-DMM9wA0W.css">
     <link rel="stylesheet" crossorigin href="./assets/startup-app-5-DHLnrPcS.css">
     <link rel="preload" href="./assets/loro_wasm_bg-CGwE3r1S.wasm" as="fetch" type="application/wasm" crossorigin="">
     <link rel="preload" href="./assets/inter-latin-wght-normal-Dx4kXJAl.woff2" as="font" type="font/woff2" crossorigin="">

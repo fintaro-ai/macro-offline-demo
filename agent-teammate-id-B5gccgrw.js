@@ -1,1 +1,0 @@
-import{pi as e}from"./startup-app-1-CjNILWIe.js";var t=`nova@agents.demo.invalid`,n=e(t);export{n,t};

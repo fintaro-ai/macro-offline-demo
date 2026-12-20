@@ -1,0 +1,1 @@
+export{r as createChannelAdapter}from"./channel-DNxZl3ff.js";

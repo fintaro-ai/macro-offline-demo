@@ -1,1 +1,0 @@
-export{t as canvasSnapshot}from"./canvas-BuqswvcY.js";
