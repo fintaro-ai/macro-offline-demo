@@ -15,6 +15,7 @@ import { isDesktopPlatform } from '@core/util/platform';
 import GearFillIcon from '@icon/system/fill/gear-fill.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import GearIcon from '@icon/system/regular/gear.svg';
+import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
 import { Button, cn, pressHandlers } from '@ui';
 import { createMemo, ErrorBoundary, Show, Suspense } from 'solid-js';
@@ -95,6 +96,52 @@ export const DownloadsButton = () => {
 };
 
 /**
+ * Demo builds: opens the approvals page (Settings › Approvals) from the main
+ * UI, drawn like the Downloads button. Hidden wherever the tab is unavailable
+ * (`enableDemoApprovals`), so the entry and the tab cannot diverge.
+ */
+export const ApprovalsButton = () => {
+  const analytics = useAnalytics();
+  const { openSettings, openSettingsInSplit, activeTabId } = useSettingsState();
+  const isTabAvailable = useSettingsTabAvailable();
+
+  const isActive = () =>
+    isSettingsActive() && activeTabId() === 'SyncLogin Approvals';
+
+  const open = (event: MouseEvent) => {
+    event.preventDefault();
+    analytics.track('sidebar_click', { view: 'approvals' });
+    if (event.shiftKey) openSettingsInSplit('SyncLogin Approvals');
+    else openSettings('SyncLogin Approvals');
+  };
+
+  return (
+    <Show when={isTabAvailable('SyncLogin Approvals')}>
+      <Button
+        aria-label={t('settingsNav.tabSyncLoginApprovals')}
+        variant="ghost"
+        size="icon-md"
+        class={cn(
+          'size-(--rail-button-size) cursor-default rounded-xl',
+          isActive() && 'bg-hover text-ink'
+        )}
+        tooltip={{
+          content: t('settingsNav.tabSyncLoginApprovals'),
+          placement: dockPopoverPlacement(),
+        }}
+        draggable={false}
+        aria-current={isActive() ? 'page' : undefined}
+        data-active={isActive() ? '' : undefined}
+        data-sidebar-next-item="approvals"
+        {...pressHandlers(open)}
+      >
+        <ShieldCheckIcon class="size-6" aria-hidden="true" />
+      </Button>
+    </Show>
+  );
+};
+
+/**
  * The rail's bottom actions: a ready app update, background imports,
  * Downloads (in a browser), help, then Settings, opened like any other rail
  * view. The gear carries the account photo as a badge, so people with several
@@ -166,6 +213,7 @@ export const FooterActions = (props: {
         </ErrorBoundary>
       </Show>
       <DownloadsButton />
+      <ApprovalsButton />
       <HelpMenu />
       <SidebarOpenInSplitMenu
         content={() => SETTINGS_CONTENT}

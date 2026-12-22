@@ -1339,3 +1339,12 @@ export const demoCompactRecents = defineFlag({ key: 'demo-compact-recents' });
 export const enableDemoSyncLogin = defineFlag({
   env: 'ENABLE_DEMO_SYNCLOGIN',
 });
+
+/**
+ * The demo's approvals page (`src/demo/synclogin/approvals`): a Settings tab
+ * and a main-UI entry (rail footer, phone More). On in every demo build, the
+ * plain link included, so a shared link to it opens anywhere; off elsewhere.
+ */
+export const enableDemoApprovals = defineFlag({
+  env: 'ENABLE_DEMO_APPROVALS',
+});

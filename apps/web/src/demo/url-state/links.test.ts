@@ -126,3 +126,12 @@ describe('demoLink and the address share their encoders', () => {
     );
   });
 });
+
+describe('a link to the approvals page', () => {
+  // The page is on for every demo build, so its link needs no demo tools.
+  it('does not add the demo tools to a link made from a plain address', () => {
+    const plain = 'https://example.test/demo/?#/settings/synclogin-approvals';
+    const link = new URL(demoLink(plain, ORIGINAL_CHOICE, {}));
+    expect(link.searchParams.has('demo-tools')).toBe(false);
+  });
+});

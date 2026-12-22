@@ -63,6 +63,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   'demo-compact-recents': true,
   // SyncLogin's sign-in choice and Settings tab (src/demo/synclogin).
   ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS,
+  // The approvals page: a rail and phone More entry plus its Settings tab, on
+  // the plain link too so a shared link to it works (not tied to DEMO_TOOLS).
+  ENABLE_DEMO_APPROVALS: true,
 };
 
 type DemoFlagConfig = {

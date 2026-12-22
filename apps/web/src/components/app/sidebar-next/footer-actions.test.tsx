@@ -1,11 +1,21 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DownloadsButton } from './footer-actions';
+import { ApprovalsButton, DownloadsButton } from './footer-actions';
 
 const mocks = vi.hoisted(() => ({
   platform: 'web',
   touch: false,
   openSettings: vi.fn(),
+  approvals: true,
+}));
+
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
+  enableDemoApprovals: {
+    get enabled() {
+      return mocks.approvals;
+    },
+  },
 }));
 
 vi.mock('@app/lib/analytics/analytics-context', () => ({
@@ -71,5 +81,22 @@ describe('rail Downloads button', () => {
     render(() => <DownloadsButton />);
     fireEvent.click(screen.getByRole('button', { name: 'Downloads' }));
     expect(mocks.openSettings).toHaveBeenCalledExactlyOnceWith('Downloads');
+  });
+});
+
+describe('rail Approvals button', () => {
+  it('opens the approvals settings page from the main UI', () => {
+    render(() => <ApprovalsButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals' }));
+    expect(mocks.openSettings).toHaveBeenCalledExactlyOnceWith(
+      'SyncLogin Approvals'
+    );
+  });
+
+  it('is hidden while the demo approvals flag is off', () => {
+    mocks.approvals = false;
+    render(() => <ApprovalsButton />);
+    expect(screen.queryByRole('button', { name: 'Approvals' })).toBeNull();
+    mocks.approvals = true;
   });
 });

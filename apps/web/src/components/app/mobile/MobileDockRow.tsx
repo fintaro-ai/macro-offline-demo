@@ -7,6 +7,7 @@ import { SearchState } from '@app/features/command/mobile/mobileSearchState';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
 import { t } from '@app/lib/i18n';
 import { useSettingsState } from '@core/constant/SettingsState';
+import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
 import { useUserId } from '@core/context/user';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { hapticImpact } from '@core/mobile/haptics';
@@ -17,6 +18,7 @@ import CaretUpIcon from '@icon/system/regular/caret-up.svg';
 import DotsSixVerticalIcon from '@icon/system/regular/dots-six-vertical.svg';
 import IconGear from '@icon/system/regular/gear.svg';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
+import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import { Telemetry } from '@macro-inc/observability';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { cn } from '@ui';
@@ -56,7 +58,8 @@ function MoreViewsDrawer(props: {
   unread: NavigationUnread;
   onNavigate: (id: MobileDockNavId) => void;
 }) {
-  const { settingsOpen, toggleSettings } = useSettingsState();
+  const { settingsOpen, toggleSettings, openSettings } = useSettingsState();
+  const isTabAvailable = useSettingsTabAvailable();
   const [customizing, setCustomizing] = createSignal(false);
   let customizeButton: HTMLButtonElement | undefined;
 
@@ -109,6 +112,17 @@ function MoreViewsDrawer(props: {
                     <IconGear class="size-4 shrink-0" />
                     <span>{t('nav.settings')}</span>
                   </MobileDrawer.Close>
+                  {/* Demo builds: the approvals page (`enableDemoApprovals`). */}
+                  <Show when={isTabAvailable('SyncLogin Approvals')}>
+                    <MobileDrawer.Close
+                      as={MobileDrawer.Item}
+                      aria-label={t('settingsNav.tabSyncLoginApprovals')}
+                      onClick={() => openSettings('SyncLogin Approvals')}
+                    >
+                      <ShieldCheckIcon class="size-4 shrink-0" />
+                      <span>{t('settingsNav.tabSyncLoginApprovals')}</span>
+                    </MobileDrawer.Close>
+                  </Show>
                   {/* Demo builds: the demo controls (src/demo/README.md). */}
                   {DEMO_MODE && <DemoMoreMenuItem />}
                   <MobileDrawer.Item

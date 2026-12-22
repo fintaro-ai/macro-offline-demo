@@ -41,6 +41,7 @@ import { getPlatform, isPlatform } from '../util/platform';
 import {
   DEV_MODE_ENV,
   ENABLE_EMAIL,
+  enableDemoApprovals,
   enableDemoSyncLogin,
 } from './featureFlags';
 import { PERMISSION_IDS } from './permissions';
@@ -259,7 +260,7 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         icon: LockKeyIcon,
         keywords: ['sign in', 'login', 'passkey', 'devices', 'apps', 'sso'],
       }),
-      // Demo tools only (`enableDemoSyncLogin`).
+      // Demo builds (`enableDemoApprovals`), plain link included.
       tabItem('tabSyncLoginApprovals', {
         tab: 'SyncLogin Approvals',
         icon: ShieldCheckIcon,
@@ -501,8 +502,9 @@ export const useSettingsTabAvailable = () => {
       case 'Billing':
         return true;
       case 'SyncLogin':
-      case 'SyncLogin Approvals':
         return enableDemoSyncLogin.enabled;
+      case 'SyncLogin Approvals':
+        return enableDemoApprovals.enabled;
       case 'Email':
         return ENABLE_EMAIL;
       case 'Calendar':
