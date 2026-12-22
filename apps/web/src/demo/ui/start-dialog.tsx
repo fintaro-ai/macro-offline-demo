@@ -11,6 +11,10 @@ import { MeetingEntry } from '../meeting-live/entry';
 import { detach } from '../runtime/timing';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoLocale } from '../store/types';
+import {
+  setDemoWorkspaceTheme,
+  storeDemoWorkspaceThemeOffFor,
+} from '../workspace-theme/state';
 import { applyStartChoice, demoLocale, startNeedsReload } from './actions';
 import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
@@ -63,7 +67,7 @@ export function StartDialog(props: {
     );
   const [locale, setLocale] = createSignal<DemoLocale>(demoLocale());
   const [mode, setMode] = createSignal<StartChoice>('signed-in');
-  const [brandChanged, setBrandChanged] = createSignal(false);
+  const [pickedKit, setPickedKit] = createSignal<string>();
 
   const start = () =>
     shell.run(async () => {
@@ -72,16 +76,23 @@ export function StartDialog(props: {
         locale: locale(),
         mode: guided ? ('signed-in' as const) : (mode() as DemoStartFlow),
       };
+      // Original Macro leaves the workspace theme, which takes a reload.
+      const kit = pickedKit();
+      const leaving = kit !== undefined && storeDemoWorkspaceThemeOffFor(kit);
       // A start that reloads the page hands the tour to the next load.
-      if (guided && startNeedsReload(choice)) {
+      if (guided && (leaving || startNeedsReload(choice))) {
         rememberAfterReload({ kind: 'run' });
       }
 
       const reloading = await applyStartChoice(choice, {
-        brandChanged: brandChanged(),
+        brandChanged: kit !== undefined,
       });
       if (reloading) return;
       props.onStarted();
+      if (leaving) {
+        setDemoWorkspaceTheme(false, false);
+        return;
+      }
       if (guided) {
         detach(agent.runTour(), 'the live agent tour');
         return;
@@ -134,7 +145,7 @@ export function StartDialog(props: {
               </h3>
               <BrandSelect
                 label={t('demo.startBrand')}
-                onPicked={() => setBrandChanged(true)}
+                onPicked={(picked) => setPickedKit(picked.id)}
               />
               <p class="text-xs text-ink-muted">{t('demo.startBrandHint')}</p>
             </section>

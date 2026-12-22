@@ -100,6 +100,18 @@ describe('the page’s choice', () => {
     expect(localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY)).toBeNull();
   });
 
+  it.each([
+    '/?workspace-shell=Kira&demo-reset',
+    '/?s=jx&workspace-shell&demo-tools&demo-brand=macro',
+  ])('lets a key typed after the theme win, as in %s', async (url) => {
+    const plain = await load(url, 'Kira');
+    expect(plain.workspaceShellRequested()).toBe(false);
+    expect(localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY)).toBeNull();
+    expect(new URLSearchParams(location.search).has('workspace-shell')).toBe(
+      false
+    );
+  });
+
   it('keeps the choice beside another brand, and when the link names it', async () => {
     const branded = await load('/?demo-brand=kira', 'Kira');
     expect(branded.workspaceShellRequested()).toBe(true);

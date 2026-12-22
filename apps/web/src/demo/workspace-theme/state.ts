@@ -61,7 +61,8 @@ export function demoWorkspaceThemeReloading(): boolean {
   return on() && name() !== booted.name;
 }
 
-function apply(reopenControls: boolean): void {
+/** Writes the choice shown into storage and the address. */
+function persist(): void {
   const { on, name } = state();
   writeWorkspaceShellChoice(on(), name());
   // The address's value wins over the stored choice on the next load: it is
@@ -75,6 +76,10 @@ function apply(reopenControls: boolean): void {
       location.pathname + location.search
     );
   }
+}
+
+function apply(reopenControls: boolean): void {
+  persist();
   clearTimeout(reloadTimer);
   if (!demoWorkspaceThemeReloading()) return;
   reloadTimer = setTimeout(() => {
@@ -96,6 +101,14 @@ export function setDemoWorkspaceTheme(
 }
 
 /**
+ * Whether the theme covers `kitId`: under it Original Macro is not what the
+ * page shows, so a brand picker offers it rather than marking it applied.
+ */
+export function demoWorkspaceThemeCovers(kitId: string): boolean {
+  return kitId === ORIGINAL_KIT_ID && demoWorkspaceThemeRequested();
+}
+
+/**
  * A person picked a brand by hand: Original Macro means Macro's own interface
  * too, so a running workspace theme goes with that pick.
  */
@@ -103,8 +116,20 @@ export function leaveDemoWorkspaceThemeFor(
   kitId: string,
   reopenControls: boolean
 ): void {
-  if (kitId !== ORIGINAL_KIT_ID || !demoWorkspaceThemeRequested()) return;
+  if (!demoWorkspaceThemeCovers(kitId)) return;
   setDemoWorkspaceTheme(false, reopenControls);
+}
+
+/**
+ * The same pick for a caller that may reload by itself: stored at once, so
+ * that reload finds the theme off. True when the theme went; where the caller
+ * does not reload, it applies it with `setDemoWorkspaceTheme(false, …)`.
+ */
+export function storeDemoWorkspaceThemeOffFor(kitId: string): boolean {
+  if (!demoWorkspaceThemeCovers(kitId)) return false;
+  state().setOn(false);
+  persist();
+  return true;
 }
 
 /**

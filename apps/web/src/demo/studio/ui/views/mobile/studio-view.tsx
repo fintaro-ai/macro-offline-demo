@@ -4,6 +4,7 @@ import { SplitPanel } from '@components/app/split-panel';
 import { toast } from '@core/component/Toast/Toast';
 import { Badge, Button, Tabs } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { demoWorkspaceThemeCovers } from '../../../../workspace-theme/state';
 import { contrastMatrix, fixAllPairs, isOriginalKit } from '../../../engine';
 import type { BrandKit, ThemeMode } from '../../../engine/types';
 import { PRESET_GROUPS } from '../../../presets';
@@ -20,7 +21,9 @@ import { changedTokens, countsAsFailing, withTheme } from '../../theme-edits';
 /** A brand row: its mark, name, status note, and Apply or Active. */
 function PhoneKitRow(props: { kit: BrandKit }) {
   const ui = useStudioUi();
-  const active = () => ui.studio.activeKit().id === props.kit.id;
+  const active = () =>
+    ui.studio.activeKit().id === props.kit.id &&
+    !demoWorkspaceThemeCovers(props.kit.id);
   return (
     <li
       class="flex min-h-14 items-center gap-3 px-4 py-2"

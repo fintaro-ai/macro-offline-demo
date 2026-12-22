@@ -922,7 +922,7 @@ everything else.
 | `macro-demo:world:ui-kit` | The UI kit a `?demo-ui` link asked for (`variants/ui-request.ts`); it lets `#/variants/<kit>` open for that kit without the demo's tools. Cleared by a full reset and by `?demo-ui=macro`. |
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
-| `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a language or a start switch; a reset removes it, as does a link that asks for Original Macro (`?demo-brand=macro`) without naming the theme. The link's `?workspace-shell` is read on every load and wins over it. |
+| `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a language or a start switch; a reset removes it, as does a link that asks for Original Macro (`?demo-brand=macro`) without naming the theme after it. The link's `?workspace-shell` is read on every load and wins over it. |
 | `macro-demo:overview-view`, `macro-demo:gallery-view`, `macro-demo:studio-gallery-view` | The card size or the list (`size`: `small`, `medium`, `large` or `list`; values stored before the list still load) and the folded sections of the demo overview and of the gallery page, and the Branding Studio gallery's „Karten / Liste“ (`list` or a card size, no folds) (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
 | `macro-demo:overview-modules` | The overview's Modules section: its on/off filter (`gallery/view-state.ts`); cards or list follow `macro-demo:overview-view`, a per-viewer convenience, kept and cleared like `macro-demo:overview-view`. |
 | `macro-demo:netzplan-view` | The [Netzplan](#netzplan-netzplan)'s view, `map` or `list` (`netzplan/view-state.ts`); absent means the map on a desktop and the list on a phone. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ with `macro-demo:shell` (`clearShellState`). An opened snapshot file is never stored. |
@@ -2893,12 +2893,13 @@ of the demo, selectable the way Desktop tabs is. The shell itself, its
   switching off also leaves a `#/workspace/<page>` route, which exists only
   while the theme is on.
 - **Back to Macro**: a reset (`?demo-reset` and the in-app reset) forgets the
-  choice. So does asking for Original Macro: `?demo-brand=macro` without
-  `?workspace-shell`, a pick of Original Macro in a brand picker or the
+  choice. So does asking for Original Macro: `?demo-brand=macro` (either link
+  key wins over a `?workspace-shell` before it, and loses to one after it, as
+  `demoLink` writes them), a pick of Original Macro in a brand picker or the
   Branding Studio (`leaveDemoWorkspaceThemeFor`; the Studio does not mark
-  Original Macro active while the theme covers it), and a look card, whose
-  link names `workspace-shell=off` and which reloads even in the dock. Other
-  brands keep the theme and recolour it.
+  Original Macro active while the theme covers it; the start dialog applies the
+  pick on start), and a look card, whose link names `workspace-shell=off` and
+  which reloads even in the dock. Other brands keep the theme and recolour it.
 - **Link**: `?workspace-shell` (on), `?workspace-shell=<name>` (on, named),
   `?workspace-shell=off`; it counts as a start choice (`START_PARAMS`), so a
   link that carries it opens without the start dialog. It combines with

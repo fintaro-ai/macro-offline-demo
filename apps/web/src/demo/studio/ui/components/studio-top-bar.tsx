@@ -8,7 +8,10 @@ import { setThemeMode, themeMode } from '@theme/signals/themeSignals';
 import { applyTheme, resolveActiveThemeId } from '@theme/utils/themeUtils';
 import { Button, Dropdown, Tabs } from '@ui';
 import { For, Show } from 'solid-js';
-import { leaveDemoWorkspaceThemeFor } from '../../../workspace-theme/state';
+import {
+  demoWorkspaceThemeCovers,
+  leaveDemoWorkspaceThemeFor,
+} from '../../../workspace-theme/state';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS } from '../../presets';
@@ -66,7 +69,9 @@ export function KitSwitcher() {
           <p class="px-3 pt-2 pb-1 text-xs text-ink-muted">{note()}</p>
         </Show>
         <Dropdown.RadioGroup
-          value={ui.kit().id}
+          // A radio group reports only a new value: under the theme Original
+          // Macro is not marked, so picking it counts.
+          value={demoWorkspaceThemeCovers(ui.kit().id) ? '' : ui.kit().id}
           onChange={(id) => {
             ui.studio.activate(id);
             leaveDemoWorkspaceThemeFor(id, false);

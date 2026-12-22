@@ -2,10 +2,9 @@
 // Macro and the official Kira Secure Suite and Fintaro kits (plus the active kit), applied
 // live through the Branding Studio's public engine API.
 import { Select } from '@ui';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
-import { leaveDemoWorkspaceThemeFor } from '../workspace-theme/state';
 import { demoLocale } from './actions';
 
 /** Featured kits offered beside Original Macro. */
@@ -64,6 +63,7 @@ export function BrandSelect(props: {
     featuredKits(studio.kits(), studio.activeKit())
   );
   const locale = (): DemoLocale => demoLocale();
+  const [open, setOpen] = createSignal(false);
   return (
     <Select<BrandKit>
       class="w-full min-w-0"
@@ -71,11 +71,14 @@ export function BrandSelect(props: {
       optionValue="id"
       optionTextValue="name"
       value={studio.activeKit()}
+      onOpenChange={setOpen}
       onChange={(kit) => {
         if (!kit) return;
+        // The select reports its value again when its options change. A pick
+        // is made in the open list, or is another kit (keys on the trigger).
+        const picked = open() || kit.id !== studio.activeKit().id;
         studio.activate(kit.id);
-        leaveDemoWorkspaceThemeFor(kit.id, true);
-        props.onPicked?.(kit);
+        if (picked) props.onPicked?.(kit);
       }}
       disallowEmptySelection
       itemComponent={(itemProps) => (

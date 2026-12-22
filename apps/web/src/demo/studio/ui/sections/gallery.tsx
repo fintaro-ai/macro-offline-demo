@@ -24,7 +24,7 @@ import {
   writeViewPrefs,
 } from '../../../gallery/view-state';
 import { ViewTabs } from '../../../gallery/view-toolbar';
-import { demoWorkspaceThemeRequested } from '../../../workspace-theme/state';
+import { demoWorkspaceThemeCovers } from '../../../workspace-theme/state';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS, type PresetGroup } from '../../presets';
@@ -335,7 +335,7 @@ export function GallerySection() {
                   kit={kit()}
                   active={
                     ui.studio.activeKit().id === kit().id &&
-                    !demoWorkspaceThemeRequested()
+                    !demoWorkspaceThemeCovers(kit().id)
                   }
                   onApply={() => applyKit(ui, kit())}
                 />
