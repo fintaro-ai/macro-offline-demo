@@ -93,7 +93,7 @@ describe('gallery cards', () => {
 
   it('opens the Warmthunder window desktop under Kira in dark, in German', () => {
     expect(galleryLink(HREF, card('kits-warmthunder-kira-dark'), 'de')).toBe(
-      'https://example.test/demo/?demo-preset=original&demo-clean&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=dark&demo-focus=classic&demo-ui=warmthunder'
+      'https://example.test/demo/?demo-preset=original&demo-clean&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=dark&demo-focus=classic&demo-ui=warmthunder&workspace-shell=off'
     );
   });
 

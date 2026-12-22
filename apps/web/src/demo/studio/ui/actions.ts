@@ -3,9 +3,9 @@ import { toast } from '@core/component/Toast/Toast';
 import { downloadFile } from '@filesystem/download';
 import { confirmDialog } from '@ui';
 import { ResultAsync } from 'neverthrow';
+import { leaveDemoWorkspaceThemeFor } from '../../workspace-theme/state';
 import type { KitParseError } from '../engine';
 import type { BrandKit } from '../engine/types';
-import { leaveDemoWorkspaceThemeFor } from '../../workspace-theme/state';
 import type { StudioUi } from './context';
 
 /** Why a brand.json was refused, in words. */
