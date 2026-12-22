@@ -5,6 +5,7 @@ import { Select } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
+import { leaveDemoWorkspaceThemeFor } from '../workspace-theme/state';
 import { demoLocale } from './actions';
 
 /** Featured kits offered beside Original Macro. */
@@ -73,6 +74,7 @@ export function BrandSelect(props: {
       onChange={(kit) => {
         if (!kit) return;
         studio.activate(kit.id);
+        leaveDemoWorkspaceThemeFor(kit.id, true);
         props.onPicked?.(kit);
       }}
       disallowEmptySelection

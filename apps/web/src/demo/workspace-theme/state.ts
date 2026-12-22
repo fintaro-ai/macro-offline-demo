@@ -15,6 +15,7 @@ import {
 } from '@app/features/workspace-shell/request';
 import { type Accessor, createSignal, type Setter } from 'solid-js';
 import { RELOAD_DELAY_MS, reloadDemoPage } from '../settings/state';
+import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { flushUrlState } from '../url-state/notify';
 
 export { WORKSPACE_SHELL_NAME_MAX_LENGTH };
@@ -92,6 +93,18 @@ export function setDemoWorkspaceTheme(
 ): void {
   state().setOn(on);
   apply(reopenControls);
+}
+
+/**
+ * A person picked a brand by hand: Original Macro means Macro's own interface
+ * too, so a running workspace theme goes with that pick.
+ */
+export function leaveDemoWorkspaceThemeFor(
+  kitId: string,
+  reopenControls: boolean
+): void {
+  if (kitId !== ORIGINAL_KIT_ID || !demoWorkspaceThemeRequested()) return;
+  setDemoWorkspaceTheme(false, reopenControls);
 }
 
 /**

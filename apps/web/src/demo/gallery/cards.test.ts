@@ -106,6 +106,8 @@ describe('gallery cards', () => {
     expect(plain.get(DEMO_FOCUS_PARAM)).toBe('classic');
     expect(plain.get(DEMO_START_PARAM)).toBe('signed-in');
     expect(plain.get(DEMO_LOCALE_PARAM)).toBe('en');
+    // A card shows Macro's interface, whatever theme the viewer stored.
+    expect(plain.get('workspace-shell')).toBe('off');
     // Original Macro has no kit logo to place.
     expect(plain.has(DEMO_LOGO_PARAM)).toBe(false);
 

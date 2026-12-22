@@ -89,6 +89,26 @@ describe('the page’s choice', () => {
     expect(localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY)).toBeNull();
   });
 
+  it.each([
+    '/?demo-reset',
+    '/?demo-brand=macro',
+    '/?demo-brand=Original',
+    '/?demo-brand=macro-original&demo-tools',
+  ])('forgets the stored choice for %s, a plain-app link', async (url) => {
+    const plain = await load(url, 'Kira');
+    expect(plain.workspaceShellRequested()).toBe(false);
+    expect(localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps the choice beside another brand, and when the link names it', async () => {
+    const branded = await load('/?demo-brand=kira', 'Kira');
+    expect(branded.workspaceShellRequested()).toBe(true);
+    const named = await load('/?demo-brand=macro&workspace-shell=Kira');
+    expect(named.workspaceShellName()).toBe('Kira');
+    const reset = await load('/?demo-reset&workspace-shell', 'Kira');
+    expect(reset.workspaceShellRequested()).toBe(true);
+  });
+
   it('reads the stored choice without a link, and lets the link win', async () => {
     const stored = await load('/', 'Kira');
     expect(stored.workspaceShellRequested()).toBe(true);

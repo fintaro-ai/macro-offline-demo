@@ -2,32 +2,51 @@
  * Whether this browser asked for the workspace shell in a demo build, and
  * under which name. `?workspace-shell` turns it on, `?workspace-shell=<name>`
  * also names the wordmark, and `?workspace-shell=off` turns it off again; the
- * choice is remembered in localStorage. The key carries the demo's storage
- * prefix, so the demo's resets keep it (`demo/lifecycle.ts`). Builds outside
- * the demo ignore the URL and read only `VITE_WORKSPACE_SHELL` and
- * `VITE_WORKSPACE_SHELL_NAME` (`WORKSPACE_SHELL` in `featureFlags.ts`).
+ * choice is remembered in localStorage. A link without the parameter that asks
+ * for the plain app, a `?demo-reset` or Original Macro by name
+ * (`?demo-brand=macro`), forgets the choice too, as an in-app reset does
+ * (`demo/lifecycle.ts`). Builds outside the demo ignore the URL and read only
+ * `VITE_WORKSPACE_SHELL` and `VITE_WORKSPACE_SHELL_NAME` (`WORKSPACE_SHELL` in
+ * `featureFlags.ts`).
  *
- * Imports only `demo/mode` (which imports nothing): `featureFlags.ts`
- * evaluates it while the app still loads.
+ * Imports only `demo/mode` and `demo/url-state/params` (which import
+ * nothing): `featureFlags.ts` evaluates it while the app still loads.
  */
 import { DEMO_MODE } from '@app/demo/mode';
+import {
+  DEMO_BRAND_KEY,
+  ORIGINAL_BRAND_WORDS,
+} from '@app/demo/url-state/params';
 
 export const WORKSPACE_SHELL_PARAM = 'workspace-shell';
 export const WORKSPACE_SHELL_STORAGE_KEY = 'macro-demo:workspace-shell';
 
 /** What localStorage holds while the shell is on without a name. */
 const ON_WITHOUT_NAME = '1';
+/** `demo/lifecycle.ts`'s one-shot reset. */
+const RESET_PARAM = 'demo-reset';
 const OFF_VALUES = ['off', '0', 'false'];
 export const WORKSPACE_SHELL_NAME_MAX_LENGTH = 32;
 const NAME_MAX_LENGTH = WORKSPACE_SHELL_NAME_MAX_LENGTH;
 
+/** Whether a link asks for the app as Macro ships it. */
+function asksForPlainApp(search: URLSearchParams): boolean {
+  if (search.has(RESET_PARAM)) return true;
+  const brand = search.get(DEMO_BRAND_KEY)?.trim().toLowerCase();
+  return brand !== undefined && ORIGINAL_BRAND_WORDS.includes(brand);
+}
+
 function readStored(): string | null {
   try {
-    const param = new URLSearchParams(location.search).get(
-      WORKSPACE_SHELL_PARAM
-    );
-    if (param === null)
-      return localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY);
+    const search = new URLSearchParams(location.search);
+    const param = search.get(WORKSPACE_SHELL_PARAM);
+    if (param === null) {
+      if (!asksForPlainApp(search)) {
+        return localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY);
+      }
+      localStorage.removeItem(WORKSPACE_SHELL_STORAGE_KEY);
+      return null;
+    }
     if (OFF_VALUES.includes(param)) {
       localStorage.removeItem(WORKSPACE_SHELL_STORAGE_KEY);
       return null;

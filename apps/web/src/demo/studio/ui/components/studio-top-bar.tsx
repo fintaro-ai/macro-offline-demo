@@ -11,6 +11,7 @@ import { For, Show } from 'solid-js';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS } from '../../presets';
+import { leaveDemoWorkspaceThemeFor } from '../../../workspace-theme/state';
 import { useStudioUi } from '../context';
 import { localized } from '../kit-text';
 import { PREVIEW_TARGETS, type PreviewTarget, previewLabel } from '../preview';
@@ -66,7 +67,10 @@ export function KitSwitcher() {
         </Show>
         <Dropdown.RadioGroup
           value={ui.kit().id}
-          onChange={(id) => ui.studio.activate(id)}
+          onChange={(id) => {
+            ui.studio.activate(id);
+            leaveDemoWorkspaceThemeFor(id, false);
+          }}
         >
           <For each={groups()}>
             {(group) => (
