@@ -2,7 +2,7 @@ Lizenzen der mitgelieferten Teile
 
 1. Macro-Client im Ordner macro/ (mit KIRA-Gestaltung)
    GNU Affero General Public License, Version 3. Voller Text: macro/LICENSE.txt
-   Vollständiger Quelltext dieser Fassung: https://github.com/fintaro-ai/macro-offline-demo/tree/956b810ead25f46c0ff1f649f289109b58229377/apps/firmenspiel
+   Vollständiger Quelltext dieser Fassung: https://github.com/fintaro-ai/macro-offline-demo/tree/d62a33a05b0babaf7951b140ec8c9715cce5111b/apps/firmenspiel
    Projekt, aus dem der Client stammt: https://github.com/fintaro-ai/macro-offline-demo
    Geänderte Teile und Datum: macro/kira/AENDERUNGEN.txt, Quelltext der Änderungen: macro/kira/quelle/
    Der Client enthält weitere freie Bibliotheken. Deren Hinweise stehen im Quelltext-Archiv oben.
