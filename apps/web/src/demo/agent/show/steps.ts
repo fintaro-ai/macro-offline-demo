@@ -36,6 +36,7 @@ import {
   samePose,
   type WorldPose,
 } from './core/world-pose';
+import { type Glide, glideTo } from './glide';
 import { RECORDING } from './recording';
 import { arrangePage, rectOnPage } from './stage';
 import {
@@ -70,6 +71,8 @@ const VOICE_PATIENCE = 2.2;
 const LISTEN_MS = 60;
 const CAMERA_MS = 820;
 const CAMERA_REDUCED_MS = 1;
+/** The mark fades before the page scrolls away under it. */
+const MARK_LEAVES_MS = 160;
 /** An element closer to the window's edge than this is scrolled to its middle. */
 const SCROLL_EDGE_SHARE = 0.2;
 const CLOSER_ZOOM = 1.45;
@@ -144,15 +147,22 @@ export function gestureStep(how: Gesture): AgentStep {
 /** The page the visitor works on stays where it is. */
 const cameraMoves = () => showState.yours === undefined;
 
-async function moveWorld(screen: CallContext, to: WorldPose): Promise<void> {
+async function moveWorld(
+  screen: CallContext,
+  to: WorldPose,
+  glide?: Glide
+): Promise<void> {
   const from = { ...showState.world };
-  if (samePose(from, to)) return;
+  if (samePose(from, to) && !glide) return;
+  const still = prefersReducedMotion();
   // The mark belongs to the last place shown; it would trail behind the page.
   screen.unmark();
-  const ms = prefersReducedMotion() ? CAMERA_REDUCED_MS : CAMERA_MS;
-  await screen.animate(ms, (p) =>
-    placeWorld(p >= 1 ? to : mixPose(from, to, easeInOut(p)))
-  );
+  if (glide && !still) await screen.animate(MARK_LEAVES_MS);
+  await screen.animate(still ? CAMERA_REDUCED_MS : CAMERA_MS, (p) => {
+    const eased = p >= 1 ? 1 : easeInOut(p);
+    glide?.(eased);
+    placeWorld(p >= 1 ? to : mixPose(from, to, eased));
+  });
 }
 
 /**
@@ -177,15 +187,14 @@ export function closer(
       const edge = view.height * SCROLL_EDGE_SHARE;
       const inside =
         before.top >= edge && before.top + before.height <= view.height - edge;
-      element.scrollIntoView({
-        block: inside ? 'nearest' : 'center',
-        inline: 'nearest',
-      });
+      const glide = glideTo(element, inside ? 'nearest' : 'center');
       const page = rectOnPage(element);
+      glide?.(0);
       mark('closer', showState.act?.id ?? '');
       await moveWorld(
         screen,
-        closerPose(page, view, options.zoom ?? CLOSER_ZOOM)
+        closerPose(page, view, options.zoom ?? CLOSER_ZOOM),
+        glide
       );
     },
     {
