@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+
 /** Shared by preview cards and their async boundaries; no document data required. */
 export function DocumentPreviewIconSkeleton(props: { label?: string }) {
   return (
@@ -14,7 +16,7 @@ export function DocumentPreviewSkeleton() {
   return (
     <div
       role="status"
-      aria-label="Loading document preview"
+      aria-label={t('coreUi.loadingPreview')}
       class="w-full px-3 py-2.5"
     >
       <div

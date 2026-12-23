@@ -4,6 +4,7 @@
  * the agent to do it.
  */
 
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -36,7 +37,7 @@ export function MakeDocumentFromMessage(props: {
       });
       if (!alive) return;
       if (!documentId) {
-        toast.failure("Couldn't make a doc");
+        toast.failure(t('agentChat.makeDocFailed'));
         return;
       }
       openWithSplit(
@@ -46,7 +47,7 @@ export function MakeDocumentFromMessage(props: {
       setOpenedDocument(documentId);
     } catch (error) {
       if (!alive) return;
-      toast.failure("Couldn't make a doc");
+      toast.failure(t('agentChat.makeDocFailed'));
       Telemetry.error(error, { surface: 'agent-message-document' });
     } finally {
       if (alive) setSaving(false);
@@ -68,7 +69,7 @@ export function MakeDocumentFromMessage(props: {
       <Show when={saving()} fallback={<FilePlus class="size-4 shrink-0" />}>
         <Spinner class="size-4 shrink-0 animate-spin" />
       </Show>
-      {saving() ? 'Making a doc' : 'Make a doc'}
+      {saving() ? t('agentChat.makingDoc') : t('agentChat.makeDoc')}
     </Button>
   );
 }

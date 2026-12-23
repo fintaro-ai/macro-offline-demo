@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { CustomScrollbar } from '@core/component/CustomScrollbar';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { HoverCard } from '@core/component/HoverCard';
@@ -243,7 +244,8 @@ function RecipientComboboxItem(props: RecipientComboboxItemProps): JSX.Element {
                       </Show>
                     }
                   >
-                    <strong class="font-semibold">Invite</strong> {email}
+                    <strong class="font-semibold">{t('coreUi.invite')}</strong>{' '}
+                    {email}
                   </Show>
                 </p>
               </Combobox.ItemLabel>
@@ -443,7 +445,9 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
   }
 
   const placeholderText = () => {
-    return props.selectedOptions.length === 0 ? 'Select recipients' : undefined;
+    return props.selectedOptions.length === 0
+      ? t('coreUi.selectRecipients')
+      : undefined;
   };
 
   const userId = useUserId();
@@ -468,7 +472,7 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
       if (inputEl) inputEl.value = '';
 
       setIsOpen(false);
-      return toast.failure('You cannot add yourself');
+      return toast.failure(t('coreUi.cannotAddSelf'));
     }
 
     // We can only select one channel at a time
@@ -1241,7 +1245,7 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
           </Layer>
         </Combobox.Portal>
         <Combobox.ErrorMessage class="text-xs text-failure mt-1">
-          *At least one participant is required
+          {t('coreUi.needParticipant')}
         </Combobox.ErrorMessage>
       </Combobox>
     </Layer>

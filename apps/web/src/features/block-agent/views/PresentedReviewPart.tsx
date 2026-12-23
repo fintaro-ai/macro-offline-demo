@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isSessionArchived } from '@service-agent-harness/session-archive';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import type { ReviewUpdates } from '../../agent-reviews/queries/reviews';
@@ -90,7 +91,7 @@ export function PresentedReviewPart(props: {
         onDecisionFailed={() => setPendingDecision(undefined)}
       />
       <Show when={responding()}>
-        <WorkingLine label="Responding" />
+        <WorkingLine label={t('agentChat.responding')} />
       </Show>
     </>
   );

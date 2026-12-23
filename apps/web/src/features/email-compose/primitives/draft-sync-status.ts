@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { deferredGate } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -58,17 +59,16 @@ export function createDraftSyncStatus(options: {
     if (!draft || draft.acknowledgedRevision >= draft.revision) return;
     if (options.connectivity.looksOffline())
       return {
-        message: 'Saved on this device; waiting to sync',
-        detail: 'Changes stay on this device until you are back online.',
+        message: t('emailCompose.savedOnDevice'),
+        detail: t('emailCompose.untilOnline'),
         failed: false,
         canKeepEditing: false,
       };
 
     if (!restarting() || !stalled()) return;
     return {
-      message: 'Saved on this device; waiting to sync',
-      detail:
-        'Changes stay on this device until draft synchronization resumes.',
+      message: t('emailCompose.savedOnDevice'),
+      detail: t('emailCompose.untilSync'),
       failed: false,
       action: availability() === 'unavailable' ? 'retry' : undefined,
       canKeepEditing: false,
@@ -80,8 +80,8 @@ export function createDraftSyncStatus(options: {
     const draft = local();
     if (saved.error)
       return {
-        message: 'Unable to read local draft status.',
-        detail: 'Retry to check the saved draft.',
+        message: t('emailCompose.statusUnreadable'),
+        detail: t('emailCompose.retryToCheck'),
         failed: true,
         action: 'retry',
         canKeepEditing: false,
@@ -93,10 +93,9 @@ export function createDraftSyncStatus(options: {
     if (disk !== 'failed' && availability() === 'recovery-required') {
       return {
         message: draft
-          ? 'Saved on this device; waiting to sync'
-          : 'Draft synchronization unavailable',
-        detail:
-          'Queued changes are preserved. Update or reload Macro to recover local storage.',
+          ? t('emailCompose.savedOnDevice')
+          : t('emailCompose.syncUnavailable'),
+        detail: t('emailCompose.changesPreserved'),
         failed: true,
         action: 'reload',
         canKeepEditing: false,
@@ -106,17 +105,17 @@ export function createDraftSyncStatus(options: {
     return {
       message:
         disk === 'failed'
-          ? 'Changes could not be saved on this device'
-          : 'Draft could not be synced',
+          ? t('emailCompose.notSavedOnDevice')
+          : t('emailCompose.draftNotSynced'),
       detail:
         disk === 'failed'
-          ? 'Keep this editor open until saving succeeds.'
+          ? t('emailCompose.keepOpen')
           : discardFailed()
-            ? 'Discard could not be confirmed.'
+            ? t('emailCompose.discardUnconfirmed')
             : draft?.status === 'unconfirmed'
-              ? 'The last save could not be confirmed.'
+              ? t('emailCompose.saveUnconfirmed')
               : draft?.status === 'failed'
-                ? 'The server could not save this draft.'
+                ? t('emailCompose.serverNotSaved')
                 : undefined,
       failed,
       action: discardFailed() ? 'retry-discard' : 'retry',
@@ -142,9 +141,7 @@ export function createDraftSyncStatus(options: {
     busy,
     error: () =>
       actionError() ??
-      (saved.error
-        ? 'Unable to read local draft status. Retry to check the saved draft.'
-        : undefined),
+      (saved.error ? t('emailCompose.statusUnreadableRetry') : undefined),
     retry: () => {
       fireAndForget(
         run(

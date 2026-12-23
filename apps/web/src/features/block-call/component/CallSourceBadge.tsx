@@ -7,8 +7,15 @@ import { Badge, badgeTriggerClasses } from '@ui';
 import { Show } from 'solid-js';
 
 /** Where an imported call came from, linking back to it when it can. */
-export function CallSourceBadge(props: { source: CallRecordSource }) {
-  const name = () => importedCallProviderName(props.source.provider);
+export function CallSourceBadge(props: {
+  source: CallRecordSource;
+  /** Stands in for the provider's name. */
+  label?: string;
+}) {
+  const name = () => {
+    const provider = importedCallProviderName(props.source.provider);
+    return provider && (props.label ?? provider);
+  };
   return (
     <Show when={name()}>
       {(name) => (

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   getPermissions,
   hasPermissions,
@@ -140,7 +141,7 @@ function InlineTaskTitleValue(props: {
       data-lexical-interactive
       tabIndex={props.canEdit() && !editing() ? 0 : undefined}
       role={props.canEdit() && !editing() ? 'button' : undefined}
-      aria-label={props.canEdit() && !editing() ? `Edit task title: ${name()}` : undefined}
+      aria-label={props.canEdit() && !editing() ? t('coreUi.editTaskTitle', { name: name() }) : undefined}
       on:focus={beginEditing}
       on:keydown={(event) => {
         if (!props.canEdit()) return;
@@ -175,19 +176,29 @@ function InlineTaskTitleValue(props: {
         beginEditing();
       }}
     >
-      <Show when={editing()} fallback={name().replaceAll('\n', ' ').trim() || <span class="text-ink-placeholder">Task name…</span>}>
-        <span class="relative inline-grid min-w-[2ch] align-baseline" classList={{ 'max-w-full': !!draft() }}>
+      <Show
+        when={editing()}
+        fallback={
+          name().replaceAll('\n', ' ').trim() || (
+            <span class="text-ink-placeholder">{t('coreUi.taskName')}</span>
+          )
+        }
+      >
+        <span
+          class="relative inline-grid min-w-[2ch] align-baseline"
+          classList={{ 'max-w-full': !!draft() }}
+        >
           <span aria-hidden="true" class="invisible whitespace-pre">
-            {draft() || 'Task name…'}
+            {draft() || t('coreUi.taskName')}
           </span>
           <input
             ref={input}
             type="text"
-            aria-label="Task title"
+            aria-label={t('coreUi.taskTitle')}
             class="absolute inset-0 w-full min-w-0 m-0 border-0 bg-transparent p-0 text-inherit outline-none placeholder:text-ink-placeholder"
             style={{ font: 'inherit' }}
             value={draft()}
-            placeholder="Task name…"
+            placeholder={t('coreUi.taskName')}
             on:input={(event) => setDraft(event.currentTarget.value)}
             on:pointerdown={(event) => event.stopPropagation()}
             on:mousedown={(event) => event.stopPropagation()}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import CaretUp from '@icon/system/regular/caret-up.svg';
 import MagnifyingGlass from '@icon/system/regular/magnifying-glass.svg';
@@ -98,7 +99,7 @@ function FindBarSubmitButton() {
     <Button
       size="icon-sm"
       variant="ghost"
-      aria-label="Search"
+      aria-label={t('coreUi.search')}
       onClick={() => controller.submit()}
       classList={{
         '!text-accent':
@@ -163,7 +164,7 @@ function FindBarInput(props: { placeholder?: string; autofocus?: boolean }) {
       ref={inputEl}
       type="text"
       class="min-w-0 flex-1 bg-transparent border-0 px-1 text-sm text-ink placeholder:text-ink-placeholder focus:outline-none focus:ring-0"
-      placeholder={props.placeholder ?? 'Find'}
+      placeholder={props.placeholder ?? t('coreUi.find')}
       value={controller.query()}
       onInput={(e) => controller.setQuery(e.currentTarget.value)}
       onKeyDown={handleKeyDown}
@@ -194,7 +195,11 @@ function FindBarPreviousButton() {
     <Button
       size="icon-sm"
       variant="ghost"
-      aria-label={direction() === 'desc' ? 'Next match' : 'Previous match'}
+      aria-label={
+        direction() === 'desc'
+          ? t('coreUi.nextMatch')
+          : t('coreUi.previousMatch')
+      }
       disabled={
         direction() === 'desc'
           ? !controller.canNext()
@@ -215,7 +220,11 @@ function FindBarNextButton() {
     <Button
       size="icon-sm"
       variant="ghost"
-      aria-label={direction() === 'desc' ? 'Previous match' : 'Next match'}
+      aria-label={
+        direction() === 'desc'
+          ? t('coreUi.previousMatch')
+          : t('coreUi.nextMatch')
+      }
       disabled={
         direction() === 'desc'
           ? !controller.canPrevious()
@@ -236,7 +245,7 @@ function FindBarCloseButton() {
     <Button
       size="icon-sm"
       variant="ghost"
-      aria-label="Close find bar"
+      aria-label={t('coreUi.closeFind')}
       onClick={() => controller.close()}
     >
       <X class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />

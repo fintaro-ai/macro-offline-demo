@@ -1,9 +1,14 @@
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import type { z } from 'zod';
 import type {
   invitationParticipantSchema,
   invitationSnapshotSchema,
   invitationTimeSchema,
 } from './calendar-invitation-schema';
+
+/** English keeps the browser's order; others follow the interface. */
+export const invitationLocale = () =>
+  interfaceLanguage() === 'en' ? undefined : formatLocale();
 
 export type InvitationDateTime = z.infer<typeof invitationTimeSchema>;
 export type InvitationParticipant = z.infer<typeof invitationParticipantSchema>;
@@ -147,7 +152,7 @@ export function invitationSchedule(
   timeZone: string
 ): { when: string; secondary?: string } {
   const start = invite.start ?? invite.recurrence_id;
-  if (!start) return { when: 'Time not included in this notification' };
+  if (!start) return { when: t('emailMessage.timeNotIncluded') };
   // Date-only and floating values are formatted as wall times in UTC, never
   // interpreted as instants in the viewer's zone.
   const date = new Date(
@@ -156,9 +161,9 @@ export function invitationSchedule(
       : `${start.value}${start.kind === 'date' ? 'T00:00:00' : ''}Z`
   );
   if (!Number.isFinite(date.getTime()))
-    return { when: 'Time unavailable — view original email' };
+    return { when: t('emailMessage.timeUnavailable') };
   const zone = start.kind === 'zoned' ? timeZone : 'UTC';
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const dateFormat = new Intl.DateTimeFormat(invitationLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -176,10 +181,10 @@ export function invitationSchedule(
         : date;
     return {
       when: `${dateFormat.format(date)}${last > date ? ` – ${dateFormat.format(last)}` : ''}`,
-      secondary: 'All day',
+      secondary: t('emailMessage.allDay'),
     };
   }
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(invitationLocale(), {
     hour: 'numeric',
     minute: '2-digit',
     hour12,
@@ -199,7 +204,7 @@ export function invitationSchedule(
       : undefined;
   const timeZoneName =
     start.kind === 'zoned'
-      ? new Intl.DateTimeFormat(undefined, {
+      ? new Intl.DateTimeFormat(invitationLocale(), {
           timeZone: zone,
           timeZoneName: 'short',
         })
@@ -211,7 +216,7 @@ export function invitationSchedule(
   return {
     when,
     secondary: start.time_zone
-      ? `Timezone unresolved: ${start.time_zone}. Check the original invitation.`
-      : 'Floating time — no timezone supplied.',
+      ? t('emailMessage.timezoneUnresolved', { zone: start.time_zone })
+      : t('emailMessage.floatingTime'),
   };
 }

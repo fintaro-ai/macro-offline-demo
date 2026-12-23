@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { ChatMessageMarkdown } from '@core/component/AI/component/message/ChatMessageMarkdown';
 import { replaceCitations } from '@core/component/LexicalMarkdown/citationsUtils';
@@ -184,8 +185,8 @@ export function AssistantMessage(props: {
                   class="p-1 text-ink-extra-muted hover:text-ink-muted"
                   tooltip={
                     isLoading()
-                      ? 'Opening assistant response in Notes'
-                      : 'Edit assistant response in Notes'
+                      ? t('coreUi.openInNotes')
+                      : t('coreUi.editInNotes')
                   }
                   onClick={() => {
                     if (isLoading()) return;
@@ -211,9 +212,7 @@ export function AssistantMessage(props: {
                   size="icon-sm"
                   class="p-1 text-ink-extra-muted hover:text-ink-muted"
                   tooltip={
-                    copied()
-                      ? 'Copied assistant response'
-                      : 'Copy assistant response'
+                    copied() ? t('coreUi.answerCopied') : t('coreUi.copyAnswer')
                   }
                   onClick={handleCopy}
                 >

@@ -5,7 +5,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
 import { followKeyboardViewport } from '@core/mobile/viewport-insets';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
-import { IMAGE_INPUT_WARNING } from '../state/image-input';
+import { imageInputWarning } from '../state/image-input';
 /**
  * The agent block's composer: the chat input's look and its markdown editing
  * surface (`MarkdownShell` over a lean `EditorConfigBuilder`), including `@`
@@ -184,7 +184,7 @@ export function AgentInput(props: AgentInputProps) {
       props.supportsImages === false
         ? files.filter((file) => getAttachmentKindFromFile(file) !== 'image')
         : files;
-    if (accepted.length !== files.length) toast.failure(IMAGE_INPUT_WARNING);
+    if (accepted.length !== files.length) toast.failure(imageInputWarning());
     if (accepted.length) props.onAttachFiles?.(accepted);
   };
 
@@ -389,7 +389,7 @@ export function AgentInput(props: AgentInputProps) {
                   sits on the composer's edge, not inside it. */}
               <Input.DropOverlay
                 class="rounded-[26.25px] touch:rounded-3xl"
-                hint="Drop files here to send them to the agent"
+                hint={t('agentChat.dropFiles')}
               />
             </Show>
             <div
@@ -431,8 +431,7 @@ export function AgentInput(props: AgentInputProps) {
                     initialValue={markdown()}
                     disabled={props.readOnly}
                     placeholder={
-                      props.placeholder ??
-                      'Message the agent, @mention anything'
+                      props.placeholder ?? t('agentChat.placeholder')
                     }
                     autofocus={
                       !props.readOnly &&
@@ -489,15 +488,15 @@ export function AgentInput(props: AgentInputProps) {
                       fallback={
                         <SendButton
                           appearance="composer"
-                          tooltip="Send"
+                          tooltip={t('agentChat.send')}
                           disabled={!canSend()}
                           onClick={send}
                         />
                       }
                     >
                       <Button
-                        aria-label="Stop"
-                        tooltip="Stop"
+                        aria-label={t('agentChat.stop')}
+                        tooltip={t('agentChat.stop')}
                         variant={isTouchDevice() ? 'ghost' : 'secondary'}
                         size="icon-md"
                         disabled={props.disabled || props.readOnly}

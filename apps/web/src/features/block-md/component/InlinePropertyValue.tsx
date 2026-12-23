@@ -108,7 +108,7 @@ export const InlinePropertyValue: Component<InlinePropertyValueProps> = (
                 [
                   {
                     id: props.entityId!,
-                    name: ctx.documentName ?? 'Document',
+                    name: ctx.documentName ?? t('docEditor.document'),
                     entityType: ctx.entityType,
                   },
                 ],

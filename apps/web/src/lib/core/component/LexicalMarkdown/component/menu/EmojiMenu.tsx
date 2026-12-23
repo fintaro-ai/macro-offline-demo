@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { resolveEmoji, useEmojiData } from '@core/component/Emoji/emojis';
 import { recordEmojiUsage } from '@core/component/Emoji/emojiUsage';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
@@ -281,7 +282,9 @@ export function EmojiMenu(props: EmojiMenuProps) {
               <Show
                 when={emojiOptions().length > 0}
                 fallback={
-                  <div class="px-2 text text-ink-muted">No results</div>
+                  <div class="px-2 text text-ink-muted">
+                    {t('coreUi.noResults')}
+                  </div>
                 }
               >
                 <VList

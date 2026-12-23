@@ -1,5 +1,5 @@
 import { TaskTimerCount } from '@app/features/time-tracking/task-timer-count';
-import { t } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -96,13 +96,13 @@ export function TaskBoardView(props: {
   const [readError, setReadError] = createSignal<string>();
   const loading = source.boardLoading ?? source.isLoading;
   const dropLabel = () => {
-    if (state.search.trim()) return 'Move here';
+    if (state.search.trim()) return t('docEditor.moveHere');
 
     const sort =
       TASK_SORT_OPTIONS.find(
         (option) => option.id === (state.sort[0]?.id ?? 'updated_at')
-      )?.label ?? 'Updated';
-    return `Board sorted by ${sort}`;
+      )?.label ?? t('docEditor.updatedSort');
+    return t('docEditor.sortedBy', { sort });
   };
   const startDateEnabled = () => props.data.startDatesEnabled();
   const cardPropertyIds = () =>
@@ -133,7 +133,7 @@ export function TaskBoardView(props: {
     try {
       await operation();
     } catch {
-      setReadError('Could not load tasks. Try again.');
+      setReadError(t('docEditor.loadFailed'));
     }
   };
 
@@ -211,7 +211,14 @@ export function TaskBoardView(props: {
                     await props.data.saveProperty(task().id, value, apiValues);
                   } catch (error) {
                     toast.failure(
-                      `Could not update ${value.displayName.toLowerCase()}`
+                      t('docEditor.updateFailed', {
+                        // Mid-sentence only in English, and German nouns
+                        // keep their capital anywhere.
+                        name:
+                          interfaceLanguage() === 'en'
+                            ? value.displayName.toLowerCase()
+                            : value.displayName,
+                      })
                     );
                     throw error;
                   }
@@ -244,7 +251,7 @@ export function TaskBoardView(props: {
             props.onOpen(task(), event);
           }}
         >
-          {task().name || 'Untitled task'}
+          {task().name || t('docEditor.untitledTask')}
         </button>
         <TaskTimerCount taskId={task().id} />
         <div data-kanban-no-drag class="flex shrink-0 items-center">
@@ -481,10 +488,13 @@ function TaskBoardColumnHeader(props: {
     const loaded = props.column.tasks.length;
 
     if (props.column.count === undefined) {
-      return `${loaded} loaded tasks`;
+      return t('docEditor.loadedTasks', { count: loaded });
     }
 
-    return `${loaded} loaded of ${props.column.count} tasks`;
+    return t('docEditor.loadedOf', {
+      loaded,
+      count: props.column.count,
+    });
   };
 
   return (

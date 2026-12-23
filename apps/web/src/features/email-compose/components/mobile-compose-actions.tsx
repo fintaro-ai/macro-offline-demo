@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { HeaderIsland } from '@components/app/split-layout/components/HeaderIsland';
 import Paperclip from '@icon/system/regular/paperclip.svg';
 import { Button, SendButton } from '@ui';
@@ -18,8 +19,8 @@ export function MobileComposeActions(props: {
     <HeaderIsland class="h-(--mobile-chrome-button-size) p-[5px]">
       <Show when={props.attachRef}>
         <Button
-          aria-label="Attach"
-          tooltip="Attach"
+          aria-label={t('emailCompose.attach')}
+          tooltip={t('emailCompose.attach')}
           ref={props.attachRef}
           variant="ghost"
           size="icon-sm"

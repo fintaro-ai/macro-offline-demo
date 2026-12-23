@@ -1,6 +1,7 @@
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentCards from './en/agent-cards';
+import agentChat from './en/agent-chat';
 import agentComposer from './en/agent-composer';
 import agentControls from './en/agent-controls';
 import agentDashboards from './en/agent-dashboards';
@@ -9,6 +10,7 @@ import agentJobs from './en/agent-jobs';
 import agentNavigation from './en/agent-navigation';
 import agentPermissions from './en/agent-permissions';
 import agentPermissionsChat from './en/agent-permissions-chat';
+import agentRequests from './en/agent-requests';
 import agentScreen from './en/agent-screen';
 import agentSend from './en/agent-send';
 import agentSetup from './en/agent-setup';
@@ -30,17 +32,20 @@ import channelLinkPreviews from './en/channel-link-previews';
 import channelNotificationStacks from './en/channel-notification-stacks';
 import channelSections from './en/channel-sections';
 import channelSidebar from './en/channel-sidebar';
+import channelView from './en/channel-view';
 import commandMenu from './en/command-menu';
 import commands from './en/commands';
 import common from './en/common';
 import computers from './en/computers';
 import connectorImport from './en/connector-import';
 import contracts from './en/contracts';
+import coreUi from './en/core-ui';
 import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
 import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
+import dateLabels from './en/date-labels';
 import demo from './en/demo';
 import demoAgentCommands from './en/demo-agent-commands';
 import demoDashboards from './en/demo-dashboards';
@@ -62,8 +67,11 @@ import demoVariants from './en/demo-variants';
 import demoWorkspaceTheme from './en/demo-workspace-theme';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
+import docEditor from './en/doc-editor';
 import drive from './en/drive';
 import dynamicUi from './en/dynamic-ui';
+import emailCompose from './en/email-compose';
+import emailMessage from './en/email-message';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
@@ -75,10 +83,12 @@ import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
+import itemNouns from './en/item-nouns';
 import localRuntime from './en/local-runtime';
 import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
 import mcpClients from './en/mcp-clients';
+import meetingsUi from './en/meetings-ui';
 import mobile from './en/mobile';
 import nav from './en/nav';
 import notificationsInbox from './en/notifications-inbox';
@@ -110,6 +120,7 @@ import settingsNativeApp from './en/settings-native-app';
 import settingsNav from './en/settings-nav';
 import settingsNotifications from './en/settings-notifications';
 import settingsShortcuts from './en/settings-shortcuts';
+import settingsTeam from './en/settings-team';
 import settingsTeams from './en/settings-teams';
 import shortcuts from './en/shortcuts';
 import sidebarTabs from './en/sidebar-tabs';
@@ -142,6 +153,7 @@ export default {
   settingsAccount,
   agentAutoArchive,
   agentCards,
+  agentChat,
   agentDashboards,
   appearance,
   bookingDemo,
@@ -157,6 +169,7 @@ export default {
   agentSend,
   agentPermissions,
   agentPermissionsChat,
+  agentRequests,
   agentScreen,
   accountManager,
   agentSetup,
@@ -174,6 +187,14 @@ export default {
   channelNotificationStacks,
   channelSections,
   channelSidebar,
+  channelView,
+  coreUi,
+  dateLabels,
+  docEditor,
+  emailCompose,
+  emailMessage,
+  itemNouns,
+  meetingsUi,
   commandMenu,
   commands,
   common,
@@ -245,6 +266,7 @@ export default {
   settingsNav,
   settingsShortcuts,
   shortcuts,
+  settingsTeam,
   settingsTeams,
   splitMenu,
   subRoutines,

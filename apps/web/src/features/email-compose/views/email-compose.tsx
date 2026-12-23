@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { reloadApp } from '@app/observability/reload';
 import { FloatRegion } from '@components/app/mobile/float-regions/FloatRegion';
 import { SplitHeaderLeft } from '@components/app/split-layout/components/SplitHeader';
@@ -71,13 +72,13 @@ export function EmailComposeView(props: EmailComposeViewProps) {
   return (
     <Show
       when={!saved.loading && !reloaded.loading}
-      fallback={<div role="status">Loading draft…</div>}
+      fallback={<div role="status">{t('emailCompose.loadingDraft')}</div>}
     >
       <Show
         when={!saved.error && !reloaded.error}
         fallback={
           <div role="alert">
-            Unable to load this draft.{' '}
+            {t('emailCompose.draftFailed')}{' '}
             <button
               onClick={() =>
                 fireAndForget(
@@ -86,7 +87,7 @@ export function EmailComposeView(props: EmailComposeViewProps) {
                 )
               }
             >
-              Retry
+              {t('emailCompose.retry')}
             </button>
           </div>
         }
@@ -168,7 +169,9 @@ function LoadedEmailComposeView(
     bodyActions: {
       focusSibling: props.host?.focusSibling,
       recipientAdded: (email) =>
-        composeContext.notices.feedback.success(`${email} added to CC`),
+        composeContext.notices.feedback.success(
+          t('emailCompose.addedToCc', { email })
+        ),
       readDroppedFiles: composeContext.editorFiles.readDroppedFiles,
       insertFiles: (editor, input) =>
         composeContext.editorFiles.uploadEditorFiles({
@@ -202,11 +205,12 @@ function LoadedEmailComposeView(
   const statusTooltip = () => {
     const schedule = ctxValue.schedule.state();
     if (schedule.type === 'scheduled')
-      return `Scheduled for ${schedule.confirmedTime.toLocaleString()}. Use the send-time control to propose an update or cancel.`;
-    if (statusLabel() === 'sent') return 'This email has been sent.';
-    if (statusLabel() === 'missing')
-      return 'This draft is no longer available.';
-    return 'This is a draft email.';
+      return t('emailCompose.scheduledHint', {
+        time: schedule.confirmedTime.toLocaleString(formatLocale()),
+      });
+    if (statusLabel() === 'sent') return t('emailCompose.hasBeenSent');
+    if (statusLabel() === 'missing') return t('emailCompose.draftGone');
+    return t('emailCompose.isDraftEmail');
   };
 
   if (composeContext.presentation.isMobile()) {
@@ -266,7 +270,11 @@ function LoadedEmailComposeView(
         <SplitHeaderLeft>
           <StaticSplitLabel
             class="ph-no-capture"
-            label={ctxValue.subject() || previewName?.() || 'Draft email'}
+            label={
+              ctxValue.subject() ||
+              previewName?.() ||
+              t('emailCompose.draftEmail')
+            }
             iconType="email"
             badges={[
               <SplitHeaderBadge

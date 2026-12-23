@@ -116,7 +116,7 @@ export function useUserCardActions(
       try {
         await navigator.clipboard.writeText(value);
       } catch (error) {
-        toast.failure('Failed to copy to clipboard');
+        toast.failure(t('coreUi.copyFailed'));
         throw error;
       }
       toast.success(toastMessage);
@@ -181,13 +181,25 @@ export function useUserCardActions(
 
     if (email && !callable) {
       actions.push(
-        copyAction('copy-email', 'Copy email', email, 'Email copied')
+        copyAction(
+          'copy-email',
+          t('coreUi.copyEmail'),
+          email,
+          t('coreUi.emailCopied')
+        )
       );
     }
 
     const name = copyableName(displayName, email);
     if (name) {
-      actions.push(copyAction('copy-name', 'Copy name', name, 'Name copied'));
+      actions.push(
+        copyAction(
+          'copy-name',
+          t('coreUi.copyName'),
+          name,
+          t('coreUi.nameCopied')
+        )
+      );
     }
 
     const contact = contactAction();
@@ -220,7 +232,7 @@ export function useUserCardActions(
     if (canTreatAsUser()) {
       actions.push({
         id: 'assign-task',
-        label: 'Assign task',
+        label: t('coreUi.assignTask'),
         icon: WideTask,
         onSelect: openTaskComposer,
       });

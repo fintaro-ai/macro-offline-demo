@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { useAgentPreview } from '@queries/agent-session/preview';
 import { createSignal, Show } from 'solid-js';
@@ -17,12 +18,12 @@ export function AgentPreviewBanner() {
     // Reserve the tab in the click gesture, before waiting for authorization.
     const tab = window.open('', '_blank');
     if (!tab) {
-      setError('Allow popups to open the preview.');
+      setError(t('agentChat.allowPopups'));
       return;
     }
     tab.opener = null;
-    tab.document.title = 'Opening preview…';
-    tab.document.body.textContent = 'Opening preview…';
+    tab.document.title = t('agentChat.openingPreview');
+    tab.document.body.textContent = t('agentChat.openingPreview');
     setError(undefined);
     setBusy(true);
     try {
@@ -49,9 +50,7 @@ export function AgentPreviewBanner() {
       form.submit();
     } catch {
       tab.close();
-      setError(
-        'Unable to open this preview. It may have ended or your access may have changed.'
-      );
+      setError(t('agentChat.previewFailed'));
     } finally {
       setBusy(false);
     }
@@ -62,7 +61,7 @@ export function AgentPreviewBanner() {
     try {
       await preview.stop();
     } catch {
-      setError('Unable to stop sharing. Please try again.');
+      setError(t('agentChat.stopSharingFailed'));
     } finally {
       setBusy(false);
     }
@@ -70,15 +69,15 @@ export function AgentPreviewBanner() {
   const label = () => {
     switch (state()?.status) {
       case 'starting':
-        return 'Agent is connecting a preview…';
+        return t('agentChat.previewConnecting');
       case 'ready':
-        return 'Agent is sharing a preview';
+        return t('agentChat.previewReady');
       case 'expired':
-        return 'Preview expired. Ask the agent to share again.';
+        return t('agentChat.previewExpired');
       case 'offline':
-        return 'Preview disconnected. Ask the agent to reconnect.';
+        return t('agentChat.previewOffline');
       case 'stopped':
-        return 'Preview sharing stopped';
+        return t('agentChat.previewStopped');
       default:
         return '';
     }
@@ -98,7 +97,7 @@ export function AgentPreviewBanner() {
               disabled={busy()}
               onClick={open}
             >
-              View preview ↗
+              {t('agentChat.viewPreview')}
             </button>
           </Show>
           <Show
@@ -113,7 +112,7 @@ export function AgentPreviewBanner() {
               disabled={busy()}
               onClick={stop}
             >
-              Stop sharing
+              {t('agentChat.stopSharing')}
             </button>
           </Show>
         </div>

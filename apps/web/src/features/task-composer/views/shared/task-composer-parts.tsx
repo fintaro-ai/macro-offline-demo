@@ -105,7 +105,7 @@ function ContinueInSplit() {
         onMouseDown={composer.continueInSplit}
         disabled={composer.isCreating()}
         tabIndex={-1}
-        tooltip="Continue editing in split"
+        tooltip={t('docEditor.continueInSplit')}
         variant="ghost"
         size="icon-md"
       >
@@ -123,11 +123,11 @@ function ClearDraft() {
         onMouseDown={composer.clearDraft}
         disabled={composer.isCreating()}
         tabIndex={-1}
-        tooltip="Clear Draft"
+        tooltip={t('docEditor.clearDraft')}
         size="xs"
         variant="secondary"
       >
-        Clear Draft
+        {t('docEditor.clearDraft')}
       </Button>
     </Show>
   );
@@ -144,7 +144,7 @@ function Clear() {
         disabled={composer.isCreating()}
         onClick={composer.clearDraft}
       >
-        Clear
+        {t('docEditor.clear')}
       </Button>
     </Show>
   );
@@ -158,7 +158,7 @@ function Close() {
         onMouseDown={composer.close}
         disabled={composer.isSavingTemplate()}
         tabIndex={-1}
-        tooltip="Close"
+        tooltip={t('docEditor.close')}
         variant="ghost"
         size="icon-md"
       >
@@ -182,8 +182,7 @@ function Recovery() {
       />
       <Show when={composer.recovered}>
         <div class="border-b border-edge-muted p-3 text-sm">
-          Recovered on this device. Task creation requires a connection. Check
-          Tasks before retrying to avoid creating a duplicate.
+          {t('docEditor.recovered')}
         </div>
       </Show>
     </>
@@ -258,7 +257,9 @@ function Body() {
               ? undefined
               : composer.initialState.content || undefined
           }
-          placeholder={composer.props.placeholder ?? 'Add description...'}
+          placeholder={
+            composer.props.placeholder ?? t('docEditor.addDescription')
+          }
           portalScope={composer.portalScope()}
         />
       </Scroll>
@@ -290,7 +291,7 @@ function Attach() {
       <Button
         onMouseDown={() => input?.click()}
         tabIndex={-1}
-        tooltip="Attach image or video"
+        tooltip={t('docEditor.attachMedia')}
         variant="ghost"
         size="icon-md"
       >
@@ -465,7 +466,7 @@ function CreateMoreToggle() {
         onChange={composer.setCreateMore}
         disabled={!!composer.recovered || composer.isCreating()}
         checked={composer.createMore()}
-        label="Create More"
+        label={t('docEditor.createMore')}
       />
     </Show>
   );

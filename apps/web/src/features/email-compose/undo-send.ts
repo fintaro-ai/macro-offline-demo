@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { Telemetry } from '@macro-inc/observability';
 import { queryClient } from '@queries/client';
@@ -64,15 +65,15 @@ export async function runQueuedUndoSend(options: {
     // A submitted send waits for the server to confirm the cancellation,
     // which online takes a moment; only then is the draft restored.
     await toast.promise(cancelEmailSendAndConfirm(intent), {
-      loading: 'Cancelling send…',
+      loading: t('emailCompose.cancellingSend'),
     });
     await options.onUndone();
-    toast.success('Send cancelled');
+    toast.success(t('emailCompose.sendCancelled'));
   } catch (error) {
     endUndoSend(draftId);
     if (error instanceof EmailSendCancellationPending) {
-      toast.alert('Cancellation pending', {
-        subtext: 'Waiting for confirmation',
+      toast.alert(t('emailCompose.cancellationPending'), {
+        subtext: t('emailCompose.waitingConfirmation'),
       });
       return;
     }
@@ -80,14 +81,14 @@ export async function runQueuedUndoSend(options: {
       error instanceof Error ? error : new Error('Failed to undo send')
     );
     if (error instanceof EmailSendCancellationTooLate) {
-      toast.failure('Too late to undo', {
-        subtext: 'Delivery has already started',
+      toast.failure(t('emailCompose.tooLate'), {
+        subtext: t('emailCompose.deliveryHasStarted'),
       });
     } else {
       toast.failure(
         error instanceof EmailSendDeliveryUnconfirmed
           ? error.message
-          : 'Failed to undo send'
+          : t('emailCompose.undoSendFailed')
       );
     }
   }
@@ -120,11 +121,11 @@ export async function runUndoSend(options: {
         (e) => e.code === 'HTTP_ERROR' && e.message.includes('status: 400')
       );
       if (alreadySent) {
-        toast.failure('Too late to undo', {
-          subtext: 'The email was already sent',
+        toast.failure(t('emailCompose.tooLate'), {
+          subtext: t('emailCompose.wasAlreadySent'),
         });
       } else {
-        toast.failure('Failed to undo send');
+        toast.failure(t('emailCompose.undoSendFailed'));
       }
       return;
     }
@@ -134,7 +135,7 @@ export async function runUndoSend(options: {
 
     await options.onUndone();
 
-    toast.success('Send cancelled');
+    toast.success(t('emailCompose.sendCancelled'));
     invalidateSoupEntity(draftId);
   } catch (e) {
     endUndoSend(draftId);
@@ -143,7 +144,7 @@ export async function runUndoSend(options: {
         ? e
         : new Error(`Failed to undo send for draft ${draftId}`)
     );
-    toast.failure('Failed to undo send');
+    toast.failure(t('emailCompose.undoSendFailed'));
   }
 }
 

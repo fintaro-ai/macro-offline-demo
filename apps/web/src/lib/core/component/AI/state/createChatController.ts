@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isAiDenyCode } from '@app/lib/service-clients/ai-usage-limit';
 import type { ChatMessageWithAttachments } from '@core/component/AI/types';
 import { asChatMessage } from '@core/component/AI/util/message';
@@ -117,15 +118,15 @@ export function createChatController(
           if (canSwitch) {
             toast.failure(e.message, {
               duration: 10000,
-              actions: [{ label: 'Switch model', onClick: onSwitchModel! }],
+              actions: [
+                { label: t('coreUi.switchModel'), onClick: onSwitchModel! },
+              ],
             });
           } else if (e.offerModelSwitch) {
             // Provider outage but nowhere to fall back to (no accessible model
             // on another provider, or every other provider has already failed
             // this session). Don't offer a dead button — tell the user to wait.
-            toast.failure(
-              'The AI provider is currently unavailable. Please try again later.'
-            );
+            toast.failure(t('coreUi.providerUnavailable'));
           } else {
             toast.failure(e.message);
           }

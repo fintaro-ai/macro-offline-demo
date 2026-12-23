@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getUploadFileSize } from '@core/mobile/nativeStagedUpload';
 import {
   $createDocumentMentionNode,
@@ -99,11 +100,13 @@ export function createAttachmentLinkOffer(options: {
         files.reduce((sum, file) => sum + getUploadFileSize(file), 0)
       );
       const confirmed = await options.notices.confirm({
-        title: `Attachments exceed ${limitLabel}`,
+        title: t('emailCompose.attachmentsExceed', { limit: limitLabel }),
         body: single
-          ? `"${files[0].name}" won't fit as an attachment. Upload it to Macro and share a view-only link instead?`
-          : `${files.length} files won't fit as attachments. Upload them to Macro and share view-only links instead?`,
-        confirmLabel: single ? 'Share link' : 'Share links',
+          ? t('emailCompose.shareLinkQuestion', { name: files[0].name })
+          : t('emailCompose.shareLinksQuestion', { count: files.length }),
+        confirmLabel: single
+          ? t('emailCompose.shareLink')
+          : t('emailCompose.shareLinks'),
       });
       span.setAttr('email.attachment_links.confirmed', confirmed);
       // The composer may have reset while the prompt was open; nothing to

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DialogClosesOnNavigation } from '@components/app/mobile/close-on-navigation';
 import { isMobile } from '@core/mobile/isMobile';
 import { Dialog as KobalteDialog } from '@kobalte/core/dialog';
@@ -65,7 +66,7 @@ export function ShareCard(
 export function ShareDialogTitle(props: { icon: JSX.Element; name: string }) {
   return (
     <Dialog.Title class="flex items-center gap-1.5 min-w-0 overflow-hidden whitespace-nowrap w-full text-sm font-medium">
-      <span class="shrink-0">Share:</span>
+      <span class="shrink-0">{t('coreUi.shareTitle')}</span>
       {props.icon}
       <span class="truncate">{props.name}</span>
     </Dialog.Title>

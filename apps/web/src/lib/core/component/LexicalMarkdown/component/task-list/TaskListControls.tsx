@@ -276,10 +276,10 @@ export function TaskListBar(props: {
     (): ListFilterGroup<TaskListFilterGroupId, string>[] => [
       {
         id: 'status',
-        label: 'Status',
+        label: t('coreUi.status'),
         options: STATUS_ORDER.map((status) => ({
           id: status,
-          label: STATUS_LABELS[status],
+          label: t(STATUS_LABELS[status]),
           icon: () => (
             <PropertyValueIcon
               optionId={STATUS_OPTION_ID[status]}
@@ -290,10 +290,10 @@ export function TaskListBar(props: {
       },
       {
         id: 'priority',
-        label: 'Priority',
+        label: t('coreUi.priority'),
         options: PRIORITY_ORDER.map((priority) => ({
           id: priority,
-          label: PRIORITY_LABELS[priority],
+          label: t(PRIORITY_LABELS[priority]),
           icon: () =>
             priority === 'none' ? (
               <Flag class="size-3.5 text-ink-extra-muted" />
@@ -309,8 +309,8 @@ export function TaskListBar(props: {
         ? [
             {
               id: 'assignees' as const,
-              label: 'Assignee',
-              searchPlaceholder: 'Search assignees...',
+              label: t('coreUi.assignee'),
+              searchPlaceholder: t('coreUi.searchAssignees'),
               options: [
                 ...assigneeOptions().map((option) => ({
                   id: option.id,
@@ -326,17 +326,17 @@ export function TaskListBar(props: {
                     />
                   ),
                 })),
-                { id: 'unassigned', label: 'Unassigned' },
+                { id: 'unassigned', label: t('coreUi.unassigned') },
               ],
             },
           ]
         : []),
       {
         id: 'due',
-        label: 'Due date',
+        label: t('coreUi.dueDate'),
         options: DUE_ORDER.map((due) => ({
           id: due,
-          label: DUE_LABELS[due],
+          label: t(DUE_LABELS[due]),
           icon: () => <CalendarBlank class="size-3.5 text-ink-extra-muted" />,
         })),
       },

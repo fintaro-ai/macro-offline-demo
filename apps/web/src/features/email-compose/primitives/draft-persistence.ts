@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Telemetry } from '@macro-inc/observability';
 import { ResultAsync } from 'neverthrow';
 import { v7 as uuidv7 } from 'uuid';
@@ -127,9 +128,7 @@ export function createAlreadySentSettlement(options: {
     )
       return;
     const observed = read?.isOk() ? read.value : undefined;
-    notices.feedback.alert(
-      'This scheduled email was sent. Your composer has been updated.'
-    );
+    notices.feedback.alert(t('emailCompose.scheduledSentUpdated'));
     const kept = options.settle(
       observed?.type === 'sent'
         ? observed

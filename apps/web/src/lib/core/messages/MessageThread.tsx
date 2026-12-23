@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createChannelMessageActions } from '@channel/Channel/create-channel-message-actions';
 import { createDeleteMessageConfirmation } from '@channel/Channel/create-delete-message-confirmation';
 import { createMessageEditor } from '@channel/Channel/create-message-editor';
@@ -106,7 +107,7 @@ export function MessageThread(
       fireAndForget(
         reportGuestMutation(
           transport.remove({ parent: input.parent, id: input.messageID }),
-          'Failed to delete message'
+          t('coreUi.deleteMessageFailed')
         ),
         'message-thread'
       );
@@ -128,7 +129,7 @@ export function MessageThread(
               id: input.messageID,
               content: input.content,
             }),
-            'Failed to update message'
+            t('coreUi.updateMessageFailed')
           ),
           'message-thread'
         );
@@ -170,7 +171,7 @@ export function MessageThread(
               emoji: input.emoji,
               add: true,
             }),
-            'Failed to add reaction'
+            t('coreUi.addReactionFailed')
           ),
           'message-thread'
         );
@@ -188,7 +189,7 @@ export function MessageThread(
               emoji: input.emoji,
               add: false,
             }),
-            'Failed to remove reaction'
+            t('coreUi.removeReactionFailed')
           ),
           'message-thread'
         );
@@ -211,7 +212,7 @@ export function MessageThread(
   registerHotkey({
     scopeId,
     hotkey: 'enter',
-    description: 'Reply to comment',
+    description: () => t('coreUi.replyToComment'),
     condition: () =>
       !!props.keyboardActive &&
       props.canWrite &&
@@ -331,8 +332,8 @@ export function MessageThreadById(
             }
           >
             {missing()
-              ? 'This thread is unavailable.'
-              : 'Could not load thread.'}
+              ? t('coreUi.threadUnavailable')
+              : t('coreUi.threadFailed')}
           </MessageLoadError>
         </Show>
       }

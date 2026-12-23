@@ -1,6 +1,9 @@
 import { formatCompactCalendarTime } from '@app/features/calendar/utils/time-format';
 import { formatLocale } from '@app/lib/i18n';
-import { getPropertyOptionLabel } from '@entity/utils/task-properties';
+import {
+  getPropertyOptionLabel,
+  getTaskOptionLabel,
+} from '@entity/utils/task-properties';
 import { NUMBER_DECIMAL_PLACES } from '../constants';
 import type { DateRangeValue, Property, PropertyOptionValue } from '../types';
 import { clockIs12Hour } from './start-due';
@@ -192,8 +195,11 @@ const formatOptionValueById = (
  * Takes a PropertyOption object and extracts its display value
  */
 export const formatOptionValue = (option: {
+  id?: string;
   value: PropertyOptionValue;
 }): string => {
+  const translated = option.id && getTaskOptionLabel(option.id);
+  if (translated) return translated;
   const optionValue = option.value;
   if ('type' in optionValue && 'value' in optionValue) {
     if (optionValue.type === 'string') {

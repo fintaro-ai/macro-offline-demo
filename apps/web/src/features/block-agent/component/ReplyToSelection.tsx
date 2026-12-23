@@ -7,6 +7,7 @@
  * menus use. This component only decides when the chip is allowed to mount.
  */
 
+import { t } from '@app/lib/i18n';
 import { floatWithSelection } from '@core/component/LexicalMarkdown/directive/floatWithSelection';
 import { ScopedPortal } from '@core/component/ScopedPortal';
 import { isMobile } from '@core/mobile/isMobile';
@@ -72,7 +73,7 @@ export function ReplyToSelection(props: {
             onClick={reply}
           >
             <Quote class="size-3.5 shrink-0" />
-            Reply to this
+            {t('agentChat.replyToThis')}
           </button>
         </ScopedPortal>
       )}

@@ -16,6 +16,7 @@ import { calendarMentionOpen } from '@app/features/calendar-view/mention-open-ta
 import { openCalendarEventSplit } from '@app/features/calendar-view/open-calendar-event';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
 import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { URL_PARAMS as URL_PARAMS_CANVAS } from '@block-canvas/constants';
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
@@ -151,7 +152,7 @@ export const mentionsAccessories = (
   if (blockName === 'pdf') {
     const id = params[URL_PARAMS_PDF.annotationId];
     if (id?.trim()) {
-      return { note: `Annotation: ${id}` };
+      return { note: t('coreUi.annotation', { id }) };
     }
 
     const pageIndex = Number(params[URL_PARAMS_PDF.pageNumber]);
@@ -167,9 +168,12 @@ export const mentionsAccessories = (
         width > 0 &&
         height > 0
       ) {
-        return { note: `Page ${pageIndex}`, icon: 'highlight' };
+        return {
+          note: t('coreUi.page', { page: pageIndex }),
+          icon: 'highlight',
+        };
       }
-      return { note: `Page ${pageIndex}` };
+      return { note: t('coreUi.page', { page: pageIndex }) };
     }
   }
   // Canvas block handling
@@ -188,10 +192,10 @@ export const mentionsAccessories = (
     if (threadId) {
       return {
         icon: 'thread',
-        note: 'Thread',
+        note: t('coreUi.thread'),
       };
     } else if (messageId) {
-      return { icon: 'message', note: 'Message' };
+      return { icon: 'message', note: t('coreUi.message') };
     }
     return;
   }
@@ -200,12 +204,12 @@ export const mentionsAccessories = (
     const id = params[URL_PARAMS_MD.nodeId];
     const loc = params[URL_PARAMS_MD.location];
     if (id?.trim() || loc?.trim()) {
-      return { icon: 'highlight', note: 'Snippet' };
+      return { icon: 'highlight', note: t('coreUi.snippet') };
     }
 
     const comment = params[URL_PARAMS_MD.commentId];
     if (comment?.trim()) {
-      return { icon: 'message', note: 'Comment' };
+      return { icon: 'message', note: t('coreUi.comment') };
     }
   }
 };
@@ -327,20 +331,27 @@ function ImageCoverStrip(props: {
   );
 }
 
-const calendarDateFormat = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-});
-const calendarTimeFormat = new Intl.DateTimeFormat(undefined, {
-  hour: 'numeric',
-  minute: '2-digit',
-});
+/** English keeps the browser's order; others follow the interface. */
+const calendarLocale = () =>
+  interfaceLanguage() === 'en' ? undefined : formatLocale();
+const calendarDateFormat = () =>
+  new Intl.DateTimeFormat(calendarLocale(), {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+const calendarTimeFormat = () =>
+  new Intl.DateTimeFormat(calendarLocale(), {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 /** One compact local-time schedule line for a calendar mention preview. */
 export function calendarPreviewSchedule(
   event: PreviewCalendarEventAccess['event']
 ): string | undefined {
+  const dates = calendarDateFormat();
+  const times = calendarTimeFormat();
   if (event.time.kind === 'allDay') {
     const start = parseLocalDate(event.time.startDate);
     if (!start) return undefined;
@@ -348,18 +359,20 @@ export function calendarPreviewSchedule(
     const inclusiveEnd = end ? new Date(end) : undefined;
     inclusiveEnd?.setDate(inclusiveEnd.getDate() - 1);
     return inclusiveEnd && inclusiveEnd > start
-      ? `${calendarDateFormat.format(start)} – ${calendarDateFormat.format(inclusiveEnd)} · All day`
-      : `${calendarDateFormat.format(start)} · All day`;
+      ? t('coreUi.allDay', {
+          date: `${dates.format(start)} – ${dates.format(inclusiveEnd)}`,
+        })
+      : t('coreUi.allDay', { date: dates.format(start) });
   }
   const start = new Date(event.time.startsAt);
   const end = new Date(event.time.endsAt);
   if (!Number.isFinite(start.getTime())) return undefined;
   if (!Number.isFinite(end.getTime())) {
-    return `${calendarDateFormat.format(start)} · ${calendarTimeFormat.format(start)}`;
+    return `${dates.format(start)} · ${times.format(start)}`;
   }
   return start.toDateString() === end.toDateString()
-    ? `${calendarDateFormat.format(start)} · ${calendarTimeFormat.format(start)} – ${calendarTimeFormat.format(end)}`
-    : `${calendarDateFormat.format(start)}, ${calendarTimeFormat.format(start)} – ${calendarDateFormat.format(end)}, ${calendarTimeFormat.format(end)}`;
+    ? `${dates.format(start)} · ${times.format(start)} – ${times.format(end)}`
+    : `${dates.format(start)}, ${times.format(start)} – ${dates.format(end)}, ${times.format(end)}`;
 }
 
 /** How the card says the viewer holds a meeting someone else mentioned. */
@@ -367,10 +380,10 @@ function heldOnCalendarLabel(
   viewerCopy: PreviewCalendarEventAccess['event']['viewerCopy']
 ): string {
   return match(viewerCopy)
-    .with('snapshot', () => 'Your copy is on your calendar')
-    .with('invitation', () => 'You’re invited · on your calendar')
-    .with('event', null, undefined, () => 'On your calendar')
-    .exhaustive(() => 'On your calendar');
+    .with('snapshot', () => t('coreUi.copyOnCalendar'))
+    .with('invitation', () => t('coreUi.invitedOnCalendar'))
+    .with('event', null, undefined, () => t('coreUi.onCalendar'))
+    .exhaustive(() => t('coreUi.onCalendar'));
 }
 
 /** Meeting-level rows of the calendar mention hover card. */
@@ -423,7 +436,7 @@ function CalendarEventPreviewDetails(props: {
       <Switch>
         <Match when={!props.event.viewerEventId}>
           <MetadataInfo icon={EyeIcon}>
-            Shared with you · not on your calendar
+            {t('coreUi.notOnCalendar')}
           </MetadataInfo>
         </Match>
         <Match when={heldFromMention()}>
@@ -436,7 +449,7 @@ function CalendarEventPreviewDetails(props: {
         {(schedule) => (
           <MetadataInfo icon={ClockIcon}>
             {schedule()}
-            <Show when={props.event.isRecurring}> · Repeats</Show>
+            <Show when={props.event.isRecurring}>{t('coreUi.repeats')}</Show>
           </MetadataInfo>
         )}
       </Show>
@@ -452,7 +465,7 @@ function CalendarEventPreviewDetails(props: {
                 props.onJoin?.();
               }}
             >
-              Join Macro call
+              {t('coreUi.joinCall')}
               <ArrowSquareOutIcon class="size-3.5 shrink-0" />
             </Button>
           </MetadataInfo>
@@ -508,7 +521,7 @@ function CalendarEventPreviewDetails(props: {
             >
               <Button variant="secondary" size="xs" onClick={open()}>
                 <CalendarCheckIcon class="size-3.5" />
-                Open
+                {t('coreUi.open')}
               </Button>
             </div>
           )}
@@ -563,7 +576,7 @@ export type DocumentPreviewContentProps = {
  */
 function aliasNoun(alias: BlockAlias): string | undefined {
   return match(alias)
-    .with('task', 'skill', 'snippet', (named) => named)
+    .with('task', 'skill', 'snippet', (named) => t(`itemNouns.${named}`))
     .with('csv', () => undefined)
     .exhaustive();
 }
@@ -624,8 +637,8 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
   };
   const deletedMessage = () =>
     itemPreviewEntity().type === 'calendar_event'
-      ? 'This event was deleted or cancelled.'
-      : `This ${itemNoun()} was deleted or doesn't exist.`;
+      ? t('coreUi.eventGone')
+      : t('coreUi.itemGone', { item: itemNoun() });
 
   // Derived state
   const canOpenInChat = createCallback(() => {
@@ -749,7 +762,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
       eventId: target.eventId,
       // An untitled event still copies as a mention, under the same
       // '(No title)' label it carries everywhere else.
-      title: previewed?.title || props.documentInfo.name || '(No title)',
+      title: previewed?.title || props.documentInfo.name || t('coreUi.noTitle'),
       occurrenceKey:
         previewed && !previewed.isRecurring ? undefined : target.occurrenceKey,
     };
@@ -775,7 +788,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
       return true;
     } catch (e) {
       console.error(e);
-      toast.failure('Could not copy link');
+      toast.failure(t('coreUi.copyLinkFailed'));
       return false;
     }
   };
@@ -872,7 +885,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
         <Dropdown.Trigger
           size="icon-md"
           variant="ghost"
-          aria-label="Reference actions"
+          aria-label={t('coreUi.referenceActions')}
         >
           <DotsThree class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
         </Dropdown.Trigger>
@@ -901,13 +914,13 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           }
                         >
                           <SplitIcon class="size-4" />
-                          Open in New Split
+                          {t('coreUi.openNewSplit')}
                         </Dropdown.Item>
                       </Match>
                       <Match when={action === 'ask-macro'}>
                         <Dropdown.Item onSelect={handleOpenInChat}>
                           <SparkleIcon class="size-4" />
-                          Ask Macro
+                          {t('coreUi.askMacro')}
                         </Dropdown.Item>
                       </Match>
                       <Match when={action === 'copy-link'}>
@@ -915,7 +928,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           icon={<LinkIcon class="size-4" />}
                           onCopy={handleCopy}
                         >
-                          Copy Link
+                          {t('coreUi.copyLinkTitle')}
                         </Dropdown.CopyItem>
                       </Match>
                       <Match when={action === 'copy-branch-name'}>
@@ -923,7 +936,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           icon={<GitBranchIcon class="size-4" />}
                           onCopy={handleCopyBranchName}
                         >
-                          Copy Branch Name
+                          {t('coreUi.copyBranch')}
                         </Dropdown.CopyItem>
                       </Match>
                       <Match when={action === 'convert-preview'}>
@@ -934,8 +947,8 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                         >
                           <MacroEmbed class="size-4" />
                           {props.previewInfo?.isPreviewable
-                            ? 'Convert to Embed'
-                            : 'Convert to Card View'}
+                            ? t('coreUi.toEmbed')
+                            : t('coreUi.toCard')}
                         </Dropdown.Item>
                       </Match>
                       <Match when={action === 'convert-text'}>
@@ -943,7 +956,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           onSelect={() => props.convertToText?.(documentLink())}
                         >
                           <TextTIcon class="size-4" />
-                          Convert to Plain Text
+                          {t('coreUi.toText')}
                         </Dropdown.Item>
                       </Match>
                       <Match when={action === 'collapse'}>
@@ -955,8 +968,8 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                             <ExpandInlinePreview class="size-4" />
                           </Show>
                           {props.collapseInfo?.isCollapsed
-                            ? 'Expand Reference'
-                            : 'Collapse Reference'}
+                            ? t('coreUi.expandReference')
+                            : t('coreUi.collapseReference')}
                         </Dropdown.Item>
                       </Match>
                       <Match when={action === 'delete'}>
@@ -965,7 +978,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           onSelect={() => props.delete?.()}
                         >
                           <TrashSimple class="size-4" />
-                          Delete
+                          {t('coreUi.delete')}
                         </Dropdown.Item>
                       </Match>
                     </Switch>
@@ -1016,7 +1029,9 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                       >
                         <Suspense
                           fallback={
-                            <DocumentPreviewIconSkeleton label="Loading task status" />
+                            <DocumentPreviewIconSkeleton
+                              label={t('coreUi.loadingStatus')}
+                            />
                           }
                         >
                           <TaskPropertiesPreview
@@ -1164,7 +1179,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           <div class="flex items-center gap-1.5 text-ink-muted">
                             <ClockIcon class="size-3" />
                             <span class="text-xs font-medium font-mono uppercase">
-                              Snapshot from{' '}
+                              {t('coreUi.snapshotFrom')}{' '}
                               {formatDate(new Date(snapshot().date), {
                                 showTime: true,
                               })}

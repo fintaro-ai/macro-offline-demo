@@ -6,6 +6,7 @@
  * unit-testable.
  */
 
+import type { TranslationKey } from '@app/lib/i18n';
 import type { TaskListViewSettings } from '@macro-inc/lexical-core';
 import { PROPERTY_OPTION_IDS } from '@property/constants';
 import { differenceInCalendarDays } from 'date-fns';
@@ -134,29 +135,29 @@ export const PRIORITY_OPTION_ID: Record<TaskPriorityBucket, string> = {
   low: PROPERTY_OPTION_IDS.PRIORITY.LOW,
 };
 
-export const STATUS_LABELS: Record<TaskStatusBucket, string> = {
-  'not-started': 'Not started',
-  'in-progress': 'In progress',
-  'in-review': 'In review',
-  done: 'Done',
-  canceled: 'Canceled',
-};
+export const STATUS_LABELS = {
+  'not-started': 'coreUi.notStarted',
+  'in-progress': 'coreUi.inProgress',
+  'in-review': 'coreUi.inReview',
+  done: 'coreUi.done',
+  canceled: 'coreUi.canceled',
+} as const satisfies Record<TaskStatusBucket, TranslationKey>;
 
-export const PRIORITY_LABELS: Record<TaskPriorityBucket | 'none', string> = {
-  urgent: 'Urgent',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
-  none: 'No priority',
-};
+export const PRIORITY_LABELS = {
+  urgent: 'coreUi.urgent',
+  high: 'coreUi.high',
+  medium: 'coreUi.medium',
+  low: 'coreUi.low',
+  none: 'coreUi.noPriority',
+} as const satisfies Record<TaskPriorityBucket | 'none', TranslationKey>;
 
-export const DUE_LABELS: Record<TaskDueBucket | 'none', string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  week: 'This week',
-  later: 'Later',
-  none: 'No date',
-};
+export const DUE_LABELS = {
+  overdue: 'coreUi.overdue',
+  today: 'coreUi.today',
+  week: 'coreUi.thisWeek',
+  later: 'coreUi.later',
+  none: 'coreUi.noDate',
+} as const satisfies Record<TaskDueBucket | 'none', TranslationKey>;
 
 export const STATUS_ORDER: TaskStatusBucket[] = [
   'not-started',

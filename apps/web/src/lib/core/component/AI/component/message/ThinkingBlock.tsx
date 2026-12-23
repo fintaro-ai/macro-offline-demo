@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ChatMessageMarkdown } from '@core/component/AI/component/message/ChatMessageMarkdown';
 import CaretRight from '@icon/system/regular/caret-right.svg?component-solid';
 import { createSignal, Show } from 'solid-js';
@@ -19,7 +20,9 @@ export function ThinkingBlock(props: {
           class="size-4 shrink-0 transition-transform"
           classList={{ 'rotate-90': expanded() }}
         />
-        <span>{props.isStreaming ? 'Thinking' : 'Thought'}</span>
+        <span>
+          {props.isStreaming ? t('coreUi.thinking') : t('coreUi.thought')}
+        </span>
       </button>
       <Show when={expanded()}>
         <div class="pb-0 pl-5 text-ink-muted">

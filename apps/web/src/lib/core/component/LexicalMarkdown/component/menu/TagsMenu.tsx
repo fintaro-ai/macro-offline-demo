@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import clickOutside from '@core/directive/clickOutside';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -167,10 +168,10 @@ export function TagsMenu(props: {
   const teamName = () =>
     (queryReadyGate(currentTeamQuery) &&
       currentTeamQuery.data?.team.name?.trim()) ||
-    'Team';
+    t('coreUi.team');
   const scopeOptions = createMemo<{ scope: TagScope; label: string }[]>(() => [
-    { scope: 'team', label: `Shared with ${teamName()}` },
-    { scope: 'user', label: 'Personal' },
+    { scope: 'team', label: t('coreUi.sharedWith', { team: teamName() }) },
+    { scope: 'user', label: t('coreUi.personal') },
   ]);
   const createStepCount = () =>
     createStep() === 'color' ? TAG_COLOR_OPTIONS.length : scopeOptions().length;
@@ -427,7 +428,9 @@ export function TagsMenu(props: {
                   <Show
                     when={items().length > 0 || showCreateRow()}
                     fallback={
-                      <div class="px-3 py-1 text-ink-extra-muted">No tags</div>
+                      <div class="px-3 py-1 text-ink-extra-muted">
+                        {t('coreUi.noTags')}
+                      </div>
                     }
                   >
                     <TagMenuItems
@@ -485,7 +488,9 @@ export function TagsMenu(props: {
         options={[
           {
             id: 'apply-tag',
-            label: <>Add tag to {props.applyTargetLabel ?? ''}</>,
+            label: t('coreUi.addTagTo', {
+              target: props.applyTargetLabel ?? '',
+            }),
             hotkey: 'enter',
             onSelect: applyPendingTag,
           },
@@ -567,7 +572,7 @@ function TagMenuItems(props: {
           >
             <PlusIcon class="size-3 shrink-0 text-ink-muted" />
             <span class="min-w-0 truncate">
-              Create tag "{props.createLabel}"
+              {t('coreUi.createTag', { name: props.createLabel })}
             </span>
           </button>
         </ScrollIntoViewOnSelect>
@@ -592,7 +597,7 @@ function CreateTagFlow(props: {
   return (
     <div class="p-1.5">
       <div class="px-2 pb-1 pt-1 text-xs text-ink-extra-muted">
-        Create tag "{props.label}"
+        {t('coreUi.createTag', { name: props.label })}
       </div>
       <Show
         when={props.step === 'color'}
@@ -630,7 +635,7 @@ function CreateTagFlow(props: {
                     when={props.pending && props.selectedScopeIndex === index()}
                   >
                     <span class="shrink-0 text-xs text-ink-muted">
-                      Creating...
+                      {t('coreUi.creating')}
                     </span>
                   </Show>
                 </button>

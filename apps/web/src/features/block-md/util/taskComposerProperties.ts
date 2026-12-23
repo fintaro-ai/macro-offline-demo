@@ -1,4 +1,5 @@
 import { DEFAULT_TASK_COMPOSER_PROPERTY_IDS } from '@app/features/task-composer/property-defaults';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { createTaskWithInitialSnapshot } from '@core/util/create';
 import { filterMap } from '@core/util/list';
@@ -151,7 +152,7 @@ export async function createTaskWithProperties(
 
   if (!createdTask) {
     if (options?.showFailureToast !== false)
-      toast.failure('Failed to create Task');
+      toast.failure(t('docEditor.createTaskFailed'));
     return null;
   }
 
@@ -170,9 +171,7 @@ export async function createTaskWithProperties(
     projectId &&
     (await taskIsInProject(createdTask.documentId, projectId)) === false
   ) {
-    toast.failure(
-      'Task created, but could not be added to the project. Use Add to project from the task menu to try again.'
-    );
+    toast.failure(t('docEditor.projectFailed'));
   }
 
   return createdTask;

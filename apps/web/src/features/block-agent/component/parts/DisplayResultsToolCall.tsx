@@ -6,6 +6,7 @@
 
 import { DashboardToolView } from '@app/features/dynamic-ui/DashboardToolView.lazy';
 import type { View } from '@app/features/dynamic-ui/view';
+import { t } from '@app/lib/i18n';
 import { Telemetry } from '@macro-inc/observability';
 import { ErrorBoundary, Show, Suspense } from 'solid-js';
 import { isToolActive, ToolCard } from '../../ui';
@@ -20,7 +21,7 @@ export function DisplayResultsToolCall(props: {
   const failed = () => props.common.status === 'failed' || props.error != null;
   const unavailable = () => (
     <p class="text-xs text-ink-extra-muted" role="status">
-      Unable to display these results.
+      {t('agentChat.displayFailed')}
     </p>
   );
 
@@ -38,7 +39,9 @@ export function DisplayResultsToolCall(props: {
         <Suspense
           fallback={
             <Show when={!pending()}>
-              <p class="text-xs text-ink-extra-muted">Loading results…</p>
+              <p class="text-xs text-ink-extra-muted">
+                {t('agentChat.loadingResults')}
+              </p>
             </Show>
           }
         >

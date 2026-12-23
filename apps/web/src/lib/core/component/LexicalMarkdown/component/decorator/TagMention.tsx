@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { useIsAuthenticated } from '@core/auth';
@@ -147,7 +148,7 @@ export function TagMention(props: TagMentionDecoratorProps) {
           {resolvedTag().name}
         </span>
       </span>
-      <MentionTooltip show={isSelectedAsNode()} text="Open" />
+      <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
     </span>
   );
 }

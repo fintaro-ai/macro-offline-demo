@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { children, createSignal, type JSX, Show } from 'solid-js';
 import { CustomScrollbar } from './CustomScrollbar';
 import { ScrollIndicators } from './VerticalScrollIndicators';
@@ -83,7 +84,7 @@ export function MobileShareComposeLayout(props: {
       </Show>
       <Show when={access()}>
         <div class="px-3 py-2 flex items-center">
-          <span class="text-sm text-ink-muted pr-2">Access:</span>
+          <span class="text-sm text-ink-muted pr-2">{t('coreUi.access')}</span>
           {access()}
         </div>
       </Show>

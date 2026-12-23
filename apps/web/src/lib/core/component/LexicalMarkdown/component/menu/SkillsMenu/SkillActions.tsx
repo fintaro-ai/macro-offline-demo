@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { EntityItem } from '@core/context/quickAccess';
 import Pencil from '@icon/system/regular/pencil-simple.svg';
 import Trash from '@icon/system/regular/trash-simple.svg';
@@ -13,8 +14,8 @@ export function SkillActions(props: {
     <div class="ml-2 flex shrink-0 items-center gap-1">
       <button
         type="button"
-        aria-label={`Edit ${props.item.data.name}`}
-        title="Edit skill"
+        aria-label={t('coreUi.editNamed', { name: props.item.data.name })}
+        title={t('coreUi.editSkill')}
         class="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
         on:click={(event) => {
           event.stopPropagation();
@@ -26,8 +27,8 @@ export function SkillActions(props: {
       <Show when={props.onDelete}>
         <button
           type="button"
-          aria-label={`Delete ${props.item.data.name}`}
-          title="Delete skill"
+          aria-label={t('coreUi.deleteNamed', { name: props.item.data.name })}
+          title={t('coreUi.deleteSkill')}
           class="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
           on:click={(event) => {
             event.stopPropagation();

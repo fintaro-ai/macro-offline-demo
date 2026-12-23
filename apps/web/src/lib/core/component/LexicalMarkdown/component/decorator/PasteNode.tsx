@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { PasteNodeDecoratorProps } from '@macro-inc/lexical-core';
 import { cn, Layer } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -80,7 +81,7 @@ function PastedText(props: PasteNodeDecoratorProps) {
       <PasteTextViewer
         open={open()}
         onOpenChange={setOpen}
-        title="Pasted text"
+        title={t('coreUi.pastedText')}
         content={props.content}
         onCopy={node.copyText}
       />

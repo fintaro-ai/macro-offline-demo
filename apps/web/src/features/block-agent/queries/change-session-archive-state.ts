@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { setAgentSessionArchived } from '@queries/agent-session/entity-mutations';
 
@@ -7,11 +8,15 @@ export async function changeSessionArchiveState(
 ): Promise<boolean> {
   try {
     await setAgentSessionArchived(sessionId, archived);
-    toast.success(archived ? 'Session archived' : 'Session unarchived');
+    toast.success(
+      archived
+        ? t('agentChat.sessionArchived')
+        : t('agentChat.sessionUnarchived')
+    );
     return true;
   } catch {
     toast.failure(
-      archived ? 'Unable to archive session' : 'Unable to unarchive session'
+      archived ? t('agentChat.archiveFailed') : t('agentChat.unarchiveFailed')
     );
     return false;
   }

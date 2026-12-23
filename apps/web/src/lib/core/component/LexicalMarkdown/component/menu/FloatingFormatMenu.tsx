@@ -5,6 +5,7 @@
  * block-specific actions, so lightweight editors like the email composer can
  * opt in via MarkdownTextarea.
  */
+import { t } from '@app/lib/i18n';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import { isMobile } from '@core/mobile/isMobile';
 import { debouncedDependent } from '@core/util/debounce';
@@ -88,8 +89,22 @@ type InlineOption = {
 
 // Bold/italic always get their own buttons (cmd+b/i via Lexical rich text).
 const PrimaryInlineOptions: InlineOption[] = [
-  { format: 'bold', icon: TextBold, label: 'Bold', shortcut: 'cmd+b' },
-  { format: 'italic', icon: TextItalic, label: 'Italic', shortcut: 'cmd+i' },
+  {
+    format: 'bold',
+    icon: TextBold,
+    get label() {
+      return t('coreUi.bold');
+    },
+    shortcut: 'cmd+b',
+  },
+  {
+    format: 'italic',
+    icon: TextItalic,
+    get label() {
+      return t('coreUi.italic');
+    },
+    shortcut: 'cmd+i',
+  },
 ];
 
 // Markdown-safe inline formats, shown in the "..." menu. Shortcuts mirror the
@@ -98,14 +113,25 @@ const MoreInlineOptions: InlineOption[] = [
   {
     format: 'strikethrough',
     icon: TextStriketrough,
-    label: 'Strikethrough',
+    get label() {
+      return t('coreUi.strikethrough');
+    },
     shortcut: 'shift+cmd+x',
   },
-  { format: 'code', icon: TextCode, label: 'Inline code', shortcut: 'cmd+e' },
+  {
+    format: 'code',
+    icon: TextCode,
+    get label() {
+      return t('coreUi.inlineCode');
+    },
+    shortcut: 'cmd+e',
+  },
   {
     format: 'highlight',
     icon: TextHighlight,
-    label: 'Highlight',
+    get label() {
+      return t('coreUi.highlight');
+    },
     shortcut: 'shift+cmd+h',
   },
 ];
@@ -116,11 +142,25 @@ const ExtendedInlineOptions: InlineOption[] = [
   {
     format: 'underline',
     icon: TextUnderline,
-    label: 'Underline',
+    get label() {
+      return t('coreUi.underline');
+    },
     shortcut: 'cmd+u',
   },
-  { format: 'superscript', icon: TextSuper, label: 'Superscript' },
-  { format: 'subscript', icon: TextSub, label: 'Subscript' },
+  {
+    format: 'superscript',
+    icon: TextSuper,
+    get label() {
+      return t('coreUi.superscript');
+    },
+  },
+  {
+    format: 'subscript',
+    icon: TextSub,
+    get label() {
+      return t('coreUi.subscript');
+    },
+  },
 ];
 
 type ElementOption = {
@@ -130,24 +170,78 @@ type ElementOption = {
 };
 
 const HeadingOptions: ElementOption[] = [
-  { format: 'heading1', icon: TextH1, label: 'Heading 1' },
-  { format: 'heading2', icon: TextH2, label: 'Heading 2' },
-  { format: 'heading3', icon: TextH3, label: 'Heading 3' },
+  {
+    format: 'heading1',
+    icon: TextH1,
+    get label() {
+      return t('coreUi.heading1');
+    },
+  },
+  {
+    format: 'heading2',
+    icon: TextH2,
+    get label() {
+      return t('coreUi.heading2');
+    },
+  },
+  {
+    format: 'heading3',
+    icon: TextH3,
+    get label() {
+      return t('coreUi.heading3');
+    },
+  },
 ];
 
 const ListOptions: ElementOption[] = [
-  { format: 'list-bullet', icon: ListBullets, label: 'Bullet List' },
-  { format: 'list-number', icon: ListNumbers, label: 'Numbered List' },
-  { format: 'list-check', icon: ListChecks, label: 'Checklist' },
+  {
+    format: 'list-bullet',
+    icon: ListBullets,
+    get label() {
+      return t('coreUi.bulletList');
+    },
+  },
+  {
+    format: 'list-number',
+    icon: ListNumbers,
+    get label() {
+      return t('coreUi.numberedList');
+    },
+  },
+  {
+    format: 'list-check',
+    icon: ListChecks,
+    get label() {
+      return t('coreUi.checklist');
+    },
+  },
 ];
 
 // The full block-style list, surfaced through the single "Text" dropdown.
 const BlockOptions: ElementOption[] = [
-  { format: 'paragraph', icon: TextT, label: 'Body' },
+  {
+    format: 'paragraph',
+    icon: TextT,
+    get label() {
+      return t('coreUi.body');
+    },
+  },
   ...HeadingOptions,
   ...ListOptions,
-  { format: 'code', icon: CodeBlock, label: 'Code' },
-  { format: 'quote', icon: Quote, label: 'Quote' },
+  {
+    format: 'code',
+    icon: CodeBlock,
+    get label() {
+      return t('coreUi.code');
+    },
+  },
+  {
+    format: 'quote',
+    icon: Quote,
+    get label() {
+      return t('coreUi.quote');
+    },
+  },
 ];
 
 export function FloatingFormatMenu(props: {
@@ -292,7 +386,7 @@ export function FloatingFormatMenu(props: {
         <Dropdown.Trigger
           variant="ghost"
           size="icon-sm"
-          tooltip="More formatting"
+          tooltip={t('coreUi.moreFormatting')}
           tabIndex={-1}
         >
           <DotsThreeLarge class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
@@ -318,7 +412,7 @@ export function FloatingFormatMenu(props: {
       const active = BlockOptions.filter((option) =>
         selection()?.elementsInRange?.has(option.format)
       );
-      return active.length === 1 ? active[0].label : 'Text';
+      return active.length === 1 ? active[0].label : t('coreUi.text');
     };
     return (
       <Dropdown open={open()} onOpenChange={setOpen}>
@@ -326,7 +420,7 @@ export function FloatingFormatMenu(props: {
           variant="ghost"
           size="sm"
           class="gap-1"
-          tooltip="Text style"
+          tooltip={t('coreUi.textStyle')}
           tabIndex={-1}
         >
           {currentLabel()}
@@ -387,7 +481,11 @@ export function FloatingFormatMenu(props: {
                 size="icon-sm"
                 onPointerDown={(e: PointerEvent) => e.preventDefault()}
                 onClick={handleLink}
-                tooltip={selection()?.hasLinks ? 'Remove Link' : 'Insert Link'}
+                tooltip={
+                  selection()?.hasLinks
+                    ? t('coreUi.removeLinkTitle')
+                    : t('coreUi.insertLinkTitle')
+                }
               >
                 <Dynamic
                   component={selection()?.hasLinks ? BrokenLinkIcon : LinkIcon}

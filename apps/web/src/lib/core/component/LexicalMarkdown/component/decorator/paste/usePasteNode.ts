@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import {
   $convertPasteToText,
@@ -51,10 +52,14 @@ export function usePasteNode(props: PasteNodeDecoratorProps) {
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(props.content);
-      toast.success(`Copied ${origin()} text to clipboard`);
+      toast.success(
+        origin() === 'pasted'
+          ? t('coreUi.copiedPasted')
+          : t('coreUi.copiedReferenced')
+      );
     } catch (e) {
       console.error('Failed to copy pasted text to clipboard', e);
-      toast.failure('Could not copy text');
+      toast.failure(t('coreUi.copyTextFailed'));
     }
   };
 

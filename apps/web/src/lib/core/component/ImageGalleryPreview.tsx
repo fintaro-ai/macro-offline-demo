@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DialogClosesOnNavigation } from '@components/app/mobile/close-on-navigation';
 import { internalDrag } from '@core/directive/internalDragState';
 
@@ -154,13 +155,17 @@ export const ImageGalleryPreview: Component<ImageGalleryPreviewProps> = (
                           <Dropdown.CopyItem
                             onCopy={() => copyToClipboardById(image.id)}
                           >
-                            <span class="flex-1 truncate">Copy image</span>
+                            <span class="flex-1 truncate">
+                              {t('coreUi.copyImage')}
+                            </span>
                           </Dropdown.CopyItem>
                           <Dropdown.Item
                             onSelect={() => downloadImageById(image.id)}
                           >
                             <DownloadIcon class="size-4 shrink-0" />
-                            <span class="flex-1 truncate">Download image</span>
+                            <span class="flex-1 truncate">
+                              {t('coreUi.downloadImage')}
+                            </span>
                           </Dropdown.Item>
                         </Dropdown.Group>
                         <Show when={props.onDelete}>
@@ -171,7 +176,9 @@ export const ImageGalleryPreview: Component<ImageGalleryPreviewProps> = (
                               }
                             >
                               <TrashIcon class="size-4 shrink-0" />
-                              <span class="flex-1 truncate">Delete image</span>
+                              <span class="flex-1 truncate">
+                                {t('coreUi.deleteImage')}
+                              </span>
                             </Dropdown.Item>
                           </Dropdown.Group>
                         </Show>

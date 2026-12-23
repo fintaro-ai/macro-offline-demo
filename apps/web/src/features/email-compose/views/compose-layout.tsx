@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { CircleSpinner } from '@core/component/CircleSpinner';
 import { registerHotkey, useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -37,7 +38,9 @@ function ComposeSender() {
   const ctx = useCompose();
   return (
     <div class="flex items-center gap-2 min-w-0 flex-1 py-3">
-      <span class="w-14 shrink-0 text-sm text-ink-placeholder">From</span>
+      <span class="w-14 shrink-0 text-sm text-ink-placeholder">
+        {t('emailCompose.from')}
+      </span>
       <Show
         when={ctx.fromInboxes?.().length}
         fallback={
@@ -125,7 +128,7 @@ export function ComposeLayout(props: {
   registerHotkey({
     hotkey: 'shift+cmd+o',
     scopeId: composeHotkeyScope,
-    description: 'Edit "To" recipients',
+    description: () => t('emailCompose.editTo'),
     keyDownHandler: () => {
       if (ctx.disabled()) return false;
       refs()?.directRecipientsSelector?.focus();
@@ -155,7 +158,7 @@ export function ComposeLayout(props: {
   registerHotkey({
     hotkey: 'shift+cmd+s',
     scopeId: composeHotkeyScope,
-    description: 'Edit subject',
+    description: () => t('emailCompose.editSubject'),
     keyDownHandler: () => {
       if (ctx.disabled()) return false;
       refs()?.subjectInput?.focus();
@@ -169,7 +172,7 @@ export function ComposeLayout(props: {
   registerHotkey({
     hotkey: 'shift+cmd+m',
     scopeId: composeHotkeyScope,
-    description: 'Edit message',
+    description: () => t('emailCompose.editMessage'),
     keyDownHandler: () => {
       if (ctx.disabled()) return false;
       refs()?.messageInput?.focus();
@@ -191,7 +194,7 @@ export function ComposeLayout(props: {
   registerHotkey({
     hotkey: 'escape',
     scopeId: composeHotkeyScope,
-    description: 'Close draft',
+    description: () => t('emailCompose.closeDraft'),
     condition: () => !!props.onEscape,
     keyDownHandler: () => props.onEscape?.() ?? false,
     runWithInputFocused: true,
@@ -200,7 +203,7 @@ export function ComposeLayout(props: {
   registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: composeHotkeyScope,
-    description: 'Send email',
+    description: () => t('emailCompose.sendEmail'),
     keyDownHandler: () => {
       // Pointer and keyboard submission always enter the same controller. It
       // snapshots whether this is Send, Schedule send, or Update schedule.
@@ -255,7 +258,7 @@ export function ComposeLayout(props: {
           >
             <div
               role="group"
-              aria-label="Sending inbox"
+              aria-label={t('emailCompose.sendingInbox')}
               aria-busy={ctx.inboxesLoading?.() || undefined}
               class="min-h-12 flex items-center gap-2 border-b border-edge-muted"
             >
@@ -301,7 +304,7 @@ export function ComposeLayout(props: {
                     disabled={ctx.disabled()}
                     tabIndex={-1}
                   >
-                    Cc
+                    {t('emailCompose.cc')}
                   </Button>
                 </Show>
                 <Show when={!isBccVisible()}>
@@ -312,7 +315,7 @@ export function ComposeLayout(props: {
                     disabled={ctx.disabled()}
                     tabIndex={-1}
                   >
-                    Bcc
+                    {t('emailCompose.bcc')}
                   </Button>
                 </Show>
               </div>

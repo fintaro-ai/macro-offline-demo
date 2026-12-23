@@ -1,5 +1,6 @@
 import { documentCommentLocation } from '@app/features/notifications/document-comment-location';
 import { openProject } from '@app/features/projects/open-project';
+import { t } from '@app/lib/i18n';
 import {
   callDetailSearch,
   callDetailSearchCodec,
@@ -128,7 +129,9 @@ function ReferenceRow(props: ReferenceRowProps) {
             <span class="ph-no-capture shrink-0 font-medium text-ink truncate max-w-[8rem]">
               {props.senderName}
             </span>
-            <span class="shrink-0 text-ink-muted/70">in</span>
+            <span class="shrink-0 text-ink-muted/70">
+              {t('coreUi.inSource')}
+            </span>
           </Show>
           <div class="min-w-0 flex flex-1 items-center overflow-hidden text-ink-muted">
             {props.source}
@@ -327,7 +330,7 @@ export function References(props: ReferenceProps) {
         )
         .with('document', () => {
           if (!isAccessiblePreviewItem(parent) || parent.type !== 'document') {
-            toast.failure('Failed to open reference');
+            toast.failure(t('coreUi.openReferenceFailed'));
             return;
           }
           const location = documentCommentLocation(messageId, {
@@ -359,7 +362,7 @@ export function References(props: ReferenceProps) {
             }
           )
         )
-        .otherwise(() => toast.failure('Failed to open reference'));
+        .otherwise(() => toast.failure(t('coreUi.openReferenceFailed')));
     }
   );
 
@@ -399,7 +402,7 @@ export function References(props: ReferenceProps) {
         blockId: item.id,
       });
     } else {
-      toast.failure('Failed to open reference');
+      toast.failure(t('coreUi.openReferenceFailed'));
     }
   };
 
@@ -415,7 +418,7 @@ export function References(props: ReferenceProps) {
       when={sortedReferences().length > 0}
       fallback={
         <div class="py-8 text-ink-muted text-sm text-center">
-          No references found
+          {t('coreUi.noReferences')}
         </div>
       }
     >
@@ -455,7 +458,7 @@ export function References(props: ReferenceProps) {
             }
             return (
               <div class="px-3 py-2 text-xs text-failure">
-                Unknown reference type
+                {t('coreUi.unknownReference')}
               </div>
             );
           }}

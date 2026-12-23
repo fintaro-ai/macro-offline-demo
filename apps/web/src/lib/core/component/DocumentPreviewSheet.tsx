@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { Suspense } from 'solid-js';
 import {
@@ -31,7 +32,7 @@ export function DocumentPreviewSheet(
     >
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
-        <MobileDrawer.Content aria-label="Preview" opaque>
+        <MobileDrawer.Content aria-label={t('coreUi.preview')} opaque>
           <MobileDrawer.Handle />
           <MobileDrawer.ScrollBody class="px-3 text-ink">
             <Suspense fallback={<DocumentPreviewSkeleton />}>

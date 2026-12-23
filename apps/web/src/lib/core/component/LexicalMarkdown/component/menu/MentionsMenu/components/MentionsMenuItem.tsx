@@ -1,4 +1,5 @@
 import { supportsEntityAppearance } from '@app/features/entity-appearance/core/appearance';
+import { t } from '@app/lib/i18n';
 import { AgentOfflineBadge } from '@core/component/AgentOfflineBadge';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { TaskStatusIcon } from '@core/component/TaskStatusIcon';
@@ -53,12 +54,15 @@ export function MentionsMenuItem(props: {
         detail: data.name && data.name !== data.email ? data.email : undefined,
       }))
       .with({ kind: 'agentSession' }, ({ data }) => ({
-        name: data.name || 'Agent session',
+        name: data.name || t('coreUi.sessionName'),
         detail: data.bot?.name ? `@${data.bot.name}` : undefined,
       }))
       .with({ kind: 'bookingLink' }, ({ data }) => ({
         name: data.title,
-        detail: `${data.durationMinutes} min · ${data.owner}`,
+        detail: t('coreUi.minutesOwner', {
+          minutes: data.durationMinutes,
+          owner: data.owner,
+        }),
       }))
       .with({ kind: 'calendarEvent' }, ({ data }) => ({
         name: data.title,
@@ -183,7 +187,9 @@ export function MentionsMenuItem(props: {
             'ph-no-capture min-w-0 max-w-full overflow-hidden text-nowrap text-xs sm:text-sm font-medium',
             props.offline ? 'text-ink-muted' : 'text-ink'
           )}
-          title={props.offline ? `${name()} — offline` : name()}
+          title={
+            props.offline ? t('coreUi.offlineNamed', { name: name() }) : name()
+          }
           style={{ 'text-overflow': 'ellipsis' }}
         >
           {labelParts().name}
@@ -193,7 +199,7 @@ export function MentionsMenuItem(props: {
         </span>
         <Show when={isBotMentionItem(props.item)}>
           <span class="inline-flex shrink-0 items-center rounded-sm bg-hover px-1.5 py-0.5 text-[10px] font-medium leading-none text-ink-muted">
-            Agent
+            {t('coreUi.agent')}
           </span>
         </Show>
         <Show when={props.offline}>

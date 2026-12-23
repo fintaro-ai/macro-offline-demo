@@ -1,4 +1,4 @@
-import { inEnglish } from '@app/lib/i18n';
+import { inEnglish, t } from '@app/lib/i18n';
 import {
   NUMBER_DECIMAL_PLACES,
   PROPERTY_OPTION_IDS,
@@ -364,7 +364,7 @@ export function buildTaskProjectDefaultProperty(): Property {
     id: `pending:${SYSTEM_PROPERTY_IDS.PROJECT}`,
     definition: {
       id: SYSTEM_PROPERTY_IDS.PROJECT,
-      display_name: 'Project',
+      display_name: t('tasksView.projectPlaceholder'),
       data_type: 'ENTITY',
       is_metadata: false,
       is_multi_select: false,

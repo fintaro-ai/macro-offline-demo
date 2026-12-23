@@ -1,4 +1,5 @@
 import { AgentThinking } from '@app/features/agent-activity/agent-activity';
+import { t } from '@app/lib/i18n';
 import {
   type AwaitDecoratorProps,
   PENDING_REPLY_TEXT,
@@ -14,7 +15,7 @@ export const Await: Component<AwaitDecoratorProps> = (props) => {
         inert
         data-await-id={props.awaitId}
       >
-        {props.text ?? 'Waiting…'}
+        {props.text ?? t('coreUi.waiting')}
       </span>
     </Show>
   );

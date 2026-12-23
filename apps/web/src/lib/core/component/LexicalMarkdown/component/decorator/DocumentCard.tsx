@@ -1,5 +1,6 @@
 import { pollBodyHeight } from '@app/features/block-form/core/poll-card-layout';
 import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
 import { isInBlock, type PreviewState, useMaybeBlockName } from '@core/block';
@@ -146,7 +147,7 @@ function PollCardPlaceholder(props: { name: string; bodyHeight: string }) {
             size="icon-sm"
             variant="ghost"
             disabled
-            aria-label="Document card actions"
+            aria-label={t('coreUi.cardActions')}
           >
             <CardActionsIcon />
           </Button>
@@ -160,7 +161,7 @@ function PollCardPlaceholder(props: { name: string; bodyHeight: string }) {
           class="w-full items-center justify-center overflow-hidden rounded-lg text-sm text-ink-muted"
           style={{ 'min-height': props.bodyHeight }}
         >
-          Loading poll…
+          {t('coreUi.loadingPoll')}
         </Card>
       </Card.Body>
     </>
@@ -443,7 +444,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
       return true;
     } catch (e) {
       console.error(e);
-      toast.failure('Could not copy link');
+      toast.failure(t('coreUi.copyLinkFailed'));
       return false;
     }
   };
@@ -473,8 +474,10 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
   const pollBody = () =>
     props.blockName === 'form' ? pollBodyHeight(props.previewData) : undefined;
   const cardNoun = () => {
-    if (pollBody()) return 'poll';
-    return props.blockName === 'form' ? 'form' : 'item';
+    if (pollBody()) return t('itemNouns.poll');
+    return props.blockName === 'form'
+      ? t('itemNouns.form')
+      : t('itemNouns.item');
   };
 
   const [previewBoxHeight, setPreviewBoxHeight] = createSignal(
@@ -584,7 +587,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
             <Dropdown.Trigger
               size="icon-sm"
               variant="ghost"
-              aria-label="Document card actions"
+              aria-label={t('coreUi.cardActions')}
             >
               <CardActionsIcon />
             </Dropdown.Trigger>
@@ -608,14 +611,16 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                             <Dropdown.Item onSelect={openInNewSplit}>
                               <SplitIcon class="size-4 shrink-0" />
                               <span class="flex-1 truncate">
-                                Open in New Split
+                                {t('coreUi.openNewSplit')}
                               </span>
                             </Dropdown.Item>
                           </Match>
                           <Match when={action === 'ask-macro'}>
                             <Dropdown.Item onSelect={handleOpenInChat}>
                               <Sparkle class="size-4 shrink-0" />
-                              <span class="flex-1 truncate">Ask Macro</span>
+                              <span class="flex-1 truncate">
+                                {t('coreUi.askMacro')}
+                              </span>
                             </Dropdown.Item>
                           </Match>
                           <Match when={action === 'copy-link'}>
@@ -623,7 +628,9 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                               icon={<LinkIcon class="size-4" />}
                               onCopy={handleCopy}
                             >
-                              <span class="flex-1 truncate">Copy Link</span>
+                              <span class="flex-1 truncate">
+                                {t('coreUi.copyLinkTitle')}
+                              </span>
                             </Dropdown.CopyItem>
                           </Match>
                           <Match when={action === 'copy-branch-name'}>
@@ -636,7 +643,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                               }
                             >
                               <span class="flex-1 truncate">
-                                Copy Branch Name
+                                {t('coreUi.copyBranch')}
                               </span>
                             </Dropdown.CopyItem>
                           </Match>
@@ -644,7 +651,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                             <Dropdown.Item onSelect={convertToMention}>
                               <Minimize class="size-4 shrink-0" />
                               <span class="flex-1 truncate">
-                                Convert to Inline Mention
+                                {t('coreUi.toMention')}
                               </span>
                             </Dropdown.Item>
                           </Match>
@@ -654,7 +661,9 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                               onSelect={deleteCard}
                             >
                               <TrashSimple class="size-4 shrink-0" />
-                              <span class="flex-1 truncate">Delete</span>
+                              <span class="flex-1 truncate">
+                                {t('coreUi.delete')}
+                              </span>
                             </Dropdown.Item>
                           </Match>
                         </Switch>
@@ -783,8 +792,8 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
               class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
             >
               {item().access === 'no_access'
-                ? `You don’t have access to this ${cardNoun()}`
-                : `This ${cardNoun()} was deleted`}
+                ? t('coreUi.cardNoAccess', { item: cardNoun() })
+                : t('coreUi.cardDeleted', { item: cardNoun() })}
             </div>
           )}
         </Match>

@@ -235,7 +235,9 @@ function CodeExecution(props: {
   return (
     <Suspense
       fallback={
-        <p class="text-xs text-ink-extra-muted">Loading workspace activity…</p>
+        <p class="text-xs text-ink-extra-muted">
+          {t('agentChat.loadingWorkspaceActivity')}
+        </p>
       }
     >
       <CodeExecutionToolCall

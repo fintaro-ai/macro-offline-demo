@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useMutationState } from '@queries/mutation-state';
 import { Button } from '@ui';
 import { For, Show } from 'solid-js';
@@ -22,22 +23,23 @@ export function RecoverTaskDrafts(props: {
   return (
     <Show when={props.drafts.length > 0}>
       <div class="border-b border-edge-muted p-3 text-sm">
-        <p>
-          Unconfirmed task drafts are saved on this device. Check Tasks before
-          retrying; a request may have reached the server.
-        </p>
+        <p>{t('docEditor.unconfirmedDrafts')}</p>
         <For each={props.drafts}>
           {(draft) => (
             <Button
               variant="secondary"
               class="mt-2 max-w-full"
-              tooltip={draft.draft.title || 'Untitled task'}
+              tooltip={draft.draft.title || t('docEditor.untitledTask')}
               disabled={pending().includes(draft.id)}
               onClick={() => props.onOpen(draft.id)}
             >
               <span class="truncate">
-                {pending().includes(draft.id) ? 'Creating: ' : 'Recover: '}
-                {draft.draft.title || 'Untitled task'}
+                {t(
+                  pending().includes(draft.id)
+                    ? 'docEditor.creatingNamed'
+                    : 'docEditor.recoverNamed',
+                  { title: draft.draft.title || t('docEditor.untitledTask') }
+                )}
               </span>
             </Button>
           )}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { activeElement } from '@app/signal/focus';
 import { MessageCommentsProvider } from '@block-md/comments/MessageCommentsProvider';
@@ -29,8 +30,6 @@ import {
   type MarkdownEditingSource,
   registerMarkdownEditing,
 } from '@core/component/LexicalMarkdown/editing/registerMarkdownEditing';
-import { INSERT_INLINE_TASK_DRAFT_COMMAND } from '@core/component/LexicalMarkdown/plugins/inline-task-draft/inlineTaskDraftPlugin';
-import { ActionCategory, type Action } from '@core/component/LexicalMarkdown/plugins/actions/types';
 import {
   CLOSE_INLINE_SEARCH_COMMAND,
   createProgressStatsStore,
@@ -42,6 +41,10 @@ import {
   tagsPlugin,
   wordcountPlugin,
 } from '@core/component/LexicalMarkdown/plugins';
+import {
+  type Action,
+  ActionCategory,
+} from '@core/component/LexicalMarkdown/plugins/actions/types';
 import {
   BlameTooltip,
   blameTooltipPlugin,
@@ -55,6 +58,7 @@ import {
   SearchHighlight,
 } from '@core/component/LexicalMarkdown/plugins/find-and-replace';
 import { createHeadingFolds } from '@core/component/LexicalMarkdown/plugins/heading-folds';
+import { INSERT_INLINE_TASK_DRAFT_COMMAND } from '@core/component/LexicalMarkdown/plugins/inline-task-draft/inlineTaskDraftPlugin';
 import {
   GO_TO_LOCATION_COMMAND,
   GO_TO_NODE_ID_COMMAND,
@@ -99,8 +103,8 @@ import {
   type PeerIdValidator,
 } from '@macro-inc/lexical-core';
 import { Telemetry } from '@macro-inc/observability';
-import { useDocTags } from '@property/tags';
 import CheckSquare from '@phosphor/check-square.svg';
+import { useDocTags } from '@property/tags';
 import { EntityType } from '@service-properties/generated/schemas/entityType';
 import { isIOS } from '@solid-primitives/platform';
 import { createCallback } from '@solid-primitives/rootless';
@@ -120,8 +124,8 @@ import { useMarkdownDocument } from '../context/markdown-document-context';
 import { createSaveMarkdownDocumentMutation } from '../queries/markdown-document-operations';
 import { CollabSyncMessage } from './CollabSyncMessage';
 import { EditorSystemMessage } from './EditorSystemMessage';
-import { MarkdownCollabProvider } from './MarkdownCollabProvider';
 import { InlineTaskDraft } from './InlineTaskDraft';
+import { MarkdownCollabProvider } from './MarkdownCollabProvider';
 import { MarkdownPopup } from './MarkdownPopup';
 import { isMarkdownEditorLoading } from './markdownEditorLoadingState';
 import { shouldAutofocusDocument } from './should-autofocus-document';
@@ -132,16 +136,8 @@ false && fileFolderDrop;
 const EDITOR_CLICK_TARGET_HEIGHT = 80;
 
 function getBlankMarkdownPlaceholder(canEdit: boolean) {
-  if (!canEdit) return 'This document is blank...';
-
-  const hints = [
-    "'/' for commands",
-    "'@' to reference files",
-    "';' for snippets",
-  ];
-  if (ENABLE_MARKDOWN_AI_GENERATE) hints.push("'space' for AI writing");
-
-  return `Press ${hints.join(', ')}...`;
+  if (!canEdit) return t('docEditor.blank');
+  return t(ENABLE_MARKDOWN_AI_GENERATE ? 'docEditor.hintAi' : 'docEditor.hint');
 }
 
 export function MarkdownEditor(props: {
@@ -172,7 +168,7 @@ export function MarkdownEditor(props: {
     documentKind === 'task' ? EntityType.TASK : EntityType.DOCUMENT
   );
   const tagApplyTargetLabel = () =>
-    documentKind === 'task' ? 'Task' : 'Document';
+    documentKind === 'task' ? t('docEditor.task') : t('docEditor.document');
 
   const saveDocumentMutation = createSaveMarkdownDocumentMutation();
   const {
@@ -353,7 +349,7 @@ export function MarkdownEditor(props: {
         highlightNodeId_
       );
       if (!found) {
-        toast.failure('Document reference not found');
+        toast.failure(t('docEditor.referenceMissing'));
       }
     }
   });
@@ -370,18 +366,26 @@ export function MarkdownEditor(props: {
     blockName: sourceBlockName,
     trackMentions: true,
   };
-  const inlineTaskActions: Action[] = documentKind === 'document' || documentKind === 'task'
-    ? [{
-        id: 'task',
-        name: 'Task',
-        keywords: ['task', 'todo', 'create'],
-        category: ActionCategory.ELEMENT,
-        icon: CheckSquare,
-        action: (editor) => {
-          editor.dispatchCommand(INSERT_INLINE_TASK_DRAFT_COMMAND, undefined);
-        },
-      }]
-    : [];
+  const inlineTaskActions: Action[] =
+    documentKind === 'document' || documentKind === 'task'
+      ? [
+          {
+            id: 'task',
+            get name() {
+              return t('docEditor.task');
+            },
+            keywords: ['task', 'todo', 'create'],
+            category: ActionCategory.ELEMENT,
+            icon: CheckSquare,
+            action: (editor) => {
+              editor.dispatchCommand(
+                INSERT_INLINE_TASK_DRAFT_COMMAND,
+                undefined
+              );
+            },
+          },
+        ]
+      : [];
 
   // plugins
   plugins
@@ -741,7 +745,7 @@ export function MarkdownEditor(props: {
           role="textbox"
           aria-multiline="true"
           aria-readonly={!isContentEditable()}
-          aria-label="Document content"
+          aria-label={t('docEditor.content')}
           class="ph-no-capture w-full max-w-full min-h-52"
           classList={{
             'select-auto': !canEdit(),

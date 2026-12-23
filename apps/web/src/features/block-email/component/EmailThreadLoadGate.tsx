@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ContentLoading } from '@components/app/ContentLoading';
 import {
   EntityLoadGate,
@@ -42,7 +43,7 @@ export function EmailThreadLoadGate<Data>(
             props.result.data() === undefined &&
             (props.result.isPending() || error() === undefined),
         }}
-        loadErrorTitle="Unable to load this email"
+        loadErrorTitle={t('emailMessage.loadFailed')}
         onRetry={props.onRetry}
       >
         <Show when={!props.isLocalDraft && props.threadId} keyed>

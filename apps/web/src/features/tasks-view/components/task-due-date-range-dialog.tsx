@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui/components/Button';
 import { DatePicker } from '@ui/components/DatePicker';
 import { Dialog } from '@ui/components/Dialog';
@@ -11,16 +12,18 @@ export type TaskDateRangeDraft = {
 
 const COPY = {
   due: {
-    title: 'Due date range',
-    description: 'Include tasks due on these dates.',
-    name: 'Due date',
+    title: 'docEditor.dueRange',
+    description: 'docEditor.dueRangeHint',
+    from: 'docEditor.dueFrom',
+    through: 'docEditor.dueThrough',
   },
   start: {
-    title: 'Start date range',
-    description: 'Include tasks starting on these dates.',
-    name: 'Start date',
+    title: 'docEditor.startRange',
+    description: 'docEditor.startRangeHint',
+    from: 'docEditor.startFrom',
+    through: 'docEditor.startThrough',
   },
-};
+} as const;
 
 export function TaskDueDateRangeDialog(props: {
   value: TaskDateRangeDraft | undefined;
@@ -46,16 +49,16 @@ export function TaskDueDateRangeDialog(props: {
     >
       <div class="flex flex-col gap-4 p-5">
         <Dialog.Title id={titleId} class="text-base font-medium">
-          {copy().title}
+          {t(copy().title)}
         </Dialog.Title>
         <p class="text-sm text-ink-muted">
-          {copy().description} Leave either end empty for an open-ended range.
+          {t(copy().description)} {t('docEditor.openEnded')}
         </p>
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1 text-sm">
-            From
+            {t('docEditor.rangeFrom')}
             <DatePicker
-              aria-label={`${copy().name} from`}
+              aria-label={t(copy().from)}
               value={props.value?.start ?? ''}
               max={props.value?.end || undefined}
               onChange={(start) =>
@@ -64,9 +67,9 @@ export function TaskDueDateRangeDialog(props: {
             />
           </label>
           <label class="flex flex-col gap-1 text-sm">
-            Through
+            {t('docEditor.rangeThrough')}
             <DatePicker
-              aria-label={`${copy().name} through`}
+              aria-label={t(copy().through)}
               value={props.value?.end ?? ''}
               min={props.value?.start || undefined}
               onChange={(end) =>
@@ -76,9 +79,11 @@ export function TaskDueDateRangeDialog(props: {
           </label>
         </div>
         <div class="flex justify-end gap-2">
-          <Button onClick={() => props.onChange(undefined)}>Cancel</Button>
+          <Button onClick={() => props.onChange(undefined)}>
+            {t('docEditor.cancel')}
+          </Button>
           <Button variant="accent" disabled={!valid()} onClick={props.onApply}>
-            Apply
+            {t('docEditor.apply')}
           </Button>
         </div>
       </div>

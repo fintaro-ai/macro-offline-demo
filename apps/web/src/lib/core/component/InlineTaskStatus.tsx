@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   getPermissions,
   hasPermissions,
@@ -23,7 +24,7 @@ export function InlineTaskStatusFallback() {
   return (
     <span
       class="inline-flex size-full items-center justify-center"
-      aria-label="Task status unavailable"
+      aria-label={t('coreUi.statusUnavailable')}
       on:pointerdown={(event) => event.stopPropagation()}
       on:mousedown={(event) => {
         event.preventDefault();
@@ -147,7 +148,7 @@ function InlineTaskStatusValue(props: {
           when={displayStatus()}
           fallback={
             <span
-              aria-label="No status"
+              aria-label={t('coreUi.noStatus')}
               class="inline-flex size-full items-center justify-center"
             >
               <CircleDashed
@@ -201,9 +202,12 @@ function InlineStatusTrigger(props: { property: Property }) {
         {(id) => <PropertyValueIcon optionId={id()} class="size-full" />}
       </Show>
       <span class="sr-only">
-        Task status:{' '}
-        <Show when={optionId()} fallback="No status">
-          <PropertyUI.Text property={props.property} fallback="No status" />
+        {t('coreUi.taskStatus')}{' '}
+        <Show when={optionId()} fallback={t('coreUi.noStatus')}>
+          <PropertyUI.Text
+            property={props.property}
+            fallback={t('coreUi.noStatus')}
+          />
         </Show>
       </span>
     </button>

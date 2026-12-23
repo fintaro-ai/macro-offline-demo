@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { DialogClosesOnNavigation } from '@components/app/mobile/close-on-navigation';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -49,11 +50,11 @@ import { ResizeHandle } from './ResizeHandle';
 type VideoState = 'loading' | 'ok' | 'error';
 
 const VideoErrors = {
-  UNAUTHORIZED: 'You do not have access to this video.',
-  MISSING: 'This video does not exist.',
-  GONE: 'This video has been deleted.',
-  FALLBACK: 'This video could not be found.',
-} as const;
+  UNAUTHORIZED: 'coreUi.videoNoAccess',
+  MISSING: 'coreUi.videoMissing',
+  GONE: 'coreUi.videoDeleted',
+  FALLBACK: 'coreUi.videoNotFound',
+} as const satisfies Record<string, TranslationKey>;
 type VideoError = keyof typeof VideoErrors;
 
 function Spinner() {
@@ -214,7 +215,7 @@ export function MarkdownVideo(props: VideoDecoratorProps) {
           ([key]) => {
             if (key !== props.key) return false;
             setUploading(false);
-            toast.failure('Failed to upload video');
+            toast.failure(t('coreUi.videoUploadFailed'));
             return true;
           },
           COMMAND_PRIORITY_LOW
@@ -341,7 +342,7 @@ export function MarkdownVideo(props: VideoDecoratorProps) {
         <Show when={state() === 'error'}>
           <div class="absolute top-0 left-0 size-full flex flex-col justify-center items-center gap-2 text-ink-extra-muted min-h-44">
             <VideoIcon class="size-5" />
-            <div>{VideoErrors[videoError() ?? 'FALLBACK']}</div>
+            <div>{t(VideoErrors[videoError() ?? 'FALLBACK'])}</div>
           </div>
         </Show>
 
@@ -364,7 +365,7 @@ export function MarkdownVideo(props: VideoDecoratorProps) {
         <Show when={uploading() && state() !== 'error'}>
           <div class="absolute flex gap-2 top-2 left-2 justify-center items-center p-2">
             <Spinner />
-            Saving Video...
+            {t('coreUi.savingVideo')}
           </div>
         </Show>
 

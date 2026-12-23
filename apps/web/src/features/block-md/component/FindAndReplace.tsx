@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   DO_REPLACE_COMMAND,
   DO_REPLACE_ONCE_COMMAND,
@@ -293,7 +294,7 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
       hotkey: 'cmd+f',
       scopeId: currentScopeId,
       hotkeyToken: TOKENS.md.find,
-      description: 'Find in Document',
+      description: () => t('docEditor.findInDocument'),
       runWithInputFocused: true,
       keyDownHandler: () => {
         if (findAndReplaceStore.searchIsOpen) {
@@ -340,13 +341,21 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
         class="menu-surface flex w-fit items-start justify-start rounded-xl bg-surface p-2"
       >
         <Tooltip
-          label={`${findAndReplaceStore.replaceInputOpen ? 'Collapse' : 'Expand'} Search Bar`}
+          label={t(
+            findAndReplaceStore.replaceInputOpen
+              ? 'docEditor.collapseBar'
+              : 'docEditor.expandBar'
+          )}
         >
           <Button
             variant="ghost"
             size="sm"
             class="mx-1"
-            aria-label={`${findAndReplaceStore.replaceInputOpen ? 'Collapse' : 'Expand'} search bar`}
+            aria-label={t(
+              findAndReplaceStore.replaceInputOpen
+                ? 'docEditor.collapseBarLabel'
+                : 'docEditor.expandBarLabel'
+            )}
             onMouseDown={keepInputFocus}
             onClick={toggleReplaceInput}
           >
@@ -374,7 +383,7 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
               size="sm"
               class="w-58"
               type="text"
-              placeholder="Find..."
+              placeholder={t('docEditor.find')}
               ref={inputRef}
               value={findAndReplaceStore.searchInputText}
               onInput={(e) => {
@@ -385,25 +394,30 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
             />
             <p class="text-xs text-ink whitespace-nowrap">
               {findAndReplaceStore.isSearching
-                ? 'searching...'
+                ? t('docEditor.searching')
                 : findAndReplaceStore.matches > 0
-                  ? `${findAndReplaceStore.currentMatch === -1 ? '?' : findAndReplaceStore.currentMatch + 1} of ${findAndReplaceStore.matches}` +
-                    ` match${findAndReplaceStore.matches === 1 ? '' : 'es'}`
-                  : 'no matches'}
+                  ? t('docEditor.matchOf', {
+                      position:
+                        findAndReplaceStore.currentMatch === -1
+                          ? '?'
+                          : findAndReplaceStore.currentMatch + 1,
+                      count: findAndReplaceStore.matches,
+                    })
+                  : t('docEditor.noMatches')}
             </p>
             <div class="ml-2 flex items-center">
               <FindBarButton
-                label="Previous Match"
+                label={t('docEditor.previousMatch')}
                 icon={CaretUp}
                 onClick={() => jumpTo('prev')}
               />
               <FindBarButton
-                label="Next Match"
+                label={t('docEditor.nextMatch')}
                 icon={CaretDown}
                 onClick={() => jumpTo('next')}
               />
               <FindBarButton
-                label="Close Search Bar"
+                label={t('docEditor.closeBar')}
                 icon={X}
                 onClick={closeSearch}
               />
@@ -416,7 +430,7 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
                 size="sm"
                 class="w-58"
                 type="text"
-                placeholder="Replace with..."
+                placeholder={t('docEditor.replaceWith')}
                 ref={inputReplaceRef}
                 value={findAndReplaceStore.replaceInputText}
                 onInput={(e) =>
@@ -426,12 +440,12 @@ export function FindAndReplace(props: { hotkeyScope?: string } = {}) {
               />
               <div class="flex grow justify-center">
                 <FindBarButton
-                  label="Replace"
+                  label={t('docEditor.replace')}
                   icon={Replace}
                   onClick={() => replaceTextAtIndex()}
                 />
                 <FindBarButton
-                  label="Replace All"
+                  label={t('docEditor.replaceAll')}
                   icon={ReplaceAll}
                   onClick={() => replaceTextAll()}
                 />

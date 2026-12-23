@@ -2,12 +2,13 @@ import {
   type EmailScheduleState,
   scheduleTimeLocked,
 } from '@app/features/email-compose/primitives/email-send-schedule';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import { buttonClasses, cn, Tooltip } from '@ui';
 import { addYears } from 'date-fns/addYears';
-import { format } from 'date-fns/format';
 import { type JSX, Show, type VoidComponent } from 'solid-js';
+import { shortSendTime } from '../core/send-labels';
 import { DateSelector } from './date-selector';
 
 interface EmailDateSelectorProps {
@@ -33,34 +34,38 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
 ) => {
   const isCompact = () => props.compact || props.mobile;
   const formattedDate = () =>
-    props.selectedTime
-      ? format(props.selectedTime, 'MMM d, yyyy  h:mm a')
-      : undefined;
+    props.selectedTime ? shortSendTime(props.selectedTime) : undefined;
   const isConfirmed = () => props.state.type === 'scheduled';
   const hasProposal = () =>
     props.state.type === 'scheduled' && !!props.state.proposedTime;
   const accessibleLabel = () => {
     if (scheduleTimeLocked(props.state))
-      return 'Send time cannot be changed during delivery or recovery.';
+      return t('emailCompose.sendTimeLocked');
     const label = formattedDate();
-    if (!label) return 'Choose send time';
-    if (!isConfirmed()) return `Send time set to ${label}. Open to change it.`;
+    if (!label) return t('emailCompose.chooseSendTime');
+    if (!isConfirmed()) return t('emailCompose.sendTimeSet', { time: label });
     if (hasProposal()) {
       const confirmed = (
         props.state as Extract<EmailScheduleState, { type: 'scheduled' }>
       ).confirmedTime;
-      return `Proposed send time ${label}. The email remains scheduled for ${format(confirmed, 'MMM d, yyyy  h:mm a')} until you choose Update schedule.`;
+      return t('emailCompose.proposedTime', {
+        time: label,
+        confirmed: shortSendTime(confirmed),
+      });
     }
     return props.mobile
-      ? `Scheduled for ${label}. Open to propose a new time or cancel the schedule.`
-      : `Scheduled for ${label}. Open to propose a new time.`;
+      ? t('emailCompose.scheduledOpenMobile', { time: label })
+      : t('emailCompose.scheduledOpen', { time: label });
   };
   const clearable = () =>
     (props.state.type === 'editing' && props.state.intent.type === 'later') ||
     hasProposal();
 
   return (
-    <Tooltip label="Schedule send time" class="min-w-0 max-w-full">
+    <Tooltip
+      label={t('emailCompose.scheduleSendTime')}
+      class="min-w-0 max-w-full"
+    >
       <div class="min-w-0 max-w-full">
         <DateSelector
           selectedDate={props.selectedTime}
@@ -71,13 +76,17 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
           disablePortal={props.disablePortal}
           triggerLabel={accessibleLabel()}
           clearable={props.mobile && clearable()}
-          clearLabel={hasProposal() ? 'Discard proposed time' : 'Clear time'}
+          clearLabel={
+            hasProposal()
+              ? t('emailCompose.discardProposed')
+              : t('emailCompose.clearTime')
+          }
           showCurrentValue={props.mobile && isConfirmed()}
           currentLabel={
             hasProposal()
-              ? 'Proposed:'
+              ? t('emailCompose.proposedLabel')
               : isConfirmed()
-                ? 'Scheduled:'
+                ? t('emailCompose.scheduledLabel')
                 : undefined
           }
           footer={
@@ -91,8 +100,8 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
               <div class="flex flex-col gap-2">
                 <p class="px-1 text-xs text-ink-muted">
                   {hasProposal()
-                    ? 'The original schedule stays active until Update schedule succeeds.'
-                    : 'Cancel the schedule before editing the message.'}
+                    ? t('emailCompose.scheduleStays')
+                    : t('emailCompose.cancelBeforeEditing')}
                 </p>
                 <button
                   type="button"
@@ -104,8 +113,8 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
                   }
                 >
                   {props.operation === 'cancelling'
-                    ? 'Cancelling schedule…'
-                    : 'Cancel schedule'}
+                    ? t('emailCompose.cancellingSchedule')
+                    : t('emailCompose.cancelSchedule')}
                 </button>
               </div>
             </Show>

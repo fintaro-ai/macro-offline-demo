@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { FileDownloadController } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -20,15 +21,17 @@ export function FileDownloadButton(props: {
   const preparing = () => {
     const { loaded, total } = props.download.progress();
     return total > 0
-      ? `Preparing ${Math.min(100, Math.round((loaded / total) * 100))}%`
-      : 'Preparing…';
+      ? t('coreUi.preparingPercent', {
+          percent: Math.min(100, Math.round((loaded / total) * 100)),
+        })
+      : t('coreUi.preparingFile');
   };
   const saveLabel = () =>
     props.download.phase() === 'error'
-      ? 'Retry download'
+      ? t('coreUi.retryDownload')
       : props.download.phase() === 'ready' && props.download.action() === 'save'
-        ? 'Save file'
-        : 'Download';
+        ? t('coreUi.saveFile')
+        : t('coreUi.download');
   const label = () => (props.download.busy() ? preparing() : saveLabel());
   const start = async (action: 'save' | 'share' = 'save') => {
     await props.download.start(action);
@@ -70,11 +73,11 @@ export function FileDownloadButton(props: {
               component={props.grouped ? ButtonGroup.Button : Button}
               variant="ghost"
               size={buttonSize()}
-              aria-label="Cancel download"
-              tooltip="Cancel download"
+              aria-label={t('coreUi.cancelDownload')}
+              tooltip={t('coreUi.cancelDownload')}
               onClick={props.download.cancel}
             >
-              <Show when={props.iconOnly} fallback="Cancel">
+              <Show when={props.iconOnly} fallback={t('coreUi.cancel')}>
                 <XIcon class="size-4 shrink-0 touch:size-6" />
               </Show>
             </Dynamic>
@@ -114,14 +117,14 @@ export function FileDownloadButton(props: {
             <ShareIcon class="size-4" />
             {props.download.busy() && props.download.action() === 'share'
               ? preparing()
-              : 'Share'}
+              : t('coreUi.share')}
           </Dropdown.Item>
           <Show when={props.download.busy()}>
             <Dropdown.Item
               class="touch:min-h-11"
               onSelect={props.download.cancel}
             >
-              Cancel
+              {t('coreUi.cancel')}
             </Dropdown.Item>
           </Show>
         </Dropdown.Content>

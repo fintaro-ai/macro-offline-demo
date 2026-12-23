@@ -1,4 +1,5 @@
 import { MobileDiscussion } from '@app/components/discussion/mobile-discussion';
+import { t } from '@app/lib/i18n';
 import { useUrlParams } from '@core/component/ParamsProvider';
 import { useIsAuthenticated } from '@core/context/user';
 import { COMMENT_LINK_PARAM } from '@core/messages/comment-link';
@@ -28,7 +29,7 @@ export function DocumentDiscussion(props: DocumentDiscussionProps) {
         <AuthenticatedDocumentDiscussion {...props} />
       </Match>
       <Match when={authenticated() === false}>
-        <p class="mt-3 text-xs text-ink-muted">Sign in to view comments.</p>
+        <p class="mt-3 text-xs text-ink-muted">{t('docEditor.signIn')}</p>
       </Match>
     </Switch>
   );

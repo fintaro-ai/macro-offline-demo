@@ -164,7 +164,9 @@ export function TasksFilterDrawer(props: { inline?: boolean }) {
           </For>
         </MobileDrawer.Section>
 
-        <MobileDrawer.Label class="pt-4">Filters</MobileDrawer.Label>
+        <MobileDrawer.Label class="pt-4">
+          {t('docEditor.filters')}
+        </MobileDrawer.Label>
         <Accordion
           multiple
           collapsible

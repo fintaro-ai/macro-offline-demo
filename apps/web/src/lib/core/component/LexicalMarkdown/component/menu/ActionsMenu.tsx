@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import clickOutside from '@core/directive/clickOutside';
 import { fuzzyFilter } from '@core/util/fuzzy';
@@ -284,7 +285,9 @@ export function ActionMenu(props: {
       <Show
         when={filteredItems().length > 0}
         fallback={
-          <div class="px-2 text text-ink-muted text-sm">No results</div>
+          <div class="px-2 text text-ink-muted text-sm">
+            {t('coreUi.noResults')}
+          </div>
         }
       >
         <For each={filteredItems()}>

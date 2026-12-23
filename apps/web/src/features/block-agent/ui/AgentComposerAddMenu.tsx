@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   ComposerAddDrawer,
   ComposerAddMenu,
@@ -43,12 +44,10 @@ function connectionDescription(
   account?: string
 ): string {
   return match(status)
-    .with('connected', () => account || 'Open connection settings')
-    .with('off', () => 'Disabled · Open settings')
-    .with(
-      'action-required',
-      'not-connected',
-      () => 'Needs attention · Open settings'
+    .with('connected', () => account || t('agentChat.openConnectionSettings'))
+    .with('off', () => t('agentChat.connectionOff'))
+    .with('action-required', 'not-connected', () =>
+      t('agentChat.connectionNeedsAttention')
     )
     .exhaustive();
 }
@@ -105,8 +104,8 @@ export function AgentComposerAddMenu(props: {
         ),
         {
           id: 'library',
-          label: 'Add from library',
-          description: 'Reference docs, people, or channels',
+          label: t('agentChat.addFromLibrary'),
+          description: t('agentChat.addFromLibraryHint'),
           icon: <BooksIcon />,
           hint: '@',
           onSelect: props.openLibrary,
@@ -114,8 +113,10 @@ export function AgentComposerAddMenu(props: {
         },
         {
           id: 'skills',
-          label: props.session ? 'Skills & commands' : 'Use a skill',
-          description: 'Browse available skills',
+          label: props.session
+            ? t('agentChat.skillsAndCommands')
+            : t('agentChat.useSkill'),
+          description: t('agentChat.browseSkills'),
           icon: <LightningIcon />,
           hint: '/',
           onSelect: props.openSkills,
@@ -124,7 +125,7 @@ export function AgentComposerAddMenu(props: {
       ],
     },
     {
-      label: 'Connections',
+      label: t('agentChat.connections'),
       items: [
         ...connections.model().capabilities.map((connection) => ({
           id: connection.id,
@@ -164,7 +165,7 @@ export function AgentComposerAddMenu(props: {
           ? [
               {
                 id: 'loading',
-                label: 'Loading connections…',
+                label: t('agentChat.loadingConnections'),
                 icon: <PlugsIcon />,
                 disabled: true,
                 onSelect: () => {},
@@ -175,8 +176,8 @@ export function AgentComposerAddMenu(props: {
           ? [
               {
                 id: 'retry',
-                label: 'Retry connections',
-                description: 'Connections could not be loaded',
+                label: t('agentChat.retryConnections'),
+                description: t('agentChat.connectionsFailed'),
                 icon: <PlugsIcon />,
                 onSelect: connections.retry,
               },
@@ -184,15 +185,15 @@ export function AgentComposerAddMenu(props: {
           : []),
         {
           id: 'connect',
-          label: 'Add connections',
-          description: 'Connect more apps to Macro',
+          label: t('agentChat.addConnections'),
+          description: t('agentChat.addConnectionsHint'),
           icon: <PlusIcon />,
           onSelect: () => openTarget({ kind: 'overview' }),
         },
         {
           id: 'manage',
-          label: 'Manage connections',
-          description: 'Accounts, permissions, and settings',
+          label: t('agentChat.manageConnections'),
+          description: t('agentChat.manageConnectionsHint'),
           icon: <PlugsIcon />,
           onSelect: () => openTarget({ kind: 'overview' }),
         },
@@ -236,16 +237,18 @@ export function AgentComposerAddMenu(props: {
           >
             <div class="flex items-center justify-between gap-3 border-b border-edge-muted px-5 py-3">
               <Dialog.Title class="text-base font-medium">
-                {selected.kind === 'overview' ? 'Connections' : selected.title}
+                {selected.kind === 'overview'
+                  ? t('agentChat.connections')
+                  : selected.title}
               </Dialog.Title>
               <Dialog.CloseButton as={Button} variant="ghost" size="sm">
-                Done
+                {t('agentChat.done')}
               </Dialog.CloseButton>
             </div>
             <Suspense
               fallback={
                 <p role="status" class="p-5 text-sm text-ink-muted">
-                  Loading connection settings…
+                  {t('agentChat.loadingConnectionSettings')}
                 </p>
               }
             >
@@ -287,7 +290,7 @@ export function AgentComposerAddMenu(props: {
                         )}
                       fallback={
                         <p class="text-sm text-ink-muted">
-                          This connection is no longer available.
+                          {t('agentChat.connectionGone')}
                         </p>
                       }
                     >

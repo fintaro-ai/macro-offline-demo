@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { ENABLE_MARKDOWN_COMMENTS } from '@core/constant/featureFlags';
 import { hasNativeEditMenu } from '@core/mobile/nativeEditMenu';
@@ -73,7 +74,7 @@ export function TouchSelectionToolbar(props: {
     const list: TouchOption[] = [];
     const pasteOption: TouchOption = {
       key: 'paste',
-      content: () => <>Paste</>,
+      content: () => <>{t('docEditor.paste')}</>,
       onSelect: () => props.onPaste(),
     };
     if (props.showOpenCommentOption) {
@@ -82,7 +83,7 @@ export function TouchSelectionToolbar(props: {
         content: () => (
           <>
             <ChatTeardrop class="size-4" />
-            Show comment
+            {t('docEditor.showComment')}
           </>
         ),
         onSelect: () => props.onOpenComment(),
@@ -119,7 +120,7 @@ export function TouchSelectionToolbar(props: {
         content: () => (
           <>
             <GridIcon class="size-4" />
-            Table
+            {t('docEditor.table')}
           </>
         ),
         onSelect: () => props.onConvertListToTable(),
@@ -127,22 +128,24 @@ export function TouchSelectionToolbar(props: {
     }
     list.push({
       key: 'copy',
-      content: () => <>Copy</>,
+      content: () => <>{t('docEditor.copy')}</>,
       // execCommand is also lexical's own programmatic copy path: it routes
       // through the editor's COPY_COMMAND handler, so the clipboard gets the
       // rich (html + lexical) payload. keepEditorFocus keeps the editor
       // selection alive for it.
       onSelect: () => {
-        if (!document.execCommand('copy')) toast.failure('Could not copy');
+        if (!document.execCommand('copy'))
+          toast.failure(t('docEditor.copyFailed'));
         props.setPopupVisible(false);
       },
     });
     if (props.canEdit) {
       list.push({
         key: 'cut',
-        content: () => <>Cut</>,
+        content: () => <>{t('docEditor.cut')}</>,
         onSelect: () => {
-          if (!document.execCommand('cut')) toast.failure('Could not cut');
+          if (!document.execCommand('cut'))
+            toast.failure(t('docEditor.cutFailed'));
           props.setPopupVisible(false);
         },
       });
@@ -156,7 +159,7 @@ export function TouchSelectionToolbar(props: {
         content: () => (
           <>
             <ChatTeardrop class="size-4" />
-            Comment
+            {t('docEditor.comment')}
           </>
         ),
         onSelect: () => props.onInsertComment(),
@@ -170,7 +173,7 @@ export function TouchSelectionToolbar(props: {
             component={props.locationCopied ? CheckIcon : LinkIcon}
             class={props.locationCopied ? 'text-success-ink size-4' : 'size-4'}
           />
-          Share
+          {t('docEditor.share')}
         </>
       ),
       onSelect: () => props.onShare(),
@@ -181,7 +184,7 @@ export function TouchSelectionToolbar(props: {
         content: () => (
           <>
             <SparkleIcon class="size-4" />
-            Edit with AI
+            {t('docEditor.editWithAi')}
           </>
         ),
         onSelect: () => props.onEditWithAi(),
@@ -414,7 +417,7 @@ export function TouchSelectionToolbar(props: {
           size="icon-sm"
           class={arrowButtonClass}
           variant="ghost"
-          aria-label="Previous options"
+          aria-label={t('docEditor.previousOptions')}
           onClick={() => page(-1)}
         >
           <CaretLeftIcon class="size-4" />
@@ -491,7 +494,7 @@ export function TouchSelectionToolbar(props: {
           size="icon-sm"
           class={arrowButtonClass}
           variant="ghost"
-          aria-label="More options"
+          aria-label={t('docEditor.moreOptions')}
           onClick={() => page(1)}
         >
           <CaretRightIcon class="size-4" />

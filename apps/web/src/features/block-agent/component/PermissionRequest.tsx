@@ -1,6 +1,7 @@
 import { PermissionCard } from '@app/features/agent-interactions/components/PermissionCard';
 import { createRuntimeBypass } from '@app/features/agent-interactions/primitives/create-runtime-bypass';
 import { confirmPermissionBypass } from '@app/features/settings/confirm-permission-bypass';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { PendingPermission } from '@service-agent-fold/generated/types';
@@ -38,7 +39,7 @@ export function PermissionRequest(props: { request: PendingPermission }) {
     const part = tool();
     if (part?.kind !== 'tool_use') return undefined;
     return part.detail.kind === 'terminal'
-      ? 'Run command'
+      ? t('agentChat.runCommand')
       : toolLabel(part.name);
   };
   return (

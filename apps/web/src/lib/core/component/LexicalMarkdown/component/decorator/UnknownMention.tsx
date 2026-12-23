@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Fallback from '@icon/system/regular/placeholder.svg';
 import type { UnknownMentionDecoratorProps } from '@macro-inc/lexical-core';
 import { useContext } from 'solid-js';
@@ -23,7 +24,7 @@ export function UnknownMention(props: UnknownMentionDecoratorProps) {
       <span class="relative top-[0.125em] size-[1em] inline-flex mx-1 opacity-50">
         <Fallback />
       </span>
-      <span>{props.name || 'Unknown'}</span>
+      <span>{props.name || t('coreUi.unknown')}</span>
     </span>
   );
 }

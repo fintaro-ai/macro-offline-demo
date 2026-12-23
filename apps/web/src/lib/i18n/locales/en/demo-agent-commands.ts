@@ -14,7 +14,7 @@ export default {
   titleCues: 'called|titled|named',
   switchLanguageTopic: 'language|languages',
   switchBrandTopic: 'brand|brands|design|look',
-  startChapterTopic: 'tour|chapter|autopilot',
+  startChapterTopic: 'tour|chapter|autopilot|examples|tutorial*',
   startChapterHints: 'start*|show|run|play',
   openDocumentVerbs: 'open|show|display',
   openDocumentNouns: 'document|file',

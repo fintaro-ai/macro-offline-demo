@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { BlockSplitFileMenu } from '@components/app/split-layout/components/SplitFileMenu';
 import {
   SplitHeaderLeft,
@@ -44,8 +45,8 @@ function EmailThreadHeader(props: EmailThreadToolsOptions) {
             props.isDraft
               ? [
                   <SplitHeaderBadge
-                    text="draft"
-                    tooltip="This is a Draft Email"
+                    text={t('emailMessage.draft')}
+                    tooltip={t('emailMessage.draftHint')}
                   />,
                 ]
               : undefined

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PhoneIcon from '@icon/system/regular/phone.svg';
 import { Key } from '@solid-primitives/keyed';
 import { cn, Tooltip } from '@ui';
@@ -13,7 +14,7 @@ function CallListError(props: { message: string; onRetry: () => void }) {
     >
       <span>{props.message}</span>
       <button type="button" class="shrink-0 underline" onClick={props.onRetry}>
-        Retry
+        {t('meetingsUi.retry')}
       </button>
     </div>
   );
@@ -41,7 +42,7 @@ export function CallSidebar(props: {
             type="button"
             class="flex w-full items-center gap-2 rounded-lg bg-hover px-2 py-2 text-left hover:bg-active focus-visible:bg-active"
             onClick={() => props.onJoin(call.url)}
-            aria-label={`Join ${call.title}`}
+            aria-label={t('meetingsUi.joinNamed', { title: call.title })}
           >
             <PhoneIcon
               aria-hidden="true"
@@ -53,7 +54,7 @@ export function CallSidebar(props: {
               </span>
             </Tooltip>
             <span class="ml-auto shrink-0 text-[10px] text-success">
-              Live now
+              {t('meetingsUi.liveNow')}
             </span>
           </button>
         )}
@@ -80,7 +81,9 @@ export function CallSidebar(props: {
                 onClick={(event) =>
                   props.onOpenEvent(calendarEvent(), event.currentTarget)
                 }
-                aria-label={`Open ${calendarEvent().title}`}
+                aria-label={t('meetingsUi.openNamed', {
+                  title: calendarEvent().title,
+                })}
                 aria-current={
                   props.selectedEventId === calendarEvent().id
                     ? 'true'
@@ -112,10 +115,12 @@ export function CallSidebar(props: {
                   <button
                     type="button"
                     class="shrink-0 rounded-md bg-ink-muted/10 px-2 py-1 text-xs text-ink hover:bg-active"
-                    aria-label={`Join ${calendarEvent().title}`}
+                    aria-label={t('meetingsUi.joinNamed', {
+                      title: calendarEvent().title,
+                    })}
                     onClick={() => props.onJoin(url())}
                   >
-                    Join
+                    {t('meetingsUi.join')}
                   </button>
                 )}
               </Show>
@@ -126,7 +131,7 @@ export function CallSidebar(props: {
       <Show when={props.upcomingLoading && props.upcoming.length === 0}>
         <div
           role="status"
-          aria-label="Loading events"
+          aria-label={t('meetingsUi.loadingEvents')}
           class="space-y-1 px-2 py-1"
         >
           <div class="skeleton-shimmer h-7 rounded-md bg-skeleton" />
@@ -145,7 +150,9 @@ export function CallSidebar(props: {
           props.upcoming.length === 0
         }
       >
-        <p class="px-2 py-1 text-xs text-ink-muted">No upcoming events</p>
+        <p class="px-2 py-1 text-xs text-ink-muted">
+          {t('meetingsUi.noEvents')}
+        </p>
       </Show>
     </div>
   );

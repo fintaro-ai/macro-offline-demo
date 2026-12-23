@@ -1,5 +1,7 @@
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import './recording-layout.css';
+import { DEMO_MODE } from '@app/demo/mode';
+import { dayCallPage } from '@app/demo/seed/kira-day/call-page';
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
 import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
@@ -217,6 +219,9 @@ export function CallRecordingBody(props: {
   };
   const transcriptHidden = () =>
     !transcriptPanel() && selectedTab() !== 'transcript';
+  const copyable = createMemo(
+    () => DEMO_MODE && dayCallPage(props.callId) !== undefined
+  );
   const fullscreenControls = () => {
     if (!playback.isFullscreen()) return undefined;
     return {
@@ -497,8 +502,21 @@ export function CallRecordingBody(props: {
                               follow={transcriptFollow}
                             >
                               <CallTranscript.ScrollArea>
-                                <Show when={transcriptPanel()}>
-                                  <CallTranscript.Header />
+                                <Show
+                                  when={transcriptPanel()}
+                                  fallback={
+                                    <Show when={copyable()}>
+                                      <div class="flex justify-end pt-2">
+                                        <CallTranscript.CopyButton />
+                                      </div>
+                                    </Show>
+                                  }
+                                >
+                                  <CallTranscript.Header>
+                                    <Show when={copyable()}>
+                                      <CallTranscript.CopyButton />
+                                    </Show>
+                                  </CallTranscript.Header>
                                 </Show>
                                 <CallTranscript.Content />
                               </CallTranscript.ScrollArea>

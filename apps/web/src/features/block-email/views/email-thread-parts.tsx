@@ -1,6 +1,7 @@
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
 import type { EmailThreadListNavigation } from '@app/features/email-thread/context/email-thread-context';
 import { useEmailThreadState } from '@app/features/email-thread/context/email-thread-state-context';
+import { t } from '@app/lib/i18n';
 import type { BlockTool } from '@components/app/block-tool';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
@@ -43,15 +44,20 @@ export function emailThreadMenu(actions: EmailThreadMenuActions): BlockTool[] {
 function EmailThreadControls(props: EmailThreadControlState) {
   return (
     <>
-      {props.crmExclusion}
       {props.reminder}
       {/* Match the title menu's action glyph; retain accent ink for unread threads. */}
       <Show when={props.isOwnThread}>
         <ButtonGroup.Button
           variant="ghost"
-          aria-label={props.isUnread ? 'Mark as read' : 'Mark as unread'}
+          aria-label={
+            props.isUnread
+              ? t('emailMessage.markRead')
+              : t('emailMessage.markUnread')
+          }
           tooltip={{
-            content: props.isUnread ? 'Mark as read' : 'Mark as unread',
+            content: props.isUnread
+              ? t('emailMessage.markRead')
+              : t('emailMessage.markUnread'),
             hotkey: props.isUnread
               ? TOKENS.entity.action.markRead
               : TOKENS.entity.action.markUnread,
@@ -73,9 +79,15 @@ function EmailThreadControls(props: EmailThreadControlState) {
       <Show when={props.isOwnThread && props.canToggleDone}>
         <ButtonGroup.Button
           variant="ghost"
-          aria-label={props.isDone ? 'Mark as not done' : 'Mark done'}
+          aria-label={
+            props.isDone
+              ? t('emailMessage.markNotDone')
+              : t('emailMessage.markDone')
+          }
           tooltip={{
-            content: props.isDone ? 'Mark as not done' : 'Mark done',
+            content: props.isDone
+              ? t('emailMessage.markNotDone')
+              : t('emailMessage.markDone'),
             hotkey: props.isDone
               ? TOKENS.entity.action.markNotDone
               : TOKENS.entity.action.markDone,
@@ -103,12 +115,12 @@ export function EmailThreadControlGroups(props: {
 }) {
   return (
     <div class="flex items-center gap-2">
-      <HeaderActionGroup label="Email actions" size="md">
+      <HeaderActionGroup label={t('emailMessage.emailActions')} size="md">
         <EmailThreadControls {...props.controls} />
       </HeaderActionGroup>
       <Show when={props.navigation}>
         {(navigation) => (
-          <HeaderActionGroup label="Item navigation" size="md">
+          <HeaderActionGroup label={t('emailMessage.itemNavigation')} size="md">
             <ListNavigationButtons
               navigation={navigation()}
               size="md"
@@ -131,7 +143,7 @@ export function EmailThreadHeaderActions(props: {
       {props.controls}
       <SidePanel.HeaderActionsOutlet />
       <Show when={props.share}>
-        <HeaderActionGroup label="Sharing" size="md">
+        <HeaderActionGroup label={t('emailMessage.sharing')} size="md">
           {props.share}
         </HeaderActionGroup>
       </Show>
@@ -149,7 +161,7 @@ export function EmailThreadActions(props: {
 
   return (
     <SidePanel.HeaderActions>
-      <HeaderActionGroup label="Actions" size="md">
+      <HeaderActionGroup label={t('emailMessage.actions')} size="md">
         <Show when={context.thread()?.db_id}>
           {(id) => (
             <AskMacroButton
@@ -163,8 +175,8 @@ export function EmailThreadActions(props: {
           <HeaderActionButton
             grouped
             size="icon-md"
-            tooltip="Create task"
-            label="Create task"
+            tooltip={t('emailMessage.createTask')}
+            label={t('emailMessage.createTask')}
             onClick={props.onCreateTask}
             icon={<TaskIcon class="size-3.5 shrink-0 pointer-events-none" />}
           />

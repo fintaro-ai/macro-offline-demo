@@ -1,5 +1,6 @@
 import { EntityAppearanceTrigger } from '@app/features/entity-appearance/entity-appearance';
 import { useDocumentAppearance } from '@app/features/entity-appearance/queries/document-appearance';
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import type { DocumentEntity } from '@entity';
 import { type Accessor, Show } from 'solid-js';
@@ -13,7 +14,7 @@ export function SkillBadge() {
   return (
     <Show when={kind() === 'skill'}>
       <span class="ml-1.5 inline-flex shrink-0 items-center self-center rounded-sm bg-hover px-1.5 py-0.5 text-[10px] font-medium leading-none text-ink-muted">
-        Skill
+        {t('docEditor.skill')}
       </span>
     </Show>
   );

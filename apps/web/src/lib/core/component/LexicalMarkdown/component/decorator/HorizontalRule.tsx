@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Trash from '@icon/system/regular/x.svg';
 import type { HorizontalRuleDecoratorProps } from '@macro-inc/lexical-core';
 import { debounce } from '@solid-primitives/scheduled';
@@ -69,7 +70,7 @@ export function HorizontalRule(props: HorizontalRuleDecoratorProps) {
             <Button
               variant="ghost"
               class="size-8 p-0 border-0 bg-transparent hover:bg-hover"
-              tooltip="Remove"
+              tooltip={t('coreUi.remove')}
               on:mousedown={(e: MouseEvent) => {
                 e.preventDefault();
                 e.stopPropagation();

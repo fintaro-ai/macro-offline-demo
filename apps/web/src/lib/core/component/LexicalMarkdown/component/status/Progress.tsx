@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cn, Layer, Tooltip } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import type { Store } from 'solid-js/store';
@@ -16,11 +17,8 @@ function useProgress(stats: Store<ProgressStats>) {
 
   const percentage = createMemo(() => `${ratio() * 100}%`);
   const count = createMemo(() => `${stats.completed}/${stats.total}`);
-  const tooltip = createMemo(
-    () =>
-      `${stats.completed} out of ${stats.total} ${
-        stats.total === 1 ? 'step' : 'steps'
-      } complete`
+  const tooltip = createMemo(() =>
+    t('coreUi.stepsDone', { completed: stats.completed, count: stats.total })
   );
 
   return { percentage, count, tooltip };

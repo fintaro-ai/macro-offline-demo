@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import type {
   ComposeNoticeOptions,
@@ -44,7 +45,7 @@ export function announceQueuedSend(options: {
   let notice: number | undefined;
   // Only the user closes a notice that waits for the outcome.
   let progressDismissed = false;
-  let sendingMessage = 'Sending…';
+  let sendingMessage = t('emailCompose.sendingNow');
   let offeringUndo = false;
   let undoRequested = false;
   let undoEntry: { dispose(): void } | undefined;
@@ -111,7 +112,7 @@ export function announceQueuedSend(options: {
       actions: offeringUndo
         ? [
             {
-              label: 'Undo',
+              label: t('emailCompose.undo'),
               kind: 'undo',
               onClick: requestUndo,
             },
@@ -130,18 +131,27 @@ export function announceQueuedSend(options: {
       // infer delivery uncertainty; only the server's typed outcome can.
       inMotion = false;
       if (notice != null)
-        sending(accepted ? 'Still sending…' : sendingMessage, offeringUndo);
+        sending(
+          accepted ? t('emailCompose.stillSending') : sendingMessage,
+          offeringUndo
+        );
     }, STALLED_SEND_MS);
   };
   // Delivery has begun: Undo goes, and the notice waits for the outcome.
   const closeUndo = () => {
     const wasOffering = offeringUndo;
     settle();
-    if (wasOffering && notice != null) sending('Sending…', false);
+    if (wasOffering && notice != null)
+      sending(t('emailCompose.sendingNow'), false);
     watchForStall();
   };
 
-  sending(options.queuedOffline ? 'Email queued to send' : 'Sending…', true);
+  sending(
+    options.queuedOffline
+      ? t('emailCompose.queuedToSend')
+      : t('emailCompose.sendingNow'),
+    true
+  );
   const raiseUndo = () => {
     if (!undoEntry) return;
     undoEntry.dispose();
@@ -167,20 +177,22 @@ export function announceQueuedSend(options: {
         inMotion = true;
         const remaining = Date.parse(undoUntil) - Date.now();
         if (remaining <= 0) {
-          if (reopen) sending('Sending…', false);
+          if (reopen) sending(t('emailCompose.sendingNow'), false);
           closeUndo();
           return;
         }
-        if (reopen) sending('Sending…', true);
+        if (reopen) sending(t('emailCompose.sendingNow'), true);
         clearTimeout(stall);
         clearTimeout(undoDeadline);
         undoDeadline = setTimeout(closeUndo, remaining);
       })
-      .with({ state: 'sent' }, () => finish('success', 'Email sent'))
+      .with({ state: 'sent' }, () =>
+        finish('success', t('emailCompose.emailSent'))
+      )
       .with({ state: 'failed' }, () => {
-        finish('failure', 'Email failed to send', {
+        finish('failure', t('emailCompose.emailFailed'), {
           // Keep the failure visible until the reader can act on it.
-          subtext: 'Open its conversation or Drafts to recover the draft.',
+          subtext: t('emailCompose.recoverHint'),
           persistent: true,
         });
         options.onUndelivered?.();
@@ -190,8 +202,8 @@ export function announceQueuedSend(options: {
         options.onUndelivered?.();
       })
       .with({ state: 'unconfirmed' }, () =>
-        finish('alert', 'Delivery unconfirmed', {
-          subtext: 'Check your sent mail. We will not resend automatically.',
+        finish('alert', t('emailCompose.deliveryUnconfirmed'), {
+          subtext: t('emailCompose.checkSentMail'),
         })
       )
       .with({ state: 'untracked' }, withdraw)

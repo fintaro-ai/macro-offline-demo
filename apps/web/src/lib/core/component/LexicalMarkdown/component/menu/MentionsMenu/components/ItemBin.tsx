@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import { cn } from '@ui';
 import type { Accessor, ParentProps } from 'solid-js';
@@ -29,12 +30,12 @@ export function ItemBin(
       props.showingCount !== undefined &&
       props.totalCount > props.showingCount
     ) {
-      return `View all (${props.totalCount})`;
+      return t('coreUi.viewAllCount', { count: props.totalCount });
     }
     if (props.isNextPage?.()) {
-      return 'View all';
+      return t('coreUi.viewAll');
     }
-    return 'View all';
+    return t('coreUi.viewAll');
   };
 
   return (

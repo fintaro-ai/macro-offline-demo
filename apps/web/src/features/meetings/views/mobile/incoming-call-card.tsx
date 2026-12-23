@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PhoneIcon from '@icon/system/regular/phone.svg';
 import { Avatar, Button, Tooltip } from '@ui';
 import { MEETING_INVITATION_RING_MS } from '../../core/meeting-invitations';
@@ -14,7 +15,7 @@ export function MobileIncomingCallCard(props: {
   onJoin: () => void;
   onDecline: () => void;
 }) {
-  const title = () => props.title || 'Quick Call';
+  const title = () => props.title || t('meetingsUi.quickCall');
   const remainingSeconds = () => Math.ceil(props.remainingMs / 1000);
   const initials = () =>
     props.callerName
@@ -27,16 +28,18 @@ export function MobileIncomingCallCard(props: {
 
   return (
     <section
-      aria-label={`Incoming call: ${title()}`}
+      aria-label={t('meetingsUi.incomingNamed', { title: title() })}
       class="pointer-events-auto relative overflow-hidden rounded-xl border border-edge-muted bg-menu p-4 text-ink glass [--color-surface:var(--color-menu)]"
     >
       <div
         role="progressbar"
-        aria-label="Time until incoming call dismisses"
+        aria-label={t('meetingsUi.timeLeft')}
         aria-valuemin={0}
         aria-valuemax={MEETING_INVITATION_RING_MS / 1000}
         aria-valuenow={remainingSeconds()}
-        aria-valuetext={`${remainingSeconds()} seconds remaining`}
+        aria-valuetext={t('meetingsUi.secondsLeft', {
+          count: remainingSeconds(),
+        })}
         class="absolute inset-x-0 top-0 h-1 overflow-hidden bg-accent-bg"
       >
         <div
@@ -57,7 +60,7 @@ export function MobileIncomingCallCard(props: {
         </Avatar>
         <div class="min-w-0 flex-1" role="status">
           <div class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-accent">
-            Incoming call
+            {t('meetingsUi.incoming')}
             <span aria-hidden="true" class="tabular-nums text-ink-muted">
               0:{String(remainingSeconds()).padStart(2, '0')}
             </span>
@@ -65,9 +68,12 @@ export function MobileIncomingCallCard(props: {
           <Tooltip label={title()} class="block">
             <h2 class="truncate text-base font-semibold">{title()}</h2>
           </Tooltip>
-          <Tooltip label={`${props.callerName} is calling you`} class="block">
+          <Tooltip
+            label={t('meetingsUi.callingYou', { name: props.callerName })}
+            class="block"
+          >
             <p class="truncate text-sm text-ink-muted">
-              {props.callerName} is calling you
+              {t('meetingsUi.callingYou', { name: props.callerName })}
             </p>
           </Tooltip>
         </div>
@@ -77,20 +83,20 @@ export function MobileIncomingCallCard(props: {
           variant="danger"
           size="lg"
           class="flex-1"
-          aria-label={`Decline ${title()} call`}
+          aria-label={t('meetingsUi.declineNamed', { title: title() })}
           onClick={props.onDecline}
         >
-          Decline
+          {t('meetingsUi.decline')}
         </Button>
         <Button
           variant="success"
           size="lg"
           class="flex-1"
-          aria-label={`Join ${title()} call`}
+          aria-label={t('meetingsUi.joinNamedCall', { title: title() })}
           onClick={props.onJoin}
         >
           <PhoneIcon aria-hidden="true" class="size-4" />
-          Join
+          {t('meetingsUi.join')}
         </Button>
       </div>
     </section>

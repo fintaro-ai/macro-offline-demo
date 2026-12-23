@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SidePanel } from '@components/app/side-panel';
 import { compareDateDesc } from '@core/util/date';
 import { NotificationRow } from '@entity';
@@ -20,7 +21,7 @@ export function Notifications(props: NotificationsProps) {
       when={notifications().length > 0}
       fallback={
         <div class="py-8 text-ink-muted text-sm text-center">
-          No notifications found
+          {t('coreUi.noNotifications')}
         </div>
       }
     >

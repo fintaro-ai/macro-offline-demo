@@ -131,13 +131,13 @@ function TaskFavorites(props: {
     <Show when={favorites().length > 0}>
       <CollapsibleSection.Root
         sectionId="favorites"
-        sectionLabel="Favorites"
+        sectionLabel={t('docEditor.favorites')}
         open={props.open}
         onOpenChange={props.onOpenChange}
       >
         <CollapsibleSection.Header>
           <CollapsibleSection.Trigger>
-            <span class="min-w-0 truncate">Favorites</span>
+            <span class="min-w-0 truncate">{t('docEditor.favorites')}</span>
             <CollapsibleSection.Indicator />
           </CollapsibleSection.Trigger>
         </CollapsibleSection.Header>

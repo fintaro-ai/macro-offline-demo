@@ -43,7 +43,7 @@ import {
   onMount,
   Show,
 } from 'solid-js';
-import { IMAGE_INPUT_WARNING } from '../../block-agent/state/image-input';
+import { imageInputWarning } from '../../block-agent/state/image-input';
 import { AgentComposerAddMenu } from '../../block-agent/ui/AgentComposerAddMenu';
 import { openComposerTypeahead } from '../../block-agent/ui/open-composer-typeahead';
 import { createComposerExpansion } from '../primitives/composer-expansion';
@@ -99,7 +99,7 @@ export function ChatComposer(props: {
       props.supportsImages === false
         ? files.filter((file) => getAttachmentKindFromFile(file) !== 'image')
         : files;
-    if (accepted.length !== files.length) toast.failure(IMAGE_INPUT_WARNING);
+    if (accepted.length !== files.length) toast.failure(imageInputWarning());
     if (accepted.length) props.onAttachFiles?.(accepted);
   };
   const [isDraggedOver, setIsDraggedOver] = createSignal(false);
@@ -378,7 +378,7 @@ export function ChatComposer(props: {
           <div
             class="composer-drawer-content"
             role="group"
-            aria-label="Conversation settings"
+            aria-label={t('agentChat.conversationSettings')}
           >
             {props.drawer}
           </div>
@@ -422,7 +422,7 @@ export function ChatComposer(props: {
             <SendButton
               appearance="composer"
               class="touch:bg-transparent touch:text-ink touch:data-disabled:bg-transparent"
-              aria-label="Send"
+              aria-label={t('agentChat.send')}
               title={props.blockedReason}
               disabled={
                 !hasContent() ||
@@ -448,8 +448,8 @@ export function ChatComposer(props: {
       }
     >
       <Button
-        aria-label="Stop"
-        tooltip="Stop"
+        aria-label={t('agentChat.stop')}
+        tooltip={t('agentChat.stop')}
         variant="secondary"
         size="icon-md"
         disabled={disabled()}
@@ -552,7 +552,7 @@ export function ChatComposer(props: {
                   <Show when={canAttach()}>
                     <Input.DropOverlay
                       class="rounded-[28px] touch:rounded-[32px]"
-                      hint="Drop files here to send them to the agent"
+                      hint={t('agentChat.dropFiles')}
                     />
                   </Show>
                   <div
@@ -590,7 +590,7 @@ export function ChatComposer(props: {
                         data-composer-controls
                         class="order-2 ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
                         role="group"
-                        aria-label="Composer settings"
+                        aria-label={t('agentChat.composerSettings')}
                       >
                         <Show
                           when={
@@ -602,7 +602,7 @@ export function ChatComposer(props: {
                           <div
                             class="min-w-0 max-w-full"
                             role="group"
-                            aria-label="Conversation settings"
+                            aria-label={t('agentChat.conversationSettings')}
                             hidden={!drawerOpen()}
                           >
                             {props.drawer}

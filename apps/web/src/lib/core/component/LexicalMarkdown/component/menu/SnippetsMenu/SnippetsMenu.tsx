@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import type { EntityItem } from '@core/context/quickAccess';
 import clickOutside from '@core/directive/clickOutside';
@@ -218,13 +219,15 @@ function SnippetsMenuInner(props: SnippetsMenuProps) {
             class="menu-surface rounded-xl pt-2 pb-1.5"
           >
             <div class="px-3.5 pb-1 text-xs font-medium text-ink-muted">
-              Snippets
+              {t('coreUi.snippets')}
             </div>
             <Show
               when={filteredSnippets().length > 0}
               fallback={
                 <div class="px-3.5 pb-1 text-ink-extra-muted">
-                  {searchTerm() ? 'No results' : 'No snippets yet'}
+                  {searchTerm()
+                    ? t('coreUi.noResults')
+                    : t('coreUi.noSnippets')}
                 </div>
               }
             >

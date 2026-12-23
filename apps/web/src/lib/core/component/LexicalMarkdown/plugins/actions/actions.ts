@@ -1,4 +1,5 @@
 import type { ComposeTaskSuccess } from '@app/features/task-composer/core/types';
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { toast } from '@core/component/Toast/Toast';
 import { trackMention } from '@core/signal/mention';
@@ -94,7 +95,7 @@ function openCreationComposer(
         onCreateStart: ({ title }: { title: string }) => {
           const handled = editor.dispatchCommand(INSERT_AWAIT_NODE_COMMAND, {
             awaitId,
-            text: `Creating ${title}`,
+            text: t('coreUi.creatingNamed', { title }),
           });
           placeholderInserted = handled;
         },
@@ -138,7 +139,9 @@ function openCreationComposer(
 export const ACTIONS: Action[] = [
   {
     id: 'paragraph',
-    name: 'Normal Text',
+    get name() {
+      return t('coreUi.normalText');
+    },
     keywords: ['paragraph', 'text', 'none', 'normal'],
     category: ActionCategory.ELEMENT,
     icon: TextT,
@@ -148,7 +151,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'heading1',
-    name: 'Heading 1',
+    get name() {
+      return t('coreUi.heading1');
+    },
     keywords: ['h1', 'title', 'large', 'header'],
     category: ActionCategory.FORMAT,
     icon: TextH1,
@@ -160,7 +165,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'heading2',
-    name: 'Heading 2',
+    get name() {
+      return t('coreUi.heading2');
+    },
     keywords: ['h2', 'title', 'medium', 'header'],
     category: ActionCategory.FORMAT,
     icon: TextH2,
@@ -172,7 +179,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'heading3',
-    name: 'Heading 3',
+    get name() {
+      return t('coreUi.heading3');
+    },
     keywords: ['h3', 'title', 'medium', 'header'],
     category: ActionCategory.FORMAT,
     icon: TextH3,
@@ -184,7 +193,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'quote',
-    name: 'Quote',
+    get name() {
+      return t('coreUi.quote');
+    },
     keywords: ['quote'],
     category: ActionCategory.ELEMENT,
     icon: Quote,
@@ -196,7 +207,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'code',
-    name: 'Code',
+    get name() {
+      return t('coreUi.code');
+    },
     keywords: ['code', 'pre', 'programming'],
     category: ActionCategory.ELEMENT,
     icon: CodeBlock,
@@ -208,7 +221,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'prompt',
-    name: 'Prompt',
+    get name() {
+      return t('coreUi.prompt');
+    },
     keywords: ['prompt', 'ai', 'agent', 'run', 'executable'],
     category: ActionCategory.ELEMENT,
     icon: TerminalIcon,
@@ -219,7 +234,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'list-bullet',
-    name: 'Bullet List',
+    get name() {
+      return t('coreUi.bulletList');
+    },
     keywords: ['bullet', 'list', 'unordered'],
     category: ActionCategory.ELEMENT,
     icon: ListBullets,
@@ -231,7 +248,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'list-number',
-    name: 'Numbered List',
+    get name() {
+      return t('coreUi.numberedList');
+    },
     keywords: ['numbered', 'list', 'ordered'],
     category: ActionCategory.ELEMENT,
     icon: ListNumbers,
@@ -243,7 +262,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'list-check',
-    name: 'Checklist',
+    get name() {
+      return t('coreUi.checklist');
+    },
     keywords: ['checklist', 'list', 'checked'],
     category: ActionCategory.ELEMENT,
     icon: ListChecks,
@@ -255,7 +276,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'task',
-    name: 'Task',
+    get name() {
+      return t('coreUi.task');
+    },
     keywords: ['task', 'todo', 'create'],
     category: ActionCategory.ELEMENT,
     icon: CheckSquare,
@@ -264,7 +287,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'document',
-    name: 'Document',
+    get name() {
+      return t('coreUi.document');
+    },
     keywords: ['document', 'doc', 'markdown', 'create'],
     category: ActionCategory.ELEMENT,
     icon: FileText,
@@ -274,7 +299,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'image',
-    name: 'Image',
+    get name() {
+      return t('coreUi.image');
+    },
     keywords: ['picture', 'photo', 'img', 'upload'],
     category: ActionCategory.MEDIA,
     icon: ImageIcon,
@@ -300,7 +327,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'video',
-    name: 'Video',
+    get name() {
+      return t('coreUi.video');
+    },
     keywords: ['video', 'movie', 'film', 'upload'],
     category: ActionCategory.MEDIA,
     icon: VideoIcon,
@@ -313,7 +342,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'link',
-    name: 'Link',
+    get name() {
+      return t('coreUi.link');
+    },
     keywords: ['link', 'url'],
     icon: LinkIcon,
     category: ActionCategory.MEDIA,
@@ -326,7 +357,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'latex',
-    name: 'Math',
+    get name() {
+      return t('coreUi.math');
+    },
     keywords: ['math', 'latex', 'equation'],
     icon: MathIcon,
     category: ActionCategory.MEDIA,
@@ -339,7 +372,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'table',
-    name: 'Table',
+    get name() {
+      return t('coreUi.table');
+    },
     keywords: ['table', 'grid'],
     icon: TableIcon,
     category: ActionCategory.MEDIA,
@@ -362,7 +397,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'hr',
-    name: 'Divider',
+    get name() {
+      return t('coreUi.divider');
+    },
     keywords: ['hr', 'horizontal', 'line', 'divider'],
     icon: Minus,
     shortcut: '---',
@@ -374,7 +411,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'database-query',
-    name: 'Query',
+    get name() {
+      return t('coreUi.query');
+    },
     keywords: ['query', 'query-database', 'ask', 'live', 'answer', 'sql'],
     category: ActionCategory.MEDIA,
     icon: LightningIcon,
@@ -395,7 +434,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'database',
-    name: 'Database',
+    get name() {
+      return t('coreUi.database');
+    },
     keywords: ['database', 'new database', 'editable', 'records'],
     category: ActionCategory.MEDIA,
     icon: TableIcon,
@@ -410,7 +451,7 @@ export const ACTIONS: Action[] = [
             () => {
               const placeholder = $createAwaitNode({
                 awaitId: nanoid(),
-                text: 'Creating database…',
+                text: t('coreUi.creatingDatabase'),
               });
               $insertNodes([placeholder]);
               placeholderKey = placeholder.getKey();
@@ -427,7 +468,7 @@ export const ACTIONS: Action[] = [
             if ($isAwaitNode(placeholder)) placeholder.remove();
           });
           Telemetry.error('database.insert.failed', { error: String(error) });
-          toast.failure('The database could not be inserted. Try again.');
+          toast.failure(t('coreUi.insertDatabaseFailed'));
         }
       });
     },

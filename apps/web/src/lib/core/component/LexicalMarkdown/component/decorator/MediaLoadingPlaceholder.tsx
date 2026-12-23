@@ -7,6 +7,7 @@
  * collapses to a stack of dots.
  */
 
+import { t } from '@app/lib/i18n';
 import VideoIcon from '@icon/system/regular/file-video.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
 import LoadingSpinner from '@icon/system/regular/spinner.svg';
@@ -21,14 +22,14 @@ export function MediaLoadingPlaceholder(props: {
   const caption = () => {
     const label = props.label?.trim();
     if (label) return label;
-    return props.kind === 'video' ? 'Video' : 'Image';
+    return props.kind === 'video' ? t('coreUi.video') : t('coreUi.image');
   };
 
   return (
     <div
       role="status"
       aria-busy="true"
-      aria-label={`Loading ${caption()}`}
+      aria-label={t('coreUi.loadingNamed', { name: caption() })}
       data-media-loading={props.kind}
       class={cn(
         'relative w-full max-w-[640px] aspect-video overflow-hidden',

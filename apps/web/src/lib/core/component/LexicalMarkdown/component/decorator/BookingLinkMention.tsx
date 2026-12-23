@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { HoverCard } from '@core/component/HoverCard';
 import { openExternalUrl } from '@core/util/url';
 import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
@@ -29,7 +30,7 @@ function fallbackLabel(props: BookingLinkMentionDecoratorProps): string {
   if (props.slug) return props.slug;
   const parsed = parseBookingUrl(props.url);
   if (parsed?.slug) return parsed.slug;
-  return 'Booking link';
+  return t('coreUi.bookingLink');
 }
 
 function BookingLinkPreviewCard(props: {
@@ -168,7 +169,7 @@ export function BookingLinkMention(props: BookingLinkMentionDecoratorProps) {
           >
             <BookingLinkMentionContent {...props} />
           </span>
-          <MentionTooltip show={isSelectedAsNode()} text="Open" />
+          <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
         </span>
       }
       content={

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { InlineItemPreview } from '@core/component/ItemPreview';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { getDisplayName, macroIdToEmail, tryMacroId } from '@core/user';
@@ -26,7 +27,8 @@ export function NotificationRenderer(props: NotificationRendererProps) {
     const mid = macroId();
     return mid ? macroIdToEmail(mid) : actorId() || undefined;
   };
-  const displayName = () => actorName() || emailFallback() || 'Someone';
+  const displayName = () =>
+    actorName() || emailFallback() || t('coreUi.someone');
 
   const action = () => getNotificationAction(props.notification);
   const targetName = () => getNotificationTargetName(props.notification);

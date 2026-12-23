@@ -5,6 +5,7 @@ import {
 } from '@app/features/dictation/components/dictation-controls';
 import { createComposerDictation } from '@app/features/dictation/composer-dictation';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { useHasPaidAccess } from '@core/auth/license';
 import type { ChatSendInput } from '@core/component/AI/component/input/buildRequest';
 import { ModelSelector } from '@core/component/AI/component/input/ModelSelector';
@@ -221,7 +222,7 @@ export function ChatInput(props: ChatInputComponentProps) {
     .withFilePaste({
       onPasteFilesAndDirs: (files, directories) => {
         if (directories.length > 0) {
-          toast.failure('Folder upload not supported here');
+          toast.failure(t('coreUi.noFolders'));
           return;
         }
         fireAndForget(
@@ -276,11 +277,11 @@ export function ChatInput(props: ChatInputComponentProps) {
 
   const LeftButton = () => (
     <Button
-      tooltip="Attach files"
+      tooltip={t('coreUi.attachFiles')}
       variant="ghost"
       size="icon-md"
       class="text-ink not-touch:text-composer-ink"
-      aria-label="Attach files"
+      aria-label={t('coreUi.attachFiles')}
       onClick={() => {
         // Open synchronously from the tap so the native picker retains user activation.
         fileInputRef?.click();
@@ -292,8 +293,11 @@ export function ChatInput(props: ChatInputComponentProps) {
 
   const StopButton = () => (
     <Button
-      aria-label="Stop generating"
-      tooltip={{ content: 'Stop generating', hotkey: TOKENS.chat.stop }}
+      aria-label={t('coreUi.stopGenerating')}
+      tooltip={{
+        content: t('coreUi.stopGenerating'),
+        hotkey: TOKENS.chat.stop,
+      }}
       variant={isTouchDevice() ? 'ghost' : 'secondary'}
       size="icon-md"
       onClick={() => props.onStop?.()}
@@ -311,7 +315,11 @@ export function ChatInput(props: ChatInputComponentProps) {
   const SendButton = () => (
     <UiSendButton
       appearance="composer"
-      tooltip={{ content: 'Ask AI', placement: 'top', shortcut: 'enter' }}
+      tooltip={{
+        content: t('coreUi.askAi'),
+        placement: 'top',
+        shortcut: 'enter',
+      }}
       disabled={!canSendMessage()}
       class="touch:rounded-full"
       onClick={() => sendMessage()}
@@ -493,7 +501,9 @@ export function ChatInput(props: ChatInputComponentProps) {
                 onConnect={itemDrop.onConnect}
                 placeholder={
                   props.placeholder ??
-                  (isTouchDevice() ? 'Ask AI…' : 'Ask AI, @mention anything')
+                  (isTouchDevice()
+                    ? t('coreUi.askAiShort')
+                    : t('coreUi.askAiMention'))
                 }
                 initialValue={props.initialValue}
                 autofocus={
