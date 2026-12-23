@@ -1,0 +1,57 @@
+/* Die App um das Spiel (js/app.js): Karte am unteren Rand, Anleitung, Pakete für unterwegs, sichere Ränder, Tastatur am iPhone.
+   Alle Klassen beginnen mit ap-, alles andere greift nur mit html.app. */
+.app body{touch-action:manipulation}
+.app .ic{pointer-events:none}
+
+/* Eine Karte, unten im Daumenbereich */
+.ap-k{position:fixed;z-index:8;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + var(--bot));display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:4px 14px;align-items:start;padding:16px 10px 16px 16px;border-radius:26px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--shadow),0 0 0 100vmax rgb(0 0 0/0);animation:ap-auf .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes ap-auf{from{transform:translateY(24px);opacity:0}}.ap-weg{opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s;pointer-events:none}
+.ap-k img,.ap-z{width:52px;height:52px;border-radius:14px;display:grid;place-items:center}.ap-z{background:color-mix(in srgb,#ffae00 26%,var(--panel));color:var(--ink)}.ap-z .ic{width:26px;height:26px}
+.ap-t b{display:block;font:680 17px/1.25 var(--f);letter-spacing:-.01em}.ap-t p{font-size:15.5px;line-height:1.38;color:var(--mute);margin-top:3px;text-wrap:pretty}
+.ap-r{grid-column:1/-1;display:flex;gap:8px;padding:10px 6px 0 0}.ap-r .btn{flex:1 1 auto;min-height:50px;padding:0 12px;white-space:nowrap}
+@media(min-width:761px){.ap-k{left:auto;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + var(--bot));width:400px}.sheet .ap-k{right:470px}}
+@media(max-height:480px){.ap-k{left:auto;width:min(400px,60vw);padding:12px 8px 12px 14px}}
+
+/* Startseite: kleine Zeile unter den Knöpfen */
+.ap-fuss{display:flex;flex-wrap:wrap;gap:0 18px;font-size:15px;margin:0 0 6px;width:100%}.ap-fuss>*{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--link);font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+@media(max-width:759px){.title .ap-fuss{justify-content:center;margin-bottom:calc(4px + var(--bot))}}
+@media(min-width:1000px){.title[data-welt=""] .card0>.ap-fuss{grid-column:1;align-self:end}}
+
+/* Abschnitt im Menü und im Blatt „Ansicht“ */
+.ap-teil{display:grid;gap:10px}.ap-kn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ap-kn .kachel{color:var(--ink);text-decoration:none;font:inherit}.ap-kn .kachel>span{display:grid;line-height:1.25}.ap-kn .kachel>.ic{width:24px;height:24px}.ap-kn .kachel :is(b,small){white-space:normal;overflow:visible}.ap-kn .kachel:hover{background:color-mix(in srgb,var(--ink) 9%,var(--panel))}
+
+/* Anleitung fürs iPhone: drei gezeichnete Schritte */
+.ap-schritte{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}.ap-schritte li{counter-increment:s;display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center;background:var(--soft);border-radius:20px;padding:10px 14px 10px 10px}.ap-schritte b{display:block;font:660 17px/1.25 var(--f)}.ap-schritte b::before{content:counter(s) ". "}.ap-schritte p{font-size:15px;color:var(--mute);margin-top:3px;line-height:1.38}
+.ap-m{position:relative;height:104px;border-radius:14px;overflow:hidden;background:light-dark(#fff,#1f1f1f);box-shadow:0 0 0 1px var(--line);color:light-dark(#333,#ddd);font-size:13px}.ap-m i{font-style:normal}
+.ap-leiste{display:grid;grid-template-rows:1fr 38px}.ap-seite{margin:10px 12px;border-radius:7px;background:repeating-linear-gradient(var(--line) 0 6px,transparent 6px 14px)}.ap-oben{grid-template-rows:38px 1fr}.ap-oben .ap-tl{order:-1;border-top:0;border-bottom:1px solid var(--line)}.ap-tl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px;border-top:1px solid var(--line);background:light-dark(#f4f4f5,#2a2a2b)}.ap-tl>.ic{width:18px;height:18px;opacity:.5}.ap-tl em{flex:1;height:18px;border-radius:9px;background:var(--line)}
+.ap-tip{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ffae00;color:#1a1200;box-shadow:0 0 0 0 rgb(255 174 0/.5);animation:ap-tip 1.8s ease-in-out infinite}.ap-tip .ic{width:19px;height:19px}@keyframes ap-tip{50%{box-shadow:0 0 0 6px rgb(255 174 0/.22)}}
+.ap-liste{display:grid;align-content:center;gap:3px;padding:0 6px}.ap-mz{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:28px;padding:0 7px;border-radius:8px;color:var(--mute);white-space:nowrap}.ap-mz .ic{width:15px;height:15px;flex:none}.ap-mz i{overflow:hidden;text-overflow:clip;letter-spacing:-.03em}.ap-mz.an{background:#ffae00;color:#1a1200;font-weight:640;font-size:12px;line-height:1.15;min-height:36px;white-space:normal}.ap-mz.an i{letter-spacing:0}
+.ap-fertig{display:grid;place-content:center;justify-items:center;gap:5px;background:linear-gradient(160deg,light-dark(#dfeafc,#16243c),light-dark(#ffe9c4,#33240c));color:var(--ink);font-weight:600}.ap-fertig img{width:52px;height:52px;border-radius:12px;box-shadow:0 4px 12px rgb(0 0 0/.2)}
+
+/* Für unterwegs */
+.ap-pak{display:grid;gap:10px}.ap-p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;background:var(--soft);border-radius:20px;padding:14px 14px 14px 16px}.ap-p b{font:660 17px/1.25 var(--f)}.ap-p p{font-size:15px;line-height:1.38;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}.ap-p .btn{min-height:48px;padding:0 18px;white-space:nowrap}
+.ap-m2{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}.ap-m2 i{display:block;height:100%;background:#ffae00;transform-origin:0 0;transform:scaleX(0);transition:transform .2s linear}.ap-p[data-st=da]{background:var(--okbg)}
+
+/* Der KIRA-Knopf schwebt über Blättern. Über Anleitung und Paketen würde er genau das verdecken, was man gerade lesen muss */
+.app body:has(#sheet:not([hidden]) :is(.ap-schritte,.ap-pak)) .rd-frei{visibility:hidden}
+
+/* Sichere Ränder auch quer. max() ändert nichts, wo es keine Aussparung gibt */
+.app #hud{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}.app #dock{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}.app #unten{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}.app #toasts{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+@media(max-width:760px){.app #hud{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}}
+@media(min-width:761px){.app #hud{padding-left:14px}.app #dock{padding-left:14px}.app #sheet{margin-right:env(safe-area-inset-right,0px)}
+  /* Die Seitenleiste wird um die Aussparung breiter, statt ihren Inhalt zusammenzudrücken */
+  .app body:not(.title){--l:calc(160px + 76px*var(--lupe) + env(safe-area-inset-left,0px))}.app #leiste{width:calc(160px + 76px*var(--lupe) + env(safe-area-inset-left,0px))}}
+/* Ansichten, die die Aussparung nicht selbst freihalten: Ein durchsichtiger Rand schiebt den Inhalt weg, der Hintergrund der Ansicht läuft darunter weiter */
+.app body:is([data-sicht=zuschauen],[data-sicht=satz],[data-sicht=haus],[data-sicht=anruf],[data-sicht=tafel],[data-sicht=wissen],[data-sicht=lernen],[data-sicht=einrichten],[data-sicht=tag],[data-sicht=bruecke],[data-sicht=abteilungen],[data-sicht=nachrichten],[data-sicht=schreibtisch],[data-sicht=morgenblatt],[data-sicht=stories]) #sicht>:first-child{border-right:env(safe-area-inset-right,0px) solid transparent;background-origin:border-box}
+@media(max-width:760px){.app body:is([data-sicht=zuschauen],[data-sicht=satz],[data-sicht=haus],[data-sicht=anruf],[data-sicht=tafel],[data-sicht=wissen],[data-sicht=lernen],[data-sicht=einrichten],[data-sicht=tag],[data-sicht=bruecke],[data-sicht=abteilungen],[data-sicht=nachrichten],[data-sicht=schreibtisch],[data-sicht=morgenblatt],[data-sicht=stories]) #sicht>:first-child{border-left:env(safe-area-inset-left,0px) solid transparent}}
+/* Im Gespräch: misst an #sicht. Einziehen: der gezeichnete Boden endet am Inhalt, darum auch die Wand */
+.app body[data-sicht=anruf] #sicht{padding-right:env(safe-area-inset-right,0px)}.app body[data-sicht=einrichten] #sicht>:first-child{background-clip:padding-box}
+.app #intro{padding-left:max(20px,5vw,env(safe-area-inset-left,0px));padding-right:max(20px,5vw,env(safe-area-inset-right,0px))}@media(max-width:759px){.app #intro{padding-left:12px;padding-right:12px}}
+
+/* Levelkarte und Rundflug: Karte und Himmel laufen bis zum Rand, nur die Knöpfe rücken ein */
+.app:not([data-hand=links]) .lk[data-lage=flach] .lk-tafel{right:max(12px,env(safe-area-inset-right,0px))}.app body[data-sicht=rundflug] .rf{right:env(safe-area-inset-right,0px)}
+/* iPhone: Tastatur verkleinert die Bühne, wie es Android von selbst macht */
+.app-ios{-webkit-touch-callout:none}.app-ios :is(input,textarea,[contenteditable]){-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+.tast #sicht{bottom:var(--tast)}.tast #dock{bottom:var(--tast)}.tast #sheet{bottom:var(--tast);max-height:calc(100dvh - var(--tast) - 12px - var(--top))}.tast #stage{bottom:var(--tast)}.tast #unten,.tast .ap-k{display:none}
+@media(max-width:760px){.tast #sheet{bottom:var(--tast)!important}.tast .scr{height:calc(100dvh - var(--tast))}}
+@media(prefers-reduced-motion:reduce){.ap-tip{animation:none;outline:3px solid light-dark(#7a5200,#ffd37a)}}

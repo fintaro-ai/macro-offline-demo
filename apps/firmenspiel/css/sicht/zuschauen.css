@@ -1,0 +1,89 @@
+/* „Zuschauen“: ein großer, ruhiger Bildschirm im warmen Licht. Alles beginnt mit body[data-sicht=zuschauen] oder der Vorsilbe zs-.
+   Oben wird geschaut, unten wird gehandelt. Drei Formen: Handy hochkant (alles untereinander), Handy quer und Computer (Bild links, Gespräch rechts).
+   Ganz unten steht in jeder Form die Fußzeile mit KIRA in der Mitte. Frage und Fußzeile kommen aus css/arbeit.css. */
+body[data-sicht=zuschauen] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest){display:none}
+body[data-sicht=zuschauen] #sicht{container:zs/size}
+.zs{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(10px + var(--top)) 12px calc(6px + var(--bot));background:radial-gradient(90% 70% at 78% 0,light-dark(#ffe2b0,#3a2510) 0,transparent 62%),radial-gradient(80% 70% at 8% 100%,light-dark(#ffd3c2,#2d1714) 0,transparent 60%),radial-gradient(60% 60% at 40% 40%,light-dark(#fdf3e4,#1b1510) 0,transparent 70%),light-dark(#f7ece0,#12100e)}
+:root[data-thema=nacht] .zs{background:radial-gradient(90% 70% at 78% 0,#2a2550 0,transparent 62%),radial-gradient(80% 70% at 8% 100%,#0f3350 0,transparent 60%),#0a1020}:root[data-thema=garten] .zs{background:radial-gradient(90% 70% at 78% 0,light-dark(#dcf3cf,#1a3320) 0,transparent 62%),radial-gradient(80% 70% at 8% 100%,light-dark(#cfeae4,#0f2a2a) 0,transparent 60%),var(--page)}
+.zs [hidden]{display:none!important}
+.zs-mitte{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+
+/* Das Fenster: Titel, Bildschirm */
+.zs-fenster{flex:none}.zs-leiste{min-height:54px;padding:0 128px 8px 4px}.zs-wer h1{font:600 var(--t-gross)/1.25 var(--f);letter-spacing:-.01em;text-wrap:balance}.zs-wer p{font:400 var(--t-klein)/1.35 var(--f);color:var(--mute)}
+.zs-rahmen{border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px light-dark(rgb(120 80 30/.18),#33291f),0 24px 44px -26px light-dark(rgb(120 70 20/.6),#000)}.zs-schirm{position:relative}.zs-schirm .ks{border-radius:16px}.zs-schirm:has(img:not([src])):not(:has(.ks-l:not([hidden])))::before{z-index:2;content:"Der Bildschirm wird geholt.";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font:500 var(--t-text)/1.4 var(--f)}
+
+/* Darunter: was er sagt, was bisher geschah, die Frage, dein Satz an ihn */
+.zs-unten{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.zs-sagt{display:flex;align-items:center;gap:10px;flex:none}.zs-sagt:has(.zs-blase[hidden]){display:none}.zs-gross{flex:none}.zs-gross .av{width:52px}
+.zs-blase{min-width:0;padding:11px 16px;border-radius:20px 20px 20px 8px;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.zs-blase p{font:500 var(--t-gross)/1.35 var(--f);text-wrap:pretty}
+.zs-punkte{display:flex;gap:6px}.zs-punkte i{width:9px;height:9px;border-radius:50%;background:var(--line)}.zs-punkte .da{background:var(--k)}.zs-punkte .jetzt{background:var(--k);animation:zsP 1.2s ease-in-out infinite}@keyframes zsP{50%{transform:scale(1.45);opacity:.6}}
+.zs-log{flex:1 1 0;min-height:0;overflow:hidden;-webkit-mask:linear-gradient(#000 calc(100% - 18px),#0000);mask:linear-gradient(#000 calc(100% - 18px),#0000);display:grid;gap:6px;align-content:start;list-style:none;margin:0;padding:2px 0 0 6px;font:400 var(--t-text)/1.4 var(--f);color:light-dark(#5b4a3a,var(--mute))}.zs-log li{padding-left:22px;position:relative}.zs-log li::before{content:"";position:absolute;left:4px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--k)}
+.zs-reden{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px}.zs-reden::before{content:"";margin-top:auto}.zs-reden p{max-width:88%;padding:9px 14px;border-radius:16px;font:400 var(--t-text)/1.4 var(--f);width:fit-content}.zs-ich{align-self:end;background:var(--key);color:var(--onkey)}.zs-ki{background:var(--paper)}[data-redet] .zs-log{display:none}
+.zs-karte{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;padding:16px;border-radius:20px;background:var(--paper);box-shadow:0 0 0 2px #ffae00,var(--shadow);animation:zsAuf .28s cubic-bezier(.2,1.1,.4,1)}@keyframes zsAuf{from{transform:translateY(18px);opacity:0}}
+.zs-karte .fk{min-height:0;display:flex;flex-direction:column}.zs-karte .fk>*{flex:none}.zs-karte .fk>.wortlaut{flex:0 1 auto;min-height:52px}
+.zs-karte[data-art=ja]{box-shadow:var(--shadow);padding:8px 8px 8px 16px}.zs-karte[data-art=ja] .fk{flex-direction:row;align-items:center;justify-content:space-between}.zs-karte[data-art=ja] .fk-f{flex:0 1 auto}.zs-karte[data-art=ja] .btn{min-height:48px;flex:none;padding-inline:16px}.zs-karte[data-art=nein]{box-shadow:0 0 0 1px var(--edge),var(--shadow)}
+.zs-karte:is([data-art=ja],[data-art=nein],.gut){flex:none}.zs-karte.gut{box-shadow:0 0 0 2px light-dark(#2f9e58,#6fd699),var(--shadow);gap:14px}.zs-karte.gut p{font:500 var(--t-gross)/1.35 var(--f);text-wrap:pretty}.zs-gk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px}.zs-gk .btn{min-height:56px;padding-inline:10px;font:600 var(--t-text)/1.2 var(--f)}.zs-gk .alt{font-weight:500}
+.zs-griff{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:auto}.zs-chips .chip{background:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.08))}
+.zs-f{display:flex;align-items:center;gap:6px;min-height:58px;padding:4px 5px 4px 6px;border-radius:30px;background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--edge)}.zs-f:focus-within{box-shadow:0 0 0 2px var(--ring),var(--shadow)}.zs-f input{flex:1;min-width:0;height:48px;border:0;background:none;color:var(--ink);font:400 var(--t-text)/1 var(--f);outline:0;padding:0 12px}.zs-f input::placeholder{color:var(--mute);opacity:1}.zs-los{flex:none;width:48px;height:48px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--key);color:var(--onkey)}
+.zs-zeit{padding:4px 10px;border-radius:28px;background:var(--glas);border:var(--glas-r);box-shadow:var(--glas-s)}
+
+/* Wer gerade Zeit hat, sitzt ruhig. Nur wer etwas tut oder fragt, bewegt sich */
+.zs-k[data-st=idle] .av *{animation-play-state:paused}
+/* Das Team: jeder ist einen Tipp entfernt, immer an derselben Stelle über KIRA */
+.zs-team{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:5px;border-radius:24px;background:var(--panel);border:1px solid var(--edge)}
+.zs-k{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:64px;min-width:0;padding:4px 2px 5px;border:0;border-radius:20px;background:none;color:var(--ink)}.zs-k .av{width:36px}.zs-kt{width:100%;display:grid;justify-items:center}.zs-kt b{font:500 var(--t-klein)/1.2 var(--f)}.zs-kt small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.zs-bal{width:34px;height:4px;margin-top:3px;border-radius:2px;background:var(--line);overflow:hidden}.zs-bal i{display:block;height:100%;background:var(--k);border-radius:2px;transform:scaleX(0);transform-origin:0 50%;transition:transform .5s}
+.zs-k em{position:absolute;right:4px;top:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;background:var(--key);color:var(--onkey);font:600 var(--t-klein)/22px var(--f);text-align:center}.zs-k[data-st=fragt]{box-shadow:0 0 0 2px #ffae00}.zs-k[aria-pressed=true]{background:light-dark(color-mix(in srgb,var(--k) 14%,#fff),color-mix(in srgb,var(--k) 24%,#111));box-shadow:0 0 0 2px var(--k)}
+.zs .fuss-kira{width:100%;max-width:560px;margin-inline:auto}
+
+/* Während einer Frage zählt nur die Frage: Eingabe, Beispiele und Zeit machen Platz. Nach dem Ergebnis bleiben sie weg, bis es angesehen ist */
+.zs:is([data-karte=fragt],[data-karte=nein],[data-karte=fertig]) :is(.zs-log,.zs-chips,.zs-zeit){display:none}
+/* Rückblick: Was nur für jetzt gilt, tritt zurück */
+.zs[data-lage=rueckblick] :is(.zs-chips,.zs-reden,.zs-sagt,.zs-f,.wartet,.fuss-b:not(.nur-alt)),.zs[data-lage=live] .nur-alt{display:none}.zs .nur-alt:disabled{opacity:.45}.zs[data-lage=rueckblick] .zs-zeit{padding:8px 10px;border-radius:24px}.zs .zk-k{grid-template-columns:repeat(3,1fr)}
+@container zs (max-width:899px) and (min-height:481px){.zs[data-lage=rueckblick] .zs-team,.zs[data-lage=rueckblick] .zk-x{display:none}.zs[data-lage=rueckblick] .zk{grid-template-columns:minmax(0,1fr)}}
+@container zs (max-height:480px){.zs[data-lage=rueckblick] :is(.zk-x,.zk-w){display:none}.zs[data-lage=rueckblick] .zk{grid-template-columns:minmax(0,1fr)}.zs .zk-k button{min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px}}
+
+/* Handy hochkant: Bei einer Frage wird das Bild kleiner, denn der Text steht darunter lesbar */
+@container zs (max-width:899px) and (min-height:481px){
+  .zs[data-karte=fragt] .zs-rahmen{width:min(100%,calc((100cqh - 321px - 303px*var(--lupe,1))*1.6));min-width:min(100%,180px);margin-inline:auto}.zs:is([data-karte=fragt],[data-karte=nein]) .zs-f{display:none}
+  .zs-fenster{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}.zs-leiste{flex:none}.zs-rahmen{flex:0 1 auto;min-height:0}.zs:not([data-karte]:not([data-karte=""],[data-karte=ja]),[data-redet]) .zs-unten{flex:1 0 auto}.zs[data-karte=ja] :is(.zs-chips,.zs-sagt){display:none}.zs[data-karte=fragt] .ks-z span{display:none} /* wird es eng, gibt das Bild nach, nicht das Feld zum Tippen */
+  .zs-mitte{width:100%;max-width:680px;margin-inline:auto}.zs-team{width:100%;max-width:680px;margin-inline:auto}
+}
+/* Tablet und Computer mit offenem Blatt daneben: Das Bild gibt so viel Höhe ab, dass Karte und KIRA Platz haben */
+@container zs (min-width:560px) and (max-width:899px) and (min-height:761px){.zs .zs-rahmen{width:min(100%,calc((100cqh - 200px - 345px*var(--lupe,1))*1.6));margin-inline:auto}body:not(.wide) .zs{padding-top:calc(76px + var(--top))}body:not(.wide) .zs .zs-rahmen{width:min(100%,calc((100cqh - 266px - 345px*var(--lupe,1))*1.6))}}
+@container zs (max-width:899px) and (min-height:481px) and (max-height:760px){
+  .zs{gap:7px;padding-top:calc(8px + var(--top))}.zs-mitte,.zs-unten{gap:7px}.zs-leiste{min-height:48px;padding-bottom:5px}.zs-wer h1{font-size:var(--t-text)}.zs-log{display:none}
+  /* Rückblick und Vorschläge teilen sich eine Zeile, der Rest gehört dem Bild. Die Zeitleiste kommt mit dem Rückblick */.zs[data-lage=live] .zs-griff{grid-template-columns:auto minmax(0,1fr)}.zs[data-lage=live] .zs-f{grid-column:1/-1}.zs[data-lage=live] .zs-zeit{padding:0;border:0;background:none;box-shadow:none}.zs[data-lage=live] :is(.zk-live,.zk-b){display:none}.zs[data-lage=live] .zk{display:block}.zs[data-lage=live] .zk-l{padding:0;background:none}.zs[data-lage=live] .zk-alt{border:var(--glas-r);background:var(--glas);box-shadow:var(--glas-s)}.zs-gross .av{width:40px}.zs-blase{padding:8px 14px}.zs-blase p{font-size:var(--t-text)}
+  .zs-rahmen{width:min(100%,calc((100cqh - 323px - 117px*var(--lupe,1))*1.6));min-width:min(100%,170px);margin-inline:auto}.zs-karte{padding:12px}.zs-karte .fk{gap:10px}.zs:is([data-karte=fragt],[data-karte=nein],[data-karte=fertig]) .zs-rahmen{width:min(100%,calc((100cqh - 220px - 300px*var(--lupe,1))*1.6));min-width:min(100%,120px)}.zs:is([data-karte=nein],[data-karte=fertig]) .wartet,.zs[data-karte=fertig] .zs-f{display:none}.zs[data-karte=nein] .fk-n .btn:nth-child(n+3){display:none}
+  .zs-k{min-height:58px}.zs-k .av{width:32px}.zs[data-redet] .zs-sagt{display:none}
+}
+/* Kleines Handy: Bei einer Frage steht der Text statt des winzigen Bildes da. Mit eingeblendeter Browserleiste schrumpft auch der Rest */
+@container zs (max-width:899px) and (min-height:481px) and (max-height:700px){.zs[data-karte=fragt] .zs-fenster .zs-rahmen{display:none}}
+@container zs (max-width:899px) and (min-height:481px) and (max-height:650px){.zs-wer p,.zs-gross{display:none}.zs-leiste{min-height:44px}.zs-blase{padding:6px 14px}.zs-k .av{width:26px}.zs-k{min-height:50px}.zs-rahmen{min-width:min(100%,150px)}}
+/* Sehr große Schrift am Handy: weniger auf einmal */
+@container zs (max-width:899px) and (min-height:481px){:root[data-schrift=riesig] .zs-gross,:root[data-schrift=riesig] .zs-log{display:none}:root[data-schrift=riesig] .zs-gk{grid-template-columns:minmax(0,1fr)}:root[data-schrift=riesig] .zs-gk .btn{min-height:52px}:root[data-schrift=riesig] .zs-kt b{font-size:min(var(--t-klein),17px)/* fest */}:root[data-schrift=riesig] .zs-wer p,:root[data-schrift=riesig] .zs[data-karte=fertig] :is(.zs-f,.wartet){display:none}}
+@container zs (max-width:899px) and (min-height:481px) and (max-height:760px){:root[data-schrift=riesig] .zs:is([data-karte=fragt],[data-karte=nein],[data-karte=fertig]) .zs-fenster .zs-rahmen{display:none}}
+
+/* Computer und Tablet quer: links das Team als Reiter über dem Bild, rechts das Gespräch, unten KIRA */
+@container zs (min-width:900px) and (min-height:481px){
+  .zs{--breit:min(100cqw - 48px - 340px,(100cqh - 348px - var(--top) - var(--bot))*1.6);display:grid;grid-template-columns:var(--breit) minmax(320px,370px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"team team" "bild wort" "fuss fuss";justify-content:center;gap:14px 20px;padding:calc(12px + var(--top)) 24px calc(10px + var(--bot))}/* Das Team steht neben „Ansicht“ und Ton, nicht darunter: So bekommt das Bild die Höhe */
+  .zs-mitte{display:contents}.zs-team{grid-area:team;gap:6px;margin-right:calc(90px + 54px*var(--lupe,1))}.zs-fenster{grid-area:bild;align-self:start;border-radius:20px;background:var(--panel);border:1px solid light-dark(rgb(120 80 30/.16),#33291f);box-shadow:0 30px 60px -30px light-dark(rgb(120 70 20/.45),rgb(0 0 0/.9));overflow:hidden}.zs-leiste{padding:10px 18px;min-height:64px}
+  .zs-rahmen,.zs-schirm .ks{border-radius:0;box-shadow:none}.zs-zeit{padding:7px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}.zs-unten{grid-area:wort;gap:12px}.zs .fuss-kira{grid-area:fuss}
+  .zs-k{flex-direction:row;justify-content:flex-start;gap:10px;min-height:62px;padding:6px 12px 6px 8px;text-align:left}.zs-k .av{width:42px}.zs-kt{flex:1;min-width:0;justify-items:start}.zs-kt b{font-size:var(--t-text)}.zs-k em{top:6px;right:8px}.zs-bal{width:100%;max-width:90px;margin-top:5px}.zs-k:hover{background:var(--soft)}
+:root[data-schrift=riesig] .zs-gk{grid-template-columns:minmax(0,1fr)}
+  .zs-chips{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0}.zs[data-karte=fragt] .zs-zeit,.zs[data-karte=nein] .zs-zeit,.zs[data-karte=fertig] .zs-zeit{display:block}.zs-reden{flex:0 1 auto}
+}
+@media(min-width:1000px){body[data-sicht=zuschauen].wide #sicht{right:438px}}
+@container zs (min-width:900px) and (min-height:481px){.zs[data-lage=rueckblick] .zk-x{display:none}.zs[data-lage=rueckblick] .zk{grid-template-columns:minmax(0,1fr)}.zs[data-lage=rueckblick] .zs-zeit{padding:14px;background:var(--panel);border:1px solid var(--edge);border-radius:20px}}
+/* Neben den zwei Tasten oben rechts bleibt am Handy der Titel frei, das Bild beginnt darunter */
+@container zs (max-width:559px) and (min-height:481px){.zs .zs-leiste{min-height:62px;padding-right:calc(94px + 54px*var(--lupe,1))}.zs-log{display:none}
+  /* Ein Satz, eine Zeile: Wer da spricht und wie weit er ist, zeigt schon die Reihe unten */.zs[data-lage] :is(.zs-gross,.zs-punkte){display:none}.zs-blase{padding:9px 16px;border-radius:20px}.zs-blase p{font-size:var(--t-text)}}
+/* Handy quer: links Team und Bild, rechts beim Daumen alles zum Tippen */
+@container zs (max-height:480px){
+  .zs{display:grid;grid-template-columns:56px minmax(0,1.15fr) minmax(290px,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"team bild wort" "fuss fuss fuss";gap:6px 12px;padding:8px 12px calc(4px + var(--bot)) 10px}.zs-mitte{display:contents}
+  .zs-team{grid-area:team;grid-template-columns:1fr;gap:3px;padding:3px;border-radius:20px;overflow-y:auto;scrollbar-width:none;align-content:start}.zs-k{min-height:48px;padding:2px;border-radius:16px}.zs-k .av{width:34px}.zs-kt b,.zs-bal{display:none}.zs-k em{right:0;top:0}
+  .zs-fenster{grid-area:bild;align-self:center;justify-self:center;width:min(100%,calc((100cqh - 136px)*1.6))}.zs-leiste{min-height:40px;padding:0 4px 6px}.zs-wer h1{font-size:var(--t-text)}.zs-wer p,.zs-log,.zs-gross,.zs-chips{display:none}
+  .zs-unten{grid-area:wort;padding-top:62px;gap:7px;justify-content:flex-end}.zs-karte .fk>.wortlaut{max-height:none;padding:8px 14px}
+  .zs[data-lage=live]:has(.wartet:not([hidden])) .zs-zeit,.zs[data-karte=ja] .zs-sagt{display:none}/* sonst rutscht die Sprechblase unter die Tasten oben */.zs-blase{padding:8px 14px}.zs-blase p{font-size:var(--t-text)}.zs-karte{padding:10px 12px}.zs-karte .fk{gap:8px}.zs-karte .janein .btn{min-height:52px}.zs-karte .fk-f{font-size:var(--t-text)}.zs:is([data-karte=fragt],[data-karte=nein],[data-karte=fertig]) :is(.zs-f,.zs-zeit,.wartet),.zs[data-karte=nein] .fk-n .btn:nth-child(n+3){display:none}.zs-karte .fk-n .btn{min-height:48px;flex:1 1 120px;padding-inline:8px}.zs-zeit{padding:3px 8px}.zs .fuss-kira{grid-area:fuss}
+}
+@media(prefers-reduced-motion:reduce){.zs *{animation:none!important}}

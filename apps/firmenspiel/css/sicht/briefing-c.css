@@ -1,0 +1,210 @@
+/* „Wer entscheidet was“: ein Holzbrett mit Haken, jeder Haken gehört einem Menschen. Alles beginnt mit body[data-sicht=briefing-c] oder der Vorsilbe bc-.
+   Formen am Bart und am Kopf der Schlüssel: rund heißt klein, eckig heißt einzeln, rot mit Schloss heißt heikel. Farbe steht nie allein, es gibt immer auch ein Wort dazu.
+   data-form: hoch (Handy), quer (Handy quer), mittel (Tablet), breit (Computer), wand (ab 1500 Pixel) */
+body[data-sicht=briefing-c] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest,#sp-meldung,.sp-f){display:none}
+@media(min-width:1000px){body[data-sicht=briefing-c].wide #sicht{right:438px}}
+.bc{--holz:color-mix(in srgb,light-dark(#dcbb8a,#33251a) 62%,var(--panel));--holz2:color-mix(in srgb,light-dark(#cfa975,#291d13) 62%,var(--panel));--messing:light-dark(#b98518,#e2b04a);--messing2:light-dark(#7c560a,#8b6414);--stahl:light-dark(#78828f,#b7c0cc);--stahl2:light-dark(#4d5560,#6f7884);--rot:light-dark(#c2352a,#ff7a68);--rot2:light-dark(#8d1f16,#a63427);--rotgrund:light-dark(#fdeae7,#3e1c18);--blau:light-dark(#1c4f9c,#7db0ff);
+  /* gemeinsame Werte aus css/style.css, mit Rückfallwert */--rf:var(--r-feld,12px);--rk:var(--r-karte,16px);--ra:var(--r-kachel,20px);--b1:var(--s-1,0 1px 2px light-dark(rgb(0 0 0/.08),rgb(0 0 0/.5)),0 4px 14px -4px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));--raus:var(--k-raus,cubic-bezier(.2,.7,.2,1));--kh:0 var(--kante,3px) 0 var(--kante-hell,light-dark(#d2d2d2,#050505));--kk:0 var(--kante,3px) 0 var(--kante-key,light-dark(#000,#9a9a9a));
+  
+  position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);background:var(--page);font-size:var(--t-text);line-height:1.42}
+.bc :is(p,ul,ol,dl,dd,h1,h2,h3){margin:0;padding:0}.bc :is(ul,ol){list-style:none}.bc button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.bc :focus-visible{outline:3px solid var(--ring);outline-offset:2px}.bc h2:focus-visible{outline:0}
+.bc .ic{width:22px;height:22px}.bc .rk-k>.ic{width:74%;height:40%}/* das Zeichen in KIRA so groß wie in jeder Welt */.bc-leer{display:block}
+
+/* ---------- Kopf: ein Satz mit der Zahl ---------- */
+.bc-kopf{flex:none;padding:calc(12px + var(--top)) 112px 12px 18px;min-height:calc(76px + var(--top))}
+.bc-kopf h1{font:700 var(--t-titel)/1.18 var(--f);letter-spacing:-.015em;text-wrap:balance}.bc-ober{display:flex;align-items:center;gap:6px;font-size:var(--t-klein);line-height:1.3;color:var(--mute)}.bc-ober .ic{width:17px;height:17px;flex:none}.bc-unter{margin-top:4px!important;font-size:var(--t-text);line-height:1.35;color:var(--mute);text-wrap:pretty}
+/* Außer am hohen Handy steht das Schild neben der Überschrift, dann bleibt dem Brett die ganze Höhe */
+.bc:not([data-form=hoch]) .bc-kopf{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:0 16px}.bc:not([data-form=hoch]) .bc-ober{order:1}.bc:not([data-form=hoch]) .bc-unter{order:2;flex:1 0 100%}
+.bc-unter[data-meld]{color:var(--ink);font-weight:600}
+
+/* ---------- Das Brett ---------- */
+.bc-brett{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0 12px;padding:14px;border-radius:var(--ra);background:repeating-linear-gradient(91deg,transparent 0 58px,rgb(80 45 10/.045) 58px 60px),linear-gradient(var(--holz),var(--holz2));box-shadow:inset 0 0 0 1px rgb(90 55 15/.22),inset 0 2px 0 rgb(255 255 255/.18)}
+.bc-mitte{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.bc-h{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;border-radius:var(--rk)}
+.bc-schild{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 12px 6px 6px;border:0;border-radius:var(--rk);background:var(--paper);color:var(--ink);text-align:left;box-shadow:0 1px 0 rgb(255 255 255/.25) inset,0 3px 8px -4px rgb(60 35 5/.5)}
+.bc-schild .face{width:44px;height:44px}.bc-sn{display:grid;min-width:0;line-height:1.2}.bc-sn b{font-weight:650;overflow-wrap:anywhere}.bc-sn small{font-size:var(--t-klein);color:var(--mute);overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* Der Haken unter dem Namensschild */
+.bc-nagel{position:relative;z-index:1;flex:none;width:20px;height:20px;margin:-2px 0 -6px;border:4px solid var(--messing2);border-top:0;border-left-color:transparent;border-radius:0 0 11px 11px}.bc-nagel::before{content:"";position:absolute;right:-7px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--messing2)}
+/* Handy: was KIRA anderen vorschlägt, blass und klein am unteren Rand des Bretts, nah bei den Leuten */
+.bc-vor{margin-top:auto;padding-top:4px}.bc-vor>p{font-size:var(--t-klein);font-weight:600;color:light-dark(#4a3310,#ecd6b4)}.bc-vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.bc-vg .bc-s{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;gap:0 8px;min-height:66px;padding:6px 8px;border:1.5px dashed var(--messing2);text-align:left;line-height:1.2}.bc-vg .bc-svg{grid-row:1/3;width:28px;height:42px}.bc-vt{font-size:var(--t-klein);font-weight:600;align-self:end}.bc-vg small{font-size:var(--t-klein);align-self:start}
+.bc-meine{display:flex;flex-direction:column;gap:10px;width:100%}
+.bc-du-g{background:light-dark(#e9e9e9,#333);color:var(--ink);font-size:15px}.bc[data-dran] .bc-du>.bc-schild .bc-du-g{background:#ffae00;color:#231500}.bc-ki-g{background:var(--soft);overflow:visible}.bc-ki-g .av{width:100%}
+.bc-schild.gross b{font-size:var(--t-gross)}
+/* Keiner: ein leerer Umriss statt eines Gesichts. Hängt dort etwas, ist er das Auffälligste */
+.bc-niemand{flex:none;width:44px;height:44px;border:3px dashed var(--mute);border-radius:50%}
+.bc[data-keiner=voll] .bc-keiner{padding:8px;background:var(--rotgrund);box-shadow:0 0 0 3px var(--rot)}.bc[data-keiner=voll] .bc-niemand{border-color:var(--rot)}.bc[data-keiner=voll] .bc-keiner .bc-sn small{color:var(--rot);font-weight:650}
+.bc[data-zeit=alt] .bc-keiner{box-shadow:none}
+.bc-tast{padding:10px 4px 2px!important;font-size:var(--t-klein);color:var(--ink);text-align:center}
+
+/* ---------- Schlüssel ---------- */
+.bc-svg{display:block;flex:none;width:36px;height:54px;overflow:visible;filter:drop-shadow(0 2px 2px rgb(40 20 0/.35))}
+.bc-svg path,.bc-svg rect{stroke-linejoin:round}.bc-svg .metall>*{fill:var(--messing);stroke:var(--messing2);stroke-width:1.2}.bc-svg .metall>.ring{fill:none;stroke-width:2.4}
+[data-st=klein]>.bc-svg .metall>*{fill:var(--stahl);stroke:var(--stahl2)}[data-st=heikel]>.bc-svg .metall>*{fill:var(--rot);stroke:var(--rot2)}[data-st]>.bc-svg .metall>.ring{fill:none}
+.bc-svg .bart.leer{fill:none!important;stroke-dasharray:2 1.6}.bc-svg .schloss{fill:none;stroke:light-dark(#fff,#2a0d08);stroke-width:2.2}
+.bc-s{display:flex;align-items:center;justify-content:center;min-width:48px;min-height:64px;padding:2px 6px;border:0;border-radius:var(--rk);background:none;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale var(--z-los,160ms) var(--raus)}
+.bc-s:active{scale:.97;transition-duration:var(--z-druck,60ms)}.bc-s .bc-svg{transform-origin:50% 0;transition:transform .2s}
+.bc-s[data-blass] .bc-svg{opacity:.5;filter:none}.bc-s[data-hat] .bc-svg{filter:none}
+@media(hover:hover){.bc-s:hover .bc-svg{transform:rotate(-7deg)}.bc-s.gross:hover{box-shadow:0 0 0 2px var(--messing2),var(--b1)}}
+/* groß: der Schlüssel mit seinem Anhänger */
+.bc-s.gross{justify-content:flex-start;gap:12px;width:100%;min-height:80px;padding:10px 12px 10px 14px;border-radius:var(--rk);background:var(--paper);text-align:left;box-shadow:var(--b1)}.bc-s.gross::after{content:"";flex:none;width:10px;height:10px;margin-right:4px;border:solid var(--mute);border-width:0 2.5px 2.5px 0;rotate:-45deg}
+.bc-s.gross[data-st=heikel]{box-shadow:inset 5px 0 0 var(--rot),var(--b1)}
+.bc-st{flex:1;display:grid;gap:5px;min-width:0}.bc-sk{font-size:var(--t-gross);font-weight:650;line-height:1.2;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}.bc-su{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:var(--t-klein);line-height:1.25;color:var(--mute)}
+.bc-kind{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--ink);font-size:var(--t-klein);line-height:1.35;white-space:nowrap}.bc-kind b{font-weight:650}.bc-kind.heikel{background:var(--rotgrund);color:light-dark(#8d1f16,#ffb3a8)}.bc-kind .ic{width:17px;height:17px;stroke-width:2.1}.bc-kurz{display:none}@container(max-width:290px){.bc-kurz{display:inline}.bc-lang{display:none}}.bc .bc-schloss{width:17px;height:17px;stroke-width:2.2}
+.bc-geist{position:fixed;left:0;top:0;z-index:95;display:flex;align-items:center;gap:8px;margin:-34px 0 0 -26px;padding:6px 16px 6px 10px;border-radius:var(--rk);background:#fff;color:#1a1206;font:650 17px/1.2 var(--f);box-shadow:0 18px 36px -12px rgb(30 15 0/.6);pointer-events:none;--messing:#b98518;--messing2:#7c560a;--stahl:#78828f;--stahl2:#4d5560;--rot:#c2352a;--rot2:#8d1f16}
+
+/* ---------- Handy: unten die Leute im Daumenbogen, darunter KIRA ---------- */
+.bc-unten{flex:none;padding:6px 8px 0}
+.bc-bogen{display:flex;justify-content:center;gap:8px;padding-bottom:24px}
+.bc-kopfk{position:relative;flex:1 1 0;max-width:92px;display:grid;justify-items:center;align-content:start;gap:3px;min-height:76px;padding:5px 2px 4px;border:0;border-radius:var(--rk);background:none;color:var(--ink);font-size:var(--t-klein);line-height:1.2;text-align:center;transform:translateY(var(--y,0))}
+.bc-kopfk .face{width:46px;height:46px}.bc-kopfk b,.bc-kopfk>span:last-child{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bc-kopfk:active{background:var(--soft)}
+.bc-kopfk .bc-n{position:absolute;left:50%;top:1px;margin-left:12px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:var(--rf);background:var(--messing2);color:#fff;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--page)}.bc-kopfk .bc-n.blass{background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--page),inset 0 0 0 1.5px var(--messing2)}
+.bc-mehrk>.ic{box-sizing:border-box;width:46px;height:46px;padding:11px;border-radius:50%;background:var(--soft)}
+.bc [data-wer][data-ueber]{background:color-mix(in srgb,var(--blau) 18%,var(--panel));box-shadow:0 0 0 3px var(--messing2)}
+.bc-fuss{flex:none;padding:0 14px calc(18px + var(--bot))}
+.bc-reihe{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px}
+.bc-a{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;width:100%;min-height:var(--tipp-haupt);padding:8px 10px;border:1.5px solid light-dark(#8a8a8a,#777);border-radius:var(--ra);background:var(--paper);color:var(--ink);font-size:var(--t-text);font-weight:650;line-height:1.18;text-align:center;text-wrap:balance;overflow-wrap:break-word;cursor:pointer;box-shadow:var(--kh);transition:translate var(--z-los,160ms) var(--raus),box-shadow var(--z-los,160ms) var(--raus),opacity var(--z-kurz,120ms)}
+[data-schrift=riesig] .bc-reihe .bc-a{padding-inline:4px;font-size:min(var(--t-text),20px)}
+.bc :is(.bc-a,.bc-klein):active{translate:0 2px;box-shadow:0 1px 0 light-dark(#b0b0b0,#050505);transition-duration:var(--z-druck,60ms)}.bc-a.haupt{border-color:transparent;background:var(--key);color:var(--onkey);box-shadow:var(--kk)}.bc-a.leicht{border-color:transparent;background:var(--soft)}.bc-a.klein{width:auto;flex:1 1 auto;min-height:52px;padding:6px 16px;border-radius:26px}.bc-a[data-zu]{opacity:.62}
+/* Nach jeder Antwort nimmt die Stelle eine Sekunde lang keinen Tipp an */
+.bc[data-ruhe] .bc-a{opacity:.28;pointer-events:none}
+.bc-klein{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:6px 16px;border:1px solid var(--edge);border-radius:24px;background:var(--paper);color:var(--ink);font-size:var(--t-text);font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:var(--kh);transition:translate var(--z-los,160ms) var(--raus),box-shadow var(--z-los,160ms) var(--raus)}.bc-klein:disabled{opacity:.42;cursor:default;box-shadow:none}
+
+/* ---------- Was bereitliegt, mit Zeit und Rückweg ---------- */
+.bc-nach{flex:none;display:grid;gap:8px;padding:10px 12px 4px}
+.bc-wurf{--q:1;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px;border-radius:var(--ra);background:var(--okbg);color:var(--ink);overflow:hidden}
+.bc-wurf[data-art=nein]{background:var(--soft)}.bc-wurf[data-art=zweit]{background:var(--soft)}
+.bc-wurf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--ok);transform:scaleX(var(--q));transform-origin:0 50%}.bc-wurf[data-art=nein]::after{background:var(--mute)}.bc-wurf[data-art=zweit]::after{display:none}
+.bc-uhr{display:grid;place-items:center;min-width:34px;font-size:var(--t-kopf);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.bc-uhr:empty{display:none}.bc-wurf:has(.bc-uhr:empty){grid-template-columns:minmax(0,1fr)}
+.bc-wt{display:grid;gap:2px;min-width:0}.bc-wt>b{font-size:var(--t-gross);font-weight:700;line-height:1.2}.bc-wu,.bc-mit{font-size:var(--t-klein);line-height:1.35}.bc-mit{color:var(--mute)}
+.bc-wk{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px}.bc-halt{border:0;background:var(--key);color:var(--onkey);font-weight:700}
+/* Nur ein gefüllter Hauptknopf: Halt ist groß und deutlich, aber umrandet. An der Wand steht er allein und darf voll sein */
+.bc:not([data-form=wand]) .bc-halt{border:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+.bc-satz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.bc input{min-width:0;width:100%;min-height:52px;padding:0 14px;border:2px solid light-dark(#8a8a8a,#777);border-radius:var(--rk);background:var(--paper);color:var(--ink);font:500 var(--t-text)/1.2 var(--f)}.bc input::placeholder{color:var(--mute);opacity:1}
+
+/* ---------- Der Anhänger: vier Zeilen, das Schreiben, die Antworten ---------- */
+.bc-anh{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.bc:is([data-form=hoch],[data-form=quer],[data-form=mittel]) .bc-anh{position:absolute;inset:0;z-index:5}
+.bc-inhalt{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.bc-in{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;max-width:720px;margin:0 auto;padding:calc(14px + var(--top)) 18px 22px}
+.bc-in>h2{font:700 var(--t-titel)/1.2 var(--f);letter-spacing:-.015em;text-wrap:balance}.bc-in>h3{margin-top:4px!important;font:650 var(--t-text)/1.3 var(--f)}
+.bc-art{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px;padding-right:100px!important;font-size:var(--t-klein);color:var(--mute)}
+.bc-in>h2:first-child{padding-right:100px;min-height:46px;display:flex;align-items:center}
+.bc-plan{padding:1px 9px;border:1.5px dashed var(--mute);border-radius:99px;font-size:var(--t-klein);line-height:1.35}
+.bc-punkte{display:flex;gap:6px}.bc-punkte i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mute)}.bc-punkte .war{background:var(--mute)}.bc-punkte .da{background:var(--ink);box-shadow:none;transform:scale(1.25)}
+.bc-vier{display:grid;border-radius:var(--rk);background:var(--soft);padding:4px 14px!important}.bc-vier>div{display:grid;gap:1px;padding:9px 0}.bc-vier>div+div{border-top:1px solid var(--line)}.bc-vier dt{font-size:var(--t-klein);line-height:1.3;color:var(--mute)}.bc-vier dd{font-size:var(--t-text);line-height:1.38}
+.bc-wer{display:flex;align-items:center;gap:9px}.bc-wer .face{width:32px;height:32px;font-size:12px}
+.bc-rat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}.bc-rat .ic{width:34px;height:24px;fill:currentColor;stroke:none;color:light-dark(#a85c00,#ffb020)}
+.bc-brief{display:grid;gap:8px;padding:16px 18px;border-radius:6px;background:light-dark(#fff,#23201c);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 10px 22px -16px rgb(0 0 0/.55)}.bc-an{font-size:var(--t-klein);color:var(--mute)}.bc-wichtig{font-weight:700}.bc-ganz{font-size:var(--t-text);line-height:1.5}
+.bc-brief mark{padding:0 2px;border-radius:3px;background:color-mix(in srgb,var(--blau) 16%,transparent);color:inherit;text-decoration:underline;text-underline-offset:4px}.bc-neu{padding:10px 12px!important;border-radius:var(--rf);background:var(--okbg)}.bc-neu ins{text-decoration:none;font-weight:600}.bc-warum{font-size:var(--t-klein);color:var(--mute)}
+.bc-belege{display:grid;gap:8px}.bc-belege .fehlt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:12px 14px;border-radius:var(--rk);background:var(--rotgrund);color:light-dark(#8d1f16,#ffb3a8);font-weight:600}.bc-belege .fehlt .ic{grid-row:1/3;margin-top:2px}.bc-belege .fehlt :not(b,.ic,use){grid-column:2;font-weight:500}
+.bc-beleg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:1.5px solid light-dark(#8a8a8a,#777);border-radius:var(--rk);background:var(--paper);color:var(--ink);font-size:var(--t-text);font-weight:600;line-height:1.25;text-align:left;cursor:pointer}.bc-beleg em{font-style:normal;font-size:var(--t-klein);font-weight:500;color:var(--mute)}.bc-beleg[aria-expanded=true]{border-color:var(--ok);background:var(--okbg);border-radius:var(--rk) var(--rk) 0 0}.bc-beleg[aria-expanded=true]>.ic{color:var(--ok)}
+.bc-quelle{display:grid;gap:2px;padding:10px 14px 12px;border:1.5px solid var(--ok);border-top:0;border-radius:0 0 var(--rk) var(--rk);background:var(--paper)}.bc-quelle b{font-size:var(--t-klein);font-weight:500;color:var(--mute)}
+.bc-zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bc-zwei>span{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:9px 12px;border:1.5px dashed var(--mute);border-radius:var(--rk)}.bc-zwei>.da{border:1.5px solid var(--ok);background:var(--okbg)}.bc-zwei .face{grid-row:1/3;width:38px;height:38px;font-size:13px}.bc-zwei b{line-height:1.2}.bc-zwei span span{font-size:var(--t-klein);line-height:1.25;color:var(--mute)}.bc-zwei .face:not(img,.bc-du-g){color:#fff;line-height:1}.bc-zwei .bc-du-g{color:var(--ink)}.bc-zwei .ic{position:absolute;right:8px;top:8px;width:18px;height:18px;color:var(--ok);stroke-width:2.6}
+.bc-mehr{display:grid;justify-items:start;font-size:var(--t-klein);color:var(--mute)}.bc-det{border-top:1px solid var(--line)}.bc-det summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer}.bc-det summary::before{content:"";width:8px;height:8px;margin:0 12px 0 4px;border:solid currentColor;border-width:0 2px 2px 0;rotate:-45deg;transition:rotate .15s}.bc-det[open] summary::before{rotate:45deg}
+.bc-log{display:grid;gap:0;font-size:var(--t-klein);line-height:1.4}.bc-log li{position:relative;display:grid;gap:1px;padding:7px 0 7px 22px;border-left:3px solid var(--messing2);margin-left:6px}.bc-log li::before{content:"";position:absolute;left:-8px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--messing2)}.bc-log time{color:var(--mute);font-variant-numeric:tabular-nums}.bc-log .leer{border-left-style:dashed;border-color:var(--mute)}.bc-log .leer::before{background:var(--panel);box-shadow:inset 0 0 0 2.5px var(--mute)}.bc-log [aria-current]{background:color-mix(in srgb,var(--blau) 14%,transparent);font-weight:600}
+.bc-gross{font-size:var(--t-gross);font-weight:650;line-height:1.3}.bc-ruhig{color:var(--mute);text-wrap:pretty}
+.bc-geht{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;font-size:var(--t-text)}
+.bc-zeig{display:grid;gap:8px}.bc-zeig .ks{display:block;width:100%;border-radius:var(--rf);box-shadow:0 0 0 3px var(--blau)}.bc-zeig[data-gross]{position:absolute;inset:0;z-index:20;grid-template-rows:minmax(0,1fr) auto auto auto;gap:10px;padding:calc(66px + var(--top)) 16px calc(18px + var(--bot));background:var(--panel)}.bc-zf{min-width:0;padding:3px}.bc-zeig[data-gross] .bc-zf{align-self:center;max-height:100%;overflow:auto;overscroll-behavior:contain}.bc-zeig[data-gross]>:not(.bc-zf){width:min(100%,640px);margin-inline:auto}.bc-zeig[data-gross] .ks{max-width:calc((100dvh - 300px)*1.6);margin:0 auto}.bc[data-form=hoch] .bc-zeig[data-gross] .ks{width:900px;max-width:none}.bc[data-form=quer] .bc-zeig[data-gross]{grid-template:"bild text" auto "bild a" auto "bild b" auto/minmax(0,1fr) 250px;align-content:center;padding-top:62px}.bc[data-form=quer] .bc-zeig[data-gross] .bc-zf{grid-area:bild}.bc[data-form=quer] .bc-zeig[data-gross] .ks{max-width:none}.bc[data-form=quer] .bc-zeig[data-gross] .bc-zr{flex-direction:column}
+.bc-zs{font-size:var(--t-klein);font-weight:600;color:var(--blau)}.bc-zr{display:flex;gap:10px}.bc-zr>*{flex:1}
+.bc-schluss{display:grid}.bc-schluss li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;padding:9px 0;line-height:1.25}.bc-schluss li+li{border-top:1px solid var(--line)}.bc-schluss .face{grid-row:1/3;width:40px;height:40px}.bc-schluss b{font-weight:650}.bc-schluss li>span:last-child{font-size:var(--t-klein);color:var(--mute)}.bc-schluss.blass .face{opacity:.75}
+.bc-endkarte{display:grid;gap:6px;padding:16px;border-radius:var(--rk);background:var(--paper);box-shadow:var(--b1)}.bc-endkarte h2{font:700 var(--t-gross)/1.2 var(--f)}
+.bc-alle{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px 4px}.bc-alle .bc-kopfk{max-width:none}
+.bc-in>.bc-meine .bc-s.gross{background:var(--soft);box-shadow:none}
+
+/* ---------- SyncLogin, immer als Beispiel: was das Ja erlaubt, die drei Stufen, die Konten ---------- */
+.bc-darf{display:grid;gap:1px}.bc-darf small{font-size:var(--t-klein);color:var(--mute)}
+.bc-sync{display:grid;gap:12px;justify-items:start;padding:16px;border-radius:var(--rk);box-shadow:inset 0 0 0 1.5px var(--line)}.bc-sync p{font-size:var(--t-text);line-height:1.4}
+.bc-synk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.bc :is(.bc-synk,.bc-konten) h3{font:600 var(--t-text)/1.3 var(--f)}.bc .bc-synk .bc-plan{margin-right:0}
+.bc-stufen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.bc-stufen li{display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 4px;border-radius:var(--rf);background:var(--soft);font-size:var(--t-klein);line-height:1.2;text-align:center;color:var(--mute)}.bc-stufen i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;font-style:normal;font-weight:600}
+.bc-stufen [aria-current]{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-weight:600}.bc-stufen [aria-current] i{background:var(--key);color:var(--onkey);box-shadow:none}
+.bc-konten{margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}.bc-konten li{display:flex;align-items:center;gap:12px;min-height:44px}.bc-konten li+li{border-top:1px solid var(--line)}.bc-konten b{flex:1;font-weight:500}.bc-konten li span{font-size:var(--t-klein);color:var(--mute)}.bc-konten .ic{color:var(--mute)}
+
+/* Fuß des Anhängers. Unten in der Mitte KIRA, links Nein, rechts Ja */
+.bc-fup{flex:none}.bc-fu{display:grid;gap:12px;max-width:720px;margin:0 auto;padding:12px 14px calc(18px + var(--bot))}.bc-anh .bc-fup{border-top:1px solid var(--line)}
+.bc-extra{display:flex;flex-wrap:wrap;gap:8px}
+.bc-hin{text-wrap:balance;font-size:var(--t-text);font-weight:600;line-height:1.35;text-align:center}
+.bc-wort{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px}.bc-wort label{grid-column:1/-1;font-size:var(--t-text)}.bc-wort label b{font-size:var(--t-gross);font-weight:750}.bc-wort input{font-size:var(--t-gross);font-weight:600}.bc-wort[data-gut] input{border-color:var(--ok)}.bc-wst{font-weight:650;color:var(--ok)}.bc-wst:empty{display:none}
+
+/* ---------- Zeitband: grau hing bei Keiner, Fähnchen sagt, wann es anfing ---------- */
+.bc-band{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 6px 12px}
+.bc:is([data-form=hoch],[data-form=quer],[data-form=mittel]):not([data-band]) .bc-band,.bc[data-band] .bc-bogen,.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) .bc-bogen{display:none}
+.bc-bahn{position:relative;height:48px;cursor:ew-resize;touch-action:none;border-radius:var(--rf)}.bc-bahn::before{content:"";position:absolute;left:0;right:0;top:26px;height:10px;border-radius:5px;background:var(--messing)}
+.bc-luecken{position:absolute;inset:0}.bc-luecken>i{position:absolute;top:26px;height:10px;border-radius:5px;background:light-dark(#9aa0a8,#5c626b);box-shadow:0 0 0 1px var(--page)}
+.bc-luecken>.bc-fahne{top:5px;width:3px;height:26px;margin-left:-1px;border-radius:2px;background:var(--messing2);box-shadow:none}.bc-luecken>.bc-fahne::after{content:"";position:absolute;left:3px;top:0;width:12px;height:11px;background:inherit;clip-path:polygon(0 0,100% 50%,0 100%)}.bc-fahne[data-st=klein]{background:var(--stahl2)!important}.bc-fahne[data-st=heikel]{background:var(--rot2)!important}
+.bc-griff{position:absolute;top:15px;width:32px;height:32px;margin-left:-16px;border:4px solid var(--page);border-radius:50%;background:var(--key);box-shadow:0 2px 8px rgb(0 0 0/.4)}
+.bc-zb{padding:0 16px;container-type:inline-size}.bc-leg{display:none}@container(min-width:400px){.bc-leg{display:block}}.bc-leg::before{content:"";display:inline-block;width:22px;height:8px;margin-right:7px;border-radius:4px;background:light-dark(#9aa0a8,#5c626b)}
+.bc-zl{display:flex;justify-content:space-between;gap:10px;font-size:var(--t-klein);line-height:1.3;color:var(--mute)}.bc-zw{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+/* Rückblick: blauer Rahmen, deutlich beschriftet */
+.bc[data-zeit=alt]::after{content:"";position:absolute;inset:0;z-index:9;border:5px solid var(--blau);pointer-events:none}.bc[data-zeit=alt] .bc-griff{background:var(--blau)}.bc[data-zeit=alt] :is(.bc-zw,.bc-kopf h1){color:var(--blau)}
+
+.bc[data-zeit=alt] .bc-leg,.bc[data-form=breit][data-zeit=alt] .bc-zl>:first-child{display:none}.bc-zw{white-space:nowrap}
+
+/* ---------- Haken der anderen, am Tablet und am Computer ---------- */
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) .bc-brett{--sp:6;display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:16px 10px}
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) :is(.bc-mitte,.bc-leute){display:contents}
+.bc-leute .bc-h .bc-schild{flex-direction:column;justify-content:flex-start;gap:4px;min-height:102px;padding:8px 4px 6px;text-align:center;cursor:pointer}.bc-leute .bc-h .bc-sn{justify-items:center;width:100%}
+.bc-leute .bc-h{align-self:stretch;min-height:150px;background:light-dark(rgb(255 255 255/.16),rgb(0 0 0/.14))}
+.bc-h[data-rat] .bc-schild{box-shadow:0 0 0 3px var(--messing2)}.bc-h kbd{position:absolute;right:5px;top:5px;display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:var(--key);color:var(--onkey);font:700 15px/1 var(--f)}
+.bc-ring{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding-bottom:8px}
+.bc-hk{position:relative;display:grid;justify-items:center;width:100%;line-height:1.2;text-align:center}.bc-hk>.ic{position:absolute;left:50%;top:2px;margin-left:12px;width:22px;height:22px;padding:3px;border-radius:50%;background:var(--ok);color:var(--panel);stroke-width:3}
+.bc-hk small{font-size:var(--t-klein);font-weight:600;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;max-width:100%}.bc-hk .w{font-weight:500;color:var(--ink);opacity:.86}
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) .bc-keiner>.bc-schild:first-child{flex-direction:column;justify-content:flex-start;gap:4px;min-height:102px;padding:8px 4px 6px;text-align:center}
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) .bc-keiner .bc-sn{justify-items:center}
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel])[data-keiner=leer] .bc-keiner{opacity:.86}
+.bc:is([data-form=breit],[data-form=wand],[data-form=mittel]) .bc-du{align-self:stretch;padding:10px;background:light-dark(rgb(255 255 255/.34),rgb(0 0 0/.22))}
+
+/* Schmaler Haken: der Schlüssel gibt dem Wort den Platz */
+.bc-du{container-type:inline-size}@container(max-width:250px){.bc-s.gross{gap:8px;padding:9px 8px 9px 13px}.bc-s.gross::after{display:none}}
+
+/* ---------- Computer: Brett links, Anhänger rechts, Band darunter ---------- */
+.bc:is([data-form=breit],[data-form=wand]){display:grid;grid-template:"kopf kopf" auto "brett anh" minmax(0,1fr) "fuss fuss" auto/minmax(0,1fr) clamp(340px,36%,404px);gap:0 18px;padding:0 20px 12px}
+.bc:is([data-form=breit],[data-form=wand]) .bc-kopf{grid-area:kopf;padding:calc(14px + var(--top)) 226px 12px 4px}.bc:is([data-form=breit],[data-form=wand]) .bc-kopf h1{font-size:var(--t-kopf)}
+.bc:is([data-form=breit],[data-form=wand]) .bc-brett{grid-area:brett;margin:0;padding:18px}.bc:is([data-form=breit],[data-form=wand]) .bc-unten{grid-area:fuss;align-self:center;width:calc(50% - 62px);padding:0}.bc:is([data-form=breit],[data-form=wand]):not([data-zeit=alt]) [data-f=spaeter]{display:none}.bc:is([data-form=breit],[data-form=wand]) .bc-band{padding:0}.bc:is([data-form=breit],[data-form=wand]):not([data-zeit=alt]) .bc-band{grid-template-columns:auto minmax(0,1fr)}
+.bc:is([data-form=breit],[data-form=wand]) .bc-anh{grid-area:anh;border-radius:var(--ra);overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 18px 40px -26px rgb(0 0 0/.5)}
+.bc:is([data-form=breit],[data-form=wand]) .bc-fuss{grid-area:fuss;padding:12px 0 6px;pointer-events:none}.bc:is([data-form=breit],[data-form=wand]) .bc-fuss :is(button,.rk){pointer-events:auto}.bc:is([data-form=breit],[data-form=wand]) .bc-fuss .bc-reihe{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);justify-items:center;min-height:84px}.bc:is([data-form=breit],[data-form=wand]) .bc-fuss .bc-a{justify-self:start;width:min(100%,260px);min-height:56px}.bc:is([data-form=breit],[data-form=wand]) .bc-fu{padding-bottom:16px}.bc:is([data-form=breit],[data-form=wand]) .bc-fu .bc-reihe{grid-template-columns:1fr 1fr}.bc[data-form=breit] .bc-fu .bc-a{min-height:56px}.bc[data-form=breit] .bc-fu .bc-a.klein{min-height:48px;padding-inline:12px}.bc:is([data-form=breit],[data-form=wand]) :is(.bc-art,.bc-in>h2:first-child){padding-right:0!important;min-height:0}.bc:is([data-form=breit],[data-form=wand]) .bc-in{padding-top:20px}
+.bc-anh>.bc-nach{padding:10px 14px;border-top:1px solid var(--line)}
+.bc[data-form=breit] .bc-reihe{gap:20px}
+
+/* ---------- Wand im Leitstand: aus drei Metern lesbar ---------- */
+.bc[data-form=wand]{--t-klein:calc(20px*var(--lupe));--t-text:calc(22px*var(--lupe));--t-gross:calc(27px*var(--lupe));--t-titel:calc(30px*var(--lupe));--t-kopf:calc(44px*var(--lupe));grid-template-columns:minmax(0,1fr) 480px;gap:0 24px;padding:0 28px 18px}
+.bc[data-form=wand] .bc-svg{width:52px;height:78px}.bc[data-form=wand] .bc-schild .face{width:64px;height:64px;font-size:22px}.bc[data-form=wand] .bc-leute .bc-schild{min-height:148px}.bc[data-form=wand] .bc-leute .bc-h{min-height:214px}.bc[data-form=wand] .bc-niemand{width:64px;height:64px}.bc[data-form=wand] .bc-sn b{font-size:var(--t-gross)}.bc[data-form=wand] .bc-kopf{min-height:112px}
+.bc[data-form=wand] .bc-h kbd{min-width:38px;height:38px;font-size:24px;border-radius:9px}.bc[data-form=wand] .bc-brett{gap:20px 14px;padding:22px}
+.bc[data-form=wand][data-keiner=voll] .bc-keiner{justify-content:flex-start;padding:24px}.bc[data-form=wand][data-keiner=voll] .bc-keiner>.bc-schild:first-child{flex-direction:row;justify-content:flex-start;gap:20px;padding:14px 20px;text-align:left}.bc[data-form=wand][data-keiner=voll] .bc-keiner>.bc-schild .bc-sn{justify-items:start}.bc[data-form=wand][data-keiner=voll] .bc-keiner>.bc-schild b{font-size:calc(52px*var(--lupe));line-height:1.05}.bc[data-form=wand][data-keiner=voll] .bc-keiner>.bc-schild small{font-size:var(--t-gross)}
+.bc[data-form=wand] .bc-keiner .bc-s.gross{min-height:170px;padding:20px 24px;gap:26px}.bc[data-form=wand] .bc-keiner .bc-s.gross .bc-svg{width:88px;height:132px}.bc[data-form=wand] .bc-keiner .bc-sk{font-size:calc(40px*var(--lupe))}.bc[data-form=wand] .bc-tast{font-size:var(--t-gross);padding-top:18px!important}
+/* Fünf Sekunden lang steht nur dieser eine Satz da */
+.bc[data-form=wand] .bc-anh{position:static}
+.bc[data-form=wand] .bc-wurf[data-einer]{position:absolute;inset:0;z-index:12;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:26px;padding:60px;border-radius:0;text-align:center}.bc[data-form=wand] .bc-wurf[data-einer]::after{height:14px}
+.bc[data-form=wand] .bc-wurf[data-einer] .bc-uhr{display:none}.bc[data-form=wand] .bc-wurf[data-einer] .bc-wt{justify-items:center;gap:14px}.bc[data-form=wand] .bc-wurf[data-einer] .bc-wt>b{font-size:calc(110px*var(--lupe));letter-spacing:-.03em;line-height:1.05}.bc[data-form=wand] .bc-wurf[data-einer] :is(.bc-wu,.bc-mit){font-size:var(--t-titel)}.bc[data-form=wand] .bc-wurf[data-einer] .bc-klein{min-height:88px;min-width:260px;padding:10px 34px;border-radius:44px;font-size:var(--t-titel)}
+
+/* ---------- Tablet ---------- */
+.bc[data-form=mittel] .bc-kopf{padding-inline:24px 226px}.bc[data-form=mittel] .bc-kopf h1{font-size:var(--t-kopf)}.bc[data-form=mittel] .bc-brett{margin-inline:20px}.bc[data-form=mittel] :is(.bc-fuss,.bc-nach){width:min(100%,720px);margin-inline:auto}.bc[data-form=mittel] .bc-unten{padding-inline:22px}.bc[data-form=mittel] .bc-fuss{padding-top:12px}.bc[data-form=mittel] :is(.bc-art,.bc-in>h2:first-child){min-height:52px}.bc[data-form=mittel] .bc-in{max-width:760px;padding-inline:24px}
+
+/* ---------- Handy quer: links das Brett, rechts die Hand ---------- */
+.bc[data-form=quer]:not([hidden]){display:grid;grid-template:"kopf kopf" auto "brett nach" auto "brett unten" minmax(0,1fr) "brett fuss" auto/minmax(0,1fr) minmax(300px,44%);padding:0 max(8px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left))}
+.bc[data-form=quer] .bc-kopf{grid-area:kopf;min-height:58px;padding:calc(8px + var(--top)) 116px 8px 14px}.bc[data-form=quer] .bc-kopf h1{font-size:var(--t-gross)}.bc[data-form=quer] .bc-unter{font-size:var(--t-klein);margin-top:1px!important}
+.bc[data-form=quer] .bc-brett{grid-area:brett;margin:0 6px 8px 8px;padding:10px}.bc[data-form=quer]>.bc-nach{grid-area:nach;padding:0 4px 4px}.bc[data-form=quer] .bc-unten{grid-area:unten;align-self:end}.bc[data-form=quer] .bc-fuss{grid-area:fuss;padding:0 6px calc(14px + var(--bot))}.bc[data-form=quer] .bc-kopfk{min-height:64px}.bc[data-form=quer] .bc-kopfk .face,.bc[data-form=quer] .bc-mehrk>.ic{width:38px;height:38px}.bc[data-form=quer] .bc-mehrk>.ic{padding:9px}.bc[data-form=quer] .bc-bogen{padding-bottom:22px}
+.bc[data-form=quer] .rk{--d:62px}.bc[data-form=quer] .bc-a:not(.klein){min-height:60px}.bc[data-form=quer] .bc-reihe{gap:14px}
+.bc[data-form=quer] .bc-anh{flex-direction:row;padding:0 max(0px,env(safe-area-inset-right)) 0 max(0px,env(safe-area-inset-left))}.bc[data-form=hoch] .bc-art .bc-kind{white-space:normal}.bc[data-form=quer] .bc-anh .bc-fup{width:46%;overflow:auto;border:0;border-left:1px solid var(--line);display:grid;align-content:end;padding-top:64px}.bc[data-form=quer] .bc-anh>.bc-nach{position:absolute;right:0;top:60px;z-index:2;width:46%;max-height:118px;overflow:auto;padding:0 12px}/* Sehr große Schrift auf schmalen Handys: Kein Wort bricht im Knopf */
+.bc[data-form=hoch] :is(.bc-fu,.bc-fup,.bc-anh) .bc-a:not(.klein){padding-inline:5px;overflow-wrap:normal}.bc[data-form=hoch] .bc-wk{gap:10px}.bc[data-form=hoch] .bc-wk .bc-klein{padding-inline:8px}.bc[data-form=hoch] .bc-wurf[data-eng] .bc-klein{padding-inline:14px}
+.bc-wurf[data-eng]{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:4px 6px 8px 12px}.bc-wurf[data-eng]:has(.bc-uhr:empty){grid-template-columns:minmax(0,1fr) auto}.bc-wurf[data-eng] :is(.bc-mit,.bc-wu,[data-f=satzauf]){display:none}.bc-wurf[data-eng] .bc-wk{grid-column:auto}.bc-wurf[data-eng] .bc-wt>b{font-size:var(--t-klein);line-height:1.25}
+.bc[data-form=quer] .bc-anh>.bc-nach :is(.bc-mit,.bc-wu,[data-f=satzauf]){display:none}.bc[data-form=quer] .bc-anh>.bc-nach .bc-wurf{grid-template-columns:auto minmax(0,1fr) auto;padding:5px 8px 9px}.bc[data-form=quer] .bc-anh>.bc-nach .bc-wurf:has(.bc-uhr:empty){grid-template-columns:minmax(0,1fr) auto}.bc[data-form=quer] .bc-anh>.bc-nach .bc-wk{grid-column:auto}.bc[data-form=quer] .bc-anh>.bc-nach .bc-wt>b{font-size:var(--t-klein)}.bc[data-form=quer] .bc-in{padding-top:10px}.bc[data-form=quer] :is(.bc-art,.bc-in>h2:first-child){padding-right:0!important;min-height:0}.bc[data-form=quer] .bc-a.klein{min-height:48px;padding-inline:12px}.bc[data-form=quer] .bc-fu{gap:8px;padding:6px 12px calc(14px + var(--bot))}
+
+/* ---------- Oben rechts liegen „Ansicht“ und „Ton“ (am Handy 153 Pixel breit, 64 hoch). Kein Text liegt darunter, auch nicht beim Blättern ---------- */
+.bc:is([data-form=hoch],[data-form=quer]) .bc-kopf{padding-right:160px}
+.bc[data-form=hoch] .bc-kopf h1{min-height:32px;font-size:var(--t-gross);line-height:1.22}.bc[data-form=hoch] .bc-unter{margin:4px -146px 0 0!important}
+.bc:is([data-form=hoch],[data-form=mittel]) :is(.bc-art,.bc-in>h2:first-child){position:sticky;top:0;z-index:2;align-content:center;margin:calc(-14px - var(--top)) -18px -4px!important;padding:calc(8px + var(--top)) 160px 4px 18px!important;min-height:calc(68px + var(--top));background:var(--panel)}
+.bc[data-form=mittel] :is(.bc-art,.bc-in>h2:first-child){margin-inline:-24px!important;padding-inline:24px 140px!important}
+.bc-kannes{justify-self:start;padding:1px 8px;border-radius:99px;background:var(--okbg);color:var(--ink)!important;font-weight:600}.bc-leute .bc-kannes{justify-self:center}
+/* Am Handy hat das Zeitband die ganze Breite, die Knöpfe stehen darunter */
+.bc:is([data-form=hoch],[data-form=quer]) .bc-band{grid-template:"zeit zeit" auto "frueher spaeter" auto/1fr 1fr;gap:6px 20px;padding:0 6px 14px}.bc:is([data-form=hoch],[data-form=quer]) .bc-zb{grid-area:zeit}.bc:is([data-form=hoch],[data-form=quer]) .bc-zl{white-space:nowrap}.bc:is([data-form=hoch],[data-form=quer]) .bc-leg{display:none}
+.bc[data-form=quer] .bc-fu{width:100%}
+.bc[data-form=hoch] .bc-plan{flex:none;margin-right:-146px;white-space:nowrap}.bc-su .da{color:var(--ok);font-weight:600}
+.bc-punkte{order:-1}.bc-art .bc-kind{order:-2}
+/* ---------- Kleine Schirme, erster Auftritt, ruhige Bewegung ---------- */
+@media(max-width:379px){.bc[data-form=hoch] .bc-reihe{gap:12px}.bc[data-form=hoch] .bc-a{padding-inline:6px}.bc-kopf{padding-left:14px}.bc-brett{margin-inline:8px;padding:10px}}
+@media(max-height:700px){.bc[data-form=hoch] .bc-ober{font-size:min(var(--t-klein),15px)/* fest */;white-space:nowrap}.bc[data-form=hoch] .bc-du .bc-kurz{display:inline}.bc[data-form=hoch] .bc-du .bc-lang{display:none}.bc[data-form=hoch] .bc-kopf{padding-top:calc(8px + var(--top));padding-bottom:8px}.bc[data-form=hoch] .rk.gross{--d:76px}.bc[data-form=hoch] .bc-fu{gap:8px;padding-top:8px}.bc[data-form=hoch] .bc-kopfk{min-height:68px}.bc[data-form=hoch] .bc-kopfk :is(.face,.ic){width:40px;height:40px}.bc[data-form=hoch] .bc-mehrk>.ic{padding:10px}.bc[data-form=hoch] .bc-in{gap:12px}}
+.bc[data-frisch] .bc-s .bc-svg{animation:bcHaengt 1.1s cubic-bezier(.3,.7,.4,1) both}@keyframes bcHaengt{0%{transform:translateY(-14px) rotate(16deg);opacity:0}35%{transform:rotate(-10deg);opacity:var(--o,1)}65%{transform:rotate(5deg)}to{transform:none;opacity:var(--o,1)}}.bc-s[data-blass]{--o:.5}
+@media(prefers-reduced-motion:reduce){.bc *,.bc-geist{animation:none!important;transition:none!important}}
+@media(forced-colors:active){.bc :is(.bc-a,.bc-s,.bc-schild,.bc-klein){border:2px solid CanvasText}}

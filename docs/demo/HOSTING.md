@@ -19,9 +19,15 @@ Es gibt drei Auslieferungen aus demselben Quellstand:
 
 ```sh
 cd apps/web && VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false VITE_DEMO_PAGES=true bunx vite build -c vite.config.ts --mode demo
-node ../../scripts/demo-pages/pack.mjs dist /tmp/site --base-path=/macro-offline-demo/
+git fetch --depth 1 <remote> gh-pages && mkdir -p /tmp/mit && git -C ../.. archive FETCH_HEAD:firmenspiel --prefix=firmenspiel/ | tar -x -C /tmp/mit
+node ../../scripts/demo-pages/pack.mjs dist /tmp/site --base-path=/macro-offline-demo/ --add=firmenspiel=/tmp/mit/firmenspiel
 cd /tmp/site && git init -b gh-pages && git add -A && git commit -m "publish" && git push -f <remote> gh-pages
 ```
+
+**Das Firmenspiel liegt daneben.** Unter `firmenspiel/` steht auf derselben Website ein eigenes Spiel
+(`apps/firmenspiel`, dort `README.md`). Jede Veröffentlichung ersetzt den ganzen Branch. Ohne `--add=firmenspiel=…`
+verschwindet das Spiel, deshalb holt die zweite Zeile oben seinen veröffentlichten Stand. Der Workflow unten nimmt den
+Ordner noch nicht mit.
 
 Der Weg über den Workflow unten braucht eingeschaltete Actions im Repository (Settings → Actions → General); bisher
 lief dort kein einziger Lauf.
@@ -121,7 +127,8 @@ node scripts/demo-pages/serve.mjs site --base=/macro-offline-demo/ --port=4173
 `pack.mjs DIST SITE` kopiert den Build ohne Source-Maps, schreibt `.nojekyll`, `404.html`, `LICENSE.txt` und
 `<SITE>.report.json` und prüft Größen und relative Adressen. Optionen: `--base-path=/ordner/` (für die `404.html`;
 ohne Angabe erkennt sie Projektseiten auf `*.github.io` selbst), `--models=<Ordner>`, `--models-url=./models/`,
-`--source-url=<Adresse>`, `--no-videos` (lässt die Tutorial-Videos weg, 134 MB).
+`--source-url=<Adresse>`, `--no-videos` (lässt die Tutorial-Videos weg, 134 MB), `--add=<Ordner der Website>=<Ordner>`
+(legt eine weitere fertige Website daneben, mehrfach möglich).
 
 Die Content-Security-Policy der Demo-Seite erlaubt die eigene Herkunft sowie `data:` und `blob:`. Verbindungen
 nach außen erlaubt sie nur zu `https://api.anthropic.com` (Live-Agent mit eigenem API-Schlüssel) und zu

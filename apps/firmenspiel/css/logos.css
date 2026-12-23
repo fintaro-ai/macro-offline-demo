@@ -1,0 +1,29 @@
+/* Zeichen von Diensten, Dateien und Kunden. Größe über --lg. Marken stehen immer unverändert auf Weiß, auch im Dunkeln. */
+/* .logo heißt auch der KIRA-Knopf der Leiste (style.css): darum hier nur span.logo, und dessen Innenabstand wird zurückgenommen */
+span.logo:not(#l-start){padding:0;min-height:0}
+span.logo{display:inline-flex;align-items:center;gap:10px;vertical-align:middle;max-width:100%}
+.logo-z{position:relative;display:grid;place-items:center;width:var(--lg,28px);height:var(--lg,28px);border-radius:calc(var(--lg,28px)*.26);overflow:hidden;flex:none}
+.logo-z svg{width:100%;height:100%;display:block}.logo-z:not([data-art=datei])::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px light-dark(rgb(20 30 50/.13),rgb(255 255 255/.2));pointer-events:none}
+.logo-z[data-art=datei]{border-radius:0;overflow:visible}
+.logo-z.mono::before{content:attr(data-t);color:#fff;font:700 calc(var(--lg,28px)*.42)/1 var(--f);letter-spacing:-.02em}
+.logo-n{font:600 15px/1.3 var(--f);min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:12 4 4}.logo-n small{display:block;font:450 14px/1.35 var(--f);color:var(--mute)}
+/* im Satz: so groß wie die Schrift, Logo und Wort bleiben zusammen. Sehr lange Wörter (.lang) trennen sich neben ihrem Logo */
+.logo-w{white-space:nowrap}.logo-w.lang{display:inline-flex;max-width:100%;white-space:normal}.logo-w.lang>span:last-child{align-self:baseline;min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:12 4 4}.logo-satz .logo{margin-right:.28em;vertical-align:middle;translate:0 -.07em;--lg:1.28em}.logo-satz .logo-w.lang>.logo{flex:none;align-self:flex-start;translate:0 .06em}
+
+/* E-Mail: Umschlag aus Papier, Siegel = Absender. Offen heißt gelesen, blauer Punkt heißt neu, Streifen heißt unterwegs, gestrichelt heißt Entwurf */
+.logo-mail{position:relative;display:inline-block;flex:none;height:var(--lg,28px);width:calc(var(--lg,28px)*1.333);vertical-align:middle}.logo-mail>svg{width:100%;height:100%;display:block;overflow:visible}
+.logo-mail>svg path{stroke:#7d6a49;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.u-p{fill:#fffaf0}.u-l{fill:#f1e4c9}.u-b{fill:#fff}.u-k,.u-z{fill:none}.logo-mail>svg .u-k{stroke:#c9b48c}.logo-mail>svg .u-z{stroke:#aab3c0}
+.logo-s.logo-z{position:absolute;left:50%;top:60%;translate:-50% -50%;--lg:inherit;width:calc(var(--lg,28px)*.56);height:calc(var(--lg,28px)*.56);border-radius:50%;box-shadow:0 0 0 calc(var(--lg,28px)*.045) #fff,0 1px 3px rgb(0 0 0/.35)}.logo-s::after{display:none}.logo-s.mono::before{font-size:calc(var(--lg,28px)*.24)}
+.logo-mail[data-stand=gelesen] .logo-s{top:68%}.logo-p{position:absolute;right:-7%;top:-9%;width:calc(var(--lg,28px)*.32);height:calc(var(--lg,28px)*.32);min-width:9px;min-height:9px;border-radius:50%;background:#1c7ed6;box-shadow:0 0 0 2px var(--paper)}
+.logo-mail[data-stand=entwurf]>svg .u-p{stroke-dasharray:4 4.5}.logo-mail[data-stand=entwurf]{opacity:.86}
+.logo-mail[data-stand=gesendet]{margin-left:calc(var(--lg,28px)*.42)}.logo-mail[data-stand=gesendet]::before{content:"";position:absolute;right:calc(100% + 2px);top:22%;bottom:22%;width:calc(var(--lg,28px)*.36);background:linear-gradient(#1c7ed6 0 0) 100% 0/100% 16% no-repeat,linear-gradient(#1c7ed6 0 0) 100% 50%/62% 16% no-repeat,linear-gradient(#1c7ed6 0 0) 100% 100%/86% 16% no-repeat;border-radius:2px}
+.logo-a{position:absolute;left:-9%;top:-14%;width:calc(var(--lg,28px)*.46);height:calc(var(--lg,28px)*.46);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.35);padding:calc(var(--lg,28px)*.06)}.logo-a svg{width:100%;height:100%;display:block}.logo-a svg path{fill:none;stroke:#46505f;stroke-width:2.6}
+
+/* Kundenkarte */
+.lgk{--k:#5fa3e6;display:grid;gap:12px;width:min(360px,100%);padding:16px;border:1px solid var(--edge);border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);text-align:left;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:11 4 4}
+.lgk-k>.logo{gap:8px 12px;width:100%;flex-wrap:wrap}.lgk-k .logo-n{flex:1 1 150px}.lgk-k .logo-n b{display:block;font:650 17px/1.25 var(--f);letter-spacing:-.01em}
+.lgk-p{display:flex;flex-wrap:wrap;gap:0 6px;font-size:15px;line-height:1.4}.lgk-p span:first-child{flex:1 0 100%;font-size:13px;color:var(--mute)}.lgk-p b{font-weight:600}.lgk-p b+span{color:var(--mute)}
+.lgk-jetzt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 10px;align-items:center;padding:11px 13px;border-radius:16px;background:var(--soft);font-size:15px;line-height:1.4}.lgk:not([data-st=ruhe]) .lgk-jetzt{grid-template-columns:34px minmax(0,1fr);background:color-mix(in srgb,var(--k) 13%,var(--paper))}.lgk-jetzt .av{width:34px}
+.lgk-t{display:grid;gap:2px}.lgk-t b{font-weight:650}.lgk-u{font-size:13px;color:var(--mute)}.lgk-bal{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:linear-gradient(var(--k) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat var(--line)}
+.lgk[data-st=fragt]{box-shadow:0 0 0 2px #ffae00,var(--shadow)}.lgk[data-st=fertig]{box-shadow:0 0 0 2px light-dark(#2f9e58,#6fd699),var(--shadow)}
+.lgk-tun{display:flex;flex-wrap:wrap;gap:8px}.lgk-tun:empty{display:none}.lgk-tun .btn{flex:1 1 130px;min-height:48px;padding:8px 14px;border-radius:24px}.lgk-tun .lgk-breit{flex-basis:100%}

@@ -1,0 +1,91 @@
+/* „Level“: die Karte. Handy: ein Weg, der nach oben klettert, unten die Leiste für den Daumen. Computer: eine ganze Insel, daneben die nächste Lage.
+   Alles beginnt mit body[data-sicht=level] oder der Vorsilbe lk-. Bewegt werden nur transform und opacity. */
+body[data-sicht=level] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest){display:none}
+body.wide[data-sicht=level] #sicht{right:438px}
+.lk{position:absolute;inset:0;overflow:hidden;color:var(--ink);background:linear-gradient(light-dark(#8fd0ea,#0c1c3b),light-dark(#a9dfee,#12294f));font-family:var(--f)}
+.lk[data-form=hoch]{background:light-dark(#d3ebfa,#0d1a38)}
+
+.lk button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* ---------- Weg und Boden ---------- */
+.lk-boden{position:absolute;left:0;display:block;pointer-events:none}.lk-w1,.lk-w2,.lk-w3{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lk-w1{stroke:light-dark(#d2ab74,#39406a);stroke-width:36}.lk-w2{stroke:light-dark(#fdf1d8,#6a72a3);stroke-width:27}
+.lk-w3{stroke:light-dark(#ffbd36,#f5a81c);stroke-width:16;opacity:0;transition:opacity .5s}.lk-w3.an{opacity:1}
+.lk .schein{opacity:.16}.lk-wolken svg,.lk-wo{fill:light-dark(#fff,#6f86b8);stroke:none;overflow:visible}.lk-wo{opacity:light-dark(.95,.3);opacity:.85}.lk-sonne{fill:light-dark(#ffd76a,#f3efdc)}
+.lk-wellen path{fill:none;stroke:light-dark(#fff,#4f7ab5);stroke-width:5;stroke-linecap:round;opacity:.7;animation:lkWelle 4s ease-in-out infinite alternate}.lk-wellen path:nth-child(2n){animation-delay:-2s}@keyframes lkWelle{to{transform:translateX(26px)}}
+
+/* ---------- Knoten ---------- */
+.lk-n{position:absolute;z-index:3;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;background:none;color:var(--ink);isolation:isolate;font:600 20px/1 var(--f)/* fest */}
+.lk-n::before,.lk-n::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:light-dark(#fff,#33405f)}.lk-n::after{z-index:-2;transform:translateY(6px);background:light-dark(#b9bfcd,#141d36);box-shadow:0 6px 12px -2px rgb(20 30 60/.35)}
+.lk-z{position:absolute;inset:0;display:grid;place-items:center;transition:transform .12s}.lk-n:active :is(.lk-z){transform:translateY(4px)}.lk-n:active::before{transform:translateY(4px)}
+.lk-n.pr{width:64px;height:60px;margin:-30px 0 0 -32px}.lk-n.pr::before,.lk-n.pr::after{border-radius:0;box-shadow:none;clip-path:polygon(26% 0,74% 0,100% 50%,74% 100%,26% 100%,0 50%)}.lk-n .ic{width:27px;height:27px}
+.lk-n.da{color:#fff}.lk-n.da::before{background:color-mix(in srgb,var(--w) 74%,#1b1034)}.lk-n.da::after{background:color-mix(in srgb,var(--w) 42%,#1b1034)}
+.lk-n.uber{color:var(--mute)}.lk-n.uber::before{background:light-dark(#eef0f4,#2a3550)}
+.lk-n.jetzt{width:74px;height:74px;margin:-37px 0 0 -37px;z-index:5;color:#1c1200;font-size:27px/* fest */}.lk-n.jetzt::before{background:radial-gradient(circle at 34% 24%,#ffdc86,#ffb21a 55%,#ff9f0a)}.lk-n.jetzt::after{background:#a35c00;transform:translateY(7px)}.lk-n.jetzt .ic{width:33px;height:33px}
+.lk-n.jetzt .lk-z::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid light-dark(#fff,#ffcf62);animation:lkPuls 1.9s ease-out infinite}@keyframes lkPuls{0%{transform:scale(.86);opacity:.95}80%,100%{transform:scale(1.22);opacity:0}}
+.lk-n.neu .lk-z{animation:lkPlopp .55s cubic-bezier(.2,1.6,.4,1)}@keyframes lkPlopp{0%{transform:scale(.6)}}
+.lk-n:hover:not(.jetzt){transform:translateY(-2px)}.lk-n:focus-visible{outline:4px solid var(--ring);outline-offset:6px;border-radius:50%}
+.lk-st{position:absolute;left:50%;top:calc(100% - 5px);transform:translateX(-50%);padding:2px 5px 3px;border-radius:12px;background:light-dark(#fff,#1a2440);box-shadow:0 2px 6px rgb(20 30 60/.25)}.lk-st[hidden]{display:none}.lk-st .lv-st{display:flex}.lk-st .ic{width:13px;height:13px}
+
+/* ---------- Häuser, Schilder, KI-Kollegen ---------- */
+.lk-haus{position:absolute;z-index:1}
+.lk-s{position:absolute;z-index:4;display:flex;align-items:center;gap:9px;min-height:50px;max-width:212px;width:max-content;padding:6px 16px 6px 7px;border-radius:25px;color:var(--ink);text-align:left;transform:translateX(-50%);-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+.lk-sn{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--w) 74%,#1b1034);color:#fff;font:600 17px/1 var(--f)/* fest */}.lk-stx{display:grid;gap:1px;min-width:0}.lk-s b{font:500 var(--t-text)/1.18 var(--f);letter-spacing:-.01em}.lk-s small{font:400 var(--t-klein)/1.2 var(--f);color:var(--mute)}
+.lk-s.ganz .lk-sn{background:var(--ok);color:light-dark(#fff,#0f2418)}.lk-s:focus-visible,.lk-kn:focus-visible,.lk-als:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.lk-ki{position:absolute;z-index:3;width:50px;margin:-62px 0 0 -25px;pointer-events:none;filter:drop-shadow(0 6px 5px rgb(15 25 50/.25))}.lk-ki .av{width:50px}.lk-ki[hidden]{display:none}
+
+/* ---------- Biene ---------- */
+.lk-biene{position:absolute;z-index:12;left:0;top:0;width:48px;will-change:transform}.lk-biene svg{animation:lkSchweb 1.7s ease-in-out infinite alternate}.lk-biene.li svg{animation-name:lkSchwebLi}@keyframes lkSchweb{from{transform:translateY(-4px) rotate(-4deg)}to{transform:translateY(5px) rotate(4deg)}}@keyframes lkSchwebLi{from{transform:scaleX(-1) translateY(-4px) rotate(-4deg)}to{transform:scaleX(-1) translateY(5px) rotate(4deg)}}
+.lk-du{position:absolute;z-index:11;left:0;top:0;padding:8px 13px;border-radius:18px 18px 18px 5px;background:light-dark(#14161c,#fff);color:light-dark(#fff,#14161c);font:500 calc(var(--t-klein)*min(var(--g,1),1.4))/1.15 var(--f);white-space:nowrap;pointer-events:none}.lk-du.li{border-radius:18px 18px 5px 18px}.lk-du[hidden],.lk-biene[hidden]{display:none}
+
+/* ---------- Oben: Sterne, sobald es einen gibt ---------- */
+.lk-sterne{position:absolute;z-index:20;left:12px;top:calc(12px + var(--top));display:flex;align-items:center;gap:6px;min-height:48px;padding:0 16px 0 12px;border-radius:24px;color:var(--ink);font:500 var(--t-text)/1 var(--f)}.lk-sterne b{font-weight:500}.lk-sterne .ic{width:24px;height:24px;fill:light-dark(#b0661a,var(--creme,#fdf6ea));color:light-dark(#4a3115,#2a1a0c)}
+
+/* ---------- Handy: Karte und Leiste ---------- */
+.lk-hoch{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;outline:0;scrollbar-width:none}.lk-hoch::-webkit-scrollbar{display:none}
+.lk-inhalt{position:relative;box-sizing:content-box;padding-bottom:var(--dock,170px);background:light-dark(#d5e39d,#3f4c5a)}.lk-himmel{position:absolute;inset:0 0 auto;overflow:hidden;background:linear-gradient(light-dark(#aedcf6,#0c1836),light-dark(#e2f3fb,#1c2f5e))}.lk-himmel svg{position:absolute;inset:0;width:100%;height:100%}
+.lk-a{position:absolute;left:0;right:0}.lk-a .lk-boden{top:auto;bottom:0;width:100%}
+/* Beim Daumen von oben nach unten: wer dich braucht, der eine große Knopf, die Zeile mit KIRA */
+.lk-dock{position:absolute;z-index:20;left:0;right:0;bottom:0;display:grid;gap:10px;padding:12px 14px calc(4px + var(--bot));border-radius:24px 24px 0 0}
+.lk-als{display:flex;align-items:center;gap:12px;min-width:0;min-height:52px}.lk-als :is(.face,.av){width:50px;height:50px;flex:none}.lk-als .av{width:42px;height:auto}.lk-als>span:last-child{display:grid;gap:2px;min-width:0}.lk-als small{font:400 var(--t-klein)/1.3 var(--f);color:color-mix(in srgb,var(--ink) 78%,transparent)}.lk-als b{font:600 var(--t-gross)/1.2 var(--f);letter-spacing:-.01em;text-wrap:balance}
+.lk-weiter{width:100%;min-height:64px;border-radius:32px;font-weight:600;font-size:var(--t-gross);gap:10px}.lk-weiter .ic{width:24px;height:24px}
+.lk-fuss{width:100%;max-width:560px;margin-inline:auto}#lk-hier .ic{transform:rotate(90deg)}#lk-hier[data-r=auf] .ic{transform:rotate(-90deg)}
+[data-hand=links] .lk-als{flex-direction:row-reverse;text-align:right}
+/* Ein Level von früher noch einmal: am Handy ein Knopf neben KIRA, am Computer eine Zeile in der Tafel */
+.lk-heute{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border:0;border-radius:20px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);text-align:left}.lk-heute>span{display:grid;gap:1px;min-width:0}.lk-heute small{font:400 var(--t-klein)/1.3 var(--f);color:color-mix(in srgb,var(--ink) 78%,transparent)}.lk-heute b{font:500 var(--t-text)/1.25 var(--f)}
+.lk-kn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-radius:24px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font:500 var(--t-text)/1.1 var(--f);white-space:nowrap}
+
+/* ---------- Computer: Insel und Tafel ---------- */
+.lk-insel{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.lk-insel.zieht{cursor:grabbing}.lk-insel button{touch-action:none}
+.lk-welt{position:absolute;left:0;top:0;width:2600px;height:1340px;transform-origin:0 0}.lk-welt>.lk-boden{top:0;width:2600px;height:1340px;overflow:visible}
+.lk-welt .lk-s{transform:translate(-50%,-50%) scale(var(--g,1))}.lk-welt .lk-w1{stroke-width:42}.lk-welt .lk-w2{stroke-width:32}.lk-welt .lk-w3{stroke-width:18}
+.lk-welt[data-nah=nein] .lk-n{pointer-events:none}.lk-welt[data-nah=nein] .lk-n.jetzt{z-index:1}.lk-welt[data-nah=nein] .lk-s{z-index:6}.lk-welt[data-nah=nein] .lk-st{display:none}.lk-welt[data-nah=nein] .lk-biene{width:104px;margin:4px 0 0 30px}.lk-welt[data-nah=nein] .lk-z{opacity:0}
+.lk-welt[data-nah=nein] .lk-s{max-width:134px;min-height:44px;padding:3px 10px 3px 4px;gap:6px;border-radius:22px}.lk-welt[data-nah=nein] .lk-s small,.lk-welt[data-eng=true] .lk-stx{display:none}.lk-welt[data-nah=nein] .lk-s b{font-size:var(--t-klein);line-height:1.1}.lk-welt[data-nah=nein] .lk-sn{width:28px;height:28px;font-size:var(--t-text)}.lk-welt[data-eng=true] .lk-s{padding:4px;min-height:36px}.lk-welt[data-nah=nein] .lk-du{display:none}
+.lk-wolken{position:absolute;inset:0;pointer-events:none;overflow:hidden}.lk-wolken svg{position:absolute;width:190px;opacity:.5;filter:drop-shadow(0 26px 10px rgb(20 50 80/.16))}.lk-wolken .w0{left:6%;top:14%;animation:lkWolke 60s ease-in-out infinite alternate}.lk-wolken .w1{left:40%;top:4%;width:140px;animation:lkWolke 80s ease-in-out infinite alternate-reverse}.lk-wolken .w2{left:2%;top:80%;width:230px;animation:lkWolke 72s ease-in-out infinite alternate}@keyframes lkWolke{to{transform:translateX(200px)}}.lk-wolken{transition:opacity .4s}[data-weit=false] .lk-wolken{opacity:0}
+/* Oben verschwindet der Weg der nächsten Welt im Dunst, damit kein Punkt unter „Ansicht“ und Ton liegt */
+/* Handy: heller Schein unter den Knöpfen oben, damit sich Punkte darunter zurücknehmen */
+.lk[data-form=hoch]::before{content:"";position:absolute;z-index:15;inset:0 0 auto;height:calc(92px + var(--top));pointer-events:none;background:linear-gradient(light-dark(rgb(255 255 255/.78),rgb(9 16 34/.72)) 38%,transparent)}
+.lk-insel::after{content:"";position:absolute;inset:0 0 auto;height:104px;pointer-events:none;background:linear-gradient(light-dark(#d9eef6,#12294f) 52%,transparent);opacity:.96;transition:opacity .4s}[data-weit=true] .lk-insel::after{opacity:0}
+/* Die Tafel steht rechts über der Fußzeile, KIRA bleibt genau in der Mitte */
+.lk[data-form=breit]>.lk-fuss{position:absolute;z-index:21;left:0;right:0;bottom:calc(8px + var(--bot));width:min(560px,calc(100% - 24px));pointer-events:none}.lk-fuss>*{pointer-events:auto}.lk[data-form=breit]>.lk-fuss .fuss-b{box-shadow:var(--shadow)}
+.lk-tafel{position:absolute;z-index:20;right:20px;bottom:calc(116px + var(--bot));width:380px;max-height:calc(100% - 200px);overflow:auto;scrollbar-width:none;display:grid;gap:16px;padding:20px 20px 22px;border-radius:28px}[data-hand=links] .lk-tafel{right:auto;left:20px}[data-hand=links] .lk[data-form=breit] .lk-sterne{left:420px}
+.lk-tk{display:flex;align-items:flex-end;gap:14px;min-height:150px;margin:-20px -20px 0;padding:14px 20px 0;border-radius:28px 28px 0 0;background:radial-gradient(70% 78% at 26% 62%,color-mix(in srgb,var(--w,#e08a1e) 30%,transparent),transparent 100%)}.lk-person{height:196px;margin-top:-26px;width:auto;object-fit:contain;object-position:50% 100%;margin-bottom:-6px;filter:drop-shadow(0 10px 12px rgb(10 20 50/.22))}.lk-person.av{width:112px;height:auto;margin-bottom:8px}.lk-person.face{width:92px;height:92px;margin-bottom:14px}
+.lk-wo2{display:grid;gap:3px;padding-bottom:22px}.lk-wo2 small{font:400 var(--t-klein)/1.3 var(--f)}.lk-wo2 b{font:500 var(--t-text)/1.3 var(--f)}
+.lk-tt{display:grid;gap:8px}.lk h1{font:600 var(--t-kopf)/1.15 var(--f);letter-spacing:-.012em;text-wrap:balance}.lk-lage{font-size:var(--t-text);line-height:1.45;text-wrap:pretty}.lk-dauer{font-size:var(--t-klein);color:color-mix(in srgb,var(--ink) 78%,transparent)}
+/* Ist ein Blatt offen, macht die Tafel ihm Platz */
+body.wide .lk-tafel,body.wide .lk:is([data-lage=flach],[data-lage=turm]) .lk-sterne{display:none}@media(min-width:761px) and (max-width:999px) and (min-height:481px){body.wide .lk-fuss{display:none}} /* dort hat das Blatt selbst eine Fußzeile mit KIRA */
+/* Tablet hochkant: Tafel unten über die ganze Breite */
+.lk[data-lage=turm] .lk-tafel{left:16px;right:16px;width:auto;grid-template-columns:200px minmax(0,1fr);gap:14px 20px}.lk[data-lage=turm] .lk-tk{grid-row:1/span 4;flex-direction:column;align-items:center;justify-content:flex-end;margin:-20px 0 -22px -20px;padding:14px 8px 0;border-radius:28px 0 0 28px}.lk[data-lage=turm] .lk-wo2{order:-1;padding:0;text-align:center}.lk[data-lage=turm] .lk-person{height:220px}.lk[data-lage=turm] .lk-person.av{height:auto}.lk[data-lage=turm][data-form=breit] .lk-sterne{left:16px}
+/* Handy quer: schmale Tafel, nur das Nötigste */
+.lk[data-lage=flach] .lk-tafel{width:300px;right:12px;bottom:calc(80px + var(--bot));max-height:calc(100% - 152px);gap:10px;padding:14px 14px 16px;border-radius:24px}.lk[data-lage=flach] :is(.lk-tk,.lk-lage,.lk-dauer){display:none}.lk[data-lage=flach] h1{font-size:var(--t-gross)}.lk[data-lage=flach] .lk-weiter{min-height:56px}.lk[data-form=breit][data-lage=flach]>.lk-fuss{bottom:calc(2px + var(--bot))}[data-hand=links] .lk[data-lage=flach] .lk-tafel{left:12px;right:auto}[data-hand=links] .lk[data-lage=flach] .lk-sterne{left:324px}.lk[data-lage=flach] .lk-heute{min-height:48px;padding-block:4px}
+
+/* ---------- Blätter ---------- */
+.lk-bk{flex:none;min-height:140px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center;padding:8px 14px 8px 6px;border-radius:24px;overflow:hidden;background:linear-gradient(120deg,color-mix(in srgb,var(--w) 24%,var(--paper)),color-mix(in srgb,var(--w) 8%,var(--paper)))}.lk-bt{display:grid;gap:8px}.lk-bt p{font-size:var(--t-text);line-height:1.45}.lk-bs{display:flex;align-items:center;gap:7px}.lk-bs b{font:500 var(--t-text)/1.2 var(--f)}.lk-bs .ic{width:21px;height:21px;fill:light-dark(#b0661a,var(--creme,#fdf6ea));color:light-dark(#4a3115,#2a1a0c)}
+:is(#sheet[data-view=lvwelt],#sheet[data-view=lvwelten]) .lk-weiter{width:100%;min-height:60px;font-size:var(--t-gross)}
+.lk-liste,.lk-gaben,.lk-wl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lk-liste li{display:flex;gap:6px;align-items:stretch}.lk-lz,.lk-wz{flex:1;min-width:0;width:100%;display:flex;align-items:center;gap:12px;min-height:62px;padding:9px 14px 9px 9px;border:0;border-radius:20px;background:var(--soft);color:var(--ink);text-align:left}.lk-lz:hover,.lk-wz:hover{background:color-mix(in srgb,var(--soft),var(--ink) 6%)}
+.lk-ln{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:var(--paper);font:500 17px/1 var(--f)/* fest */}.lk-ln.da{background:color-mix(in srgb,var(--w) 74%,#1b1034);color:#fff}.lk-ln .ic{width:22px;height:22px}.lk-lt{flex:1;min-width:0;display:grid;gap:3px;justify-items:start}.lk-lt b{font:500 var(--t-text)/1.22 var(--f)}.lk-lt small{font:400 var(--t-klein)/1.4 var(--f);color:var(--mute)}
+.lk-lr{display:grid;justify-items:center;align-content:center;gap:4px;width:74px;flex:none;border:0;border-radius:20px;background:var(--soft);color:var(--ink);font:500 var(--t-klein)/1.15 var(--f);text-align:center}.lk-lr .ic{width:20px;height:20px}
+.lk-gaben li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:62px;padding:8px 12px;border:2px dashed var(--line);border-radius:20px}.lk-gaben li.da{border-color:transparent;background:light-dark(#fff4d6,#3a2c08)}.lk-gaben li>.ic{width:28px;height:28px;justify-self:center}.lk-gaben li>.av{width:42px;justify-self:center}.lk-gaben li:not(.da)>:is(.av,.ic){opacity:.5}.lk-gaben span:not([class]){display:grid;gap:2px}.lk-gaben b{font:500 var(--t-text)/1.24 var(--f)}.lk-gaben small{font:400 var(--t-klein)/1.4 var(--f);color:color-mix(in srgb,var(--ink) 74%,transparent)}
+.lk-skip{display:grid;gap:7px}.lk-skip .btn{width:100%;min-height:52px}.lk-klein{font-size:var(--t-klein);line-height:1.36;color:var(--mute);text-align:center}.lk-zur{justify-self:center}
+.lk-wz .lv-szene{width:74px;flex:none;margin:-8px 0}.lk-wz{background:linear-gradient(100deg,color-mix(in srgb,var(--w) 20%,var(--paper)),var(--soft) 60%)}.lk-bal{position:relative;display:block;width:100%;height:7px;margin-top:3px;border-radius:4px;background:color-mix(in srgb,var(--ink) 13%,transparent);overflow:hidden}.lk-bal::after{content:"";position:absolute;inset:0;border-radius:4px;background:var(--ink);transform:scaleX(var(--p));transform-origin:0 50%}
+@media(prefers-reduced-motion:reduce){.lk *,.lk *::before,.lk-biene *{animation:none!important;transition:none!important}}

@@ -1,0 +1,8 @@
+/* Original-Macro mit KIRA-Logo. Hier wird nur das Zeichen getauscht: Farben, Schriften, Aufbau und Bedienung bleiben die von Macro. */
+:root{--kira-logo:url(./wordmark.svg)}
+:root[data-theme-light=false],[data-theme-light=false]{--kira-logo:url(./wordmark-dunkel.svg)}
+/* Seitenleiste: Schriftzug neben dem Einklappknopf, der bleibt, wo er ist */
+[data-ui=single-sidebar]>div:first-child::after{content:"";flex:none;width:63px;height:20px;margin-left:8px;background:var(--kira-logo) left center/contain no-repeat}
+/* Startseite: Zeichen vor der Begrüßung */
+span:has(>.greeting-mark){width:88px!important;height:28px!important;background:var(--kira-logo) center/contain no-repeat}
+.greeting-mark{visibility:hidden}

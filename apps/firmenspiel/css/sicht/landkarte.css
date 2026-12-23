@@ -1,0 +1,83 @@
+/* „Landkarte“ (js/sicht/landkarte.js). Alles beginnt mit .ldk oder ldk- */
+body[data-sicht=landkarte] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest){display:none}
+.ldk{--ldk-rot:light-dark(#a82a1c,#ff9a86);--ldk-rand:max(12px,env(safe-area-inset-left,0px));position:absolute;inset:0;overflow:hidden;background:var(--page);color:var(--ink);font:400 var(--t-text)/1.4 var(--f);touch-action:pan-x pan-y}/* Zwei Finger auf der Tafel zoomen sonst die ganze Seite, und die Fußzeile ist weg */
+.ldk [hidden]{display:none!important}.ldk button{font-family:inherit}.ldk :is(button,input):focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.ldk-karte{position:absolute;inset:0}
+
+/* Oben links: wo man gerade ist */
+.ldk-schild{position:absolute;left:var(--ldk-rand);top:calc(10px + var(--top));z-index:3;max-width:calc(100% - 134px);padding:9px 13px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);pointer-events:none;display:grid;gap:2px}
+.ldk-schild h1{margin:0;font:600 var(--t-gross)/1.25 var(--f);text-wrap:balance;hyphens:auto;overflow-wrap:anywhere}.ldk-schild p{margin:0;font:400 var(--t-klein)/1.4 var(--f);color:var(--mute);text-wrap:pretty}
+.ldk:has(.fl[data-lage=rueckblick]) .ldk-schild{background:light-dark(#1c4f9c,#24406e);border-color:#0000;color:#fff}.ldk:has(.fl[data-lage=rueckblick]) .ldk-schild p{color:#e4edff}
+.ldk .fl-rueck{display:none}
+
+/* Knöpfe auf der Karte: Wagen, Nadeln, Stau, Stationen. Das Bild darf klein sein, die Tippfläche nicht */
+.ldk-marken,.ldk-marken>div{position:absolute;inset:0;pointer-events:none}.ldk-marken{overflow:hidden;isolation:isolate}
+.ldk-marken button{position:absolute;left:0;top:0;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;pointer-events:auto;will-change:transform;-webkit-tap-highlight-color:transparent;touch-action:none}
+.ldk-wagen{width:54px;height:58px;margin:-36px 0 0 -27px;z-index:2}.ldk-auto{position:absolute;left:-1px;top:0;width:56px;height:36px;display:block;transform:scaleX(var(--r,1));filter:drop-shadow(0 1px 2px rgb(0 0 0/.25))}.ldk-auto>svg{position:absolute;inset:0;width:56px;height:36px;overflow:visible;fill:var(--k);stroke:var(--paper);stroke-width:2}.ldk-auto circle{fill:#23262e}.ldk-auto .glas{fill:light-dark(#e8f1fb,#cfdcec);stroke:none}
+.ldk-fahrer{position:absolute;left:8px;top:7px;width:22px;height:15px;border-radius:4px;overflow:hidden;transform:scaleX(var(--r,1))}.ldk-fahrer .av{position:absolute;left:-5px;top:-3px;width:32px}
+.ldk-name{position:absolute;left:50%;top:37px;translate:-50% 0;padding:0 8px;border-radius:9px;background:var(--paper);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 60%,var(--line));font:500 var(--t-klein)/1.3 var(--f);white-space:nowrap}
+.ldk-wagen[data-st=fragt]::before{content:"?";position:absolute;right:-8px;top:-10px;z-index:1;width:26px;height:26px;border-radius:50%;background:#ffae00;color:#1c1200;font:600 17px/26px var(--f);text-align:center;box-shadow:0 0 0 2px var(--paper)}.ldk-wagen[data-st=pause] .ldk-auto{filter:grayscale(.7)}
+.ldk-nadel{width:48px;height:54px;margin:-52px 0 0 -24px;z-index:3}.ldk-nadel svg{position:absolute;left:5px;top:4px;width:38px;height:48px;fill:#ffae00;stroke:light-dark(#fff,#14181f);stroke-width:2.5;filter:drop-shadow(0 2px 3px rgb(0 0 0/.3))}.ldk-nadel span{position:absolute;left:5px;width:38px;top:11px;font:600 19px/24px var(--f);color:#1c1200;text-align:center}
+.ldk .ldk-stau{height:48px;width:auto;padding:0;margin:-24px 0 0;translate:-50% 0;z-index:1;display:flex;align-items:center;gap:5px;font:500 var(--t-klein)/1.2 var(--f);color:var(--ldk-rot)}.ldk-stau::before{content:"";position:absolute;inset:9px 0;border-radius:15px;background:var(--paper);box-shadow:0 0 0 1.5px var(--ldk-rot),0 2px 6px rgb(0 0 0/.18);z-index:-1}.ldk-stau svg{width:19px;height:17px;margin-left:10px;fill:var(--ldk-rot)}.ldk-dreieck .s{fill:none;stroke:var(--paper);stroke-width:2;stroke-linecap:round}.ldk-z .ldk-dreieck{width:26px;height:23px;flex:none;fill:var(--ldk-rot)}.ldk-stau span{padding-right:11px}
+.ldk-station{width:48px;height:48px;margin:-24px 0 0 -24px;z-index:4;isolation:isolate;font:600 var(--t-klein)/1 var(--f)!important;color:light-dark(#fff,#14181f)!important}.ldk-station::before{content:"";position:absolute;inset:8px;border-radius:50%;background:light-dark(#1d2533,#fff);box-shadow:0 0 0 2.5px light-dark(#fff,#14181f);z-index:-1}.ldk-station[aria-current=true]::before{inset:3px}.ldk-station[aria-current=true]{font-size:var(--t-gross)!important}
+
+/* Von weitem am Handy: kleineres Bild, gleich große Tippfläche. So bleibt die Karte darunter zu sehen */
+.ldk[data-klein] .ldk-auto{scale:.8;transform-origin:50% 50%}.ldk[data-klein] .ldk-auto,.ldk[data-klein] .ldk-nadel svg{top:4px}.ldk[data-klein] .ldk-nadel :is(svg,span){scale:.82}.ldk[data-klein] .ldk-nadel svg{transform-origin:50% 100%}.ldk[data-klein] .ldk-nadel span{top:16px}
+
+/* Handy: Karte oben, Tafel und Fußzeile unten beim Daumen */
+.ldk-unten{position:absolute;left:0;right:0;bottom:0;z-index:4;display:grid;padding:0 12px calc(4px + var(--bot));background:var(--panel);border-top:1px solid var(--edge);border-radius:20px 20px 0 0}
+.ldk-tafel{display:grid;gap:10px;padding-top:12px;min-width:0}.ldk-inhalt{display:grid;gap:10px;min-width:0;max-height:min(48dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.ldk-inhalt:empty,.ldk-inhalt:not(:has(>:not([hidden]))){display:none}
+.ldk-chips{margin:0 -4px}.ldk-chips .chip{display:flex;align-items:center;gap:7px;font-size:var(--t-klein)}.ldk-chips .chip .ic{width:18px;height:18px;flex:none;color:var(--mute)}
+.ldk-f{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 4px 0 16px;border:1px solid var(--edge);border-radius:28px;background:var(--paper)}.ldk-f:focus-within{box-shadow:0 0 0 2px var(--ring)}.ldk-f>.ic{width:22px;height:22px;flex:none;color:var(--mute)}.ldk-f input{flex:1;min-width:0;height:52px;border:0;outline:0!important;background:none;color:var(--ink);font:400 var(--t-text)/1.3 var(--f)}.ldk-f input::placeholder{color:var(--mute);opacity:1}
+.ldk-los{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--key);color:var(--onkey);display:grid;place-items:center;cursor:pointer}.ldk-los .ic{width:22px;height:22px}
+.ldk-fuss{margin-top:4px}.ldk-fuss .fuss-b[data-art=gelb]{border-color:#ffae00;box-shadow:0 0 0 1px #ffae00}.ldk-fuss .fuss-b[data-art=jetzt]{background:light-dark(#1c4f9c,#24406e);border-color:#0000;color:#fff}
+.ldk[data-form=hand][data-innen] :is(.ldk-tafel,.ldk-griff){display:none}.ldk[data-form=hand][data-innen] .ldk-unten{padding-top:4px}
+
+/* Am Handy macht eine offene Frage Platz: Feld und Regler warten, die Karte bleibt groß */
+.ldk[data-form=hand][data-modus=start][data-fragt] :is(.ldk-f:not(:focus-within),.ldk-griff){display:none}
+
+/* Zeilen in der Tafel */
+.ldk-liste{display:grid;gap:4px}.ldk h2{margin:0;font:600 var(--t-text)/1.35 var(--f)}.ldk-liste h2{margin:8px 0 2px;font-weight:500;font-size:var(--t-klein);color:var(--mute)}.ldk-liste h2:first-child{margin-top:0}.ldk-leise{margin:0;color:var(--mute);font-size:var(--t-klein)}
+.ldk :is(.ldk-z,.ldk-k,.ldk-halt){display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:7px 10px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left;cursor:pointer}.ldk :is(.ldk-z,.ldk-k,.ldk-halt):hover{background:var(--soft)}
+.ldk :is(.ldk-z,.ldk-k,.ldk-halt,.ldk-kk)>span:not(.av){flex:1;min-width:0;display:grid;gap:1px}.ldk :is(.ldk-z,.ldk-k,.ldk-halt,.ldk-kk) b{font:500 var(--t-text)/1.35 var(--f);overflow-wrap:break-word}.ldk :is(.ldk-z,.ldk-k,.ldk-halt,.ldk-kk) small{font:400 var(--t-klein)/1.4 var(--f);color:var(--mute);overflow-wrap:break-word}
+.ldk-z>.ic{width:24px;height:24px;flex:none;color:color-mix(in srgb,var(--k,var(--ink)) 72%,var(--ink))}.ldk-k .av{width:32px}.ldk-k[data-st=fragt]{background:color-mix(in srgb,#ffae00 16%,var(--panel))}
+.ldk-halt i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font:600 var(--t-klein)/1 var(--f)}.ldk-halt[aria-current=true]{background:var(--soft)}.ldk-halt[aria-current=true] i{background:light-dark(#1d2533,#fff);color:light-dark(#fff,#14181f)}
+.ldk-weg{display:grid;gap:12px}.ldk-wk{display:grid;gap:2px}.ldk-wk p{margin:0;color:var(--mute);font-size:var(--t-klein)}.ldk-kn{display:flex;flex-wrap:wrap;gap:12px}.ldk-kn .btn{flex:1 1 140px;min-height:52px;padding:6px 8px;font-size:var(--t-text);font-weight:600}.ldk-kn .btn.alt{font-weight:500}
+
+.ldk-fragt{display:grid;gap:4px}.ldk-wer{display:flex;align-items:center;gap:10px;justify-self:start;min-height:48px;padding:2px 14px 2px 4px;border:0;border-radius:24px;background:none;color:var(--ink);font:500 var(--t-klein)/1.3 var(--f);cursor:pointer}.ldk-wer:hover{background:var(--soft)}.ldk-wer .av{width:32px}
+
+/* Ein KI-Kollege */
+.ldk-ki{display:grid;gap:12px}.ldk-kk{display:flex;align-items:center;gap:12px}.ldk-kk .av{width:52px}.ldk-kk>span:not(.av){flex:1;min-width:0;hyphens:auto;overflow-wrap:anywhere}.ldk-halten{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 9px;border:0;border-radius:18px;background:var(--soft);color:var(--ink);font:500 var(--t-klein)/1.2 var(--f);cursor:pointer}.ldk-halten .ic{width:20px;height:20px}
+.ldk-schirm{width:min(100%,calc(30dvh*1.6));justify-self:center;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 0 0 3px color-mix(in srgb,var(--k) 40%,#0000)}
+
+.ldk[data-form=hand] .ldk-schirm{width:min(100%,calc(21dvh*1.6))}
+
+/* Rückblick */
+.ldk-zeit{display:grid;gap:10px}.ldk-zt{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(var(--t-text)*1.35 + var(--t-klein)*2.8 + 14px);padding:7px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer}.ldk-zs{flex:1;min-width:0;display:grid;gap:1px}.ldk-zt b{font:500 var(--t-text)/1.35 var(--f)}.ldk-zs span{font:400 var(--t-klein)/1.4 var(--f);color:var(--mute);overflow-wrap:break-word}.ldk-zt i{flex:none;font:500 var(--t-klein)/1.2 var(--f);color:light-dark(#1c4f9c,#a9c8fa)}.ldk-zr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.ldk-schritt{display:grid;justify-items:center;align-content:center;gap:3px;min-width:60px;min-height:56px;padding:4px 6px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);font:500 var(--t-klein)/1.1 var(--f);cursor:pointer}.ldk-schritt .ic{width:20px;height:20px}.ldk-schritt:disabled{opacity:.45;cursor:default}
+.ldk-zeit input{width:100%;height:48px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:none}.ldk-zeit input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,light-dark(#1c4f9c,#8fb7f5) calc(var(--p,1)*100%),color-mix(in srgb,var(--ink) 18%,#0000) 0)}.ldk-zeit input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,light-dark(#1c4f9c,#8fb7f5) calc(var(--p,1)*100%),color-mix(in srgb,var(--ink) 18%,#0000) 0)}
+.ldk-zeit input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border:3px solid var(--paper);border-radius:50%;background:light-dark(#1c4f9c,#8fb7f5);box-shadow:0 2px 6px rgb(0 0 0/.3)}.ldk-zeit input::-moz-range-thumb{width:26px;height:26px;border:3px solid var(--paper);border-radius:50%;background:light-dark(#1c4f9c,#8fb7f5)}
+
+/* Näher und weiter: am Handy der Regler beim Daumen, am Computer zwei Knöpfe */
+.ldk-griff{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + var(--bot))}.ldk[data-hand=links] .ldk-griff{right:auto;left:var(--ldk-rand)}
+/* Am Handy sitzt der Regler in der letzten Zeile der Tafel, immer an derselben Stelle. So liegt nichts auf der Karte */
+.ldk[data-form=hand] .ldk-unten{grid-template-columns:minmax(0,1fr)}.ldk[data-form=hand] :is(.ldk-tafel,.ldk-fuss){grid-column:1}.ldk[data-form=hand] .ldk-tafel{grid-row:1}.ldk[data-form=hand] .ldk-fuss{grid-row:2}.ldk[data-form=hand] .ldk-griff{position:relative;inset:auto;grid-area:1/1;place-self:end}.ldk[data-form=hand][data-hand=links] .ldk-griff{justify-self:start}
+.ldk[data-form=hand] :is(.ldk-f,.ldk-kn,.ldk-zr){min-height:64px;margin-right:74px}.ldk[data-form=hand][data-hand=links] :is(.ldk-f,.ldk-kn,.ldk-zr){margin-right:0;margin-left:74px}.ldk[data-form=hand] .ldk-f{border-radius:32px}.ldk[data-form=hand] .ldk-kn{align-items:center;flex-wrap:nowrap;gap:8px}.ldk[data-form=hand] .ldk-kn .btn{flex:1 1 0;min-width:0;padding:6px 8px;line-height:1.2}
+.ldk .dmr-k,.ldk .dmr-t{font:500 min(var(--t-klein),16.5px)/1.1 var(--f)}.ldk .dmr-sag span{font-size:var(--t-klein)}.ldk[data-innen] :is(.ldk-griff,.ldk-zoom){opacity:0;pointer-events:none;visibility:hidden}
+.ldk-zoom{position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + var(--bot));display:grid;gap:8px}.ldk-zb{display:grid;justify-items:center;align-content:center;gap:3px;min-width:76px;min-height:56px;padding:4px 8px;border:1px solid var(--edge);border-radius:16px;background:var(--panel);color:var(--ink);font:500 var(--t-klein)/1.15 var(--f);cursor:pointer}.ldk-zb .ic{width:20px;height:20px}
+@media(pointer:coarse){.ldk-zoom{display:none}}@media(pointer:fine){.ldk-griff{display:none}}
+
+/* Computer und Querformat: Tafel links, Fußzeile mittig unten */
+.ldk[data-form=pult] .ldk-unten{display:contents}
+.ldk[data-form=pult] .ldk-schild{left:16px;top:16px;width:clamp(290px,27vw,376px);max-width:none}
+.ldk[data-form=pult] .ldk-tafel{position:absolute;z-index:4;left:16px;top:calc(100px*var(--lupe,1) + 4px);width:clamp(290px,27vw,376px);max-height:calc(100% - 100px*var(--lupe,1) - 24px);padding:14px;border:1px solid var(--edge);border-radius:20px;background:var(--panel);grid-template-rows:auto auto minmax(0,1fr)}
+.ldk[data-form=pult] .ldk-f{order:-2}.ldk[data-form=pult]:not([data-flach="1"]) .ldk-chips{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}.ldk[data-form=pult] .ldk-tafel>.ldk-chips{order:-1}.ldk[data-form=pult] .ldk-chips{padding:0;margin:0}.ldk[data-form=pult] .ldk-inhalt{max-height:none}
+.ldk[data-form=pult] .ldk-fuss{position:absolute;z-index:4;left:calc(clamp(290px,27vw,376px) + 32px);right:calc(92px + max(16px,env(safe-area-inset-right,0px)));bottom:calc(12px + var(--bot));max-width:440px;margin:0 auto;padding:4px 12px;border:1px solid var(--edge);border-radius:28px;background:var(--panel)}.ldk[data-form=pult] .ldk-fuss .fuss-b{padding:6px 8px}:root:not([data-schrift=riesig]) .ldk[data-form=pult] .ldk-fuss .fuss-b span{white-space:nowrap}
+.ldk[data-flach="1"][data-form=pult] .ldk-schild{padding:6px 12px;top:8px}.ldk[data-flach="1"] .ldk-schild p{display:none}.ldk[data-flach="1"][data-form=pult] .ldk-tafel{top:calc(24px + 30px*var(--lupe,1));max-height:calc(100% - 32px - 30px*var(--lupe,1));padding:10px;overflow:auto}.ldk[data-flach="1"][data-form=pult] .ldk-fuss{bottom:calc(4px + var(--bot));padding:0 10px}.ldk[data-flach="1"] .ldk-chips{flex-wrap:nowrap;overflow-x:auto}.ldk[data-flach="1"] .ldk-weg .ldk-liste{order:2}
+
+/* Offene Seiten: dieselben Größen wie überall */
+.ldk .fl-ding h2{font:600 var(--t-gross)/1.3 var(--f)}.ldk .fl-lies{font:400 var(--t-text)/1.5 var(--f)}.ldk .fl-ding :is(.fl-art,.fl-klein,.fl-wer,.fl-wer small,.fl-tab table,.fl-mit time,.fl-stand,.fl-chip,.fl-fass b,.fl-fass span,.fl-anhang){font-size:var(--t-klein)}.ldk .fl-ding .btn{font-size:var(--t-text)}.ldk .fl-chip{min-height:48px}.ldk .fl-ding footer .btn.ruf{background:var(--key);color:var(--onkey)}
+/* Ja und Nein wie überall: Nein links und hell, Ja rechts und dunkel, gleich breit */
+.ldk .fl-ding footer:has(.ruf){gap:20px;reading-flow:flex-visual}.ldk .fl-ding footer:has(.ruf) .btn{flex:1 1 0;min-width:0;min-height:72px;padding:8px;border-radius:24px;font-weight:500}.ldk .fl-ding footer .btn.ruf{order:9;font-weight:600!important}@media(max-height:700px){.ldk .fl-ding footer:has(.ruf) .btn{min-height:60px}}.ldk .fl-ding .wortlaut{white-space:pre-line}
+@media(prefers-reduced-motion:reduce){.ldk *{transition:none!important}}
+@media(max-width:480px){.ldk .fl-ding footer:has(.ruf){gap:10px}.ldk .fl-ding footer:has(.ruf) .btn{flex:1 1 auto;min-width:min-content;padding:8px 10px}:root[data-schrift=riesig] .ldk .fl-ding footer:has(.ruf) .btn{padding-inline:6px}}

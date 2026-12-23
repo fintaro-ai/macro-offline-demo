@@ -1,0 +1,104 @@
+/* Kommandobrücke: eine große Scheibe mit Macro, eine Karte mit der nächsten Sache, unten KIRA. Farben, Schrift und Rundungen kommen aus css/style.css. */
+body[data-sicht=bruecke]{--bk-kr:clamp(340px,30vw,400px);--bk-oben:calc(76px + var(--top));--bk-re:0px}
+body[data-sicht=bruecke] :is(#dock,#over,#b-flug,#b-alarm,#p-punkte,#b-duell){display:none!important}
+body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sicht=bruecke] #hud{z-index:3}body[data-sicht=bruecke] #sheet{z-index:7}body[data-sicht=bruecke] #toasts{z-index:60}
+
+/* Leiste links: schmal, damit Macro den Platz bekommt, und nur die vier Wege, jeder mit Zeichen und Wort */
+@media(min-width:761px) and (min-height:481px){
+  body[data-sicht=bruecke]:not(.title){--l:calc(66px + 30px*var(--lupe))}
+  body[data-sicht=bruecke] #leiste{width:calc(66px + 30px*var(--lupe));padding-inline:4px}body[data-sicht=bruecke] #leiste :is(#l-suche,.ber,.strich,#b-team,#b-report){display:none}body[data-sicht=bruecke] #leiste :is(#l-alle,#l-sicht){display:flex}
+  body[data-sicht=bruecke] #l-liste{gap:4px}body[data-sicht=bruecke] #leiste .lz{flex-direction:column;justify-content:center;gap:4px;min-height:64px;padding:8px 2px;border-radius:16px}body[data-sicht=bruecke] #leiste .lz b{display:block;font:500 var(--t-klein)/1.2 var(--f);white-space:normal;text-align:center}body[data-sicht=bruecke] #leiste .lz small{display:none}body[data-sicht=bruecke] #leiste .lz .ic{width:22px;height:22px;color:var(--ink)}body[data-sicht=bruecke] #leiste .lz .nr{position:absolute;right:12px;top:3px;margin:0}
+  body[data-sicht=bruecke] .logo{align-self:center;padding:8px 2px}body[data-sicht=bruecke] .logo .word{width:48px;height:16px}body[data-sicht=bruecke] #b-sicht{display:none}
+}
+@media(min-width:761px){body[data-sicht=bruecke] #hud{right:0;left:auto;z-index:6}body[data-sicht=bruecke] #sheet{top:var(--bk-oben);width:var(--bk-kr);z-index:7}}
+
+/* ---------------------------------------------------------------- Raum: Scheibe und Karte nebeneinander, darunter die Fußzeile */
+.bk{position:absolute;inset:0;overflow:hidden;color:var(--ink);font:400 var(--t-text)/1.45 var(--f);--bk-w:color-mix(in srgb,var(--ink) 5%,var(--paper));display:grid;grid-template:"kopf kopf" var(--bk-oben) "mitte platz" minmax(0,1fr) "fuss fuss" auto/minmax(0,1fr) var(--bk-kr);column-gap:24px;padding:0 20px var(--bot)}
+.bk-raum{position:absolute;inset:0;background:linear-gradient(180deg,light-dark(#e6e9ee,#0f0f11) 0,light-dark(#f0f2f5,#17171a) 58%,light-dark(#dfe3e9,#0a0a0b) 100%)}
+.bk-raum::before{content:"";position:absolute;left:0;right:0;top:4%;height:70%;background:var(--h);opacity:.14;-webkit-mask:radial-gradient(46% 50% at 34% 50%,#000,transparent);mask:radial-gradient(46% 50% at 34% 50%,#000,transparent);transition:background-color .7s}.bk.dunkel .bk-raum::before{opacity:.26}
+
+/* Kopf: wo du bist, darunter der Tag. Ein Tipp zeigt die Woche */
+.bk-kopf{grid-area:kopf;position:relative;padding:calc(12px + var(--top)) 170px 0 0}.bk-kopf h1{font:600 var(--t-gross)/1.2 var(--f);width:fit-content}.bk-woche{display:flex;align-items:flex-end;min-height:48px;margin:-20px 0 0;padding:0 0 4px;border:0;background:none;color:var(--ink);font:400 min(var(--t-klein),4.6cqw)/1.35 var(--f);white-space:nowrap;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;border-radius:8px}
+
+/* ---------------------------------------------------------------- Scheiben im Bogen */
+.bk-mitte{grid-area:mitte;position:relative;container:mitte/size;min-width:0}
+.bk-ring,.bk-start,.bk-pf,.bk-sag{--sb:min(var(--sq,86cqw),calc((100cqh - var(--pl,118px))*1.6));--sh:calc(var(--sb)/1.6);--oben:max(0px,calc((100cqh - var(--sh) - var(--pl,118px))/2))}
+.bk-wand{position:absolute;inset:0 -12px -40px -20px;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 40px),transparent);pointer-events:none}
+.bk-ring{position:absolute;left:calc(50% + 4px);top:calc(var(--oben) + 6px);width:var(--sb);height:var(--sh);margin-left:calc(var(--sb)/-2);--R:calc(var(--sb)*1.9);perspective:var(--R);perspective-origin:50% 46%;cursor:grab;touch-action:pan-y;--zug:0;pointer-events:auto}.zieht .bk-ring{cursor:grabbing}
+.bk-s{position:absolute;inset:0;border-radius:20px;background:light-dark(rgb(255 255 255/.88),rgb(34 34 38/.94));--w:calc((var(--k) + var(--zug))*-32deg);transform:translateZ(var(--R)) rotateY(var(--w)) translateZ(calc(var(--R)*-1));transition:transform .62s cubic-bezier(.22,.8,.24,1),opacity .4s;box-shadow:0 0 0 1px light-dark(rgb(16 24 48/.09),rgb(255 255 255/.13)),0 30px 60px -28px light-dark(rgb(24 30 56/.4),rgb(0 0 0/.9));backface-visibility:hidden}.bk-s:not([data-k="0"]){opacity:.55}
+.bk-s.springt,.zieht .bk-s{transition:none}.bk-s.weg{opacity:0!important;pointer-events:none}
+.bk-bi{position:absolute;inset:62px 7px 7px;border-radius:14px;overflow:hidden;background:light-dark(#fcfcfc,#161618);box-shadow:0 0 0 1px light-dark(rgb(16 24 48/.07),rgb(255 255 255/.08))}
+/* Das Bild zeigt den Bereich ohne die Leiste von Macro, so ist er größer und besser zu lesen */
+.bk-bi img{position:absolute;right:0;top:0;width:127%;height:auto;opacity:0;transition:opacity .4s;pointer-events:none}.da .bk-bi img{opacity:1}.dunkel .bk-bi img{filter:invert(.92) hue-rotate(180deg) saturate(.9)}
+.bk-sn{position:absolute;left:12px;right:176px;top:7px;height:48px;display:flex;align-items:center;gap:12px}.bk-sn>.ic{flex:none;width:36px;height:36px;padding:8px;border-radius:50%;background:color-mix(in srgb,var(--c) 85%,#000);color:#fff}.bk-sn b{font:600 var(--t-gross)/1.2 var(--f);overflow-wrap:anywhere}
+.bk .bk-start{position:absolute;left:calc(50% + var(--sb)/2 - 4px);top:calc(var(--oben) + 13px);translate:-100% 0;z-index:3;min-height:48px;padding:0 20px;font-size:var(--t-text);white-space:nowrap;transition:opacity .2s}.dreht .bk-start,.zieht .bk-start{opacity:0}
+/* Zum Nachbarn: Pfeil und Name, an den Rändern unter der Scheibe */
+.bk-pf{position:absolute;top:calc(var(--oben) + 6px + var(--sh) + 20px);z-index:4;display:flex;align-items:center;gap:6px;height:48px;padding:0 16px 0 10px;border:0;border-radius:24px;background:none;color:var(--ink);font:500 var(--t-klein)/1.2 var(--f);white-space:nowrap}@media(hover:hover){.bk-pf:hover{background:var(--glass2)}}.bk-pf.l{left:0}.bk-pf.r{right:0;flex-direction:row-reverse;padding:0 10px 0 16px}.bk-pf .ic{width:20px;height:20px}.bk-pf.l .ic{transform:rotate(-90deg)}.bk-pf.r .ic{transform:rotate(90deg)}
+/* Wer hier arbeitet und was er sagt: ein ruhiger Satz, keine Blase */
+.bk-sag{position:absolute;left:50%;top:calc(var(--oben) + 6px + var(--sh) + 12px);translate:-50% 0;width:min(620px,calc(100cqw - 280px));display:flex;align-items:center;justify-content:center;gap:14px}.bk-sag.ruht{visibility:hidden}.bk-sag .face{flex:none;width:48px;height:48px}.bk-sag>div{min-width:0}.bk-sag b{font:600 var(--t-klein)/1.35 var(--f)}.bk-sag p{font:400 var(--t-klein)/1.4 var(--f);text-wrap:pretty}.bk-sag .btn{flex:none;min-height:48px;font-size:var(--t-klein);white-space:nowrap}
+
+/* ---------------------------------------------------------------- Die eine Karte */
+.bk-platz{grid-area:platz;align-self:center;max-height:100%;min-width:0;padding:2px;margin:-2px;position:relative;z-index:3;display:flex;flex-direction:column}
+.bk-k{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:var(--paper);border:1px solid var(--line);outline:0;animation:bk-rein .3s cubic-bezier(.2,.9,.3,1)}@keyframes bk-rein{from{opacity:0;transform:translateY(10px)}}.bk-k.wartend{border-color:#ffae00;box-shadow:0 0 0 1px #ffae00}
+.bk-kz{display:flex;align-items:center;gap:12px;min-height:48px}.bk-kz>:is(.face,.hi){flex:none;width:44px;height:44px}.bk-kz>.av{flex:none;width:52px;margin:-4px 0}.bk-kz>div{flex:1;min-width:0;display:grid;gap:1px}.bk-kz b{font:500 var(--t-text)/1.3 var(--f)}.bk-kz small{font:400 var(--t-klein)/1.35 var(--f);color:var(--mute)}.heikel .bk-kz small{color:var(--redink);font-weight:500}.bk .bk-mehr[hidden]{display:none}.bk .bk-mehr{flex:none;min-height:48px;padding:0 16px;font-size:var(--t-klein);white-space:nowrap}
+.bk-k h2{font:600 var(--t-gross)/1.3 var(--f);text-wrap:pretty}.bk-k>p:not(.wortlaut){font:400 var(--t-text)/1.45 var(--f);text-wrap:pretty}.bk-k .bk-h{font-size:var(--t-klein);color:var(--mute);text-align:center}.bk-k>.btn{min-height:52px;font-size:var(--t-text)}.bk-k>.fk{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.bk-k>.fk[hidden],.bk-k .fk>[hidden]{display:none}.bk-k .fk>*{flex:none}.bk-k .fk>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k>*{flex:none}.bk-k>.wl{--wl-h:var(--bk-w);flex:0 1 auto;min-height:calc(24px + 3em);display:flex;flex-direction:column;align-items:flex-start}.bk-k>.wl>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k>.wl>.wl-m{flex:none}.bk-platz>.meins{flex:none;margin-top:10px}.bk-k .wortlaut{overscroll-behavior:auto;background:linear-gradient(transparent,var(--bk-w) 60%) 0 100%/100% 40px no-repeat local,linear-gradient(transparent,light-dark(rgb(0 0 0/.15),rgb(0 0 0/.6))) 0 100%/100% 16px no-repeat,var(--bk-w)}.bk-k .wl.kurz>.wortlaut{background:var(--bk-w)}.bk .janein.eins{grid-template-columns:minmax(0,1fr)}
+
+/* ---------------------------------------------------------------- Unten: Feld und KIRA in der Mitte */
+.bk-fuss{grid-area:fuss;position:relative;z-index:3;display:grid;justify-items:center;gap:8px;padding:12px 0 4px;pointer-events:none}.bk-fuss>*{width:min(600px,100%)}.bk-fuss>.bk-f,.bk-fuss .fuss-kira>*{pointer-events:auto}.bk-ber{display:none}
+.bk-f{display:flex;align-items:center;gap:6px;height:56px;padding:3px 3px 3px 22px;border-radius:28px;background:var(--paper);border:1px solid var(--line)}.bk-f:focus-within{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}.bk-f input{flex:1;min-width:0;height:48px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:400 var(--t-text)/1.2 var(--f);user-select:text;-webkit-user-select:text}.bk-f input::placeholder{color:var(--mute);opacity:1}.bk-los{flex:none;width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--key);color:var(--onkey)}.bk-f:has(input:placeholder-shown) .bk-los{display:none}
+
+/* ---------------------------------------------------------------- Arbeiten in Macro: Die Bühne deckt alles, unten steht ihre eigene Zeile mit KIRA (js/stage.js) */
+.arbeit :is(.bk-mitte,.bk-platz,.bk-fuss){visibility:hidden}
+@media(min-width:761px){
+  body[data-sicht=bruecke].staged :is(#hud,#leiste),body[data-sicht=bruecke].staged.bk-blatt #sheet{visibility:visible}
+  body[data-sicht=bruecke]:is(.bk-seite,.bk-blatt){--bk-re:calc(var(--bk-kr) + 14px)}
+  body[data-sicht=bruecke] #stage{inset:var(--bk-oben) calc(var(--bk-re) + 12px) calc(12px + var(--bot)) calc(var(--l) + 12px);z-index:5;padding:0;background:none}body[data-sicht=bruecke] #stage.live .scr{padding:0;gap:8px}
+  /* Bis das laufende Macro da ist, steht an seiner Stelle das Bild des Bereichs */
+  body[data-sicht=bruecke] .live.frei .slot::before{content:"";position:absolute;inset:0;border-radius:12px;background:var(--bk-bild) 0 0/100% auto no-repeat light-dark(#fcfcfc,#161616);opacity:.6;box-shadow:0 0 0 1px var(--edge)}:root:has(.bk.dunkel) body[data-sicht=bruecke] .live.frei .slot::before{background-color:#fcfcfc;filter:invert(.92) hue-rotate(180deg)}
+  body[data-sicht=bruecke] .live .src{display:none}body[data-sicht=bruecke]:is(.bk-seite,.bk-blatt) #stage{--sx:150px}body[data-sicht=bruecke].bk-blatt #stage#stage .sagt{display:none}
+  /* Sehr breite Schirme: Die Karte bleibt neben Macro stehen */
+  .bk-seite .arbeit .bk-platz{visibility:visible;align-self:start}
+  /* Ein offenes Blatt nimmt genau den Platz der Karte ein */
+  .spricht:not(.arbeit) :is(.bk-platz,.bk-f){visibility:hidden}.redet .bk-fuss{visibility:hidden}
+}
+
+/* ---------------------------------------------------------------- Blatt „Deine Woche“ */
+.bk-tag{border-radius:20px;border:1px solid var(--line);background:var(--paper);padding:16px;display:grid;gap:6px}.bk-tag.an{border-color:#ffae00;box-shadow:0 0 0 1px #ffae00}.bk-tag>small{font:500 var(--t-klein)/1.35 var(--f);color:var(--mute)}.bk-tag.da:not(.an)>small{color:var(--ok)}.bk-tag ol{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:8px}.bk-tag li{display:flex;align-items:center;gap:12px;font-size:var(--t-klein);color:var(--mute)}.bk-tag li .ic{flex:none;width:20px;height:20px}.bk-tag li.on{color:var(--ok)}.bk-tag li.jetzt{color:var(--ink);font-weight:600}.bk-tag .btn{justify-self:start}
+
+/* ---------------------------------------------------------------- Schmal und hoch: oben die Scheibe, darunter die Karte, unten KIRA */
+@media(max-width:760px),(orientation:portrait){
+  .bk{grid-template:"kopf" var(--bk-oben) "mitte" minmax(64px,1fr) "platz" auto "fuss" auto/minmax(0,1fr);row-gap:12px}
+  .bk-mitte{--pl:66px}.bk-sag{display:none}.bk-wand{inset:0 -20px -40px;-webkit-mask:none;mask:none}.bk-ring{left:50%}.bk-platz{width:min(620px,100%);justify-self:center;align-self:end;max-height:calc(100dvh - var(--bk-oben) - 272px)}
+  .bk .bk-start{padding:0 16px}
+}
+@media(min-width:761px) and (orientation:portrait){body[data-sicht=bruecke] #sheet{top:auto;left:calc(var(--l) + 14px);right:14px;width:auto;height:56dvh;bottom:calc(10px + var(--bot));max-height:none}body[data-sicht=bruecke].bk-blatt{--bk-re:0px}body[data-sicht=bruecke].bk-blatt #stage#stage.live{bottom:calc(56dvh + 24px)}}
+
+/* Handy: die Leiste unten hat KIRA in der Mitte, dazu „Wartet“ und „Bereiche“ */
+@media(max-width:760px){
+  .staged .bk{visibility:hidden}.bk{--fuss:calc(82px + 8px*var(--lupe) + var(--bot));padding:0 12px var(--fuss);row-gap:8px}.bk-fuss{display:none}
+  .bk-kopf{padding:calc(12px + var(--top)) 158px 0 4px}.bk-kopf h1{font-size:min(var(--t-gross),5.6cqw)}:root[data-schrift=riesig] .bk-woche{margin-top:-4px;white-space:normal;line-height:1.25}
+  .bk-mitte{--sq:100cqw;--pl:62px}.bk-wand{inset:0 -12px -40px}.bk-ring{--R:calc(var(--sb)*2.6)}.bk-s{--w:calc((var(--k) + var(--zug))*-23deg)}.bk-pf{top:calc(var(--oben) + 6px + var(--sh) + 8px)}
+  .bk-k{padding:16px;gap:12px}
+}
+@media(max-width:760px){.bk-platz{max-height:calc(100dvh - var(--bk-oben) - var(--fuss) - 80px)}:root[data-schrift=riesig] .bk .bk-mehr{display:none}}
+/* Wenig Höhe: Wer den Wortlaut ganz liest, bekommt dafür den Platz der Beschreibung */
+@media(max-height:760px){.bk-k:has(>.wl:not(.kurz))>p:not(.bk-h){display:none}:root[data-schrift=riesig] .bk-k:has(>.wl:not(.kurz))>.bk-kz{display:none}}
+/* Ganz wenig Höhe (quer, oder klein mit sehr großer Schrift): Die Beschreibung bekommt zwei Zeilen, damit der Wortlaut und beide Antworten zu sehen sind */
+@media(max-height:480px){.bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bk-k>.wl.kurz>.wortlaut{-webkit-line-clamp:2}}
+@media(max-width:760px) and (max-height:760px){:root[data-schrift=riesig] .bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+@media(max-width:760px) and (max-height:760px){.bk-k{gap:10px;padding:14px}.bk-folge .bk-kz small{display:none}:root[data-schrift=riesig] .bk-mitte{display:none}:root[data-schrift=riesig] .bk{grid-template-rows:var(--bk-oben) 0 minmax(0,1fr) auto}:root[data-schrift=riesig] .bk-platz{max-height:100%}}
+/* Wenig Platz über der Karte: Vom Bereich bleibt eine Zeile, gewechselt wird mit dem Finger oder über „Bereiche“ */
+@container mitte (max-height:230px){.bk-ring,.bk-start{--sb:100cqw;--sh:62px;--oben:-5px}.bk .bk-start{top:8px}.bk-bi,.bk-pf,.bk-sag{display:none}.bk-s{border-radius:32px}.bk-s:not([data-k="0"]){opacity:0}.zieht .bk-s:not(.weg){opacity:1}}
+
+/* ---------------------------------------------------------------- Quer am Handy: links die Scheibe, rechts die Karte über die ganze Höhe, KIRA dazwischen unten */
+@media(min-width:600px) and (max-height:480px){
+  body[data-sicht=bruecke]{--bk-oben:calc(52px + var(--top))}body[data-sicht=bruecke] #hud{display:none}
+  .bk{grid-template:"kopf platz" var(--bk-oben) "mitte platz" minmax(0,1fr) "fuss platz" auto/minmax(0,1fr) minmax(0,1fr);column-gap:92px;padding:0 12px var(--bot);row-gap:0}
+  .bk-kopf{display:flex;align-items:center;gap:12px;padding:var(--top) 0 0 4px}.bk-kopf h1{flex:none;font-size:min(var(--t-gross),2.6cqw)}.bk-woche{margin:0;align-items:center;padding:0;font-size:min(var(--t-klein),1.9cqw)}.spricht .bk-fuss{visibility:hidden}
+  .bk-mitte{--sq:100cqw;--pl:8px}.bk-wand{inset:0 -8px -40px -12px}#sicht .bk-sag,.bk-pf{display:none!important}
+  .bk-platz{justify-self:stretch;width:auto;margin:6px -2px;max-height:calc(100% - 12px);align-self:center}.bk-k{padding:14px 16px;gap:10px}.bk-k .wortlaut{max-height:none}.bk-folge .bk-kz small{display:none}
+  .bk-f{display:none}.bk-fuss{position:static;padding:0;height:78px}.bk-fuss>.fuss-kira{position:absolute;left:0;right:0;bottom:calc(6px + var(--bot));width:auto;padding:0 12px}.bk-ber{display:flex;justify-self:start;padding-inline:18px}
+  body[data-sicht=bruecke] #sheet#sheet{left:6px;right:6px;width:auto;max-width:none;top:calc(6px + var(--top));bottom:calc(6px + var(--bot));z-index:8}body[data-sicht=bruecke] #sheet .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .arbeit .bk-kopf{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){.bk *{animation:none!important;transition:none!important}}

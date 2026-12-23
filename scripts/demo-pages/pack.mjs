@@ -6,11 +6,11 @@
 //   node scripts/demo-pages/pack.mjs apps/web/dist site \
 //     [--base-path=/macro-offline-demo/] [--models=<models folder>] \
 //     [--models-url=./models/] [--source-url=<where the source is offered>] \
-//     [--no-videos]
+//     [--no-videos] [--add=<folder on the site>=<local folder>]
 //
 // It copies the build without source maps, adds `.nojekyll` and a `404.html`
-// that returns to the app, optionally adds the local AI's model folder, and
-// fails when the result breaks a GitHub Pages limit or the page still holds a
+// that returns to the app, optionally adds the local AI's model folder and
+// other sites that share the address (`--add`, repeatable), and fails when the result breaks a GitHub Pages limit or the page still holds a
 // root-absolute URL. `<site>.report.json` records what was published.
 import {
   copyFileSync,
@@ -40,7 +40,7 @@ const dist = resolve(positional[0] ?? '');
 const site = resolve(positional[1] ?? '');
 if (positional.length < 2 || !existsSync(join(dist, 'index.html'))) {
   console.error(
-    'Usage: node pack.mjs DIST SITE [--base-path=/folder/] [--models=DIR] [--models-url=./models/] [--source-url=URL] [--no-videos]'
+    'Usage: node pack.mjs DIST SITE [--base-path=/folder/] [--models=DIR] [--models-url=./models/] [--source-url=URL] [--no-videos] [--add=NAME=DIR]'
   );
   process.exit(1);
 }
@@ -155,7 +155,24 @@ if (modelsDir) {
   }
 }
 
-// 6. The limits.
+// 6. Other static sites below the same address, such as `firmenspiel/`: a
+// publish replaces the whole branch, so a folder that is not packed is gone.
+const added = [];
+for (const arg of args.filter((entry) => entry.startsWith('--add='))) {
+  const [, name, from] = /^--add=([^=]*)=(.+)$/.exec(arg) ?? [];
+  if (!name || !/^[a-z0-9][a-z0-9._-]*$/i.test(name)) {
+    problems.push(`${arg} must read --add=NAME=DIR, NAME being one folder name`);
+  } else if (!existsSync(join(resolve(from), 'index.html'))) {
+    problems.push(`--add=${name}: ${from} has no index.html`);
+  } else if (existsSync(join(site, name))) {
+    problems.push(`--add=${name}: the demo already has a folder of that name`);
+  } else {
+    for (const file of filesOf(resolve(from))) copy(file, join(site, name, relative(resolve(from), file)));
+    added.push(name);
+  }
+}
+
+// 7. The limits.
 const published = filesOf(site).map((file) => ({
   path: relative(site, file).split(sep).join('/'),
   bytes: statSync(file).size,
@@ -191,6 +208,7 @@ const report = {
   largest,
   modelsUrl: modelsUrl ?? null,
   models: models ?? null,
+  added: added.map((name) => ({ name, bytes: folderBytes(`${name}/`) })),
   sourceUrl: sourceUrl ?? null,
   problems,
 };

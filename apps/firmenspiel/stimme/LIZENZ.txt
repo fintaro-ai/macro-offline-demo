@@ -1,0 +1,17 @@
+Stimmen im Spiel
+================
+
+Alle Sätze in diesem Ordner sind künstlich erzeugt. Es spricht keine echte Person, und es wurde keine Stimme einer echten Person nachgebaut.
+
+Sprachausgabe  Supertonic 3 (Supertone Inc.), Modell „Supertone/supertonic-3“
+Quelle         https://huggingface.co/Supertone/supertonic-3
+Lizenz Modell  OpenRAIL-M, Volltext: https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE
+Lizenz Paket   Python-Paket „supertonic“, MIT, https://pypi.org/project/supertonic/
+Stimmen        Die zehn mitgelieferten Stimmen F1 bis F5 und M1 bis M5 sowie Mischungen daraus. Zuordnung: tools/stimme/figuren.py
+
+Was die Lizenz für diese Tondateien bedeutet
+- Supertone beansprucht keine Rechte an der erzeugten Ausgabe (Abschnitt 6). Verkauf und gewerbliche Nutzung sind erlaubt.
+- Es gelten die Nutzungsgrenzen aus Anhang A. Zwei davon betreffen das Spiel: Es muss klar gesagt werden, dass die Inhalte maschinell erzeugt sind (e), und niemand darf damit nachgeahmt werden (g).
+- Das Modell selbst liegt nicht bei, nur die fertigen Tondateien.
+
+Hinweis für die Oberfläche: „Die Stimmen sind künstlich erzeugt.“

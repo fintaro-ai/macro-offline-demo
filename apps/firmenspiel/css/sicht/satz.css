@@ -1,0 +1,97 @@
+/* „Ein Satz genügt“: eine Frage, ein Feld, drei Beispiele. Viel Luft und ein einziger warmer Schein, der von KIRA ausgeht. Alles beginnt mit body[data-sicht=satz] oder der Vorsilbe st-.
+   Unten steht in jeder Form dieselbe Fußzeile mit KIRA in der Mitte. Frage, Ja und Nein, die Zeile „Kiwi wartet auf dein Ja“ und die Fußzeile kommen aus css/arbeit.css. */
+body[data-sicht=satz] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest){display:none}
+body[data-sicht=satz] #sicht{container:st/size;font-size:var(--t-text)}@media(min-width:1000px){body[data-sicht=satz].wide #sicht{right:438px}}
+.st-raum{--gelb:#ffae00;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(72px + var(--top)) 24px calc(6px + var(--bot));overflow:hidden;font:400 var(--t-text)/1.45 var(--f);background:radial-gradient(max(70cqw,420px) 52cqh at 50% calc(100% - 40px - var(--bot)),light-dark(rgb(255 174 0/.34),rgb(255 174 0/.2)),light-dark(rgb(255 174 0/.1),rgb(255 174 0/.06)) 48%,transparent),light-dark(color-mix(in srgb,var(--page) 45%,#fff),var(--page))}
+.st-raum>:not(.sr){position:relative}.st-raum [hidden]{display:none!important}.st-raum h1{outline:0;font:600 calc(clamp(30px,4.2cqw,46px)*var(--lupe,1))/1.16 var(--f);letter-spacing:-.012em;text-wrap:balance}
+/* Solange jemand arbeitet, liegt oben ein Hauch seiner Farbe */
+.st-raum>.st-schein{position:absolute;left:50%;top:0;width:110cqmax;height:70cqh;margin-left:-55cqmax;translate:0 -46%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--k,transparent) 24%,transparent),transparent);opacity:0;transition:opacity .8s}.st-raum:is([data-m=laeuft],[data-m=brief])>.st-schein{opacity:1}
+
+/* Was gerade nicht dran ist */
+.st-raum:not([data-m=ruhe]) :is(.st-kopf,.st-vor),.st-raum:not([data-m=laeuft],[data-m=frage]) :is(.st-satz,.st-arbeit),.st-raum:not([data-m=brief]) .st-brief,.st-raum[data-m=frage] :is(.st-wer,.st-plan,.st-danach){display:none}
+
+/* Ruhe: die Frage, das Feld, drei Beispiele */
+.st-mitte{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3cqh,32px)}.st-raum[data-m=ruhe] .st-mitte{flex:none;margin-top:auto}
+.st-kopf{display:grid;justify-items:center;gap:10px;max-width:860px;margin-bottom:clamp(8px,2.4cqh,22px);text-align:center}.st-kopf h1.lang{font-size:calc(clamp(22px,2.4cqw,28px)*var(--lupe,1));line-height:1.3}.st-du{color:var(--mute)}
+.st-feld{flex:none;width:min(720px,100%);display:flex;align-items:center;gap:8px;min-height:66px;padding:8px;border-radius:33px;background:var(--paper);border:1px solid var(--edge);box-shadow:var(--shadow);z-index:2}.st-feld:focus-within{box-shadow:0 0 0 3px var(--ring),var(--shadow)}
+.st-feld input{flex:1;min-width:0;height:48px;border:0;background:none;outline:0;padding:0 6px 0 18px;font:400 var(--t-gross)/1.2 var(--f);color:var(--ink)}.st-feld input::placeholder{color:var(--mute);opacity:1}
+.st-los{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--key);color:var(--onkey);display:grid;place-items:center}.st-los .ic{width:24px;height:24px}
+.st-vor{display:grid;justify-items:center;gap:10px;width:100%;margin:8px 0 auto}.st-vor p{color:var(--mute)}.st-vl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.st-raum .st-v{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 22px 8px 18px;border-radius:26px;font:500 var(--t-text)/1.3 var(--f);text-align:left}.st-v .ic{flex:none;width:22px;height:22px}
+
+/* Ein KI-Kollege als Licht in seiner Farbe. Die Kugel füllt etwa die Hälfte ihrer Fläche, der Rest ist Schein */
+.st-ku{position:relative;display:grid;place-items:center;flex:none;width:var(--b,44px);height:var(--b,44px)}.st-ku .av{width:var(--b,44px)}.st-ku .av-licht{width:calc(var(--b,44px)*1.5);margin:calc(var(--b,44px)*-.25)}.st-ku .av-licht :is(.ding,.arm){display:none}
+.st-marke{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--paper);color:var(--k);display:grid;place-items:center;box-shadow:0 0 0 1px var(--edge)}.st-marke .ic{width:14px;height:14px}
+
+/* Ein Auftrag läuft: dein Satz oben, links der Plan, rechts der lebende Bildschirm */
+.st-satz{position:relative;z-index:3;display:grid;justify-items:center;gap:4px;max-width:940px;text-align:center}.st-satz small{font-size:var(--t-klein);color:var(--mute)}.st-satz h1{font-size:calc(clamp(22px,2.7cqw,32px)*var(--lupe,1));line-height:1.22}
+.st-arbeit{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,7fr);align-items:center;gap:clamp(24px,4cqw,56px);width:min(1100px,100%);min-height:0}.st-links{display:grid;gap:14px;min-width:0}
+.st-wer{display:flex;align-items:center;gap:14px}.st-wer>.st-ku{--b:52px}.st-wer>div{flex:1;min-width:0;display:grid}.st-wer b{font:500 var(--t-gross)/1.25 var(--f)}.st-wer small{font-size:var(--t-klein);line-height:1.35;color:var(--mute)}
+.st-halt{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 13px;border:1px solid var(--edge);border-radius:24px;background:var(--panel);color:var(--ink);font:500 var(--t-klein)/1.2 var(--f)}.st-halt .ic{width:20px;height:20px}
+.st-plan{list-style:none;margin:0;padding:0;display:grid}.st-plan li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding:7px 0 7px 12px;line-height:1.4;color:var(--mute)}.st-plan li:not(:last-child)::before{content:"";position:absolute;left:25px;top:32px;bottom:-9px;width:2px;background:var(--line)}
+.st-plan i{width:26px;height:26px;margin:-1px 1px 0;border-radius:50%;border:2px solid light-dark(#b9b4ab,#5b5b63);background:var(--paper);display:grid;place-items:center;color:#fff}.st-plan .ic{width:16px;height:16px;stroke-width:3;opacity:0;grid-area:1/1}.st-plan [data-s=da] i{background:var(--k);border-color:var(--k)}.st-plan [data-s=da] .ic{opacity:1}
+.st-plan li[data-s=jetzt]{color:var(--ink);font-weight:500}.st-plan [data-s=jetzt] i{border-color:var(--k)}.st-plan [data-s=jetzt] i::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--k);grid-area:1/1;animation:stPuls 1.8s ease-in-out infinite}@keyframes stPuls{50%{transform:scale(.6);opacity:.6}}
+.st-sagt{padding:12px 16px;border-radius:8px 20px 20px 20px;background:var(--paper);box-shadow:var(--shadow)}.st-danach{padding-left:54px;color:var(--mute)}
+.st-bild{display:block;justify-self:end;width:min(100%,calc((100cqh - 470px)*1.6),680px);min-width:min(100%,300px);padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--edge),0 26px 50px -28px light-dark(rgb(90 60 10/.5),#000)}.st-platz{overflow:hidden;aspect-ratio:1.6}.st-platz .ks{border-radius:0;transition:translate .6s cubic-bezier(.4,.1,.2,1)}.st-platz .ks-b:has(>img:not([src])){transform:none!important}
+.st-lupe{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 12px;border-top:1px solid var(--line);font:500 var(--t-klein)/1.2 var(--f)}.st-lupe .ic{width:20px;height:20px}
+
+/* Braucht es ein Ja, ist die Karte die Hauptsache */
+.st-karte{min-height:0;display:flex;flex-direction:column;padding:20px;border-radius:20px;background:var(--paper);box-shadow:0 0 0 2px var(--gelb),var(--shadow);animation:stAuf .28s cubic-bezier(.2,1.1,.4,1)}@keyframes stAuf{from{transform:translateY(16px);opacity:0}}
+.st-karte .fk{min-height:0;display:flex;flex-direction:column}.st-karte .fk>*{flex:none}.st-karte .fk-f{outline:0}.st-karte .fk>.wortlaut{flex:0 1 auto;min-height:56px}.st-bud:empty{display:none}
+.st-raum:is([data-karte=ja],[data-karte=nein]) .st-karte{box-shadow:0 0 0 1px var(--edge),var(--shadow)}.st-raum[data-karte=ja] .st-karte{padding:8px 8px 8px 18px}.st-raum[data-karte=ja] .fk{flex-direction:row;align-items:center;justify-content:space-between}.st-raum[data-karte=ja] .fk-f{flex:0 1 auto}.st-raum[data-karte=ja] .fk-n .btn{flex:none;min-height:48px;padding-inline:16px}
+
+/* Das Ergebnis: ein Brief */
+.st-brief{display:grid;gap:18px;justify-items:center;width:min(760px,100%);min-height:0}
+.st-blatt{width:100%;min-height:0;padding:26px 34px;border-radius:8px;background:linear-gradient(180deg,transparent calc(50% - 8px),light-dark(rgb(70 50 20/.05),rgb(0 0 0/.18)) 50%,transparent calc(50% + 1px)),var(--paper);box-shadow:0 44px 80px -40px light-dark(rgb(110 70 10/.55),#000),0 0 0 1px var(--edge)}
+.st-bk{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:var(--t-klein);color:var(--mute)}.st-word{width:70px;height:23px;color:light-dark(#272f3c,#fff)}
+.st-bi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px;align-items:center;padding:26px 0 24px}.st-bt{display:grid;gap:10px}.st-bt p{color:var(--mute);text-wrap:balance}.st-bt h1{font-size:calc(clamp(22px,2.5cqw,28px)*var(--lupe,1));line-height:1.32;text-wrap:pretty}
+.st-bb{width:200px;padding:0;border:5px solid light-dark(#fff,#2b2b2f);border-radius:8px;background:var(--panel);box-shadow:0 12px 26px -12px rgb(0 0 0/.4),0 0 0 1px var(--edge);rotate:1.6deg;overflow:hidden}.st-bb img{display:block;width:100%;aspect-ratio:1.6}
+.st-bw{display:flex;align-items:center;gap:14px}.st-bw>span:last-child{display:grid}.st-bw b{font:500 var(--t-text)/1.3 var(--f)}.st-bw small{font-size:var(--t-klein);line-height:1.35;color:var(--mute)}
+.st-bkn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;width:min(460px,100%)}.st-bkn .btn{min-height:56px;padding-inline:10px;font:600 var(--t-text)/1.2 var(--f)}.st-bkn .alt{font-weight:500;background:var(--paper);box-shadow:0 0 0 1px var(--edge)}
+
+/* Unten: was nebenbei läuft oder wartet, dann KIRA */
+.st-raum .meins{flex:none;width:min(560px,100%)}@container st (min-width:700px) and (min-height:700px){.st-raum[data-m=ruhe] .meins{margin-top:-60px}} /* rückt dazu, ohne dass Feld und Beispiele springen */
+.st-raum>.fuss-kira{width:min(560px,100%);z-index:2}.st-zur .ic{transform:scaleX(-1)}.st-raum:not([data-m=ruhe]) :is(.st-feld,.fuss-kira){order:1}
+
+/* Groß ansehen */
+.st-gr{--gb:min(calc(100vw - 64px),calc((100dvh - 300px)*1.6));width:var(--gb);max-width:none;max-height:none;padding:0;border:0;border-radius:20px;overflow:hidden;color:var(--ink);background:var(--panel);box-shadow:0 40px 120px rgb(0 0 0/.5)}.st-gr::backdrop{background:light-dark(rgb(40 28 10/.5),rgb(0 0 0/.72))}.st-gr[open]{animation:stAuf .28s cubic-bezier(.2,1,.4,1)}
+.st-gk{display:flex;align-items:center;gap:14px;padding:12px 20px;min-height:70px}.st-gk>div{flex:1;min-width:0}.st-gk b{display:block;font:600 var(--t-gross)/1.3 var(--f)}.st-gk p{line-height:1.35;color:var(--mute)}
+.st-gs{position:relative;overflow:hidden;width:100%;height:calc(var(--gb)/1.6);background:var(--page)}.st-gs .ks{height:100%;border-radius:0;transition:transform .6s cubic-bezier(.4,.1,.2,1)}.st-gr>.zk{padding:8px 16px 0}.st-gr>.fuss-kira{width:min(560px,100%);margin:6px auto 0;padding-inline:12px}
+
+@media(hover:hover){.st-raum .st-v:hover,.st-halt:hover{background:var(--soft)}.st-bild:hover .st-lupe{background:var(--soft)}.st-bb:hover{rotate:0deg}}
+
+/* Schmales Tablet und Computer mit offenem Blatt daneben */
+@container st (min-width:700px) and (max-width:980px) and (min-height:481px){.st-arbeit{grid-template-columns:minmax(280px,1fr) minmax(0,1fr);gap:24px}.st-bild{min-width:0;width:100%}}
+@container st (min-width:700px) and (max-width:980px) and (min-height:980px){.st-arbeit{display:flex;flex-direction:column-reverse;max-width:640px}.st-links{width:100%}.st-bild{width:min(100%,calc((100cqh - 420px - 380px*var(--lupe,1))*1.6));align-self:center}}
+
+/* Handy hochkant: das Feld und KIRA bleiben immer an derselben Stelle beim Daumen, die Beispiele stehen darüber. Kommt die Zeile „Kiwi wartet“ dazu, rückt nur die Überschrift */
+@container st (max-width:559px) or ((max-width:699px) and (min-height:481px)){
+  .st-raum{padding-inline:16px;gap:10px}.st-raum h1{font-size:calc(34px*var(--lupe,1))}.st-raum .st-feld,.st-raum .fuss-kira{order:2}.st-raum .st-vor{order:1}.st-raum[data-m=ruhe] .st-mitte{flex:1;margin:0}.st-kopf{margin:0}.st-vor{margin:0 0 8px}.st-vl{display:grid;gap:8px}.st-raum .st-v{width:100%}
+  .st-raum:is([data-m=laeuft],[data-m=frage]) .st-mitte{justify-content:flex-start;gap:12px}.st-raum .st-satz h1{font-size:calc(22px*var(--lupe,1))}.st-arbeit{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:12px}.st-links{flex:none;gap:10px}
+  .st-bild{order:-1;width:100%;min-width:0;min-height:112px;flex:0 1 auto;display:flex;flex-direction:column}.st-platz{flex:0 1 auto;min-height:0;width:100%}.st-lupe{flex:none;width:100%;min-height:44px}
+  .st-wer{gap:10px}.st-wer>.st-ku{--b:44px}.st-wer b{font-size:var(--t-text)}.st-halt{gap:6px;padding:0 12px 0 9px}.st-plan li{padding-block:5px}.st-plan li:not(:last-child)::before{top:29px;bottom:-6px}.st-raum[data-karte=ja] .st-plan{display:none}
+  .st-raum[data-m=frage] .st-bild{display:none}.st-raum[data-m=frage] .st-links{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.st-karte{padding:16px}.st-raum[data-m=frage] .st-arbeit{justify-content:flex-end;padding-bottom:6px} /* Ja und Nein liegen unten beim Daumen */
+  .st-brief{gap:14px}.st-blatt{padding:20px}.st-bi{grid-template-columns:minmax(0,1fr);gap:18px;padding:18px 0}.st-raum .st-bt h1{font-size:calc(24px*var(--lupe,1))}.st-bb{width:min(70%,calc(100cqh - 560px),320px);justify-self:center}
+}
+@container st (min-width:560px) and (max-width:699px) and (min-height:860px){.st-raum[data-m=frage] .st-bild{display:flex}.st-raum[data-m=frage] .st-links{flex:none}} /* Tablet hochkant: Platz für Frage und Bild */
+/* Kleines Handy oder sehr große Schrift (1em wächst mit): weniger auf einmal, nichts wird kleiner geschrieben */
+@container st (max-width:559px) and (max-height:45em){.st-satz small,.st-bb,.st-plan li:not([data-s=jetzt]),.st-plan li::before,.st-sagt:not([hidden])~:is(.st-plan,.st-danach),.st-raum[data-m=ruhe]:has(.meins:not([hidden]),.st-du:not([hidden])) :is(.st-v:nth-child(3),.st-vor>p){display:none}.st-raum .st-bild{min-height:92px}.st-raum .st-bt h1{font-size:calc(22px*var(--lupe,1))}.st-raum[data-m=brief]:has(.meins:not([hidden])) .st-bk{display:none}}
+@container st (max-width:559px) and (max-height:34em){.st-raum h1{font-size:calc(28px*var(--lupe,1))}.st-platz,.st-wer small,.st-raum[data-m=frage] .st-satz,.st-bk,.st-bt p,.st-vor>p,.st-v:nth-child(3){display:none}.st-raum .st-bild{min-height:0;flex:none}.st-blatt{padding:16px}.st-bi{padding:0 0 14px}.st-bkn{grid-template-columns:auto minmax(0,1fr)}.st-karte{padding:14px}}
+/* Die Bildschirmtastatur ist offen */
+@container st (max-width:559px) and (max-height:470px){.st-vor,.st-raum .st-bild{display:none}.st-raum{gap:6px}.st-raum .st-feld{min-height:58px;padding:4px}.st-raum .fuss-kira{min-height:70px}.st-raum .fuss-kira .rk{--d:56px;margin-bottom:8px}.st-raum .fuss-b{min-height:48px;flex-direction:row}.st-raum[data-m=frage] .st-arbeit{padding:0}.st-karte{padding:10px 12px}.st-karte .fk{gap:8px}.st-karte .fk>.wortlaut{min-height:44px;padding-block:8px}}
+
+/* Handy quer: links lesen und schreiben, rechts sehen, unten KIRA. Rechts oben liegen die zwei Knöpfe der Basis */
+@container st (max-height:480px) and (min-width:560px){
+  .st-raum{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"wort rechts" "feld feld" "fuss fuss";gap:6px 18px;padding:8px 16px calc(4px + var(--bot))}.st-raum>.fuss-kira{grid-area:fuss;justify-self:center}.st-raum .st-feld{grid-area:feld;justify-self:center;width:100%;min-height:58px;padding:4px}.st-raum .meins{grid-area:wort;align-self:end;width:100%}
+  .st-raum[data-m=ruhe] .st-mitte{grid-area:wort;align-self:center;margin:0}.st-kopf{justify-items:start;margin:0;text-align:left}.st-raum h1{font-size:calc(28px*var(--lupe,1))}.st-kopf h1.lang{font-size:var(--t-gross)}.st-vor{grid-area:rechts;margin:0;padding-top:62px;align-self:end}.st-vor>p{display:none}.st-vl{display:grid;gap:6px}.st-raum .st-v{min-height:48px;width:100%}.st-raum[data-m=ruhe]:has(.meins:not([hidden])) .st-mitte{padding-bottom:54px}
+  .st-raum:is([data-m=laeuft],[data-m=frage]){grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"satz rechts" "wort rechts" "feld rechts" "fuss fuss"}.st-raum:is([data-m=laeuft],[data-m=frage]) .st-mitte,.st-arbeit{display:contents}.st-satz{grid-area:satz;justify-items:start;text-align:left}.st-satz small,.st-raum[data-m=frage] .st-satz{display:none}.st-raum .st-satz h1{font-size:var(--t-gross)}
+  .st-links{grid-area:wort;align-self:start;align-content:start;gap:8px;min-height:0;max-height:100%;margin-top:6px}.st-raum[data-m=frage] .st-links{grid-row:1/3;align-self:center;display:flex;flex-direction:column;margin:0}.st-bild{position:absolute;right:16px;bottom:calc(84px + var(--bot));min-width:0;width:min(45%,calc((100cqh - 206px)*1.6))}.st-lupe{min-height:44px}.st-wer>.st-ku{--b:40px}.st-wer b{font-size:var(--t-text)}.st-plan li{padding-block:4px}.st-plan li:not([data-s=jetzt],[data-s=jetzt]+li),.st-raum:has(.meins:not([hidden])) .st-plan li:not([data-s=jetzt]),.st-plan li::before,.st-raum[data-karte=ja] .st-plan,.st-sagt:not([hidden])~:is(.st-plan,.st-danach){display:none}
+  .st-karte{padding:10px 14px}.st-karte .fk{gap:8px}.st-karte .fk>.wortlaut{max-height:none;padding:8px 12px}.st-karte .janein .btn{min-height:52px}.st-karte .fk-n .btn{flex:1 1 120px;min-height:48px;padding-inline:8px}
+  .st-raum[data-m=brief] .st-mitte{grid-area:1/1/2/3;align-self:end;align-items:stretch;justify-content:flex-end}.st-brief{width:100%;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end;gap:18px}.st-blatt{padding:14px 22px}.st-bk{display:none}.st-bi{padding:0 0 12px;gap:18px}.st-bb{width:140px;border-width:4px}.st-raum .st-bt h1{font-size:var(--t-gross)}.st-bkn{grid-template-columns:minmax(0,1fr);gap:8px}.st-bkn .btn{min-height:48px}.st-bkn .alt{order:1}.st-raum[data-m=brief] .meins{grid-area:rechts;align-self:start;margin-top:62px}
+}
+@container st (max-height:380px) and (min-width:560px){.st-wer small,.st-bt p,.st-bb{display:none}.st-links{gap:6px;margin-top:2px}.st-raum[data-karte=ja] .st-karte{padding:3px 4px 3px 14px}.st-raum{gap:4px 14px}.st-raum .st-feld{min-height:52px;padding:2px}.st-bkn{gap:6px}.st-raum[data-m=brief] .meins{margin-top:58px}.st-raum:has(.meins:not([hidden])) .st-plan{display:none}} /* kleines Handy quer */
+
+/* Groß ansehen am Handy: über den ganzen Schirm, das Bild folgt dem Mauszeiger */
+@media(max-width:699px),(max-height:480px){.st-gr{width:100vw;height:100dvh;border-radius:0}.st-gr[open]{display:flex;flex-direction:column}.st-gk{padding:calc(10px + var(--top)) 16px 10px;min-height:0}.st-gs{flex:1;height:auto;min-height:0}.st-gs .ks{position:absolute;left:0;top:0;height:100%;width:auto;aspect-ratio:1.6;max-width:none}.st-gr>.fuss-kira{padding-bottom:calc(6px + var(--bot))}}
+@media(max-height:480px){.st-gk p,.st-gk .st-marke{display:none}.st-gk{padding-block:4px}.st-gk>.st-ku{--b:34px}.st-gr>.zk{padding-top:4px}.st-gr>.fuss-kira{margin-top:0}}
+@media(prefers-reduced-motion:reduce){.st-raum *{animation:none!important;transition:none!important}}

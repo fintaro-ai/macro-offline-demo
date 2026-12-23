@@ -1,0 +1,109 @@
+/* „Unterschriftenmappe“: graue Mappe auf dem Tisch, darin links der Brief und rechts die Unterlage. Alles beginnt mit body[data-sicht=briefing-b] oder der Vorsilbe bb-.
+   Die Mappe ist immer grau, Papier und Schrift folgen der gewählten Farbwelt. Es bewegt sich nur, was du angetippt hast.
+   Ja und Nein (.janein) stehen in css/style.css, die Fußzeile mit KIRA (.fuss-kira) in css/arbeit.css. Hier steht nur, wo sie liegen. */
+body[data-sicht=briefing-b] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest,.sp-f),body[data-sicht=briefing-b] #rede-frei{display:none}
+.bb{--pappe:light-dark(#8b95a3,#3c4552);--pappe2:light-dark(#778291,#2f3742);--stift:light-dark(#5a6270,#aeb7c6);--marke:light-dark(#ffe28a,#6b5200);position:absolute;inset:0;overflow:hidden;overflow:clip;background:color-mix(in oklab,var(--page) 90%,var(--ink));color:var(--ink);font:400 var(--t-text)/1.45 var(--f)}
+.bb-innen{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}.bb [hidden]{display:none!important}
+.bb :is(p,h1,h2,h3,ol,ul){margin:0;padding:0}.bb :is(ol,ul){list-style:none}.bb b{font-weight:500}
+.bb :focus-visible{outline:3px solid var(--ring);outline-offset:2px}.bb :is(h1,h2,h3,.bb-blatt):focus-visible{outline:0}
+.bb-leise{font-size:var(--t-klein);line-height:1.45;color:var(--mute)}
+/* Kleine Knöpfe auf dem Papier */
+.bb .btn.alt{min-height:var(--tipp);padding:4px 16px;border-radius:99px;font:500 var(--t-text)/1.2 var(--f)}.bb .btn .ic{width:20px;height:20px;flex:none}
+
+/* Kopfzeile. Rechts oben bleibt Platz für die beiden Knöpfe der Basis */
+.bb-kopf{display:flex;align-items:center;gap:8px;min-height:calc(64px + var(--top));padding:calc(8px + var(--top)) calc(112px + 46px*var(--lupe)) 8px max(8px,env(safe-area-inset-left,0px))}.bb-wo{min-width:0;font-weight:500;line-height:1.2;text-wrap:balance}.bb-bl{display:none;gap:8px}.bb-kopf .btn.alt{flex:none;border:1px solid var(--edge);background:var(--paper)}
+
+/* Die zugeklappte Mappe: Pappe mit Rücken, ein Schild, unten schaut Papier heraus */
+.bb-zu{display:none;position:relative;place-items:center;margin:4px 16px 20px;padding:24px 20px 24px 44px;border-radius:8px 20px 20px 8px;background:linear-gradient(90deg,rgb(0 0 0/.22) 0 26px,rgb(255 255 255/.14) 26px 28px,transparent 28px),linear-gradient(160deg,var(--pappe),var(--pappe2));box-shadow:3px 5px 0 -1px light-dark(#fff,#d5d9e0),5px 9px 0 -1px var(--pappe2),0 26px 50px -18px rgb(0 0 0/.5)}
+.bb[data-seite=deckel] .bb-zu{display:grid}.bb[data-seite=deckel] .bb-mitte{display:none}
+.bb-deckel{display:grid;gap:12px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:20px;border:1px solid light-dark(#d8d3c4,#565f6d);border-radius:8px;background:var(--paper);box-shadow:0 2px 0 rgb(0 0 0/.12)}.bb-deckel h1{font:600 var(--t-titel)/1.2 var(--f);letter-spacing:-.01em;-webkit-hyphens:manual;hyphens:manual}.bb-gross{font-size:var(--t-gross);font-weight:600;line-height:1.35}
+
+/* Die offene Mappe */
+.bb-mitte{position:static;display:grid;min-height:0;margin:0 8px;padding:8px 8px 0;border-radius:16px 16px 0 0;background:linear-gradient(var(--pappe),var(--pappe2))}.bb-reiter{display:none}
+.bb :is(.bb-blatt,.bb-db,.bb-um,.bb-deckel){grid-auto-rows:max-content}
+.bb-blatt{position:relative;display:grid;align-content:start;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:16px 16px 24px;border-radius:12px 12px 0 0;background:var(--paper)}
+.bb-blatt>h2,.bb-db h2{font:600 var(--t-titel)/1.2 var(--f);letter-spacing:-.01em}.bb-blatt h3,.bb-db h3{font:600 var(--t-text)/1.3 var(--f)}.bb-blatt .bb-h2{margin-top:8px;font-size:var(--t-gross)}
+.bb-wer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:var(--t-klein);color:var(--mute)}.bb-blatt:has(>.bb-ecke)>.bb-wer{display:block;line-height:32px;min-height:40px}.bb-blatt:has(>.bb-ecke)>.bb-wer::before{content:"";float:right;width:calc(142px*var(--lupe));height:36px}.bb-blatt:has(>.bb-ecke)>.bb-wer>*{display:inline-block;line-height:1.45;margin-right:8px;vertical-align:middle}.bb-kind{padding:4px 12px;border-radius:99px;background:light-dark(#4c5665,#566173);color:#fff}.bb-plan{padding:4px 12px;border-radius:99px;background:var(--soft)}
+.bb-an{display:grid;gap:4px}.bb-wichtig{font-size:var(--t-gross);font-weight:500;line-height:1.35}.bb-netz{padding:8px 12px!important;border-radius:8px;background:var(--soft);font-size:var(--t-klein)}
+/* Die Ecke lässt sich umknicken: dahinter liegt die Fassung von gestern */
+.bb-ecke{position:absolute;top:0;right:0;min-height:48px;padding:8px 32px 8px 16px;border:0;border-radius:0 12px 0 16px;background:linear-gradient(225deg,var(--pappe2) 0 17px,light-dark(#d9dde3,#525c6b) 17px 19px,var(--soft) 19px);color:inherit;font:500 var(--t-klein)/1.2 var(--f)}
+
+/* Der Brief: viel Luft zwischen den Zeilen, links der Rand für die Haken */
+.bb-brief{position:relative;padding:4px 0 4px 40px;background:linear-gradient(90deg,transparent 31px,light-dark(#f0b9b0,#6d4038) 31px 32px,transparent 32px)}.bb-text{line-height:calc(var(--t-text) + 27px);overflow-wrap:break-word}.bb-ende{display:block;height:1px}
+.bb-st,.bb-deck{display:inline;min-height:40px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-weight:500;line-height:1.3;text-align:left;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bb-st{padding:9px 0;text-decoration:underline 2px var(--stift);text-underline-offset:5px}.bb-st[data-fehlt]{text-decoration-style:wavy;text-decoration-color:var(--redink)}.bb-st[data-ok]{text-decoration-color:var(--ok)}.bb-st[data-akt]{background:linear-gradient(var(--marke),var(--marke)) 0 50%/100% 1.5em no-repeat}
+/* Der Bleistiftbalken über Namen und Beträgen */
+.bb-deck{padding:9px 8px}.bb-deck[data-auf]{text-decoration:underline dotted 2px var(--stift);text-underline-offset:5px}.bb-st[data-zu],.bb-deck:not([data-auf]){color:transparent;text-decoration-color:transparent;-webkit-user-select:none;user-select:none;background:repeating-linear-gradient(102deg,light-dark(#4d5563,#a5aebd) 0 3px,light-dark(#6b7482,#7f8999) 3px 6px) 0 50%/100% 1.3em no-repeat}
+.bb-h{position:absolute;color:var(--ok);stroke-width:3;pointer-events:none}.bb-satz{padding:3px 0;border-radius:8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.bb-satz[data-jetzt]{background:linear-gradient(var(--marke),var(--marke)) 0 50%/100% 1.6em no-repeat}
+/* Gleich unter dem Text: was am Rand steht, und der Knopf dafür */
+.bb-rn{display:grid;gap:8px;padding:12px 16px;border-left:3px solid var(--stift);background:var(--soft);border-radius:0 8px 8px 0}.bb-rn p{display:grid;gap:4px}.bb-rn i{color:var(--mute)}.bb-an-rand{justify-self:start}
+.bb-kz{display:grid;gap:4px}.bb-kz p{line-height:1.4}.bb-kz [data-weg]{color:var(--redink)}
+.bb-blatt .bb-kz{padding:12px 16px;border-radius:12px;background:var(--soft)}
+.bb-fakt{display:grid;gap:8px;justify-items:start;font-size:var(--t-klein);line-height:1.45;color:var(--mute)}.bb-fakt b{color:var(--ink)}.bb-fakt .btn{margin-top:4px}.bb-wz{display:flex;flex-wrap:wrap;gap:8px}
+.bb-stempel{justify-self:start;padding:4px 12px!important;border:2px solid var(--stift);border-radius:8px;font-weight:600}
+.bb-klein{display:grid;gap:16px}.bb-klein li{display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--line)}.bb-kk{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.bb-kk .btn{flex:none}
+.bb-reihen{display:grid}.bb-reihen li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.bb-reihen .btn{flex:none}.bb-reihen p:has(.bb-deck){display:flex;align-items:center;gap:8px}
+.bb-pr{display:grid;gap:12px}.bb-pr li{display:grid;gap:4px;justify-items:start;padding-top:12px;border-top:1px solid var(--line)}.bb-pk{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;width:100%}.bb-stand{font-size:var(--t-klein);color:var(--mute)}.bb-pr .btn{margin-top:4px}.bb-folge{line-height:1.4}
+
+/* Die Unterlage: ein gelber Zettel neben dem Brief */
+.bb-unt{display:flex;flex-direction:column;gap:12px;min-height:0;padding:16px;background:light-dark(#fffbe9,#26261f);color:light-dark(#221d0b,#fff)}.bb-unt header{display:flex;align-items:center;justify-content:space-between;gap:12px}.bb-unt header .btn{flex:none}.bb-unt h3{min-width:0;font:600 var(--t-gross)/1.2 var(--f)}
+.bb-um{flex:1 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:12px}.bb-im{font-size:var(--t-klein);line-height:1.4}.bb-zeilen{display:grid;gap:4px}.bb-zeilen li{padding:4px 0}.bb-unt mark{padding:4px 8px;margin-left:-8px;border-radius:8px;background:var(--marke);color:inherit;font-weight:500;-webkit-box-decoration-break:clone;box-decoration-break:clone}.bb-um .bb-zeilen{padding-left:8px}
+.bb-weg{display:flex;gap:12px;padding:12px!important;border-radius:8px;box-shadow:inset 0 0 0 2px var(--redink);font-weight:500;line-height:1.35}.bb-weg .ic{width:20px;height:20px;flex:none;color:var(--redink)}.bb-ut{flex:none}.bb-ut:empty{display:none}.bb-ut:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+/* Am Handy kommt sie von unten bis zur Hälfte, die gemeinte Zeile bleibt darüber frei */
+.bb:not([data-form=breit]) .bb-unt{position:absolute;z-index:8;inset:auto 0 0;height:50%;padding-bottom:calc(16px + var(--bot));visibility:hidden;transform:translateY(100%);transition:transform .22s cubic-bezier(.3,.8,.3,1),visibility 0s .22s;border-radius:20px 20px 0 0;box-shadow:0 -14px 34px -10px rgb(0 0 0/.45)}.bb:not([data-form=breit]) .bb-unt[data-auf]{visibility:visible;transform:none;transition:transform .22s cubic-bezier(.3,.8,.3,1)}
+.bb:not([data-form=breit]) .bb-blatt:has(+.bb-unt[data-auf]){padding-bottom:46vh}
+
+/* Der Daumenbereich: was KIRA rät, die beiden Antworten, KIRA in der Mitte */
+.bb-unten{position:relative;z-index:4;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px calc(4px + var(--bot));background:var(--panel);box-shadow:0 -8px 24px -14px rgb(0 0 0/.5)}
+.bb-sag{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.bb-sag:not(:has(>:not([hidden]))){display:none}
+.bb-eben,.bb-rat{display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.3}.bb-eben .btn,.bb-rat .btn{flex:none}
+.bb-tun[data-n="1"]{grid-template-columns:minmax(0,1fr)}
+/* Noch nicht frei, oder KIRA rät zu etwas anderem: Dann ist das Ja kein Hauptknopf */
+.bb-tun .ja[data-matt]{background:light-dark(#d3d7dd,#454d5a);color:light-dark(#1c222b,#fff)}.bb-tun .ja[data-anders]{background:var(--soft);color:var(--ink);font-weight:500}.bb:has(.bb-tun .ja[data-anders]) .bb-rat .btn.alt{background:var(--key);color:var(--onkey)}
+.bb-zur .ic{transform:scaleX(-1)}
+/* Nach jeder Antwort nimmt eine Sekunde lang nichts einen Tipp an */
+.bb-unt[data-sperre] .bb-ut,.bb-unten[data-sperre] :is(.bb-tun .btn,.bb-eben .btn,.fuss-b){opacity:.35;pointer-events:none}
+.bb-wf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.bb-wf label{flex:1 0 100%}.bb-wf input{flex:1 1 150px}.bb-wort{flex:none;font:600 var(--t-titel)/1.2 var(--f)}.bb-wort .bb-deck{min-height:48px;padding:4px 8px}.bb input{width:100%;min-width:0;min-height:52px;padding:0 16px;border:2px solid var(--stift);border-radius:12px;background:var(--paper);color:var(--ink);font:500 var(--t-gross)/1.2 var(--f)}
+.bb-wf[data-fehlt] label{color:var(--redink);font-weight:500}.bb-wf[data-fehlt] input{border-color:var(--redink)}
+
+/* Blätter darüber. Schließen steht unten beim Daumen */
+.bb-dar{position:absolute;z-index:12;inset:auto 0 0;display:flex;flex-direction:column;gap:12px;max-height:calc(100% - 66px - var(--top));padding:16px 16px calc(16px + var(--bot));border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 0 0 100vmax rgb(6 9 16/.6)}.bb-dar>header h2{font:600 var(--t-titel)/1.2 var(--f)}
+.bb-db{min-height:0;overflow:auto;display:grid;align-content:start;justify-items:stretch;gap:16px;padding:4px}.bb-db>.btn{justify-self:start}.bb-fragen{display:flex;flex-wrap:wrap;gap:8px}.bb-feld{display:grid;gap:8px}.bb-df{flex:none}.bb-df:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+.bb-fas{display:grid;gap:4px;padding:12px 16px;border-radius:12px;background:var(--soft);line-height:1.6}.bb-fas mark{padding:0 4px;margin:0 -4px;border-radius:8px;background:var(--marke);color:inherit;font-weight:500}.bb-fas s{color:var(--mute)}.bb-fas small{font-size:var(--t-klein);color:var(--mute);font-weight:500}
+.bb-band{display:grid;gap:12px;min-width:0}.bb-bt{justify-self:start;padding:4px 12px!important;border-radius:99px;background:var(--soft);font-size:var(--t-klein);font-weight:500}.bb-band .ks{width:100%}.bb-bs{min-height:2.9em}.bb-bz{display:flex;justify-content:space-between;gap:20px}
+
+/* Großes Handy und Tablet: nicht breiter, als man bequem liest */
+@media(min-width:700px){.bb[data-form=hoch] .bb-unten>*{width:100%;max-width:720px;justify-self:center}.bb[data-form=hoch] .bb-mitte{width:calc(100% - 32px);max-width:760px;margin:0;justify-self:center}.bb[data-form=hoch] .bb-zu{width:min(640px,100% - 48px);height:min(100% - 32px,600px);margin:0;place-self:center}.bb[data-form=hoch] .bb-text{font-size:var(--t-gross);line-height:calc(var(--t-gross) + 26px)}}
+/* Computer: Reiter, Brief und Unterlage nebeneinander. Unten links KIRAs Zeilen, KIRA in der Mitte, rechts die Antworten */
+.bb[data-form=breit] .bb-kopf{gap:12px;padding:10px 226px 8px 20px;min-height:68px}.bb[data-form=breit] .bb-bl{display:flex;margin-left:8px}
+.bb[data-form=breit] .bb-mitte{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 20px 16px;padding:12px;border-radius:16px;box-shadow:0 20px 40px -20px rgb(0 0 0/.5)}
+.bb[data-form=breit] .bb-reiter:not([hidden]){display:grid;align-content:start;gap:8px;margin:20px -12px 0 -4px}.bb-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:104px;min-height:56px;padding:8px 16px;border:0;border-radius:12px 0 0 12px;background:light-dark(#5c6675,#59647a);color:#fff;font:500 var(--t-text)/1.2 var(--f)}.bb-r b{font-variant-numeric:tabular-nums}.bb-r[aria-current]{background:var(--paper);color:var(--ink)}
+.bb[data-form=breit] :is(.bb-blatt,.bb-unt){border-radius:12px;padding:20px 24px}.bb[data-form=breit] .bb-blatt{gap:16px}.bb[data-form=breit] .bb-blatt>h2{font-size:var(--t-kopf)}.bb[data-form=breit] .bb-text{font-size:var(--t-gross);line-height:calc(var(--t-gross) + 26px)}.bb[data-form=breit] .bb-zeilen{font-size:var(--t-gross)}.bb[data-form=breit] .bb-ut{max-width:440px}.bb[data-form=breit] .bb-ut .btn{min-height:56px}
+.bb[data-form=breit] .bb-brief{padding-left:64px;background:linear-gradient(90deg,transparent 52px,light-dark(#f0b9b0,#6d4038) 52px 53px,transparent 53px)}
+.bb[data-form=breit]:is([data-seite=letzte],[data-seite=schluss]) .bb-mitte{grid-template-columns:minmax(0,760px);justify-content:center}.bb[data-form=breit][data-seite=letzte] .bb-reiter{display:none!important}
+.bb[data-form=breit] .bb-unten{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);grid-auto-flow:dense;align-items:center;gap:12px 24px;padding:12px 20px 4px}.bb[data-form=breit] :is(.bb-sag,.fuss-kira){display:contents}.bb[data-form=breit] :is(.bb-eben,.meins){grid-column:1/-1;order:-2}.bb[data-form=breit] .meins{max-width:440px;justify-self:center}.bb[data-form=breit] .bb-eben{justify-content:center}.bb[data-form=breit]:is([data-seite=klein],[data-seite=letzte]) .bb-eben{grid-column:1;justify-content:flex-start}
+.bb[data-form=breit] .bb-sag>.bb-kz{grid-column:1;padding-bottom:8px}.bb[data-form=breit] .bb-rat{grid-column:1;justify-content:flex-start;gap:16px}.bb[data-form=breit] .rk{grid-row:auto}.bb[data-form=breit] .bb-tun{grid-column:3}.bb[data-form=breit] .fuss-b{grid-row:auto;justify-self:end;min-width:160px}.bb[data-form=breit] .fuss-b:is(.bb-zur,.rechts){display:none}
+.bb[data-form=breit] .bb-wf{grid-column:1/-1;order:-1;justify-content:flex-end;gap:16px}.bb[data-form=breit] .bb-wf :is(label,input){flex:none}.bb[data-form=breit] .bb-wf input{width:260px}
+.bb[data-form=breit] .bb-zu{place-self:center;width:min(640px,calc(100% - 80px));height:min(100%,480px);margin:0 0 28px}.bb[data-form=breit] .bb-deckel{padding:32px 36px}.bb[data-form=breit] .bb-deckel h1{font-size:var(--t-riesig)}
+.bb[data-form=breit] .bb-dar{inset:auto auto 0 50%;width:min(760px,calc(100% - 48px));transform:translateX(-50%)}.bb[data-form=breit] .bb-df{max-width:440px;justify-self:end}
+@media(min-width:1000px){body[data-sicht=briefing-b].wide #sicht{right:438px}}
+@media(min-width:1700px) and (min-height:900px){.bb[data-form=breit] .bb-text{font-size:var(--t-titel);line-height:calc(var(--t-titel) + 26px)}}
+/* Schmaler Computer oder sehr große Schrift: Die Reiter machen dem Brief Platz, die Seitenzahl steht oben */
+.bb[data-form=breit][data-eng] :is(.bb-blatt,.bb-unt){padding:16px 20px}.bb[data-form=breit][data-eng]:is([data-seite=blatt],[data-seite=klein]) .bb-mitte{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bb[data-form=breit][data-eng]:is([data-seite=blatt],[data-seite=klein]) .bb-reiter{display:none!important}
+
+/* Handy quer: links der Brief, rechts KIRAs Zeilen, unten eine Reihe mit KIRA in der Mitte. Die Unterlage liegt rechts darüber */
+.bb[data-form=quer] .fuss-kira :is(.rk,.fuss-b){grid-row:auto}.bb[data-form=quer] .bb-innen{grid-template:auto minmax(0,1fr) auto/repeat(2,minmax(0,1fr)) 68px repeat(2,minmax(0,1fr));column-gap:12px;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(4px + var(--bot)) max(12px,env(safe-area-inset-left,0px))}.bb[data-form=quer] :is(.bb-unten,.bb-tun,.fuss-kira){display:contents}
+.bb[data-form=quer] .bb-kopf{grid-area:1/1/2/-1;min-height:60px;padding-left:0;padding-block:4px}.bb[data-form=quer] :is(.bb-mitte,.bb-zu){grid-area:2/1/3/4;margin:0 0 8px}.bb[data-form=quer] .bb-sag{grid-area:2/4/3/6;align-content:start;min-height:0;overflow:auto;margin:8px 0;padding:12px 16px;border-radius:16px;background:var(--panel)}.bb[data-form=quer] .bb-innen:not(:has(.bb-sag>:not([hidden]))) :is(.bb-mitte,.bb-zu){grid-column:1/-1}
+.bb[data-form=quer] .bb-mitte{padding:8px;border-radius:16px}.bb[data-form=quer] .bb-blatt{border-radius:12px}.bb[data-form=quer] :is(.bb-tun .btn,.rk,.fuss-b){grid-row:3!important;align-self:center}.bb[data-form=quer] .rk{grid-column:3}.bb[data-form=quer] .fuss-b.rechts{grid-column:2}.bb[data-form=quer] .fuss-b{flex-direction:row;gap:8px}
+.bb[data-form=quer] .bb-tun .btn{grid-column:4;min-height:56px;border-radius:20px;padding:4px 8px}.bb[data-form=quer] .bb-tun .btn+.btn{grid-column:5}.bb[data-form=quer] .bb-tun[data-n="1"] .btn{grid-column:4/6}.bb[data-form=quer] .bb-tun .nein{background:var(--panel)}
+.bb[data-form=quer] .bb-unt{inset:0 0 0 auto;width:42%;min-width:300px;height:100%;padding-top:calc(64px + var(--top));border-radius:0}.bb[data-form=quer] .bb-blatt:has(+.bb-unt[data-auf]){padding-bottom:24px}
+.bb[data-form=quer] .bb-zu{padding:12px 16px 12px 40px}.bb[data-form=quer] .bb-deckel{max-width:none;padding:12px 16px;gap:4px}
+.bb[data-form=quer] .bb-df .btn{min-height:52px}.bb[data-form=quer] :is(.bb-dar,.bb-dar .bb-db){gap:8px}.bb[data-form=quer] .bb-dar{padding-block:12px}
+
+@media(max-height:700px){.bb[data-form=hoch] .bb-unten{gap:8px;padding-top:8px}.bb[data-form=hoch] .bb-sag{gap:8px}.bb[data-form=hoch] .bb-blatt{gap:8px;padding-top:12px}}
+@media(prefers-reduced-motion:reduce){.bb *{transition:none!important}}
+/* Beim Schreiben mit der Handytastatur: Platz für Feld und Knopf, die Vorschläge warten so lange */
+.tast .bb-db:has(#bb-rand) .bb-fragen{display:none}@media(max-height:520px){.bb[data-form=hoch] .bb-db:has(#bb-rand:focus) .bb-fragen{display:none}}
+@media(forced-colors:active){.bb :is(.btn,.fuss-b,.bb-blatt,.bb-unt){border:2px solid CanvasText}.bb-st[data-zu],.bb-deck:not([data-auf]){forced-color-adjust:none}}
+/* Kleines Handy: Der Knopf behält sein ganzes Wort, die Seitenzahl steht daneben in zwei Zeilen */
+@media(max-width:379px){.bb-kopf{gap:4px}.bb-kopf .btn.alt{padding-inline:8px}.bb-wo{font-size:var(--t-klein)}}

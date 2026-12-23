@@ -1,0 +1,340 @@
+// IT-Betrieb: KI-Läufe, Modelle, Rechner. Es spricht Max. Budgets, Quota, Verbrauch, Guthaben und Kaufsperre
+// zeigt das Spiel bei den Finanzen (V.move), diese Bitten passen deshalb auch aus Annas Mund. Format siehe data/FORMAT.md
+V.add('kraft', [
+  { id: 'kraft-agent-laeufe', name: 'Auftrag an KI-Kollegen begleiten', status: 'da',
+    line: 'Du startest einen Auftrag für die KI, siehst, wie weit er ist, und liest das Ergebnis samt Quellen.',
+    order: 'Der Wochenbericht kommt erst am Montag, du brauchst ihn heute. Startest du ihn gleich?',
+    done: 'Gestartet, gearbeitet, abgeliefert. Applaus wollte der KI-Kollege keinen.',
+    type: 'time', data: {
+      q: 'Tipp im richtigen Moment und begleite den Auftrag',
+      act: 'Weiter',
+      steps: ['Auftrag ist gestartet', 'Status: arbeitet', 'Status: fertig', 'Ergebnis ist abgeholt'],
+      speed: 0.8,
+    } },
+
+  { id: 'kraft-budgets', name: 'Ausgabengrenze je KI-Kollege', status: 'bau',
+    line: 'Eine Grenze fürs ganze Team gibt es schon. Eigene Grenzen für jeden KI-Kollegen werden gerade gebaut.',
+    order: 'Geht das KI-Guthaben aus, kauft Macro von selbst nach. Setzt du dafür eine Grenze?',
+    done: 'Jeder hat seine Grenze. Ist das Budget leer, ist Feierabend.',
+    type: 'route', data: {
+      q: 'Teil jedem KI-Kollegen sein Monatsbudget zu, in Hundertern',
+      total: 12,
+      unit: 'Hundertern',
+      lanes: [
+        { n: 'KI für Recherche', need: 4, tip: '2 Aufträge zu je 200 Euro' },
+        { n: 'KI für Angebote', need: 6, tip: '3 Aufträge zu je 200 Euro' },
+        { n: 'KI für Prüfung', need: 2, tip: '1 Auftrag zu 200 Euro' },
+      ],
+    } },
+
+  { id: 'kraft-default-model', name: 'KI für neue Chats festlegen', status: 'da',
+    line: 'Legt fest, mit welcher KI oder welchem KI-Kollegen jedes neue Gespräch beginnt. Du musst nicht jedes Mal wählen.',
+    order: 'Für Angebote willst du die gründlichste KI. Stellst du sie für neue Gespräche ein?',
+    done: 'Nova ist Standard. Sie tut so, als hätte sie nichts anderes erwartet.',
+    type: 'hop', data: {
+      q: 'Mach Nova zum Standard für neue Gespräche',
+      root: 'Einstellungen',
+      levels: [
+        { opts: ['Farben und Schrift', 'Töne und Hinweise', 'KI und KI-Kollegen'], ok: 2 },
+        { opts: ['Standard für neue Gespräche', 'Alte Gespräche löschen', 'Verbrauch ansehen'], ok: 0 },
+        { opts: ['Jedes Mal würfeln', 'Immer mit Nova beginnen', 'Erst einmal schweigen'], ok: 1 },
+      ],
+    } },
+
+  { id: 'kraft-agent-hosts', name: 'Eigene Rechner für die KI nutzen', status: 'da',
+    line: 'Du verbindest einen Rechner per Code, und KI-Kollegen arbeiten darauf. Dein Team kann Zugriff anfragen.',
+    order: 'Jonas braucht einen Rechner für seinen KI-Kollegen. Teilst du dein MacBook mit ihm?',
+    done: 'Alle verbunden. Die KI-Kollegen haben Arbeitsplätze, ganz ohne Stühle.',
+    type: 'memo', data: {
+      q: 'Finde zu jedem Rechner den passenden Code',
+      pairs: [
+        ['Rechner WIEN 7', 'Code WIEN 7'],
+        ['Rechner GRAZ 2', 'Code GRAZ 2'],
+        ['Rechner LINZ 5', 'Code LINZ 5'],
+        ['Rechner TIROL 9', 'Code TIROL 9'],
+      ],
+    } },
+
+  { id: 'kraft-notbremse', name: 'Notbremse für KI-Kollegen', status: 'plan',
+    line: 'Menschen sollen einen KI-Kollegen, eine Abteilung oder alle anhalten können. Die KI löst die Bremse nie selbst.',
+    order: 'Ein KI-Kollege dreht sich im Kreis, andere verschenken Rabatte. Wen hältst du an?',
+    done: 'So klein wie möglich, so groß wie nötig. Lösen darf die Bremse nur ein Mensch.',
+    type: 'sort', data: {
+      q: 'Zieh für jeden Fall die passende Bremse',
+      bins: ['Ein KI-Kollege', 'Eine Abteilung', 'Ganze Firma'],
+      cards: [
+        ['Nur KI-Kollege Byte dreht sich im Kreis', 0],
+        ['Alle KI-Kollegen im Vertrieb geben 90 % Rabatt', 1],
+        ['Fehler in jeder Abteilung zugleich', 2],
+        ['Der ganze Kundenservice antwortet auf Latein', 1],
+        ['Nur KI-Kollegin Luma löscht zu viel', 0],
+        ['In der ganzen Firma fließen Daten ab', 2],
+      ],
+    } },
+
+  { id: 'kraft-first-word-time', name: 'Antwortzeit der KI ablesen', status: 'da',
+    line: 'Zeigt bei jeder KI-Antwort, wie lange es bis zum ersten Wort gedauert hat. So siehst du, welche KI flott ist.',
+    order: 'Im Kundenchat zählt der erste Eindruck. Wie schnell war die schnellste der drei KIs?',
+    done: 'Nach 0,9 Sekunden antwortete Birke. Die anderen haben noch Luft geholt.',
+    type: 'calc', data: {
+      q: 'Wähl die Formel für die kürzeste Wartezeit',
+      head: ['KI', 'Sekunden'],
+      rows: [['Ahorn', '2,4'], ['Birke', '0,9'], ['Linde', '1,7']],
+      label: 'Kürzeste Zeit',
+      opts: ['=MIN(B1:B3)', '=MAX(B1:B3)', '=SUMME(B1:B3)'],
+      ok: 0,
+      result: '0,9',
+    } },
+
+  { id: 'kraft-reauth', name: 'Abgelaufene Anmeldung erneuern', status: 'bau',
+    line: 'Erkennt, wenn eine Anmeldung abgelaufen ist. Neu anmelden muss sich immer der Mensch selbst, nie die KI.',
+    order: 'Die Anmeldung bei Slack ist abgelaufen. Das musst du selbst machen, ich darf nicht.',
+    done: 'Du bist wieder angemeldet, von eigener Hand. Der KI-Kollege hat höflich weggesehen.',
+    type: 'compose', data: {
+      q: 'Stell die neue Anmeldung richtig zusammen',
+      slots: [
+        { n: 'Wer', opts: ['Der KI-Kollege, mit geratenem Passwort', 'Du selbst, es ist dein Konto', 'Wer gerade vorbeikommt'], ok: 1 },
+        { n: 'Wo', opts: ['Auf der echten Anmeldeseite', 'Über den Link in einer fremden Mail', 'Laut durch den Flur gerufen'], ok: 0 },
+        { n: 'Danach', opts: ['Passwort an die Pinnwand hängen', 'Vorsichtshalber alles löschen', 'Der KI-Kollege arbeitet weiter'], ok: 2 },
+      ],
+    } },
+
+  { id: 'kraft-credit-alarm', name: 'Alarm bei leerem KI-Guthaben', status: 'da',
+    line: 'Ist das Guthaben bei einem KI-Anbieter leer, kommt ein Alarm und ein anderer Anbieter springt ein.',
+    order: 'Das KI-Guthaben ist leer, mitten am Vormittag. Lädst du nach, während der Ersatz läuft?',
+    done: 'Nachgeladen, und niemand musste warten. Gemerkt hat es nur, wer die Rechnung bekommt.',
+    type: 'time', data: {
+      q: 'Reagier im richtigen Moment auf den Alarm',
+      act: 'Reagieren',
+      steps: ['Alarm ist angekommen', 'Ersatzanbieter springt ein', 'Guthaben ist nachgeladen', 'Alles läuft wie vorher'],
+      speed: 1.3,
+    } },
+
+  { id: 'kraft-task-bridge', name: 'KI-Antwort landet beim Auftrag', status: 'bau',
+    line: 'Du stellst den Auftrag in Macro, KI-Kollegen erledigen ihn, die Antwort landet am selben Platz.',
+    order: 'Vier Antworten von den KI-Kollegen sind da. Legst du jede zum passenden Auftrag?',
+    done: 'Jede Antwort liegt dort, wo gefragt wurde. Niemand muss sie suchen.',
+    type: 'link', data: {
+      q: 'Bring jede Antwort zu ihrem Auftrag zurück',
+      pairs: [
+        ['Auftrag: Text kürzen', 'Jetzt nur noch 5 Sätze'],
+        ['Auftrag: Fehler suchen', 'Fehler steckt in Zeile 12'],
+        ['Auftrag: Preise prüfen', 'Alle Preise stimmen'],
+        ['Auftrag: Raum suchen', 'Dienstag ist Raum 2 frei'],
+      ],
+    } },
+
+  { id: 'kraft-agent-computer', name: 'KI-Rechner an- und ausschalten', status: 'bau',
+    line: 'KI-Kollegen bekommen abgeschirmte Rechner, die du in Macro startest und stoppst. Der Testbetrieb wird aufgebaut.',
+    order: 'Unsere KI-Kollegin Nova hat Feierabend, ihr Computer läuft noch. Schaltest du ihn aus?',
+    done: 'Rechner aus, Ergebnis da. Der KI-Kollege hat nicht mal Krümel hinterlassen.',
+    type: 'order', data: {
+      q: 'Bring den Rechner vom Start bis zum Feierabend',
+      steps: ['Rechner hochfahren', 'KI-Kollege setzt sich an den Platz', 'KI-Kollegen beim Arbeiten zusehen', 'Fertiges Ergebnis sichern', 'Rechner abschalten'],
+    } },
+
+  { id: 'kraft-quota', name: 'Rest vom KI-Budget messen', status: 'bau',
+    line: 'Misst jede Stunde, wie viel KI-Budget noch übrig ist. Vorhersage und Verteilung fehlen noch.',
+    order: 'Wie viel KI ist diesen Monat schon verbraucht? Siehst du kurz nach?',
+    done: 'Noch fünf Stunden. Bis die Vorhersage fertig ist, rechnest du das selbst aus.',
+    type: 'calc', data: {
+      q: 'Wähl die Formel: Wie viele Stunden reicht das Konto Vertrieb?',
+      head: ['Konto', 'Rest', 'pro Stunde'],
+      rows: [['Vertrieb', '60', '12'], ['Service', '90', '10'], ['Planung', '40', '5']],
+      label: 'Stunden Vertrieb',
+      opts: ['=B1+C1', '=B1*C1', '=B1/C1'],
+      ok: 2,
+      result: '5',
+    } },
+
+  { id: 'kraft-agent-verbrauch', name: 'KI-Budgets auf einen Blick', status: 'plan',
+    line: 'Eine Übersicht soll zeigen, was jedes KI-Konto und jeder KI-Kollege verbraucht und wie viel noch übrig ist.',
+    order: 'Ein KI-Konto ist fast leer, und ein KI-Kollege arbeitet noch damit. Findest du es rechtzeitig?',
+    done: 'Es war das Konto Marketing. Der KI-Kollege zieht um, bevor mitten im Satz Schluss ist.',
+    type: 'find', data: {
+      q: 'Finde das Konto, das fast leer ist und einen KI-Kollegen hat',
+      chips: [['fast leer', 'l'], ['gut gefüllt', 'g'], ['mit KI-Kollege', 'a'], ['ungenutzt', 'u']],
+      items: [
+        ['Vertrieb: 80 % frei, 2 KI-Kollegen', 'ga'],
+        ['Empfang: 3 % frei, ungenutzt', 'lu'],
+        ['Personal: 90 % frei, ungenutzt', 'gu'],
+        ['Projekte: 75 % frei, 3 KI-Kollegen', 'ga'],
+        ['Marketing: 4 % frei, 1 KI-Kollege', 'la'],
+        ['Messe: 2 % frei, ungenutzt', 'lu'],
+        ['Service: 85 % frei, 1 KI-Kollege', 'ga'],
+        ['Finanzen: 95 % frei, ungenutzt', 'gu'],
+      ],
+      target: 4,
+    } },
+
+  { id: 'kraft-model-routing', name: 'Passende KI je Aufgabe wählen', status: 'plan',
+    line: 'Soll für jede Aufgabe die KI aussuchen, die sie gut und günstig löst. Für Kleinkram reicht die kleine.',
+    order: 'Die große KI kostet das Zehnfache der kleinen. Welche Aufgaben sind dir das wert?',
+    done: 'Leichtes ging an die kleine KI, Schweres an die große. Anna hat kurz genickt.',
+    type: 'sort', data: {
+      q: 'Leichtes an die kleine KI, Schweres an die große',
+      bins: ['Kleine KI', 'Große KI'],
+      cards: [
+        ['Ein Datum aus einer Mail lesen', 0],
+        ['Zwei Verträge mit je 80 Seiten vergleichen', 1],
+        ['Einen Tippfehler korrigieren', 0],
+        ['Drei Wörter übersetzen', 0],
+        ['Kniffligen Fehler im Programm suchen', 1],
+        ['Ausschreibung mit 120 Seiten auswerten', 1],
+      ],
+    } },
+
+  { id: 'kraft-ab-screenshot-review', name: 'Zwischen zwei Entwürfen wählen', status: 'bau',
+    line: 'Zwei Entwürfe stehen als Bilder nebeneinander, du wählst einen. Die Wahl wird mit Unterschrift festgehalten.',
+    order: 'Vier Stellen, je zwei Entwürfe, und alle schauen dich an. Welchen nehmen wir jeweils?',
+    done: 'Alles entschieden und unterschrieben. Keiner kann später sagen, es war anders besprochen.',
+    type: 'judge', data: {
+      q: 'Wähl bei jedem Paar die bessere Variante',
+      yes: 'Variante B', no: 'Variante A',
+      cases: [
+        { t: 'Der Knopf „Speichern“', d: 'A: gut sichtbar unter dem Text. B: halb hinter einem Bild versteckt.', ok: false, why: 'Einen Knopf sollte man finden können.' },
+        { t: 'Die Überschrift', d: 'A: hellgrau auf weiß, kaum zu lesen. B: dunkel auf hell, gut zu lesen.', ok: true, why: 'Überschriften sind zum Lesen da.' },
+        { t: 'Die Liste am Handy', d: 'A: Text läuft rechts aus dem Bild. B: Text passt genau in die Breite.', ok: true, why: 'B passt aufs Handy, A nur auf den Beamer.' },
+        { t: 'Die Fehlermeldung', d: 'A: „Datei zu groß, bitte verkleinern.“ B: „Fehler 7.“', ok: false, why: 'A sagt, was zu tun ist.' },
+      ],
+    } },
+
+  { id: 'kraft-auto-model-list', name: 'Neue KIs erscheinen von selbst', status: 'plan',
+    line: 'Neue KIs sollen von selbst in der Auswahl auftauchen und entfernte verschwinden. Niemand pflegt mehr Listen.',
+    order: 'Neue KIs kommen, alte werden abgeschaltet. Welche nehmen wir in die Auswahl?',
+    done: 'Die Auswahl ist aktuell, und niemand musste die Liste von Hand pflegen.',
+    type: 'catch', data: {
+      q: 'Fang die neuen KIs für die Auswahl',
+      good: ['Neu: Ahorn 4', 'Neu: Birke 3', 'Neu: Linde 2', 'Neu: Kiefer 5'],
+      bad: ['Entfernt: Eiche 1', 'Entfernt: Erle 1', 'Entfernt: Buche 1'],
+      need: 6,
+    } },
+
+  { id: 'kraft-resource-locks', name: 'Besetzt-Schild für Dateien', status: 'bau',
+    line: 'KI-Kollegen sperren eine gemeinsame Liste oder Datei, bevor sie daran arbeiten. Das gibt es erst als Entwurf.',
+    order: 'An der Preisliste arbeiten auch KI-Kollegen. Sperrst du sie, bevor ihr euch überschreibt?',
+    done: 'Die Sperre steht. Bis du fertig bist, ändert niemand sonst die Preisliste.',
+    type: 'slot', data: {
+      q: 'Leg deine Sperre für die Preisliste in eine freie Lücke',
+      rule: '3 Stunden, Dienstag zwischen 11 und 16 Uhr',
+      days: ['Mo', 'Di', 'Mi'],
+      from: 8,
+      busy: [[0, 8, 10], [0, 14, 16], [1, 8, 9], [1, 11, 13], [2, 8, 12], [2, 15, 16]],
+      len: 3,
+      want: [1, 11, 16],
+    } },
+
+  { id: 'kraft-abnahme-automatik', name: 'Neues automatisch testen lassen', status: 'plan',
+    line: 'Wird ein Programmteil neu veröffentlicht, soll er automatisch getestet werden. Der Beleg steht in der Übersicht.',
+    order: 'Heute geht eine neue Programmfassung raus. Bringst du den Test in die richtige Reihenfolge?',
+    done: 'Getestet, belegt, eingetragen. Beim nächsten Mal startet der Test von selbst.',
+    type: 'order', data: {
+      q: 'Ordne den Weg von der Veröffentlichung bis zum Beleg',
+      steps: ['Neue Fassung wird veröffentlicht', 'Test startet von selbst', 'Test prüft die neue Fassung', 'Ergebnis wird zum Beleg', 'Beleg steht in der Übersicht'],
+    } },
+
+  { id: 'kraft-firmen-canvas', name: 'Die ganze Firma als Landkarte', status: 'plan',
+    line: 'Eine Karte zum Zoomen soll Rechner, KI-Kollegen und Rollen zeigen. Kommentare gehen an den Zuständigen.',
+    order: 'KI-Kollegin Luma im Kundenservice schreibt zu lange Antworten. Sagst du ihr das direkt dort?',
+    done: 'Der Wunsch hängt direkt bei Luma und geht an den, der für sie zuständig ist.',
+    type: 'hop', data: {
+      q: 'Zoom zu Luma und lass einen Kommentar da',
+      root: 'Ganze Firma',
+      levels: [
+        { opts: ['Abteilung Kundenservice', 'Abteilung Vertrieb', 'Abteilung Finanzen'], ok: 0 },
+        { opts: ['Drucker, Status: beleidigt', 'KI-Kollege Byte, Status: ruht', 'KI-Kollegin Luma, Status: arbeitet'], ok: 2 },
+        { opts: ['Luma von der Karte löschen', 'Kommentar: „Bitte kürzer antworten“', 'Wieder ganz herauszoomen'], ok: 1 },
+      ],
+    } },
+
+  { id: 'kraft-cleanup', name: 'Altlasten regelmäßig aufräumen', status: 'plan',
+    line: 'Vergessene Rechner, volle Speicher und alte Zwischenstände sollen regelmäßig aufgeräumt werden. Das schafft Platz.',
+    order: 'Der Speicher ist fast voll. Was niemandem mehr gehört, darf weg. Gibst du das Löschen frei?',
+    done: 'Drei Altlasten weniger. Der Speicher hat wieder Luft, und nichts Wichtiges fehlt.',
+    type: 'mark', data: {
+      q: 'Streich alles, was verwaist ist',
+      mode: 'weg',
+      text: 'Auf der Liste stehen der laufende Server, ein [[verwaister Rechner]], die Sicherung von heute, ein [[verwaister Zwischenstand]], die Kundenliste und ein [[verwaistes Testsystem]].',
+    } },
+
+  { id: 'kraft-spend-lock', name: 'KI kauft nur mit Zustimmung nach', status: 'plan',
+    line: 'KI-Kollegen sollen kein KI-Budget nachkaufen, solange kein Mensch zustimmt. Bis dahin bleibt die Kasse zu.',
+    order: 'Vier KI-Kollegen wollen Budget nachkaufen. Wer hat dafür wirklich ein Ja von uns?',
+    done: 'Gekauft wurde nur mit dem Ja eines Menschen. Der Rest teilt, was da ist.',
+    type: 'judge', data: {
+      q: 'Lass nur Käufe durch, denen ein Mensch zugestimmt hat',
+      yes: 'Kaufen', no: 'Sperren',
+      cases: [
+        { t: 'KI-Kollege Turing will nachkaufen', d: 'Sein Budget ist leer. Einen Menschen hat er nicht gefragt.', ok: false, why: 'Ohne Ja eines Menschen bleibt die Kasse zu.' },
+        { t: 'KI-Kollege Byte will das Doppelte', d: 'Ein anderer KI-Kollege fand die Idee gut, ein Mensch weiß von nichts.', ok: false, why: 'KI-Kollegen können einander keinen Kauf erlauben.' },
+        { t: 'KI-Kollegin Luma will nachkaufen', d: 'Anna, ein Mensch, hat den Kauf gelesen und Ja gesagt.', ok: true, why: 'Ein Mensch hat zugestimmt.' },
+        { t: 'KI-Kollege Kiwi will nachkaufen', d: 'Er hat Anna gefragt. Die Antwort steht noch aus.', ok: false, why: 'Keine Antwort ist noch kein Ja.' },
+      ],
+    } },
+
+  { id: 'kraft-health-repair', name: 'Störungen von selbst beheben', status: 'plan',
+    line: 'Soll regelmäßig prüfen, ob Programme und digitale Arbeitsplätze laufen, und Störungen gleich beheben.',
+    order: 'Unsere Suche ist seit heute früh träge. Bringst du ihre Werte zurück in den grünen Bereich?',
+    done: 'Die Suche läuft wieder rund, bevor der Kundenservice anrufen konnte.',
+    type: 'mix', data: {
+      q: 'Bring alle Werte der Suche in den grünen Bereich',
+      sliders: [
+        { n: 'Temperatur', lo: 30, hi: 50, start: 94, low: 'eingefroren', high: 'überhitzt' },
+        { n: 'Arbeitsspeicher', lo: 45, hi: 70, start: 5, low: 'viel zu knapp', high: 'verschwendet' },
+        { n: 'Tempo', lo: 55, hi: 75, start: 12, low: 'schläft fast', high: 'überdreht' },
+      ],
+    } },
+
+  { id: 'kraft-merge-train', name: 'Eine Änderung nach der anderen', status: 'bau',
+    line: 'Änderungen am Programm rollen wie Waggons einzeln durch die Prüfung. Jeder Bereich hat einen festen Zuständigen.',
+    order: 'Der Zug mit den Änderungen am Programm fährt gleich ab. Was darf mit, was bleibt stehen?',
+    done: 'Der Zug ist eingefahren, Waggon für Waggon. Entgleist ist nichts.',
+    type: 'catch', data: {
+      q: 'Fang nur die Waggons, die mitfahren dürfen',
+      good: ['Alle Tests bestanden', 'Geprüft und fertig', 'Test ist grün', 'Prüfung geschafft'],
+      bad: ['Test gescheitert', 'Noch ungeprüft', 'Test ist rot'],
+      need: 5,
+    } },
+
+  { id: 'kraft-negative-tests', name: 'Probeeinbruch ins eigene System', status: 'plan',
+    line: 'Tests sollen absichtlich Verbotenes versuchen. Scheitern sie, weißt du, dass die Tür wirklich zu ist.',
+    order: 'Wir rütteln heute selbst an unseren Türen. Was muss scheitern, damit du nachts ruhig schläfst?',
+    done: 'Jeder Einbruch ist gescheitert. So gern verliert man selten.',
+    type: 'sort', data: {
+      q: 'Entscheide, welcher Versuch scheitern muss',
+      bins: ['Muss scheitern', 'Darf klappen'],
+      cards: [
+        ['Fremden Bereich heimlich öffnen', 0],
+        ['Eigenen Bereich öffnen', 1],
+        ['Mit abgelaufenem Budget starten', 0],
+        ['Ohne Erlaubnis etwas löschen', 0],
+        ['Mit gültigem Budget starten', 1],
+        ['Den eigenen Bericht lesen', 1],
+      ],
+    } },
+
+  { id: 'kraft-no-change-plan', name: 'Nur neu planen, wenn nötig', status: 'plan',
+    line: 'Hat sich nichts geändert, soll die KI gar nicht erst neu planen. Das spart KI-Budget.',
+    order: 'Jeden Morgen plant die KI alles neu, auch wenn nichts war. Wann lohnt sich das wirklich?',
+    done: 'Zweimal nichts getan und genau richtig gelegen. In Besprechungen gelingt das selten.',
+    type: 'judge', data: {
+      q: 'Lass den Plan stehen, wenn sich nichts geändert hat',
+      yes: 'Plan bleibt', no: 'Neu planen',
+      cases: [
+        { t: 'Planung am Montag', d: 'Keine neue Aufgabe, keine neue Frist, alles wie gestern.', ok: true, why: 'Nichts neu, also bleibt die KI aus.' },
+        { t: 'Planung am Dienstag', d: 'Über Nacht sind drei dringende Aufgaben eingetroffen.', ok: false, why: 'Neue Aufgaben brauchen einen neuen Plan.' },
+        { t: 'Planung am Mittwoch', d: 'Eine Frist wurde auf heute vorgezogen.', ok: false, why: 'Andere Frist, anderer Plan.' },
+        { t: 'Planung am Donnerstag', d: 'Alle Aufgaben und Fristen sind gleich geblieben.', ok: true, why: 'Alles beim Alten, KI-Budget gespart.' },
+      ],
+    } },
+
+  { id: 'kraft-new-company', name: 'Neue Firma anlegen', status: 'plan',
+    line: 'Für eine neue Firma soll automatisch ein eigener Arbeitsbereich mit eigenen Zugängen eingerichtet werden.',
+    order: 'Wir gründen eine Tochterfirma. Verbindest du, was zu ihr gehört? Alpenblick bleibt getrennt.',
+    done: 'Eigener Bereich, eigene Zugänge, klare Grenze. Fehlt nur noch das Türschild.',
+    type: 'draw', data: {
+      q: 'Verbinde die neue Firma mit allem, was ihr gehört',
+      nodes: [[50, 18, 'Neue Firma'], [50, 50, 'Arbeitsbereich'], [16, 82, 'Zugänge'], [50, 82, 'KI-Kollegen'], [84, 82, 'Ablage'], [16, 18, 'Alpenblick']],
+      edges: [[0, 1], [1, 2], [1, 3], [1, 4]],
+    } },
+]);
