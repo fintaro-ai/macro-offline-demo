@@ -906,9 +906,8 @@ thread exceptions; older inlined readers ignore them.
 
 Open a thread from your contributed mailbox and choose **Exclude thread from CRM**
 beside sharing in its menu (the title menu on desktop, the thread menu on phone).
-The desktop header also has an exclusion icon immediately before the reminder
-bell; an excluded thread offers **Remove from excluded threads**, even after
-mailbox sharing is turned off. Both surfaces disable exclusion with a reason for another member’s thread, an unshared
+An excluded thread offers **Remove from excluded threads** there, even after
+mailbox sharing is turned off. Both menus disable exclusion with a reason for another member’s thread, an unshared
 mailbox, or unavailable privacy state. The phone header keeps its existing
 title and Info controls. This stops
 sharing your copy through CRM, including mail already contributed, on the next
