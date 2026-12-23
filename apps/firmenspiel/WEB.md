@@ -32,6 +32,7 @@ Ohne GitHub geht jeder Anbieter für statische Dateien. `sw.js` darf er höchste
 
 ## Was die App kann
 
+- **Ältere Handys:** Das Spiel läuft ab iOS 16.4 und Chrome 111. Browser ohne `light-dark()` (iPhone vor iOS 17.5) laden über `start.js` eine zweite, umgewandelte Stildatei. Noch ältere sehen statt einer leeren Seite einen Satz. Prüfen: `node tools/web/aelter-test.js <Web-Ordner>`. Echte alte Geräte sind nicht getestet.
 - **Installieren:** Android und Computer über den Browser, iPhone und iPad über eine kurze Anleitung in Bildern. Sie passt sich an: Safari ab Fassung 26 versteckt „Teilen“ hinter drei Punkten. Fragt ein Android-Browser nicht von selbst, zeigt dieselbe Stelle den Weg über sein Menü. Gefragt wird nach dem ersten Erfolg, höchstens dreimal, abschaltbar. Der feste Platz ist im Menü und im Blatt „Ansicht“.
 - **Ohne Netz:** Das Grundgerüst (unter 6 MB) liegt nach dem ersten Besuch auf dem Gerät. Bilder, Macro und Stimmen kommen beim Benutzen dazu. Dazu holt die App nach etwa zwölf Sekunden im Hintergrund die Bildschirme der nächsten Aufträge, damit niemand ohne Netz vor leeren Bildschirmen sitzt: im WLAN alle Aufträge der KI-Kollegen (rund 9 MB), ohne Angabe zum Netz nur den ersten je KI-Kollege (rund 3 MB), im Mobilfunk und beim Datensparen nichts. iPhones sagen nicht, welches Netz sie benutzen. Unter „Für unterwegs“ holt man sie ganz, mit Größe, Fortschritt und Abbrechen.
 - **Neue Fassung:** Im Hintergrund geladen, dann ein Hinweis mit einem Knopf. Nie ein Neuladen mitten im Spiel. Nur geänderte Dateien werden geholt. Reißt das Netz dabei ab, versucht es die App von selbst noch dreimal.
@@ -67,7 +68,7 @@ npm run android    # überall mit Android Studio: legt das Projekt an und öffne
 npm run neu        # nach jedem neuen Bau der Web-Fassung
 ```
 
-Du brauchst Node 24 oder neuer. Die App läuft ab iOS 16 und Android 8. In der App liegt alles von Anfang an auf dem Gerät, darum gibt es dort keinen Service Worker und kein „Für unterwegs“. `anpassen.mjs` trägt App-Zeichen, Startbild und die Begründung für das Mikrofon ein.
+Du brauchst Node 24 oder neuer. Die App läuft ab iOS 16.4 und auf Android mit aktuellem Browserbaustein (Chrome 111 oder neuer). In der App liegt alles von Anfang an auf dem Gerät, darum gibt es dort keinen Service Worker und kein „Für unterwegs“. `anpassen.mjs` trägt App-Zeichen, Startbild und die Begründung für das Mikrofon ein.
 
 Vor dem Einreichen klären:
 

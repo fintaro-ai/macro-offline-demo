@@ -1,7 +1,7 @@
 {
   "name": "kira-web-bau",
   "private": true,
-  "description": "Nur für tools/web.sh: verkleinert die Skripte der Web-Fassung. Im Spiel selbst steckt nichts davon",
+  "description": "Nur für tools/web.sh: verkleinert die Skripte der Web-Fassung und wandelt die Stile für ältere Browser um. Im Spiel selbst steckt nichts davon",
   "license": "AGPL-3.0-only",
-  "devDependencies": { "esbuild": "0.28.2" }
+  "devDependencies": { "esbuild": "0.28.2", "lightningcss": "1.33.0" }
 }

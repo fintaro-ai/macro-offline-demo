@@ -124,6 +124,13 @@ alles = [f'/* {s} */\n' + adressen(lese(f'{Z}/{s}'), os.path.dirname(s), 'css') 
 for f in list(dateien(f'{Z}/css')):
     if f.endswith('.css'): os.remove(f'{Z}/css/{f}')
 shutil.rmtree(f'{Z}/css/sicht', ignore_errors=True); schreibe(f'{Z}/css/spiel.css', '\n'.join(alles))
+# Ältere Browser (iPhone vor iOS 17.5) kennen light-dark() nicht: eine zweite Stildatei, die nur sie laden (start.js)
+AELTER = os.path.isdir(f'{HIER}/node_modules/lightningcss')
+if AELTER:
+    r = subprocess.run(['node', f'{HIER}/aeltere.js', f'{Z}/css/spiel.css', f'{Z}/css/aelter.css'], capture_output=True, text=True)
+    if r.returncode: sys.exit('Stile für ältere Browser gingen schief:\n' + r.stderr[:600])
+    print(r.stdout.strip())
+else: print('ACHTUNG: Stile für ältere Browser fehlen, npm install --prefix tools/web')
 
 # ---------- 4. Pfade in den mitgelieferten Bauskripten
 q = f'{Z}/macro/kira/quelle'
@@ -177,7 +184,7 @@ schreibe(f'{Z}/index.html', seite[:a] + '\n' + kopf.replace('@@SICHT@@', sicht).
 # ---------- 7. Fassung: Prüfsumme über alles, was ausgeliefert wird. Gleicher Inhalt, gleiche Fassung, kein unnötiger Hinweis auf Neues
 if os.path.isfile(f'{Z}/thumb.jpg'): os.replace(f'{Z}/thumb.jpg', f'{Z}/app/bilder/teilen.jpg')  # Vorschau beim Teilen, sonst nirgends gebraucht
 VORLAGE = lese(f'{HIER}/sw.js'); summe = {f: hashlib.sha256(open(f'{Z}/{f}', 'rb').read()) for f in dateien(Z)}
-fassung = hashlib.sha256(''.join(f + summe[f].hexdigest() for f in sorted(summe)).encode() + VORLAGE.encode()).hexdigest()[:10]
+fassung = hashlib.sha256(''.join(f + summe[f].hexdigest() for f in sorted(summe)).encode() + VORLAGE.encode() + lese(f'{HIER}/start.js').encode()).hexdigest()[:10]
 heute = datetime.date.today().isoformat()
 try: alt = json.loads(lese(f'{ZIEL}/fassung.json')); heute = alt['datum'] if alt['fassung'] == fassung else heute
 except (OSError, KeyError, ValueError): pass
@@ -185,7 +192,10 @@ h8 = lambda f: summe[f].hexdigest()[:8]
 laden = ''.join(f'<script src="{s}?f={h8(s)}" defer></script>\n' for s in buendel).strip()  # die Prüfsumme in der Adresse hält alte Fassungen aus dem Zwischenspeicher des Browsers fern
 erste = 'js/sicht/zuschauen.js'  # damit beginnt jeder, der zum ersten Mal kommt (V.sicht.empfohlen)
 vorab = f'<link rel="preload" as="script" href="{erste}?f={h8(erste)}">\n' if erste in einzeln else ''
-s = lese(f'{Z}/index.html').replace('<link rel="stylesheet"', vorab + '<link rel="stylesheet"', 1).replace('@@SKRIPTE@@', laden).replace('@@FASSUNG@@', fassung).replace('@@DATUM@@', heute).replace('css/spiel.css', f'css/spiel.css?f={h8("css/spiel.css")}')
+if AELTER:
+    t = klein(lese(f'{HIER}/start.js').replace('@@AELTER@@', f'css/aelter.css?f={h8("css/aelter.css")}')); schreibe(f'{Z}/js/start.js', t); summe['js/start.js'] = hashlib.sha256(t.encode())
+start = f'\n<script src="js/start.js?f={h8("js/start.js")}"></script>' if AELTER else ''
+s = lese(f'{Z}/index.html').replace('<link rel="stylesheet"', vorab + '<link rel="stylesheet"', 1).replace('@@SKRIPTE@@', laden).replace('@@FASSUNG@@', fassung).replace('@@DATUM@@', heute).replace('<link rel="stylesheet" href="css/spiel.css">', f'<link rel="stylesheet" href="css/spiel.css?f={h8("css/spiel.css")}">{start}')
 offen = re.findall(r'@@\w+@@', s)
 if offen: sys.exit(f'Platzhalter übrig: {offen}')
 schreibe(f'{Z}/index.html', s); summe['index.html'] = hashlib.sha256(s.encode()); schreibe(f'{Z}/fassung.json', json.dumps({'fassung': fassung, 'datum': heute})); schreibe(f'{Z}/.nojekyll', '')
@@ -193,7 +203,7 @@ schreibe(f'{Z}/index.html', s); summe['index.html'] = hashlib.sha256(s.encode())
 # ---------- 8. Service Worker mit der Liste aller Dateien, ihren Prüfsummen und Größen
 NIE = re.compile(r'^(sw\.js|fassung\.json|\.nojekyll|404\.html)$|^app/zeichen/start-|^app/bilder/|^macro/kira/(quelle/|AENDERUNGEN)|/OFL')
 g = lambda f: os.path.getsize(f'{Z}/{f}'); liste = {f: [h8(f), g(f)] for f in sorted(summe) if not NIE.search(f)}
-grund = ['index.html', 'manifest.webmanifest', 'css/spiel.css', *buendel, *einzeln, *(f for f in liste if f.startswith('css/fonts/') and 'ext' not in f), *(f for f in liste if re.fullmatch(r'app/zeichen/(zeichen-(192|512)|apfel-180)\.png', f)), *(f for f in liste if f.startswith('img/')), 'lizenzen.html', 'LIZENZEN.txt']
+grund = ['index.html', 'manifest.webmanifest', 'css/spiel.css', 'js/start.js', *buendel, *einzeln, *(f for f in liste if f.startswith('css/fonts/') and not re.search(r'inter-latin-ext', f)), *(f for f in liste if re.fullmatch(r'app/zeichen/(zeichen-(192|512)|apfel-180)\.png', f)), *(f for f in liste if f.startswith('img/')), 'lizenzen.html', 'LIZENZEN.txt']
 grund = [f for f in dict.fromkeys(grund) if f in liste]
 if sum(map(g, grund)) > 6e6:  # Bilder nach Größe weglassen, bis das Grundgerüst klein genug ist. Sie kommen dann beim ersten Ansehen dazu
     for f in sorted((f for f in grund if f.startswith('img/')), key=g, reverse=True):
