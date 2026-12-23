@@ -257,9 +257,11 @@
 
 /* --- a picture's own movements --- */
 
-.demo-pic-ring {
+/* On the tile inside the piece, whose own animation is its coming in: it
+   rings once it is there. */
+.demo-pic-ring .demo-pic-tile {
   animation: demo-pic-ring 1300ms ease-out infinite;
-  animation-delay: 1200ms;
+  animation-delay: calc(1040ms + var(--at) * 190ms);
 }
 
 @keyframes demo-pic-ring {
@@ -281,7 +283,7 @@
 @media (prefers-reduced-motion: reduce) {
   .demo-pic-piece,
   .demo-pic-tick,
-  .demo-pic-ring {
+  .demo-pic-ring .demo-pic-tile {
     animation: none;
   }
 }

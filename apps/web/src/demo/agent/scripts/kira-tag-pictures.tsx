@@ -241,15 +241,16 @@ export function commentPicture(text: Text) {
   );
 }
 
-/** Five points, and which of them are done. */
+/** Five points, and which of them are done before the act ticks the next. */
 export function startPicture(text: Text) {
   const points = [
     { label: { de: 'Was Kira darf', en: 'What Kira may do' }, done: true },
     { label: { de: 'Kaffeemühle', en: 'Coffee grinder' }, done: true },
-    { label: { de: 'Filialliste', en: 'Branch list' }, done: true },
+    { label: { de: 'Filialliste', en: 'Branch list' }, done: false },
     { label: { de: 'Tablets', en: 'Tablets' }, done: false },
     { label: { de: 'Ansprechperson', en: 'Contact' }, done: false },
   ];
+  const ready = points.filter(({ done }) => done);
   return (
     <Picture>
       <Sheet at={0} enter="left" class="w-[17em]">
@@ -273,8 +274,8 @@ export function startPicture(text: Text) {
         </For>
       </Sheet>
       <Piece at={6} enter="pop" class="demo-pic-count">
-        <span>3</span>
-        <span class="opacity-50">/5</span>
+        <span>{ready.length}</span>
+        <span class="opacity-50">/{points.length}</span>
       </Piece>
     </Picture>
   );

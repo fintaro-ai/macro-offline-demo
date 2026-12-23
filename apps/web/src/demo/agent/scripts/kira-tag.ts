@@ -7,7 +7,9 @@
 import { KIRA_DAY_ROUTES as ROUTES } from '../../seed/kira-day/routes';
 import {
   assistantAsks,
+  assistantComments,
   assistantSumsUp,
+  callEnds,
   endDay,
   startDay,
   technicianAnswers,
@@ -123,6 +125,10 @@ const WHO_WAITS: ShowAct = {
   cardTitle: { de: 'Ein Tag mit Kira', en: 'A day with Kira' },
   clock: { de: 'In der Früh', en: 'In the morning' },
   status: 'demo',
+  benefit: {
+    de: 'Auf einen Blick: wer wartet, und was du entscheidest.',
+    en: 'At a glance: who is waiting, and what you decide.',
+  },
   picture: dayPicture,
   enter: 'iris',
   opening: [
@@ -146,10 +152,6 @@ const WHO_WAITS: ShowAct = {
       de: 'Frag mich, *wer auf dich wartet*.',
       en: 'Ask me *who is waiting for you*.',
     },
-    context: {
-      de: 'Es ist in der Früh. Du willst wissen, was ansteht.',
-      en: 'It is early. You want to know what is up.',
-    },
     given: ({ store }) => startDay(store),
     practice: ASK_ABOUT_A_CUSTOMER,
   },
@@ -158,7 +160,7 @@ const WHO_WAITS: ShowAct = {
     ...openAlone(ASSISTANT_ROUTE, ASSISTANT),
   ],
   play: (tools) => {
-    const { say, closer, heard } = tools;
+    const { say, closer, heard, yours } = tools;
     const customer = shows(tools, {
       de: 'Drei Fragen zum Umstieg, Antwort',
       en: 'Three questions about the move, answer',
@@ -172,8 +174,8 @@ const WHO_WAITS: ShowAct = {
       en: 'Decided in the team yesterday',
     });
     const lastDecision = shows(tools, {
-      de: 'Neue Anleitungen probieren wir',
-      en: 'We try new instructions',
+      de: 'Jede Filiale bekommt eine Ansprechperson',
+      en: 'Every branch gets one contact person',
     });
     const mail = byRole(
       'link',
@@ -183,6 +185,7 @@ const WHO_WAITS: ShowAct = {
       }),
       { contains: true }
     );
+    const tablets = shows(tools, QUESTIONS.tablets);
     return [
       say(
         {
@@ -191,8 +194,13 @@ const WHO_WAITS: ShowAct = {
         },
         'point'
       ),
-      ...ask(
-        tools.text({ de: 'Wer wartet auf mich?', en: 'Who is waiting for me?' })
+      ...yours(
+        ask(
+          tools.text({
+            de: 'Wer wartet auf mich?',
+            en: 'Who is waiting for me?',
+          })
+        )
       ),
       waitFor({ target: customer, timeoutMs: ANSWER_MS }),
       closer(customer),
@@ -215,7 +223,7 @@ const WHO_WAITS: ShowAct = {
       }),
       ...point(decided),
       moveTo(lastDecision),
-      heard(),
+      closer(customer),
       say(
         {
           de: 'Die Rösterei zuerst. *Ein Klick*, und die Mail ist offen.',
@@ -223,10 +231,15 @@ const WHO_WAITS: ShowAct = {
         },
         'nod'
       ),
-      closer(customer),
-      moveTo(mail),
+      ...light(customer, 0),
+      ...yours([
+        moveTo(mail),
+        pause(LOOK_MS),
+        click(mail, { label: 'open the mail' }),
+      ]),
+      waitFor({ target: tablets, idle: true, timeoutMs: ANSWER_MS }),
       heard(),
-      click(mail, { label: 'open the mail' }),
+      closer(tablets, { zoom: 1.3 }),
     ];
   },
 };
@@ -264,7 +277,7 @@ const POINT_BY_POINT: ShowAct = {
   },
   prepare: (tools) => openAlone(ROUTES.mail, shows(tools, DRAFT.startOpen)),
   play: (tools) => {
-    const { say, closer, tick } = tools;
+    const { say, closer, tick, yours } = tools;
     const added = shows(tools, TALK_TODAY);
     /** The film shows it once the draft is complete (`YOUR_YES`). */
     const oneMorePoint = [
@@ -272,7 +285,7 @@ const POINT_BY_POINT: ShowAct = {
         de: 'Fehlt dir etwas? *Sag es mir*, ich schreibe es dazu.',
         en: 'Anything missing? *Tell me*, and I will add it.',
       }),
-      ...rewriteSteps(tools, ONE_MORE_POINT, added),
+      ...yours(rewriteSteps(tools, ONE_MORE_POINT, added)),
       ...point(added),
     ];
     return [
@@ -320,6 +333,7 @@ const PASS_IT_ON: ShowAct = {
   id: 'weitergeben',
   title: { de: 'Frage weitergeben', en: 'Pass it on' },
   clock: { de: 'Am Vormittag', en: 'Later that morning' },
+  time: '10:20',
   status: 'today',
   benefit: {
     de: 'Frage, Antwort und Aufgabe stehen beisammen.',
@@ -349,7 +363,7 @@ const PASS_IT_ON: ShowAct = {
   },
   prepare: () => openAlone(ROUTES.channel, CHANNEL_COMPOSER),
   play: (tools) => {
-    const { say, closer, tick } = tools;
+    const { say, closer, tick, yours, later } = tools;
     const question = shows(tools, {
       de: 'auch auf den Tablets der Rösterei',
       en: 'also run on the roastery’s tablets',
@@ -360,35 +374,40 @@ const PASS_IT_ON: ShowAct = {
     });
     return [
       closer(COMPOSER_START, { zoom: 1.35 }),
-      ...mentionSteps('technik', 'Technik'),
-      // The menu leaves no space behind the name.
-      type(
-        tools.text({
-          de: ' Läuft der Assistent auch auf den Tablets der Rösterei? Schaust du bitte nach? Danke!',
-          en: ' Does the assistant also run on the roastery’s tablets? Could you check, please? Thanks!',
-        }),
-        {
-          target: CHANNEL_COMPOSER,
-          pace: 'swift',
-          label: 'write the question',
-        }
-      ),
-      press('Enter', { label: 'send the question' }),
+      ...yours([
+        ...mentionSteps('technik', 'Technik'),
+        // The menu leaves no space behind the name.
+        type(
+          tools.text({
+            de: ' Läuft der Assistent auch auf den Tablets der Rösterei? Schaust du bitte bis 14 Uhr nach?',
+            en: ' Does the assistant also run on the roastery’s tablets? Could you check by 2 pm, please?',
+          }),
+          {
+            target: CHANNEL_COMPOSER,
+            pace: 'swift',
+            label: 'write the question',
+          }
+        ),
+        press('Enter', { label: 'send the question' }),
+      ]),
       waitFor({ target: question }),
       say({
         de: 'Dein Satz wird zur Aufgabe: *was, wer, bis wann*.',
         en: 'Your sentence becomes a task: *what, who, by when*.',
       }),
-      ...taskOfMessage(tools, question, {
-        de: 'Tablet-Frage beantworten, bis 14:00',
-        en: 'Answer the tablet question, by 2 pm',
-      }),
+      ...yours(
+        taskOfMessage(tools, question, {
+          de: 'Tablet-Frage beantworten, bis 14 Uhr',
+          en: 'Answer the tablet question, by 2 pm',
+        })
+      ),
       call(technicianTypes, { label: 'the technician types' }),
       say({
         de: 'Etwas später steht die *Antwort* da, direkt darunter.',
         en: 'A little later the *answer* is there, right below.',
       }),
       pause(TYPING_MS),
+      later(18),
       call(({ store }) => technicianAnswers(store), {
         label: 'the technician answers',
       }),
@@ -404,6 +423,7 @@ const YOUR_YES: ShowAct = {
   id: 'dein-ja',
   title: { de: 'Du entscheidest', en: 'You decide' },
   clock: { de: 'Am Vormittag', en: 'Later that morning' },
+  time: '11:05',
   status: 'demo',
   benefit: {
     de: 'Du gibst einen Punkt frei. Den Rest habe ich vorbereitet.',
@@ -425,8 +445,8 @@ const YOUR_YES: ShowAct = {
       en: 'Say yes or no *before* anything is promised.',
     },
     context: {
-      de: 'Eine Rösterei steigt um. Sie will *klein anfangen*.',
-      en: 'A roastery is moving. It wants to *start small*.',
+      de: 'Eine Rösterei hat drei Fragen. Zwei sind *beantwortet*.',
+      en: 'A roastery has three questions. Two are *answered*.',
     },
     given: ({ store }) => untilAnswered(store),
     suggested: true,
@@ -438,12 +458,12 @@ const YOUR_YES: ShowAct = {
     waitFor({ target: byData('agent-card', 'agent-request'), idle: true }),
   ],
   play: (tools) => {
-    const { say, closer, wide, tick, cut, context } = tools;
+    const { say, closer, wide, tick, cut, yours, context } = tools;
     const card = byData('agent-card', 'agent-request');
+    const picture = byRole('img', context.t('agentRequests.screenshotLabel'), {
+      within: card,
+    });
     const details = byData('request-details');
-    const branches = byText(
-      tools.text({ de: '3 statt 8', en: '3 instead of 8' })
-    );
     const effect = byText(/^(Ändern: trägt|Change: puts)/);
     const added = shows(tools, TALK_TODAY);
     const approve = byRole('button', context.t('demoSynclogin.reqApprove'));
@@ -453,16 +473,18 @@ const YOUR_YES: ShowAct = {
         de: 'Noch ein Punkt? *Sag ihn mir*, ich schreibe ihn dazu.',
         en: 'One more point? *Tell me*, and I will add it.',
       }),
-      ...rewriteSteps(tools, ONE_MORE_POINT, added),
+      ...yours(rewriteSteps(tools, ONE_MORE_POINT, added)),
       ...point(added),
       say({
         de: 'Passt. Du liest drüber und *schickst ab*.',
         en: 'All good. You read it over and *send it*.',
       }),
       closer(SEND, { zoom: 1.2 }),
-      moveTo(SEND),
-      pause(LOOK_MS),
-      click(SEND, { label: 'send the reply' }),
+      ...yours([
+        moveTo(SEND),
+        pause(LOOK_MS),
+        click(SEND, { label: 'send the reply' }),
+      ]),
       wide(),
       say(
         {
@@ -478,16 +500,18 @@ const YOUR_YES: ShowAct = {
         de: 'Eine Sache ist anders: *drei Filialen statt acht*.',
         en: 'One thing is different: *three branches instead of eight*.',
       }),
-      moveTo(byRole('img', undefined, { within: card, nth: 1 })),
+      ...point(picture),
       say({
         de: 'Alles dazu steht auf *einer Seite*.',
         en: 'Everything about it is on *one page*.',
       }),
-      moveTo(details),
-      tools.heard(),
-      click(details, { label: 'open the request' }),
+      ...yours([
+        moveTo(details),
+        tools.heard(),
+        click(details, { label: 'open the request' }),
+      ]),
       waitFor({ target: approve, idle: true, timeoutMs: 20_000 }),
-      closer(branches, { zoom: 1.35 }),
+      closer(effect, { zoom: 1.35 }),
       say(
         {
           de: 'Hier steht genau, *was ich darf*. Und was nicht.',
@@ -495,8 +519,6 @@ const YOUR_YES: ShowAct = {
         },
         'point'
       ),
-      ...point(branches),
-      closer(effect, { zoom: 1.35 }),
       ...point(effect),
       closer(approve, { zoom: 1.35 }),
       say(
@@ -506,9 +528,11 @@ const YOUR_YES: ShowAct = {
         },
         'nod'
       ),
-      moveTo(approve),
-      tools.heard(),
-      click(approve, { label: 'approve' }),
+      ...yours([
+        moveTo(approve),
+        tools.heard(),
+        click(approve, { label: 'approve' }),
+      ]),
       waitFor({
         target: byRole('button', context.t('demoSynclogin.reqToChannel')),
         timeoutMs: 15_000,
@@ -532,6 +556,7 @@ const THE_CALL: ShowAct = {
   id: 'gespraech',
   title: { de: 'Rund um den Anruf', en: 'Around the call' },
   clock: { de: 'Am Nachmittag', en: 'In the afternoon' },
+  time: '14:05',
   status: 'demo',
   benefit: {
     de: 'Was ausgemacht ist, steht kurz an einem Ort.',
@@ -551,15 +576,16 @@ const THE_CALL: ShowAct = {
       en: 'Write down what was agreed *on the phone*.',
     },
     context: {
-      de: 'Eine Rösterei steigt um und ruft gleich an.',
-      en: 'A roastery is moving and is about to call.',
+      de: 'Eine Rösterei fängt mit *drei Filialen* an.',
+      en: 'A roastery starts with *three branches*.',
     },
     given: ({ store }) => untilAnswered(store),
     practice: ASK_WHOSE_TURN,
   },
   prepare: () => openAlone(ASSISTANT_ROUTE, ASSISTANT),
   play: (tools) => {
-    const { say, closer, cut, wide } = tools;
+    const { say, closer, cut, wide, yours, later } = tools;
+    const { t } = tools.context;
     const agreed = shows(tools, { de: 'Ausgemacht:', en: 'Agreed:' });
     const toAsk = shows(tools, { de: 'Noch fragen:', en: 'Still to ask:' });
     const summary = shows(tools, {
@@ -579,11 +605,13 @@ const THE_CALL: ShowAct = {
       en: 'Call with the roastery',
     });
     return [
-      ...ask(
-        tools.text({
-          de: 'Wie ist der Stand bei der Rösterei?',
-          en: 'Where do we stand with the roastery?',
-        })
+      ...yours(
+        ask(
+          tools.text({
+            de: 'Wie ist der Stand bei der Rösterei?',
+            en: 'Where do we stand with the roastery?',
+          })
+        )
       ),
       waitFor({ target: toAsk, timeoutMs: ANSWER_MS }),
       closer(agreed, { zoom: 1.25 }),
@@ -594,11 +622,16 @@ const THE_CALL: ShowAct = {
       ...point(agreed, 300),
       ...point(shows(tools, { de: 'Offen:', en: 'Open:' }), 300),
       ...point(toAsk, 300),
-      cut([open(ROUTES.call, summary)]),
+      cut([
+        later(25),
+        call(({ store }) => callEnds(store), { label: 'the call is over' }),
+        open(ROUTES.call, summary),
+      ]),
       say({
-        de: 'Der Anruf wurde mitgeschrieben. Die Kundin hat *Ja gesagt*.',
-        en: 'The call was written down. The customer *said yes* to that.',
+        de: 'Der Anruf wurde mitgeschrieben. Die Kundin war *einverstanden*.',
+        en: 'The call was written down. The customer *agreed* to that.',
       }),
+      ...point(byText(t('demo.callRecordAgreed'), { contains: true })),
       closer(summary),
       say({
         de: 'In *zwei Sätzen* steht da, was ausgemacht ist.',
@@ -619,12 +652,14 @@ const THE_CALL: ShowAct = {
         de: 'Im Kanal bittest du mich: *Fass das kurz zusammen.*',
         en: 'In the channel, you ask me: *Sum this up, please.*',
       }),
-      type(request, {
-        target: CHANNEL_COMPOSER,
-        pace: 'swift',
-        label: 'write the request',
-      }),
-      press('Enter', { label: 'send the request' }),
+      ...yours([
+        type(request, {
+          target: CHANNEL_COMPOSER,
+          pace: 'swift',
+          label: 'write the request',
+        }),
+        press('Enter', { label: 'send the request' }),
+      ]),
       pause(TYPING_MS),
       call(({ store }) => assistantSumsUp(store), { label: 'Kira sums up' }),
       waitFor({ target: forAll }),
@@ -642,6 +677,7 @@ const DOES_THIS_FIT: ShowAct = {
   id: 'passt-das-so',
   title: { de: 'Was gilt jetzt?', en: 'Which one counts?' },
   clock: { de: 'Am Nachmittag', en: 'In the afternoon' },
+  time: '15:30',
   status: 'demo',
   benefit: {
     de: 'Zwei Angaben, eine Entscheidung. Dann gilt sie für alle.',
@@ -658,8 +694,8 @@ const DOES_THIS_FIT: ShowAct = {
   ],
   lesson: {
     can: {
-      de: 'Zwei Angaben passen nicht. *Du sagst, welche gilt.*',
-      en: 'Two notes do not match. *You say which one counts.*',
+      de: 'Zwei Angaben widersprechen sich. *Du sagst, welche gilt.*',
+      en: 'Two notes contradict each other. *You say which one counts.*',
     },
     context: {
       de: 'Eine Rösterei bekommt eine Anleitung für ihre Leute.',
@@ -668,9 +704,12 @@ const DOES_THIS_FIT: ShowAct = {
     given: ({ store }) => untilAnswered(store),
     practice: ASK_LIKE_A_BRANCH,
   },
-  prepare: (tools) => openAlone(ROUTES.guide, shows(tools, HOW_OFTEN.guide)),
+  prepare: (tools) => [
+    call(({ store }) => assistantComments(store), { label: 'Kira comments' }),
+    ...openAlone(ROUTES.guide, shows(tools, HOW_OFTEN.guide)),
+  ],
   play: (tools) => {
-    const { say, closer, cut, wide, text } = tools;
+    const { say, closer, cut, wide, yours, text } = tools;
     const written = byText(text(HOW_OFTEN.guide), {
       within: EDITOR,
       contains: true,
@@ -713,20 +752,22 @@ const DOES_THIS_FIT: ShowAct = {
         },
         'point'
       ),
-      click(comment, { label: 'open the comment' }),
-      click(byRole('button', /^(Reply|Antworten)$/), { label: 'answer it' }),
-      type(reply, {
-        target: THREAD_COMPOSER,
-        pace: 'swift',
-        label: 'write the answer',
-      }),
-      press('Enter', { label: 'send the answer' }),
-      waitFor({ target: byText(reply, { contains: true }) }),
-      pause(500),
-      click(comment, { label: 'the comment again' }),
-      click(byRole('button', /^(Resolve|Erledigen)$/), {
-        label: 'tick it off',
-      }),
+      ...yours([
+        click(comment, { label: 'open the comment' }),
+        click(byRole('button', /^(Reply|Antworten)$/), { label: 'answer it' }),
+        type(reply, {
+          target: THREAD_COMPOSER,
+          pace: 'swift',
+          label: 'write the answer',
+        }),
+        press('Enter', { label: 'send the answer' }),
+        waitFor({ target: byText(reply, { contains: true }) }),
+        pause(500),
+        click(comment, { label: 'the comment again' }),
+        click(byRole('button', /^(Resolve|Erledigen)$/), {
+          label: 'tick it off',
+        }),
+      ]),
       closer(written),
       say(
         {
@@ -768,6 +809,7 @@ const WHAT_IS_MISSING: ShowAct = {
   id: 'was-fehlt',
   title: { de: 'Was fehlt noch?', en: 'What is still missing?' },
   clock: { de: 'Gegen Abend', en: 'Towards evening' },
+  time: '17:10',
   status: 'today',
   benefit: {
     de: 'Du siehst, was fertig ist, was fehlt und wer dran ist.',
@@ -798,8 +840,9 @@ const WHAT_IS_MISSING: ShowAct = {
   prepare: () =>
     openAlone(ROUTES.start, byRole('checkbox', /Filialliste|Branch list/)),
   play: (tools) => {
-    const { say, closer } = tools;
+    const { say, closer, yours } = tools;
     const list = byRole('checkbox', /Filialliste|Branch list/);
+    const count = byText('3/5', { contains: true });
     return [
       closer(list),
       say({
@@ -812,21 +855,25 @@ const WHAT_IS_MISSING: ShowAct = {
         de: 'Die Filialliste ist da. *Haken drauf.*',
         en: 'The branch list is here. *Tick it off.*',
       }),
-      moveTo(
-        shows(tools, {
-          de: 'Die Filialliste ist da',
-          en: 'The branch list is here',
-        })
-      ),
-      pause(500),
-      click(list, { label: 'tick the item' }),
-      waitFor({ target: byText('3/5', { contains: true }), timeoutMs: 8000 }),
+      ...yours([
+        moveTo(
+          shows(tools, {
+            de: 'Die Filialliste ist da',
+            en: 'The branch list is here',
+          })
+        ),
+        pause(500),
+        click(list, { label: 'tick the item' }),
+        waitFor({ target: count, timeoutMs: 8000 }),
+      ]),
+      // On the item just ticked, its tag would hide the next one.
+      moveTo(count),
       say({
         de: 'Zwei sind noch offen. Daneben steht, *wer dran ist*.',
         en: 'Two are still open. Beside them, you see *whose turn it is*.',
       }),
-      ...light(byRole('checkbox', /älteste Tablets|oldest tablets/), 700),
-      ...light(byRole('checkbox', /Ansprechperson|Contact for each/), 700),
+      ...light(byRole('checkbox', /älteste Tablets|oldest tablets/), 1700),
+      ...light(byRole('checkbox', /Ansprechperson|Contact for each/), 1700),
     ];
   },
 };
@@ -887,8 +934,15 @@ export const KIRA_DAY: Show = {
       {
         status: 'demo',
         text: {
-          de: 'Kiras Antworten und Hinweise, Freigabe, Gesprächsnotiz',
-          en: 'Kira’s answers and hints, approval, call note',
+          de: 'Kiras Antworten, Mail-Entwurf, Freigabe, Gesprächsnotiz',
+          en: 'Kira’s answers, mail draft, approval, call note',
+        },
+      },
+      {
+        status: 'next',
+        text: {
+          de: 'Eine Frage, die du oft bekommst, in einen Kanal schreiben',
+          en: 'Write one question you often get into a channel',
         },
       },
     ],
@@ -912,8 +966,8 @@ export const KIRA_DAY: Show = {
         en: 'Everything else you see here is a *demo*.',
       },
       {
-        de: 'Nimm *eine Frage*, die du oft bekommst. Damit fangen wir an.',
-        en: 'Take *one question* you often get. That is where we start.',
+        de: 'Nimm *eine Frage*, die du oft bekommst. Schreib sie in einen Kanal.',
+        en: 'Take *one question* you often get. Write it in a channel.',
         gesture: 'wave',
       },
     ],
