@@ -12,7 +12,7 @@ import { detach } from '../../../runtime/timing';
 import { BrandWordmark } from '../../../studio/engine/brand-mark';
 import { useLiveAgent } from '../../ui/context';
 import { STAGE_POSE } from '../core/world-pose';
-import { turnState } from '../practice/turn';
+import { canGoOn, turnState } from '../practice/turn';
 import { RECORDING } from '../recording';
 import { showState } from '../state';
 import { StatusChip } from './act-card';
@@ -63,15 +63,17 @@ function Controls() {
           <PauseIcon class="size-4 shrink-0" />
         </Button>
       </Show>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={t('demo.agentNext')}
-        tooltip={t('demo.agentNext')}
-        onClick={agent.next}
-      >
-        <CaretRightIcon class="size-4 shrink-0" />
-      </Button>
+      <Show when={canGoOn()}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t('demo.agentNext')}
+          tooltip={t('demo.agentNext')}
+          onClick={agent.next}
+        >
+          <CaretRightIcon class="size-4 shrink-0" />
+        </Button>
+      </Show>
       <SoundButton />
       <Button
         variant="ghost"

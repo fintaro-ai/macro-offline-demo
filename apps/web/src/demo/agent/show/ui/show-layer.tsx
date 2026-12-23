@@ -5,6 +5,7 @@
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { Telemetry } from '@macro-inc/observability';
 import { createEffect, on, onCleanup, onMount, Show } from 'solid-js';
+import { isAgentKey } from '../../../agent-keys';
 import { detach } from '../../../runtime/timing';
 import { spokenLanguageFor } from '../../call/agent-call';
 import { usePersona } from '../../persona/context';
@@ -53,9 +54,12 @@ function Stage() {
     showState.yours !== undefined && showState.card === undefined;
   createEffect(on(theirs, (yes) => setBackdrop(!yes)));
 
+  const choosing = () => boardState.cases.length > 0;
+  // Behind a card or the overview's tiles nothing of the agent's work shows.
+  const covered = () => showState.card !== undefined || choosing();
+
   // Out of sight, the page is out of the visitor's reach as well. While an
   // act's card is on, the agent opens the next screen there and needs it.
-  const choosing = () => boardState.cases.length > 0;
   const shut = () =>
     showState.world.opacity === 0 &&
     (showState.overview || status() !== 'running');
@@ -172,7 +176,8 @@ function Stage() {
       ([id, audible, playsOn]) => {
         turn += 1;
         recorded?.stop();
-        if (!playsOn) voice.narration.cancel();
+        // Who goes on early takes the line away while it is still being said.
+        if (!playsOn || !id) voice.narration.cancel();
         const { line } = showState;
         if (!id || !line || !audible || !playsOn) {
           setVoiced(false);
@@ -191,22 +196,35 @@ function Stage() {
     )
   );
 
-  // Beside the visitor's own work, Escape stays the app's key.
+  // Escape leaves the overview wherever the focus is: a press beside the tiles
+  // takes it off the layer. The page behind is out of reach and does not get
+  // the key. Beside the visitor's own work, Escape stays the app's key.
   const leaveOverview = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !choosing()) return;
-    detach(agent.stop(), 'the tutorial stop');
+    if (event.key !== 'Escape' || isAgentKey(event)) return;
+    // The agent's panel, if it is open, closes first.
+    if (agent.state.panelOpen) return;
+    event.stopPropagation();
+    if (!event.repeat) detach(agent.stop(), 'the tutorial stop');
   };
+  createEffect(
+    on(choosing, (yes) => {
+      if (!yes) return;
+      window.addEventListener('keydown', leaveOverview, true);
+      onCleanup(() =>
+        window.removeEventListener('keydown', leaveOverview, true)
+      );
+    })
+  );
 
   return (
     <section
       ref={layer}
       tabindex="-1"
       data-demo-show-layer
-      data-card={showState.card ? '' : undefined}
+      data-card={covered() ? '' : undefined}
       aria-label={t('demo.showLabel', { name: persona().name })}
       class="demo-show-layer"
       classList={{ 'demo-show-leaving': showState.leaving }}
-      onKeyDown={leaveOverview}
     >
       <p class="sr-only" role="status">
         {asked()}

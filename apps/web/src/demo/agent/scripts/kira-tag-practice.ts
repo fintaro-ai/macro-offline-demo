@@ -229,9 +229,11 @@ export const ASK_A_COLLEAGUE: Practice = {
     }),
   ],
   tasks: (tools) => {
+    // Words of the answer alone: the viewer's question may say the others, and
+    // what stands in the composer or was just sent is no answer.
     const answer = shows(tools, {
-      de: 'die Schulung steht',
-      en: 'the training is ready',
+      de: '60 Minuten, online',
+      en: '60 minutes, online',
     });
     return [
       {

@@ -70,9 +70,9 @@ const CARD_IN_MS = 420;
 const CARD_OUT_MS = 240;
 /** A case stays on screen at least this long: its picture has to come in. */
 const CARD_MS = 2600;
-/** In a film the tiles come in, and then the board stands for two seconds. */
+/** In a film the tiles come in, and then the board stands to be read: it ends there. */
 const BOARD_IN_MS = 800;
-const BOARD_MS = 2000;
+const BOARD_MS = 4500;
 const OVERVIEW_TIMEOUT_MS = 60 * 60 * 1000;
 
 /**

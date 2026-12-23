@@ -54,6 +54,35 @@ const channelTexts = () =>
     .messages.list(({ parentId }) => parentId === dayChannelId())
     .map(({ content }) => content);
 
+const ownDraft = () =>
+  threadMessages(store, OWN_MAIL).find(({ isDraft }) => isDraft)!;
+
+/** As the composer saves it: with the mail it answers quoted below. */
+function saveOwnDraft(text: string): void {
+  emailTables(store).messages.update(ownDraft().id, {
+    bodyText: text,
+    bodyHtml: `${paragraphsHtml(text)}<div class="macro_quote gmail_quote"><blockquote>Zwei Fragen vorab.</blockquote></div>`,
+  });
+}
+
+/** What the assistant makes of the draft at the viewer's wish. */
+async function rewriteOwnDraft(instruction: string): Promise<void> {
+  const response = await handleDemoRequest(
+    new Request(
+      `https://demo.invalid/email/email/threads/${OWN_MAIL}/draft-reply`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          instruction,
+          current_draft: ownDraft().bodyText,
+        }),
+      }
+    )
+  );
+  const { text } = (await response.json()) as { text: string };
+  saveOwnDraft(text);
+}
+
 async function postAsViewer(content: string): Promise<void> {
   const response = await handleDemoRequest(
     new Request(`https://demo.invalid/dss/messages/channel/${dayChannelId()}`, {
@@ -90,29 +119,47 @@ describe('the viewer’s own try', () => {
     beginOwnTry(store);
     expect(ownMailLonger(store)).toBe(false);
 
-    const draft = threadMessages(store, OWN_MAIL).find(
-      ({ isDraft }) => isDraft
-    )!;
-    const response = await handleDemoRequest(
-      new Request(
-        `https://demo.invalid/email/email/threads/${OWN_MAIL}/draft-reply`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            instruction: wish,
-            current_draft: draft.bodyText,
-          }),
-        }
-      )
-    );
-    const { text } = (await response.json()) as { text: string };
-    // As the composer saves it: with the mail it answers quoted below.
-    emailTables(store).messages.update(draft.id, {
-      bodyHtml: `${paragraphsHtml(text)}<div class="macro_quote gmail_quote"><blockquote>Zwei Fragen vorab.</blockquote></div>`,
-    });
+    await rewriteOwnDraft(wish);
     expect(ownMailLonger(store)).toBe(counts);
     expect(ownMailSent(store)).toBe(false);
   });
+
+  it.each(['kürzer', 'Bitte freundlicher'])(
+    'counts a sentence more in another tone, too: %s',
+    async (tone) => {
+      await begin();
+      beginOwnTry(store);
+      await rewriteOwnDraft(tone);
+      saveOwnDraft(ownDraft().bodyText!.replace('Minuten', 'Minute'));
+      expect(ownMailLonger(store)).toBe(false);
+
+      await rewriteOwnDraft('Schreib noch, dass wir uns freuen.');
+      expect(ownMailLonger(store)).toBe(true);
+    }
+  );
+
+  const above = (words: string) => (text: string) =>
+    text.replace('\n\nBeste Grüße', `\n\n${words}\n\nBeste Grüße`);
+  it.each<[string, (text: string) => string, boolean]>([
+    ['a letter gone', (text) => text.replace('Minuten', 'Minute'), false],
+    ['a word gone', (text) => text.replace(' für Fragen.', '.'), false],
+    ['an answer gone', (text) => text.replace(/\n\n1\.[^\n]+/, ''), false],
+    ['the first letter of a sentence', above('W'), false],
+    ['a sentence that goes on', above('Wir freuen uns auf'), false],
+    ['a full stop', above('Wir freuen uns.'), true],
+    ['a question', above('Passt Ihnen das?'), true],
+  ])(
+    'counts what the viewer writes themselves: %s',
+    async (_, edit, counts) => {
+      await begin();
+      beginOwnTry(store);
+      const { bodyText } = ownDraft();
+      const edited = edit(bodyText!);
+      expect(edited).not.toBe(bodyText);
+      saveOwnDraft(edited);
+      expect(ownMailLonger(store)).toBe(counts);
+    }
+  );
 
   it('counts only a task made since it began', async () => {
     await begin();

@@ -17,7 +17,7 @@ import type { Target } from '../../core/target';
 import { controlAround } from '../../lessons/describe';
 import { nextFrame, prefersReducedMotion } from '../../runtime/stage';
 import { findTargets, resolveLazy } from '../../runtime/targets';
-import { gesture, mark, showState, startLine } from '../state';
+import { finishLine, gesture, mark, showState, startLine } from '../state';
 import { untilHeard } from '../steps';
 import { isDone, type TaskDone } from './done';
 
@@ -112,6 +112,8 @@ export type TurnState = {
 type Wish = 'hint' | 'help' | 'back' | 'on';
 
 const POLL_MS = 150;
+/** A press that leads on is taken up this soon: the page has to move at once. */
+const PRESSED_MS = 40;
 /** A task is never over by itself. */
 const TURN_TIMEOUT_MS = 60 * 60 * 1000;
 /** After the figure's own steps the app may still be working. */
@@ -172,11 +174,24 @@ export function askFor(what: Exclude<Wish, 'on'>): void {
   wish = what;
 }
 
+/** The run stands still until the visitor goes on. */
+function waitsForThem(): boolean {
+  return state.phase === 'choosing' || state.phase === 'done';
+}
+
+/** Whether "Weiter" leads anywhere: not from a case that begins or is on. */
+export function canGoOn(): boolean {
+  return !isPractising() || waitsForThem();
+}
+
 /** "Weiter"; true while the run waits for the visitor and not for its steps. */
 export function goOn(): boolean {
-  if (state.phase === undefined) return isPractising();
-  if (state.phase === 'choosing' || state.phase === 'done') wish = 'on';
-  return true;
+  if (waitsForThem()) {
+    // The next card waits for the end of the line: who goes on has heard enough.
+    finishLine();
+    wish = 'on';
+  }
+  return isPractising();
 }
 
 function takeWish(): Wish | undefined {
@@ -399,6 +414,8 @@ export function yourTurn(
           await nextFrame();
         }
         const end = endOf(tasks, screen);
+        // Whoever has done it needs to hear no more of what to do.
+        finishLine();
         setState({
           ring: false,
           words: false,
@@ -428,7 +445,7 @@ async function untilGoOn(screen: CallContext, phase: Phase): Promise<void> {
   setState({ phase, aside: undefined });
   try {
     while (takeWish() !== 'on') {
-      await screen.animate(POLL_MS);
+      await screen.animate(PRESSED_MS);
       await nextFrame();
     }
   } finally {

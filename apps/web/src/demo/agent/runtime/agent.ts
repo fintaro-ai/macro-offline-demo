@@ -65,6 +65,7 @@ import {
 } from '../scripts';
 import { areaChoices } from '../scripts/areas';
 import { goOn, isPractising } from '../show/practice/turn';
+import { finishLine } from '../show/state';
 import { type Awaited, createDriver, type Driver } from './driver';
 import { unhover } from './events';
 import {
@@ -765,6 +766,8 @@ export function createLiveAgent(options: {
   const goToScene = (sceneId: string) => {
     const index = state.scenes.findIndex(({ id }) => id === sceneId);
     if (index === -1) return;
+    // A show's next card would wait until the line being said has ended.
+    finishLine();
     runner?.goToScene(index);
     runner?.resume();
   };

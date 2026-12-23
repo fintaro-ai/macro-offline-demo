@@ -7,7 +7,8 @@ import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activateWorldPackById } from '../../seed/world';
 import { loadGermanPhrases } from '../commands/phrases';
-import { pause } from '../core/script';
+import { type AgentStep, call, pause } from '../core/script';
+import { closeStage, isSpeaking, startLine } from '../show/state';
 import { createLiveAgent, type LiveAgent } from './agent';
 
 const lesson = vi.hoisted(() => ({
@@ -80,6 +81,39 @@ describe('a request for the examples', () => {
 
     expect(agent.lesson()).toBeUndefined();
     expect(chapters.map(({ id }) => id)).not.toContain('examples');
+  });
+});
+
+describe('another part of a tutorial', () => {
+  it('begins at once, whatever is being said', async () => {
+    activateWorldPackById('kira');
+    let speaking: boolean | undefined;
+    const say = call(() =>
+      startLine('one', 'A line of some length. '.repeat(9))
+    );
+    const listen = call(() => {
+      speaking = isSpeaking();
+    });
+    const sceneOf = (id: string, steps: AgentStep[]) => ({
+      id: `kira-tag:${id}`,
+      title: id,
+      steps,
+    });
+    lesson.build.mockReturnValue({
+      scenes: [
+        sceneOf('one', [say, pause(60_000)]),
+        sceneOf('two', [pause(60_000)]),
+        sceneOf('three', [listen]),
+      ],
+      after: lesson.after,
+    });
+
+    const played = agent.runChapter('kira-tag', { learn: true });
+    await vi.waitFor(() => expect(isSpeaking()).toBe(true));
+    agent.goToScene('kira-tag:three');
+    expect((await played).status).toBe('done');
+    expect(speaking).toBe(false);
+    closeStage();
   });
 });
 

@@ -4,11 +4,21 @@
  *
  *   bunx vitest run --project demo src/demo/agent/show/practice/turn.test.ts
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AgentStep, type CallContext, call } from '../../core/script';
 import { byData } from '../../core/target';
+import { FULL_POSE, STAGE_POSE } from '../core/world-pose';
+import {
+  closeStage,
+  isSpeaking,
+  openStage,
+  setVoiceTracks,
+  showState,
+} from '../state';
+import { openAct } from '../steps';
 import {
   askFor,
+  canGoOn,
   closeTurns,
   firstHelp,
   goOn,
@@ -17,9 +27,12 @@ import {
   type TurnTask,
   type TurnWords,
   turnState,
+  untilChosen,
   yourResult,
   yourTurn,
 } from './turn';
+
+vi.mock('../sidebars', () => ({ foldSidebars: () => () => undefined }));
 
 const line = (id: string) => ({ id, text: id });
 const WORDS: TurnWords = {
@@ -97,6 +110,21 @@ describe('a turn', () => {
     await turn;
     expect(turnState.ask?.id).toBe('one.end');
     expect(turnState.help).toBe('none');
+  });
+
+  it('stops saying what to do once it is done', async () => {
+    const one = task('one');
+    begin(one);
+    openStage();
+    setVoiceTracks({ [one.ask.id]: { ms: 60_000 } });
+    const turn = run(yourTurn(one, [], WORDS, () => 'none'));
+    await vi.waitFor(() => expect(isSpeaking()).toBe(true));
+
+    world.add('one');
+    await turn;
+    expect(isSpeaking()).toBe(false);
+    setVoiceTracks({});
+    closeStage();
   });
 
   it('is over as well when a later task is done already', async () => {
@@ -226,6 +254,103 @@ describe('a turn', () => {
     await result;
     expect(turnState.phase).toBeUndefined();
     expect(isPractising()).toBe(true);
+  });
+});
+
+describe('going on', () => {
+  const END = line('one.end');
+  /** Longer than anybody waits after a press. */
+  const LINE_MS = 3870;
+  const SOON_MS = 300;
+
+  const inRealTime = (): CallContext => ({
+    ...screen(),
+    animate: async (ms, frame) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      frame?.(1);
+    },
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    setVoiceTracks({ [END.id]: { ms: LINE_MS } });
+    openStage();
+  });
+  afterEach(() => {
+    setVoiceTracks({});
+    closeStage();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('moves the page at once, not only when the line has ended', async () => {
+    const one = task('one');
+    begin(one);
+    world.add('one');
+    const next = openAct({
+      act: {
+        id: 'next',
+        index: 2,
+        count: 2,
+        title: 'Next',
+        cardTitle: 'Next',
+        benefit: undefined,
+        clock: undefined,
+        status: undefined,
+      },
+      kind: 'fly',
+      lines: [],
+      prepare: [],
+      rest: STAGE_POSE,
+      goals: [],
+      goalsShown: false,
+      voice: '',
+    });
+    const steps = [
+      yourTurn(one, [], WORDS, () => 'none'),
+      yourResult(() => undefined),
+      next,
+    ];
+    const play = async () => {
+      for (const step of steps) {
+        if (step.kind === 'call') await step.run(inRealTime());
+      }
+    };
+    const played = play();
+    await vi.advanceTimersByTimeAsync(SOON_MS);
+    expect(turnState.phase).toBe('done');
+    expect(showState.line?.id).toBe(END.id);
+    expect(isSpeaking()).toBe(true);
+
+    goOn();
+    await vi.advanceTimersByTimeAsync(SOON_MS);
+    expect(showState.card?.id).toBe('next');
+    await vi.runAllTimersAsync();
+    await played;
+    expect(showState.world).not.toEqual(FULL_POSE);
+  });
+
+  it('leads from a choice and a result, not from a case that begins', async () => {
+    expect(canGoOn()).toBe(true);
+
+    begin(task('one'));
+    expect(turnState.phase).toBeUndefined();
+    expect(canGoOn()).toBe(false);
+
+    const waitings = [
+      () => untilChosen(inRealTime()),
+      () => run(yourResult(() => undefined)),
+    ];
+    for (const wait of waitings) {
+      const waits = wait();
+      await vi.advanceTimersByTimeAsync(SOON_MS);
+      expect(canGoOn()).toBe(true);
+      goOn();
+      await vi.advanceTimersByTimeAsync(SOON_MS);
+      await waits;
+      expect(canGoOn()).toBe(false);
+    }
   });
 });
 

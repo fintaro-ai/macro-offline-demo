@@ -50,18 +50,32 @@ export const ASK_ASSISTANT: Asked = {
 };
 
 let since = '';
-/** What the second reply may say without a word of the viewer's. */
-let knownSentences = new Set<string>();
+
+/** The second reply in one tone, without a word of the viewer's. */
+type OwnMail = {
+  sentences: readonly string[];
+  /** What only this tone begins with. */
+  opening: readonly string[];
+};
+
+/** As it was written, then in each tone the viewer may ask for. */
+let ownMails: readonly OwnMail[] = [];
 
 /** The viewer's own try begins: only what they do from now on counts. */
 export function beginOwnTry(store: DemoStore, expects?: Asked): void {
   expectQuestion(expects);
   since = new Date().toISOString();
+  const written = ownMailText(store);
+  // Another tone changes the words around the numbered answers.
+  const answers = written.split('\n').filter((line) => /^\d+[.)]\s/.test(line));
   const tones = Object.values(DAY_REPLIES[OWN_MAIL].tones[store.locale]);
-  knownSentences = new Set([
-    ...ownMailSentences(store),
-    ...tones.flatMap((copy) => Object.values(copy).flatMap(sentencesOf)),
-  ]);
+  ownMails = [
+    { sentences: sentencesOf(written), opening: [] },
+    ...tones.map(({ opening, closing, signOff }) => ({
+      sentences: [opening, ...answers, closing, signOff].flatMap(sentencesOf),
+      opening: sentencesOf(opening),
+    })),
+  ];
 }
 
 function userIdOf(who: Asked['who']): string | undefined {
@@ -107,18 +121,36 @@ const sentencesOf = (text: string): string[] =>
     .map((sentence) => sentence.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
-/** The draft's own sentences; the composer saves the quoted mail below them. */
-function ownMailSentences(store: DemoStore): string[] {
+/** Neither a word on its way to being one, nor the number before an answer. */
+const isWhole = (sentence: string) => /\p{L}.*[.!?]$/u.test(sentence);
+
+/** The draft's own text; the composer saves the quoted mail below it. */
+function ownMailText(store: DemoStore): string {
   const threadId = ids.uuid(`email-thread:${OWN_MAIL}`);
   const draft = threadMessages(store, threadId).find(({ isDraft }) => isDraft);
   const [written = ''] = (draft?.bodyHtml ?? '').split(/<div[^>]*macro_quote/);
-  return sentencesOf(htmlToText(written));
+  return htmlToText(written);
 }
 
-/** The viewer had something of their own added to the second customer's reply, or did it. */
+/**
+ * The second customer's reply has a sentence more than before, and a new one:
+ * the viewer had it added, or wrote it. A word changed is no sentence more,
+ * and neither is another tone, which has a number of sentences of its own.
+ */
 export function ownMailLonger(store: DemoStore): boolean {
-  return ownMailSentences(store).some(
-    (sentence) => !knownSentences.has(sentence)
+  const sentences = sentencesOf(ownMailText(store));
+  const [asWritten, ...inTones] = ownMails;
+  const before =
+    inTones.find(({ opening }) =>
+      opening.some((sentence) => sentences.includes(sentence))
+    ) ?? asWritten;
+  if (!before) return false;
+
+  const known = new Set(ownMails.flatMap((mail) => mail.sentences));
+  const whole = sentences.filter(isWhole);
+  return (
+    whole.length > before.sentences.filter(isWhole).length &&
+    whole.some((sentence) => !known.has(sentence))
   );
 }
 
