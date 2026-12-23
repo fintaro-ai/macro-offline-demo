@@ -112,6 +112,13 @@ function CardText(props: { card: ActCard }) {
           </ul>
         )}
       </Show>
+      <Show when={props.card.note}>
+        {(note) => (
+          <p class="demo-show-card-note" style={part(0.36)}>
+            {note()}
+          </p>
+        )}
+      </Show>
     </div>
   );
 }

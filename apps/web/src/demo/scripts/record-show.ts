@@ -166,7 +166,7 @@ function intoActs(options: RecordOptions): Cutting {
   return {
     url: showUrl(options),
     partsOf: (scenes) => scenes,
-    partAt: ({ act }) => act,
+    partAt: ({ act, closed }) => (closed ? undefined : act),
     fileOf: (acts, act) => partFile(options, acts, act),
   };
 }

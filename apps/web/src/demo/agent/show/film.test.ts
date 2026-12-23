@@ -60,6 +60,8 @@ const CONTEXT = { language: 'de', locale: 'de' } as unknown as ScriptContext;
 /** What a frame of the film shows. */
 type Frame = {
   clip: string | undefined;
+  /** The film's last picture has been shown. */
+  closed: boolean;
   /** Of a card that stands, not of one that comes or goes. */
   card: string | undefined;
   /** How many tiles are on the board. */
@@ -74,6 +76,7 @@ function frameNow(): Frame {
   );
   return {
     clip: edge?.kind === 'begin' ? edge.id : undefined,
+    closed: edge?.kind === 'end',
     card: card?.stage === 'in' && cardP === 1 ? card.id : undefined,
     board: boardState.cases.length,
     line: line?.id,
@@ -160,6 +163,7 @@ describe('a film of the tutorial', () => {
     expect(firsts).toEqual(
       ['ueberblick', 'eins', 'zwei'].map((id) => ({
         clip: id,
+        closed: false,
         card: id,
         board: 0,
         line: undefined,
@@ -201,5 +205,25 @@ describe('a film of the show', () => {
     const [first] = await filmed(buildShow(CONTEXT, SHOW).scenes);
 
     expect(first?.card).toBe('eins');
+  });
+
+  it('ends on the last card, with time to read it', async () => {
+    const goodbye = {
+      id: 'schluss',
+      title: { de: 'Das war es', en: 'That was it' },
+      enter: 'fly',
+      opening: [{ de: 'Bis bald!', en: 'See you!' }],
+    } as const;
+    const frames = await filmed(
+      buildShow(CONTEXT, { ...SHOW, goodbye }).scenes
+    );
+    const shown = frames.slice(
+      0,
+      frames.findIndex(({ closed }) => closed)
+    );
+    const card = shown.filter((frame) => frame.card === 'schluss');
+
+    expect(shown.at(-1)?.card).toBe('schluss');
+    expect(card.length * FRAME_MS).toBeGreaterThan(2000);
   });
 });

@@ -117,6 +117,8 @@ export type ShowCard = {
   status?: ShowStatus;
   /** A short list under the title: what each status stands for. */
   points?: readonly { status: ShowStatus; text: Localized }[];
+  /** Small, below everything else: what the viewer should know about the show. */
+  note?: Localized;
   /** What the act is about at a glance (`pictures/pieces.tsx`). */
   picture?: (text: (choice: Localized) => string) => JSX.Element;
   /** How the stage changes to this card. */
@@ -276,6 +278,7 @@ export function showTexts(context: ScriptContext, show: Show): ShowTexts {
       status: point.status,
       text: lines.text(point.text),
     })),
+    note: card.note && lines.text(card.note),
   });
 
   return { lines, voice, goals, tick, infoOf };
@@ -326,6 +329,7 @@ export function buildShow(
         goals: texts.goals(),
         goalsShown: false,
         voice,
+        last: true,
       }),
     ];
     scenes.push(scene(goodbye.id, lines.text(goodbye.title), steps));

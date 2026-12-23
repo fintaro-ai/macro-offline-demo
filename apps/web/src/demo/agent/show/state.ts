@@ -41,6 +41,7 @@ export type ActInfo = {
   clock: string | undefined;
   status: ShowStatus | undefined;
   points?: readonly CardPoint[];
+  note?: string;
   picture?: () => JSX.Element;
 };
 

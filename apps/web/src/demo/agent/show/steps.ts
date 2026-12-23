@@ -86,6 +86,8 @@ const TARGET_TIMEOUT_MS = 12_000;
 const PICTURE_IN_MS = 1700;
 /** A player may swallow what is said right at a film's start. */
 const CLIP_LEAD_MS = 400;
+/** Time to read a film's last card after the last word. */
+const LAST_CARD_MS = 2200;
 
 function viewSize() {
   return { width: window.innerWidth, height: window.innerHeight };
@@ -324,6 +326,8 @@ export type ActOpening = {
   voice: string;
   /** The act is a film of its own, from its card on. */
   clip?: boolean;
+  /** Nothing comes after this card: a film of the show ends on it. */
+  last?: boolean;
 };
 
 /**
@@ -332,7 +336,7 @@ export type ActOpening = {
  */
 export function openAct(opening: ActOpening): AgentStep {
   const { act, kind, lines, prepare, rest, goals, goalsShown, voice } = opening;
-  const { yours, clip } = opening;
+  const { yours, clip, last } = opening;
   return call(
     async (screen) => {
       await untilFree(screen);
@@ -394,6 +398,10 @@ export function openAct(opening: ActOpening): AgentStep {
         sayAll(screen, lines),
         openScreen(),
       ]);
+      if (last && RECORDING) {
+        await screen.animate(LAST_CARD_MS);
+        mark('end', act.id);
+      }
 
       mark('arrive', act.id);
       setYours(yours);

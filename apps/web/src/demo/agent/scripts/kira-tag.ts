@@ -892,6 +892,10 @@ export const KIRA_DAY: Show = {
         },
       },
     ],
+    note: {
+      de: 'Demo mit Beispieldaten. Stimme: KI-generiert.',
+      en: 'Demo with sample data. Voice: AI-generated.',
+    },
     opening: [
       {
         de: '*Drei Fragen beantwortet.* Und der Start ist auf Schiene.',

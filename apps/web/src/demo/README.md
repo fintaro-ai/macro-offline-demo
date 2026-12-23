@@ -1747,8 +1747,9 @@ entry point must do the same or check `DEMO_TOOLS`.
     `goodbye`. An act has `title`, `benefit`, `clock`, `status`, a `picture`
     (built from `show/pictures/pieces.tsx`), an `enter` transition, the
     `opening` lines said over its card, `prepare` (steps that open its screen
-    out of sight; wait there for an element of that screen) and `play`. In
-    `play`, `say` starts a line and the next steps run while it is said,
+    out of sight; wait there for an element of that screen) and `play`. The
+    goodbye's card can have a `note`: small print, such as that the data is an
+    example and the voice made by AI. In `play`, `say` starts a line and the next steps run while it is said,
     `closer`/`wide` move the camera, `cut` changes the screen within the act,
     `tick` ticks a goal; the usual steps (`click`, `type`, `waitFor`) do the
     work. Lines are `{ de, en }` with `*…*` around the words that matter:
@@ -1792,7 +1793,8 @@ entry point must do the same or check `DEMO_TOOLS`.
     frame, with the recorded lines' times (`--voice`), under automation only
     (`?demo-film`). Beside the film it writes when each line, transition,
     press and key happened, for the sound. The first card of a film stands from
-    its first frame on. With `demo-tour-mode=lernen` that page plays the
+    its first frame on, and a film ends on its last card (`goodbye`), a moment
+    after the last word, not on the page behind it. With `demo-tour-mode=lernen` that page plays the
     tutorial's clips instead (`buildLesson` in `show/practice/lesson.ts`): the
     overview up to its board, then every act that has a `lesson`, each from its
     whole card and its `context` line to its result. No scene waits for a

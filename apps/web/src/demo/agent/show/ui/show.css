@@ -747,6 +747,12 @@ html[data-demo-show] [role='tooltip'] {
   gap: calc(14 * var(--show-unit));
 }
 
+.demo-show-card-note {
+  margin-top: calc(8 * var(--show-unit));
+  font-size: calc(15 * var(--show-unit));
+  opacity: 0.72;
+}
+
 /* One column for the statuses, so what they stand for lines up. */
 .demo-show-card-points .demo-show-status {
   width: 9.4em;

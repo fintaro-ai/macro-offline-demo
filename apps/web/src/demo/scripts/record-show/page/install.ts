@@ -34,6 +34,8 @@ export type FilmReport = {
   act: string | undefined;
   /** The clip this moment is a part of (`ShowMoment`, `begin` to `end`). */
   clip: string | undefined;
+  /** The film's last picture has been shown, whatever the page still does. */
+  closed: boolean;
   /** It has ended once its last act is over and the page is whole again. */
   progress: 'playing' | 'ended' | 'failed';
   line: FilmLine | undefined;
@@ -333,12 +335,11 @@ function createFilm(
     return id && text ? { id, text } : undefined;
   };
 
-  const clipNow = (): string | undefined => {
-    const edge = recording
+  /** The film's edge passed last: where one begins, or where it ends. */
+  const edgeNow = () =>
+    recording
       ?.moments()
       .findLast(({ kind }) => kind === 'begin' || kind === 'end');
-    return edge?.kind === 'begin' ? edge.id : undefined;
-  };
 
   const settle = async (): Promise<FilmReport> => {
     await activity.settle();
@@ -349,9 +350,11 @@ function createFilm(
     if (scene) act = actOf(scene.id);
     // A run that is over may be put away before the page is whole again.
     if (run) status = run.status;
+    const edge = edgeNow();
     return {
       act,
-      clip: clipNow(),
+      clip: edge?.kind === 'begin' ? edge.id : undefined,
+      closed: edge?.kind === 'end',
       progress: progressOf(
         status,
         document.querySelector(setup.startSelector) !== null
