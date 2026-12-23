@@ -135,7 +135,9 @@ describe('a tutorial’s case that cannot go on', () => {
     activateWorldPackById('kira');
     vi.spyOn(console, 'warn').mockReturnValue(undefined);
   });
-  afterEach(() => void vi.mocked(console.warn).mockRestore());
+  afterEach(() => {
+    vi.mocked(console.warn).mockRestore();
+  });
 
   it('goes back to the overview instead of ending', async () => {
     const seen: unknown[] = [];
