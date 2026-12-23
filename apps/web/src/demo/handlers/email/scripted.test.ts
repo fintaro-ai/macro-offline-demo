@@ -6,16 +6,22 @@
  *
  *   bunx vitest run --project demo src/demo/handlers/email/scripted
  */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { executeDemoGraphql } from '../../graphql/executor';
 import { handleDemoRequest } from '../../runtime/router';
 import { loadDemoSeeds, seedWorld } from '../../seed';
-import type { DemoCompanyRow } from '../../seed/world';
+import {
+  activateWorldPackById,
+  DEMO_PEOPLE,
+  type DemoCompanyRow,
+} from '../../seed/world';
+import { ALPENBLICK_PACK } from '../../seed/world/alpenblick';
+import { KIRA_PACK } from '../../seed/world/kira';
 import { setDemoStore } from '../../store/current';
 import { ids } from '../../store/ids';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
-import { emailTables } from './model';
+import { type EmailSendRow, emailTables, threadMessages } from './model';
 import {
   knownContact,
   offerAnswerLine,
@@ -278,4 +284,65 @@ describe('a contact the booking link added', () => {
     expect(found.contact?.email).toBe(guest.email);
     expect(found.contact?.companyId).toBe(company.id);
   });
+});
+
+describe('the example day’s customers', () => {
+  const day = new DemoStore('de');
+
+  beforeAll(async () => {
+    activateWorldPackById(KIRA_PACK.id);
+    setDemoStore(day);
+    await day.load({ locale: 'de', version: 1, seed: seedWorld, hooks: [] });
+  }, 120_000);
+
+  afterAll(() => {
+    activateWorldPackById(ALPENBLICK_PACK.id);
+    setDemoStore(store);
+  });
+
+  it.each([
+    [
+      'steinbauer-upgrade',
+      () =>
+        `Hallo ${DEMO_PEOPLE[0]?.firstName},\n\ndanke für die schnelle Antwort. Ich rufe dich heute noch an`,
+    ],
+    ['nordlicht-demo', () => 'das hilft uns weiter. Bis Dienstag!'],
+  ])(
+    'answer in the words of their own thread, once: %s',
+    async (key, words) => {
+      scheduled.length = 0;
+      const threadId = ids.uuid(`email-thread:${key}`);
+      const customers = () =>
+        threadMessages(day, threadId).filter(
+          (message) =>
+            !message.isDraft && message.from?.email.includes('.example')
+        );
+      const draft = threadMessages(day, threadId).find(
+        ({ isDraft }) => isDraft
+      )!;
+      const before = customers().length;
+      const mailed: EmailSendRow = {
+        id: ids.fresh(),
+        linkId: draft.linkId,
+        messageId: draft.id,
+        threadId,
+        status: 'SENT',
+        sendTime: null,
+        createdAt: draft.createdAt,
+        updatedAt: draft.updatedAt,
+        restoreBodyHtml: null,
+        restoreBodyText: null,
+        restoreBodyMacro: null,
+      };
+      await scriptReply(day, mailed);
+      // An offer in it makes no second answer here.
+      emailTables(day).messages.update(draft.id, { bodyText: 'Unser Angebot' });
+      await scriptReply(day, mailed);
+      expect(scheduled).toHaveLength(1);
+
+      await scheduled[0]?.run();
+      expect(customers()).toHaveLength(before + 1);
+      expect(customers().at(-1)?.bodyText).toContain(words());
+    }
+  );
 });

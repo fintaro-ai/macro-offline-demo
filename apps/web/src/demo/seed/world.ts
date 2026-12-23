@@ -16,6 +16,7 @@ import { ALPENBLICK_PACK } from './world/alpenblick';
 import { KIRA_PACK } from './world/kira';
 import type {
   DemoCompany,
+  DemoContact,
   DemoPerson,
   DemoTeam,
   DemoWorldPack,

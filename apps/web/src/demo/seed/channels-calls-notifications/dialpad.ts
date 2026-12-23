@@ -12,6 +12,8 @@
 import type { CallRow } from '../../handlers/channels-calls-notifications/model';
 import type { DemoIds } from '../../store/ids';
 import type { DemoLocale } from '../../store/types';
+import { kiraDay } from '../kira-day';
+import type { DemoWorldPack } from '../world';
 import { resolveSeedTime } from './shared';
 
 /** The demo's business line, connected through Dialpad. */
@@ -34,9 +36,13 @@ export type DialpadCallSpec = {
   lines: [speaker: 'me' | 'caller', de: string, en: string][];
   recap: Text;
   actions: Text[];
+  /** Leaves the line with both numbers out of the summary. */
+  withoutRoute?: boolean;
+  /** Still to come when the world begins: its page opens, no list shows it. */
+  unlisted?: boolean;
 };
 
-export const DIALPAD_CALLS: readonly DialpadCallSpec[] = [
+const DIALPAD_CALLS: readonly DialpadCallSpec[] = [
   {
     key: 'steinbauer-filialen',
     at: 'm-150',
@@ -262,7 +268,11 @@ function summaryOf(
   const actions = spec.actions
     .map((action) => `- [ ] ${text(action, locale)}`)
     .join('\n');
-  return `${text(spec.recap, locale)}\n\n${route}\n\n${heading}\n${actions}`;
+  return [
+    text(spec.recap, locale),
+    ...(spec.withoutRoute ? [] : [route]),
+    `${heading}\n${actions}`,
+  ].join('\n\n');
 }
 
 export type DialpadImport = {
@@ -334,13 +344,27 @@ export function dialpadCallRow(
     meetingId: null,
     recording: false,
     provider: 'dialpad',
+    ...(spec.unlisted && { unlisted: true }),
   };
 }
 
+/** The line's calls in this world: the example day has its own. */
+export function dialpadCalls(pack: DemoWorldPack): readonly DialpadCallSpec[] {
+  const own = kiraDay(pack)?.call;
+  if (!own) return DIALPAD_CALLS;
+  return DIALPAD_CALLS.map((spec) =>
+    spec.key === own.key ? { ...own, caller: spec.caller } : spec
+  );
+}
+
 /** Calls made since `since` (ISO), oldest first. */
-export function dialpadCallsSince(since: string, now: Date) {
+export function dialpadCallsSince(
+  since: string,
+  now: Date,
+  pack: DemoWorldPack
+) {
   const from = Date.parse(since);
-  return DIALPAD_CALLS.filter(
+  return dialpadCalls(pack).filter(
     (spec) => Date.parse(resolveSeedTime(spec.at, { now })) >= from
   );
 }

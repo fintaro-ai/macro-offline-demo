@@ -39,7 +39,7 @@ function callNumbers(
 ): string[] {
   const numbers: string[] = [];
   for (const call of commsTables(store).calls.list(
-    (row) => row.provider === 'dialpad'
+    (row) => row.provider === 'dialpad' && !row.unlisted
   )) {
     for (const guest of call.guests) {
       if (!guest.phone) continue;

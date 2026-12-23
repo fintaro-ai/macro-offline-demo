@@ -22,6 +22,7 @@ import {
 } from '../seed/world';
 import { createRewriter, setRuntimeWorldRewriter } from '../seed/world/rewrite';
 import type { DemoWorldPack } from '../seed/world/types';
+import { setDemoWorldOmissions } from '../settings/access';
 import { readDemoMeta, writeDemoMeta } from './meta';
 import type { DemoSession } from './types';
 
@@ -68,6 +69,7 @@ export function remapSession(
  */
 export function applyBootWorldPack(): DemoWorldPack {
   const pack = activateWorldPack(bootKitId());
+  setDemoWorldOmissions(pack.omits);
   const meta = readDemoMeta();
   setRuntimeWorldRewriter(createRewriter(pack, meta.locale));
   if (isStudioOnboardingPreview()) return pack;

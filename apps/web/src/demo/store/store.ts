@@ -56,6 +56,7 @@ export class DemoStore {
   private persistence: DemoPersistence | undefined;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> = Promise.resolve();
+  private saveHolds = 0;
   private readonly listeners = new Set<(change: DemoChange) => void>();
   private readonly tables = new Map<string, DemoTable<DemoRow>>();
 
@@ -118,6 +119,21 @@ export class DemoStore {
     return () => this.listeners.delete(listener);
   }
 
+  /**
+   * Keeps what is written from now on out of the saved world until the
+   * returned function runs: a reload meanwhile opens the world as it was.
+   */
+  holdSaves(): () => void {
+    this.saveHolds += 1;
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      this.saveHolds -= 1;
+      this.scheduleSave();
+    };
+  }
+
   /** Saves now instead of after the debounce; resolves once written. */
   async flush(): Promise<void> {
     if (this.saveTimer !== undefined) {
@@ -175,6 +191,8 @@ export class DemoStore {
 
   private scheduleSave(): void {
     if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    if (this.saveHolds > 0) return;
     this.saveTimer = setTimeout(() => {
       this.saveTimer = undefined;
       this.saving = this.write();

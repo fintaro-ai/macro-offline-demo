@@ -22,6 +22,7 @@ import {
   DOC_KEYS_KV,
   FILE_CONTENT_TYPES,
 } from './documents-editors/rows';
+import { kiraDay } from './kira-day';
 import { registerSeed } from './registry';
 import { DEMO_PEOPLE, demoPerson } from './world';
 
@@ -83,7 +84,8 @@ registerSeed(
     const messages = (world.tables[DOCS_TABLES.messages] ??= {});
     const threads = (world.tables[DOCS_TABLES.threads] ??= {});
 
-    for (const spec of DEMO_DOC_SPECS) {
+    const specs = [...DEMO_DOC_SPECS, ...(kiraDay(ctx.pack)?.documents ?? [])];
+    for (const spec of specs) {
       const name = ctx.text(spec.name);
       // The Drive domain seeds the same documents under `doc:<key>`; join
       // its row (or one of the same name) instead of adding a duplicate.
@@ -181,6 +183,6 @@ registerSeed(
     world.kv[DOC_KEYS_KV] = keys;
     seedPdfAnnotations(world, ctx);
   },
-  // 2: the sales team's offer template (`angebot-vorlage`).
-  { order: 150, version: 2 }
+  // 4: the example day's guide, in the Kira world only.
+  { order: 150, version: 5 }
 );

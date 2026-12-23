@@ -316,7 +316,9 @@ function readMetrics(
       }
       case 'calls': {
         const buckets: number[] = [];
-        for (const call of commsTables(store).calls.list()) {
+        for (const call of commsTables(store).calls.list(
+          (row) => !row.unlisted
+        )) {
           const joined = call.participants.some((p) => p.userId === viewer);
           if (!joined && !call.invitees.includes(viewer)) continue;
           buckets.push(call.isActive ? 0 : joined ? 1 : 2);

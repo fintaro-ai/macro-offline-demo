@@ -4,8 +4,10 @@
  */
 import type { Message } from '@service-storage/generated/schemas/message';
 import type { ThreadState } from '@service-storage/generated/schemas/threadState';
+import { callAgentUserId } from '../../handlers/channels-calls-notifications/model';
+import { HOUSE_AI } from '../channels-calls-notifications/channels';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_PEOPLE, demoPerson } from '../world';
+import { DEMO_PACK, DEMO_PEOPLE, demoPerson } from '../world';
 import { personMention } from './markup';
 import type { DemoDocSpec } from './types';
 
@@ -61,6 +63,8 @@ export const FILE_CONTENT_TYPES: Record<string, string> = {
 };
 
 function userId(key: string): string {
+  const personaId = key === HOUSE_AI ? DEMO_PACK.houseAi?.personaId : undefined;
+  if (personaId) return callAgentUserId(personaId);
   return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 

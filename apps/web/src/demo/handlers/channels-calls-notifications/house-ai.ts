@@ -10,9 +10,10 @@ import { personaById } from '../../agent/persona/persona';
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
 import type { DemoStore } from '../../store/store';
 import { users } from '../auth/model';
-import { CALL_AGENT_DOMAIN, callAgentDmId, isCallAgent } from './call-agents';
+import { callAgentDmId, isCallAgent } from './call-agents';
 import { emitMessageEvent, onViewerPost, postMessage } from './messages';
 import {
+  CALL_AGENT_DOMAIN,
   commsTables,
   type MessageRow,
   mentionedUserIds,

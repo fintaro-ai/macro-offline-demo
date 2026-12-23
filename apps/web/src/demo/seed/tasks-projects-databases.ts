@@ -21,6 +21,7 @@ import {
   REQUIRED_TASK_PROPERTIES,
   type TaskRow,
 } from '../handlers/tasks-projects-databases/tasks';
+import { kiraDay } from './kira-day';
 import { registerSeed } from './registry';
 import { seedDatabases } from './tasks-projects-databases/databases';
 import {
@@ -187,7 +188,9 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
     (def) => def.id === SYS.EFFORT
   )!.options!;
   const sizes = { S: 0, M: 1, L: 2 };
-  for (const [index, task] of TASKS.entries()) {
+  // Last, so every other task keeps its number.
+  const seededTasks = [...TASKS, ...(kiraDay(ctx.pack)?.tasks ?? [])];
+  for (const [index, task] of seededTasks.entries()) {
     const id = taskId(task.key);
     tasks[id] = {
       id,
@@ -231,13 +234,13 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
       values[SYS.PARENT_TASK] = V.refs('TASK', taskId(task.parent));
     if (task.dependsOn?.length)
       values[SYS.DEPENDS_ON] = V.refs('TASK', ...task.dependsOn.map(taskId));
-    const children = TASKS.filter((other) => other.parent === task.key);
+    const children = seededTasks.filter((other) => other.parent === task.key);
     if (children.length)
       values[SYS.SUBTASKS] = V.refs(
         'TASK',
         ...children.map((other) => taskId(other.key))
       );
-    const blocked = TASKS.filter((other) =>
+    const blocked = seededTasks.filter((other) =>
       other.dependsOn?.includes(task.key)
     );
     if (blocked.length)
@@ -259,7 +262,7 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
     }
     assign(id, 'DOCUMENT', values);
   }
-  world.kv[TPD_KV.taskCounter] = TASKS.length;
+  world.kv[TPD_KV.taskCounter] = seededTasks.length;
   // Databases, pull requests for Reviews, forms and the import history. The
   // time entries above replace the older `seedTime`.
   seedDatabases(world, ctx);
@@ -267,6 +270,5 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
   seedForms(world, ctx);
   seedImports(world, ctx);
   seedSavedViews(world, ctx);
-  // 5: a third form in Drive (the time-off request), so Drive's Forms filter
-  // lists three.
-}, { version: 5 });
+  // 6: the Kira world's example day.
+}, { version: 8 });

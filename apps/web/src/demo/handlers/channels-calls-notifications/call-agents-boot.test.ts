@@ -33,7 +33,7 @@ import { loadHooks } from '../../store/hooks';
 import { DemoStore } from '../../store/store';
 import '../../seed/auth';
 import '../../seed/channels-calls-notifications';
-import { callAgentUserId } from './call-agents';
+import { callAgentUserId } from './model';
 import './index';
 
 async function bootWorld(): Promise<DemoStore> {

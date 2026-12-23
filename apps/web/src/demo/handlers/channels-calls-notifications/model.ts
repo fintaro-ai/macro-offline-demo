@@ -12,6 +12,7 @@ import {
   type DemoPerson,
   findDemoPerson,
 } from '../../seed/world';
+import { macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 
 export const COMMS_TABLES = {
@@ -29,6 +30,7 @@ export const COMMS_TABLES = {
   externalMessages: 'comms_external_messages',
   inboxClears: 'comms_inbox_clears',
   bots: 'comms_channel_bots',
+  agentApprovals: 'comms_agent_approvals',
 } as const;
 
 export const COMMS_KV = {
@@ -126,6 +128,85 @@ export type ActivityRow = {
   occurredAt: string;
   action: string;
   payload: Record<string, unknown>;
+};
+
+/** What SyncLogin shows about an approval beyond the question on the card. */
+export type ApprovalDetails = {
+  /** What the agent uses for the person: `Email`. */
+  service: string;
+  operation: string;
+  operationId: string;
+  /** What the operation does to its target, in one word. */
+  action: 'change' | 'send';
+  /** What the operation can do, in one line. */
+  effect: string;
+  risk: 'low' | 'medium' | 'high' | 'very_high';
+  target: string;
+  /** The agent's own statement: label and value. */
+  values: { label: string; value: string }[];
+  /** The code the agent shows too, so people compare the two. */
+  code: string;
+};
+
+/** What the agent does with the answer, in the channel and in a mail draft. */
+export type ApprovalFollowUp = {
+  approved: string;
+  declined: string;
+  /**
+   * The open point of a mail draft and what either answer puts there, each
+   * with what the agent adds to its message once the draft says so.
+   */
+  draft?: {
+    threadId: string;
+    open: string;
+    answer: string;
+    /** Commits to nothing, so that the draft can go out without an approval. */
+    declined: string;
+    /** Open points answered since, filled in with either answer. */
+    known?: { open: string; answer: string }[];
+    approvedNote: string;
+    declinedNote: string;
+  };
+};
+
+/** The passages of a mail draft that an answer to its request changes. */
+export function answerSwaps(
+  draft: NonNullable<ApprovalFollowUp['draft']>,
+  approved: boolean
+): { from: string; to: string }[] {
+  const { open, answer, declined, known = [] } = draft;
+  const point = approved
+    ? [{ from: open, to: answer }]
+    : [open, answer].map((from) => ({ from, to: declined }));
+  return [
+    ...known.map((other) => ({ from: other.open, to: other.answer })),
+    ...point,
+  ].filter(({ from, to }) => from !== to);
+}
+
+/**
+ * An agent's yes/no question before a risky action (`agent_requested` in the
+ * channel's timeline, `features/agent-requests`). Its card in the channel and
+ * its SyncLogin page (`demo/synclogin/requests`) read and answer this row.
+ */
+export type AgentApprovalRow = {
+  id: string;
+  /** The channel the card is in; none for a request SyncLogin alone lists. */
+  channelId: string | null;
+  agentUserId: string;
+  /** The agent's own words. */
+  purpose: string;
+  addressedTo: string[];
+  /** `revoked`: approved, then taken back in SyncLogin. */
+  status: 'open' | 'approved' | 'declined' | 'revoked';
+  createdAt: string;
+  expiresAt: string;
+  answeredBy: string | null;
+  answeredAt: string | null;
+  /** How long the approval holds, when given for a time instead of once. */
+  windowMinutes: number | null;
+  details: ApprovalDetails;
+  followUp: ApprovalFollowUp | null;
 };
 
 export type NotificationState = 'UNSEEN' | 'SEEN' | 'DONE';
@@ -234,6 +315,8 @@ export type CallRow = {
   liveScriptFrom?: string;
   /** Where the call came from; absent for Macro's own calls. */
   provider?: 'macro' | 'dialpad';
+  /** Not held yet in the day's story: only its own page shows it. */
+  unlisted?: boolean;
 };
 
 export type MeetingRow = {
@@ -292,6 +375,14 @@ export type ExternalMessageRow = {
   status?: 'sent' | 'delivered' | 'read';
 };
 
+/** Call agents' addresses end here; other agent accounts are not called. */
+export const CALL_AGENT_DOMAIN = 'call-agents.demo.invalid';
+
+/** The account of a brand's AI (`call-agents.ts` creates it on load). */
+export function callAgentUserId(personaId: string): string {
+  return macroUserId(`${personaId}@${CALL_AGENT_DOMAIN}`);
+}
+
 export function commsTables(store: DemoStore) {
   return {
     channels: store.table<ChannelRow>(COMMS_TABLES.channels),
@@ -307,6 +398,7 @@ export function commsTables(store: DemoStore) {
     externalMessages: store.table<ExternalMessageRow>(
       COMMS_TABLES.externalMessages
     ),
+    agentApprovals: store.table<AgentApprovalRow>(COMMS_TABLES.agentApprovals),
   };
 }
 

@@ -39,6 +39,11 @@ export type DemoWorld = {
 
 export type DemoChangeOp = 'insert' | 'update' | 'remove';
 
+/** Rows by table and id: a world's tables, each row as the store holds it. */
+export type DemoRows = Readonly<
+  Record<string, Readonly<Record<string, DemoRow>>>
+>;
+
 /** Emitted for every store write; `table` is `kv` for key-value writes. */
 export type DemoChange = {
   table: string;

@@ -11,7 +11,12 @@ import type { DemoStore } from '../../../store/store';
 import { search } from '../search/engine';
 import { readPrompt } from '../ai/mentions';
 import { aiProviders, type AiTurn, type Beat } from '../ai/provider';
-import { detectIntent, SCRIPTED_PROVIDER, titleFor } from '../ai/scripted';
+import {
+  detectIntent,
+  guideAnswer,
+  SCRIPTED_PROVIDER,
+  titleFor,
+} from '../ai/scripted';
 import { KV, type QueuedPrompt, type SessionRow } from '../shared/tables';
 import {
   cancelFrame,
@@ -194,7 +199,9 @@ async function beatsFor(turn: AiTurn): Promise<{ first: Beat | undefined; rest: 
       console.warn(`[demo] AI provider ${provider.id} failed; trying the next`, error);
     }
   }
-  const iterator = asAsync(SCRIPTED_PROVIDER.answer(turn) as Beat[])[Symbol.asyncIterator]();
+  // An answer out of a guide's words needs the document first; the rest is at hand.
+  const beats = (await guideAnswer(turn)) ?? (SCRIPTED_PROVIDER.answer(turn) as Beat[]);
+  const iterator = asAsync(beats)[Symbol.asyncIterator]();
   const first = await iterator.next();
   return { first: first.done ? undefined : first.value, rest: iterator };
 }

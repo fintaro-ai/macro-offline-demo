@@ -1,28 +1,32 @@
+import {
+  type ChannelRow,
+  COMMS_TABLES,
+  callAgentUserId,
+  type MessageRow,
+  mentionedUserIds,
+  type SectionRow,
+  userMention,
+} from '../handlers/channels-calls-notifications/model';
 import { notificationRow } from '../handlers/channels-calls-notifications/notify';
 import { channelPostNotification } from '../handlers/channels-calls-notifications/post-notification';
 import {
-  COMMS_TABLES,
-  userMention,
-  mentionedUserIds,
-  type SectionRow,
-  type ChannelRow,
-  type MessageRow,
-} from '../handlers/channels-calls-notifications/model';
-import {
-  DOCUMENTS_TABLE,
   type DemoDocumentRow,
+  DOCUMENTS_TABLE,
 } from '../handlers/documents-editors/model';
+import { seedCalls } from './channels-calls-notifications/calls';
 import {
+  HOUSE_AI,
   SEED_CHANNELS,
   SEED_SECTIONS,
   type SeedChannel,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
-import { seedCalls } from './channels-calls-notifications/calls';
 import { seedExternal } from './channels-calls-notifications/external';
 import { SLACK_DEMO_CHANNELS } from './channels-calls-notifications/slack';
 import { DOC_KEYS_KV } from './documents-editors/rows';
-import { registerSeed, type DemoSeedContext } from './registry';
+import { kiraDay, mergeByKey } from './kira-day';
+import { seedDayApproval } from './kira-day/approval';
+import { type DemoSeedContext, registerSeed } from './registry';
 
 function messageTime(ctx: DemoSeedContext, spec: string): string {
   const minutes = /^m-(\d+)$/.exec(spec);
@@ -45,8 +49,12 @@ registerSeed(
     );
     // A key without a person of its own (a pack with fewer people than the
     // seeds have keys) names the person who stands in.
+    const houseAi = ctx.pack.houseAi;
     const user = (key: string) => {
-      const id = ctx.person(key)?.userId;
+      const id =
+        key === HOUSE_AI && houseAi
+          ? callAgentUserId(houseAi.personaId)
+          : ctx.person(key)?.userId;
       if (!id) throw Error('Unknown demo channel participant ' + key);
       return id;
     };
@@ -62,10 +70,12 @@ registerSeed(
     const docs = world.tables[DOCUMENTS_TABLE] as
       | Record<string, DemoDocumentRow>
       | undefined;
-    for (const seed of [
+    const day = kiraDay(ctx.pack);
+    const seeds: readonly SeedChannel[] = [
       ...SEED_CHANNELS,
       ...SLACK_DEMO_CHANNELS,
-    ] as readonly SeedChannel[]) {
+    ];
+    for (const seed of mergeByKey(seeds, day && [day.channel])) {
       const owner = user(seed.owner);
       const members =
         seed.members === 'all' ? [...people.values()] : seed.members.map(user);
@@ -208,6 +218,7 @@ registerSeed(
       channelId: (key) => ctx.ids.uuid(`channel:${key}`),
     });
     seedExternal(world, ctx);
+    if (day) seedDayApproval(world, ctx, day.channel.key);
     const sections = (world.tables[COMMS_TABLES.sections] ??= {});
     for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
       const id = ctx.ids.uuid('section:' + seed.key);
@@ -218,12 +229,15 @@ registerSeed(
         ownerId: viewer,
         scope: seed.scope,
         teamId: seed.scope === 'team' ? teamId : null,
-        channelIds: seed.channels.map((key) => ctx.ids.uuid('channel:' + key)),
+        channelIds: [
+          ...(day && seed.key === 'kunden' ? [day.channel.key] : []),
+          ...seed.channels,
+        ].map((key) => ctx.ids.uuid('channel:' + key)),
         rule: seed.rule ? { attribute: 'name', contains: seed.rule } : null,
         createdAt: ctx.at({ days: -15 }),
         updatedAt: ctx.at({ days: -2 }),
       } satisfies SectionRow;
     }
   },
-  { order: 160, version: 8 }
+  { order: 160, version: 12 }
 );

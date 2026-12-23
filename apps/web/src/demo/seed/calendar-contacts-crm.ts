@@ -14,5 +14,5 @@ registerSeed(
     seedScheduling(world, ctx);
     seedCrm(world, ctx);
   },
-  { version: 6 }
+  { version: 8 }
 );

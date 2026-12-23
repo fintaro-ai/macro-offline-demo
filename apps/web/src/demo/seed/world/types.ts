@@ -36,6 +36,8 @@ export type DemoPerson = {
   seatPlan: DemoSeatPlan;
   /** Days before the demo date the person joined the team. */
   joinedDaysAgo: number;
+  /** An account several people share (`Technik`), not a person. */
+  shared?: true;
 };
 
 export type DemoCompanyStage =
@@ -131,11 +133,30 @@ export type DemoWorldPack = {
   siteCard: { de: DemoLinkCard; en: DemoLinkCard };
   /** The Branding Studio kits that open this pack's world. */
   kitIds: readonly string[];
+  /** What of the demo belongs to another brand and never shows here. */
+  omits?: DemoWorldOmissions;
   /**
    * Replaces the default cast's names in text the seeds wrote literally.
    * Absent for the default pack: its world is never rewritten.
    */
   rewrite?: DemoWorldRewrite;
+};
+
+/**
+ * Ids the pack's world leaves out whatever the presenter chose under "Tailor
+ * the demo"; `settings/access.ts` answers with them.
+ */
+export type DemoWorldOmissions = {
+  /** Navigation entries, by nav id. */
+  nav?: readonly string[];
+  /** First segments of app paths; they open the start page instead. */
+  routes?: readonly string[];
+  /** Live agent chapters. */
+  chapters?: readonly string[];
+  /** Live agent commands. */
+  commands?: readonly string[];
+  /** Branding Studio kits the demo's own pickers offer. */
+  kits?: readonly string[];
 };
 
 /** What the rewrite needs to turn the default cast's words into the pack's. */

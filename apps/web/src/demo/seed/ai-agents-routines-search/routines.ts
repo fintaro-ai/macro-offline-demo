@@ -16,6 +16,8 @@ import type {
   TopicDef,
 } from '../../handlers/ai-agents-routines-search/routines/suggestions';
 import { TABLES } from '../../handlers/ai-agents-routines-search/shared/tables';
+import { EMAIL_TABLES, type EmailMessageRow } from '../../handlers/email/model';
+import { kiraDay } from '../kira-day';
 import type { DemoSeedContext } from '../registry';
 import { ROUTINE_RUN_SESSIONS, sessionId } from './agents';
 
@@ -214,6 +216,17 @@ export function seedRoutines(world: DemoWorld, ctx: DemoSeedContext): void {
 
   seedSuggestions(world, ctx);
   seedConnections(world, ctx);
+}
+
+/** When the last mail of a thread was sent; the mail is seeded before the feed. */
+function lastMailAt(world: DemoWorld, threadId: string): string | undefined {
+  // The world is untyped JSON; these rows are the mail seed's.
+  const messages = Object.values(world.tables[EMAIL_TABLES.messages] ?? {}) as EmailMessageRow[];
+  return messages
+    .filter((message) => message.threadId === threadId && !message.isDraft)
+    .flatMap((message) => message.internalDateTs ?? [])
+    .sort()
+    .at(-1);
 }
 
 function seedSuggestions(world: DemoWorld, ctx: DemoSeedContext): void {
@@ -421,6 +434,25 @@ function seedSuggestions(world: DemoWorld, ctx: DemoSeedContext): void {
     status: 'open',
     reserve: true,
   });
+  const day = kiraDay(ctx.pack);
+  for (const key of day?.omittedSuggestions ?? []) {
+    delete rows[ctx.ids.uuid(`ai:suggestion:${key}`)];
+  }
+  for (const entry of day?.suggestions ?? []) {
+    add(entry.key, {
+      kind: 'entity',
+      action: entry.action,
+      from: entry.from,
+      waitingSince: lastMailAt(world, ctx.ids.uuid(`email-thread:${entry.mail}`)),
+      title: ctx.text(entry.title),
+      summary: ctx.text(entry.summary),
+      importance: entry.importance,
+      categories: ['important'],
+      status: 'open',
+      about: [{ entityType: 'email_thread', ref: { kinds: ['email'], names: entry.thread } }],
+      isNew: entry.action === 'reply',
+    });
+  }
   world.tables[TABLES.suggestions] = rows;
   const topics: TopicDef[] = [
     { ...donautalTopic, reason: { text: ctx.text({ de: 'Das Angebot gilt nur bis 15.12.', en: 'The offer is only valid until 15 Dec.' }) } },

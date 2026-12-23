@@ -78,7 +78,16 @@ const REPLIES: Record<'de' | 'en', string[]> = {
 
 let replyCount = 0;
 
-function typing(channelId: string, actor: string, active: boolean, threadId: string | null) {
+/** Channels whose answers a show tells itself (`agent/show/`). */
+const HELD_CHANNELS = new Set<string>();
+
+/** No colleague answers a post in this channel by themselves, until released. */
+export function holdAnswers(channelId: string, held: boolean): void {
+  if (held) HELD_CHANNELS.add(channelId);
+  else HELD_CHANNELS.delete(channelId);
+}
+
+export function typing(channelId: string, actor: string, active: boolean, threadId: string | null) {
   emitMessageEvent({ type: 'channel', id: channelId }, actor, { type: 'typing', active, thread_id: threadId, agent: null });
 }
 
@@ -99,6 +108,7 @@ onViewerPost((store, row) => {
   if (row.parentType !== 'channel') return;
   // The house AI answers its own conversation (`house-ai.ts`).
   if (isHouseAiConversation(store, row.parentId)) return;
+  if (HELD_CHANNELS.has(row.parentId)) return;
   const who = responder(store, row);
   if (!who) return;
   const threadId = row.threadId;

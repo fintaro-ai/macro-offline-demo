@@ -6,8 +6,8 @@
  * colleagues who are "in" the call.
  */
 import { registerSoupEntity } from '../../graphql/soup/entities';
-import { defineRoutes, type DemoCtx } from '../../runtime/router';
 import { json, noContent, status } from '../../runtime/reply';
+import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -847,6 +847,7 @@ registerSoupEntity('CALL', {
   list: (context) =>
     commsTables(context.store)
       .calls.list((call) => {
+        if (call.unlisted) return false;
         if (
           call.participants.some(
             (participant) => participant.userId === context.viewerId

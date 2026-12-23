@@ -193,6 +193,14 @@ const EXTERNAL: Record<string, { name: string; email: string; signature?: T }> =
       name: 'Hotel Isarblick München',
       email: 'reservierung@hotel-isarblick.example',
     },
+    westufer: {
+      name: 'Papierhaus Westufer',
+      email: 'rechnung@papierhaus-westufer.example',
+    },
+    talbach: {
+      name: 'Gemeindewerke Talbach',
+      email: 'office@gemeindewerke-talbach.example',
+    },
     bank: { name: 'Bergland Bank', email: 'service@bergland-bank.example' },
     alpenhost: {
       name: 'AlpenHost Domains',

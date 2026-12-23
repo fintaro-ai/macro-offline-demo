@@ -19,7 +19,6 @@ import {
   bootAgentPersona,
   CALL_AGENT_PROGRAM,
   callAgentDmId,
-  callAgentUserId,
   isAgentCall,
   isCallAgent,
   syncCallAgent,
@@ -29,6 +28,7 @@ import { answerAsHouseAi, isHouseAiConversation } from './house-ai';
 import './index';
 import { postMessage } from './messages';
 import {
+  callAgentUserId,
   channelDisplayName,
   commsTables,
   displayNameOf,

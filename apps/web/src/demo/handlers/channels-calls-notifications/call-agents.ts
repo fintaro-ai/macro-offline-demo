@@ -21,7 +21,7 @@ import { housePersonaForKit, personaForKit } from '../../agent/persona/persona';
 import { initialsAvatar } from '../../seed/avatars';
 import { demoAgentOffered, setDemoCallableUsers } from '../../settings/access';
 import { registerLoadHook } from '../../store/hooks';
-import { ids, macroUserId } from '../../store/ids';
+import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { DEMO_TOOLS } from '../../tools';
 import {
@@ -35,7 +35,9 @@ import { favoritesTable, historyTable } from '../storage-drive-projects/model';
 import { createChannel } from './channels';
 import { postMessage } from './messages';
 import {
+  CALL_AGENT_DOMAIN,
   type CallRow,
+  callAgentUserId,
   commsTables,
   nowIso,
   personOf,
@@ -45,18 +47,11 @@ import {
   viewerId,
 } from './model';
 
-/** Call agents' addresses end here; other agent accounts are not called. */
-export const CALL_AGENT_DOMAIN = 'call-agents.demo.invalid';
-
 /** The `macro.program` attribute a call agent joins the room with. */
 export const CALL_AGENT_PROGRAM = 'demo-live-agent';
 
 /** What the backend needs of a persona: who it is and its name. */
 export type CallAgentPersona = { id: string; name: string };
-
-export function callAgentUserId(personaId: string): string {
-  return macroUserId(`${personaId}@${CALL_AGENT_DOMAIN}`);
-}
 
 /** The persona's conversation with the viewer: one stable id per persona. */
 export function callAgentDmId(personaId: string): string {

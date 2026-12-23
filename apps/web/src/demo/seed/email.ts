@@ -6,6 +6,7 @@ import {
 import { registerSeed } from './registry';
 import { buildThread, createClock } from './email/build';
 import { CUSTOMER_THREADS } from './email/threads-customers';
+import { kiraDay, mergeByKey } from './kira-day';
 
 const labelNames: Record<string, [string, string]> = {
   kunden: ['Kunden', 'Customers'],
@@ -57,7 +58,10 @@ registerSeed(
       }
       return key;
     };
-    for (const spec of CUSTOMER_THREADS) {
+    for (const spec of mergeByKey(
+      CUSTOMER_THREADS,
+      kiraDay(ctx.pack)?.threads
+    )) {
       const built = buildThread(spec, ctx, clock, mailbox, labelId, () => null);
       threads[built.thread.id] = built.thread;
       for (const message of built.messages) messages[message.id] = message;
@@ -73,6 +77,6 @@ registerSeed(
         };
     }
   },
-  // 2: favorite threads come from the Drive seed's favorites list.
-  { version: 2 }
+  // 3: the Kira world's example day.
+  { version: 4 }
 );

@@ -55,9 +55,69 @@ const SITE_PHRASES: readonly {
 }[] = [
   // The default cast's own addresses, plans and private facts that no name
   // rule reaches: a signature block, the register entry, a venue, a birthday.
+  // The example customer (`seed/kira-day`) is a coffee roastery in this world,
+  // with eight branches that have not started yet.
+  { from: 'Bäckerei Steinbauer', to: 'Rösterei Steinbauer' },
+  { from: 'baeckerei-steinbauer', to: 'roesterei-steinbauer' },
+  { from: 'Bäckerei mit 11 Filialen', to: 'Kaffeerösterei mit 8 Filialen' },
+  { from: 'Bakery with 11 stores', to: 'Coffee roastery with 8 stores' },
+  { from: '10 Filialen, Wartung', to: '8 Filialen, Wartung' },
+  { from: '10 branches, maintenance', to: '8 branches, maintenance' },
+  { from: '12 Filialen ab Jänner', to: '8 Filialen ab Jänner' },
+  { from: '12 branches from January', to: '8 branches from January' },
+  { from: 'alle 12 Filialen', to: 'alle 8 Filialen' },
+  { from: 'all 12 branches', to: 'all 8 branches' },
+  { from: 'alle zwölf Filialen', to: 'alle acht Filialen' },
+  { from: 'all twelve branches', to: 'all eight branches' },
+  {
+    from: 'Nutzungsstatistik der 4 Pilotfilialen + Angebot für 12 Filialen',
+    to: 'Angebot für 8 Filialen',
+  },
+  {
+    from: 'usage stats of the 4 pilot branches + proposal for 12 branches',
+    to: 'proposal for 8 branches',
+  },
+  // A habit of the default company's user: said to a real person it reads as
+  // a reproach.
+  {
+    from: 'Sie haben Donautal und Feldkirch jeweils erst nach über einer Woche nachgefasst.',
+    to: 'Erinnert an Angebote, auf die noch eine Antwort aussteht.',
+  },
+  {
+    from: 'You followed up with Donautal and Feldkirch only after more than a week.',
+    to: 'Reminds you of offers still waiting for a reply.',
+  },
+  // The product's name where the page's text swap does not reach: editable
+  // text and a dashboard's own frame.
+  { from: 'Macro-Arbeitsbereich', to: 'KIRA-Arbeitsbereich' },
+  { from: 'Rundgang durch Macro', to: 'Rundgang durch KIRA' },
+  { from: 'Macro-Status', to: 'KIRA-Status' },
+  { from: 'Projekte in Macro', to: 'Projekte in KIRA' },
+  { from: 'Macro workspace', to: 'KIRA workspace' },
+  { from: 'Tour of Macro', to: 'Tour of KIRA' },
+  { from: 'your Macro status', to: 'your KIRA status' },
+  { from: 'projects in Macro', to: 'projects in KIRA' },
+  { from: 'Was Macro kann', to: 'Was KIRA kann' },
+  { from: 'What Macro can do', to: 'What KIRA can do' },
+  { from: 'im Macro Call', to: 'im KIRA Call' },
+  { from: 'in a Macro Call', to: 'in a KIRA Call' },
+  // Warmthunder's window labels; the brand's name swap takes `Macro` alone.
+  { from: 'MACRO LIVE', to: 'KIRA LIVE' },
+  { from: 'MACRO-DATEN', to: 'KIRA-DATEN' },
+  { from: 'LIVE MACRO', to: 'LIVE KIRA' },
+  { from: 'MACRO DATA', to: 'KIRA DATA' },
   // German
   { from: 'Büro München: Leopoldstraße 31, 80802 München\n', to: '' },
   { from: '\n\nSitz Wien · FN 512345 x · HG Wien · UID ATU 12345678', to: '' },
+  // The footer of the demo mail's PDFs (`assets/email/documents.ts`).
+  {
+    from: ' · Mariahilfer Straße 47 · 1060 Wien · FN 512345a · UID ATU12345678 · IBAN AT61 5500 0000 0123 4567',
+    to: '',
+  },
+  { from: ', Mariahilfer Straße 47, 1060 Wien', to: '' },
+  { from: 'Mariahilfer Straße 47', to: '' },
+  { from: '1060 Wien, Österreich', to: '' },
+  { from: '1060 Wien', to: '' },
   { from: ', Mariahilfer Straße 123/4, 1060 Wien', to: '' },
   {
     from: 'Gilt für alle Standorte (Wien, München, Berlin)',
@@ -163,6 +223,11 @@ const SITE_PHRASES: readonly {
     from: '\n\nRegistered office Vienna · FN 512345 x · Commercial Court Vienna · VAT ATU 12345678',
     to: '',
   },
+  {
+    from: ' · Mariahilfer Straße 47 · 1060 Vienna, Austria · FN 512345a · VAT ATU12345678 · IBAN AT61 5500 0000 0123 4567',
+    to: '',
+  },
+  { from: ', Mariahilfer Straße 47, 1060 Vienna', to: '' },
   { from: ', Mariahilfer Straße 123/4, 1060 Vienna', to: '' },
   {
     from: 'Covers all sites (Vienna, Munich, Berlin)',
@@ -344,6 +409,15 @@ export function createRewriter(
     add(
       `\\*\\*${escapeRegExp(from.name)}\\*\\*\\n${escapeRegExp(from.role[locale])}`,
       () => `**${target.name}**\n${target.role[locale]}`
+    );
+  }
+
+  // The same on one line, as the offers' PDFs are signed.
+  const viewer = people[0];
+  if (viewer) {
+    add(
+      `${escapeRegExp(viewer.from.name)}, (?:Geschäftsführerin|Managing Director)`,
+      () => `${viewer.target.name}, ${viewer.target.role[locale]}`
     );
   }
 
@@ -693,4 +767,9 @@ export function setRuntimeWorldRewriter(
 export function runtimeWorldText(text: string): string {
   const rewriter = runtimeRewriter;
   return rewriter?.applies(text) ? rewriter.text(text) : text;
+}
+
+/** `data` with that done to every string in it, in place. */
+export function runtimeWorldData<T>(data: T): T {
+  return runtimeRewriter ? (rewriteValue(runtimeRewriter, data) as T) : data;
 }

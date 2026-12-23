@@ -20,6 +20,7 @@ import {
   Suspense,
 } from 'solid-js';
 import { type DemoLocale, demoLocaleFor, isDemoLocale } from '../store/types';
+import { meetingAiName } from './ai-name';
 import {
   createMeetingEngine,
   type MeetingEvent,
@@ -46,6 +47,7 @@ export default function MeetingLive() {
     isDemoLocale(requested) ? requested : demoLocaleFor(interfaceLanguage())
   );
   const say = (de: string, en: string) => (locale() === 'de' ? de : en);
+  const aiName = meetingAiName();
   const script = createMemo(() => pilotMeeting(locale()));
   const [source, setSource] = createSignal(locale());
   const [status, setStatus] = createSignal<MeetingStatus | 'idle'>('idle');
@@ -180,7 +182,7 @@ export default function MeetingLive() {
 
   onMount(() => {
     const title = document.title;
-    document.title = 'Meeting Live · Fintaro';
+    document.title = `Meeting Live · ${aiName}`;
     const hide = () => {
       if (document.hidden && running()) engine.pause();
     };
@@ -276,7 +278,7 @@ export default function MeetingLive() {
                     <PlayIcon class="size-4" />
                     {count()
                       ? say('Erneut abspielen', 'Replay')
-                      : say('Fintaro einladen', 'Invite Fintaro')}
+                      : say(`${aiName} einladen`, `Invite ${aiName}`)}
                   </Button>
                 }
               >
@@ -378,8 +380,8 @@ export default function MeetingLive() {
                     <p class="font-medium">Mila · Noah · Ari</p>
                     <p class="max-w-xs text-sm leading-6 text-ink-muted">
                       {say(
-                        'Wer testet den neuen Kalender zuerst? Laden Sie Fintaro ein, um die Demo zu starten. Das Mikrofon bleibt aus.',
-                        'Who should try the new calendar first? Invite Fintaro to start the demo. Your microphone stays off.'
+                        `Wer testet den neuen Kalender zuerst? Laden Sie ${aiName} ein, um die Demo zu starten. Das Mikrofon bleibt aus.`,
+                        `Who should try the new calendar first? Invite ${aiName} to start the demo. Your microphone stays off.`
                       )}
                     </p>
                   </div>
@@ -507,7 +509,7 @@ export default function MeetingLive() {
 
           <aside
             class="contents min-w-0 flex-col gap-4 lg:flex"
-            aria-label="Fintaro"
+            aria-label={aiName}
           >
             <Card
               variant="raised"
@@ -519,7 +521,7 @@ export default function MeetingLive() {
                   <span class="grid size-8 place-items-center rounded-full bg-accent/15">
                     <SparkleIcon class="size-5 text-accent" />
                   </span>
-                  Fintaro
+                  {aiName}
                 </h2>
                 <Badge variant="accent" size="xs">
                   Astra Low · Demo

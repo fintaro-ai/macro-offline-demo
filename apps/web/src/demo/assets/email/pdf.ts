@@ -3,6 +3,7 @@
  * checklists): one or more A4 pages of Helvetica text, filled bars and rules.
  * WinAnsi covers German text; anything else is written as its closest ASCII.
  */
+import { runtimeWorldText } from '../../seed/world/rewrite.ts';
 
 export type PdfItem =
   | {
@@ -125,7 +126,7 @@ export function writePdf(pages: PdfPage[], title: string): Uint8Array {
 
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
-  objects[3] = `<< /Title (${pdfString(title)}) /Producer (Alpenblick Demo) >>`;
+  objects[3] = `<< /Title (${pdfString(title)}) /Producer (${pdfString(runtimeWorldText('Alpenblick Demo'))}) >>`;
   objects[4] =
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
   objects[5] =

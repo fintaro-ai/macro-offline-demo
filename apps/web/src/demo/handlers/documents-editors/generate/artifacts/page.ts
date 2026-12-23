@@ -8,6 +8,7 @@
  * Chart colours follow a validated categorical, sequential and status
  * palette with separate light and dark steps; text keeps the text inks.
  */
+import { runtimeWorldText } from '../../../../seed/world/rewrite';
 import type { DemoLocale } from '../../../../store/types';
 
 export const COMPANY = 'Alpenblick Software GmbH';
@@ -297,7 +298,7 @@ export type ArtifactPage = {
 /** One self-contained HTML document: no external stylesheet, font, image or script. */
 export function artifactPage(page: ArtifactPage): string {
   const data = { ...page.data, numberLocale: NUMBER_LOCALE[page.locale] };
-  return `<!doctype html>
+  return runtimeWorldText(`<!doctype html>
 <html lang="${page.locale}">
 <head>
 <meta charset="utf-8">
@@ -331,5 +332,5 @@ ${page.script}
 </script>
 </body>
 </html>
-`;
+`);
 }
