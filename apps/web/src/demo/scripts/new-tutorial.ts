@@ -1,8 +1,8 @@
 /**
  * Scaffolds a tutorial for the offline demo: a show (`agent/show/`) with one
- * small working act per `--acts` entry, what the viewer then does alone, its
- * test, and one entry each in the chapter list and the English and German
- * texts. `README.md` ("Make a tutorial") takes it from there.
+ * small working act per `--acts` entry, what the viewer then does alone, the
+ * pictures of the acts, a test, and one entry each in the chapter list and the
+ * English and German texts. `README.md` ("Make a tutorial") takes it from there.
  *
  *   bun src/demo/scripts/new-tutorial.ts --id=<id> --world=<pack id>
  *     --acts=<act>,<act>[,…] [--dry-run] [--no-format]
@@ -59,7 +59,7 @@ const RESERVED_IDS: readonly string[] = [
   'replay',
   'soft-wait',
 ];
-const NOT_A_CHAPTER = /-(?:steps|practice)$/;
+const NOT_A_CHAPTER = /-(?:steps|practice|pictures)$/;
 /** Scenes a tutorial has beside its acts, and a show's last card. */
 const RESERVED_ACTS: readonly string[] = [OVERVIEW_ID, CHOICE_ID, 'schluss'];
 /** A tutorial's link names a kit, so its world has to be one a kit opens. */
@@ -83,6 +83,12 @@ function constantOf(id: string): string {
   return id.replaceAll('-', '_').toUpperCase();
 }
 
+/** `was-fehlt` as the beginning of a function's name: `wasFehlt`. */
+function functionOf(id: string): string {
+  const name = pascalOf(id);
+  return name[0].toLowerCase() + name.slice(1);
+}
+
 /** `was-fehlt` in words, to begin with: "Was fehlt". */
 function wordsOf(id: string): string {
   const words = id.replaceAll('-', ' ');
@@ -104,7 +110,7 @@ function checkId(id: string): string {
   if (RESERVED_IDS.includes(id)) throw new UsageError(`--id ${id} is reserved`);
   if (NOT_A_CHAPTER.test(id))
     throw new UsageError(
-      `--id ${id} may not end in -steps or -practice: those files are no chapters`
+      `--id ${id} may not end in -steps, -practice or -pictures: a tutorial's other files do`
     );
   return id;
 }
@@ -177,8 +183,8 @@ function fill(text: string, names: Readonly<Record<string, string>>): string {
 /**
  * A template filled in: what stands between the lines `/*#each act*\/` and
  * `/*#end*\/` comes once per act, with the act's `__act__`, `__ACT__`,
- * `__actTitle__`, `__number__` and `__enter__`; `__id__`, `__ID__`,
- * `__Id__`, `__title__` and `__world__` are the tutorial's.
+ * `__actName__`, `__actTitle__`, `__number__` and `__enter__`; `__id__`,
+ * `__ID__`, `__Id__`, `__title__` and `__world__` are the tutorial's.
  */
 export function renderTemplate(
   template: string,
@@ -190,6 +196,7 @@ export function renderTemplate(
         fill(block, {
           act,
           ACT: constantOf(act),
+          actName: functionOf(act),
           actTitle: wordsOf(act),
           number: `${at + 1}`,
           // The last kind, the figure's light, opens the first act.
@@ -211,6 +218,7 @@ export function renderTemplate(
 const TEMPLATES: Readonly<Record<string, string>> = {
   '.ts': 'show.ts.tmpl',
   '-practice.ts': 'practice.ts.tmpl',
+  '-pictures.tsx': 'pictures.tsx.tmpl',
   '.test.ts': 'show.test.ts.tmpl',
 };
 
@@ -316,7 +324,7 @@ function nextSteps({ id, world }: NewTutorialOptions): string[] {
   const script = join(PATHS.scripts, id);
   return [
     'Next (src/demo/README.md, "Make a tutorial"):',
-    `  1. Write its own words: grep -n "Fill in" ${script}*.ts`,
+    `  1. Write its own words: grep -n "Fill in" ${script}*`,
     `  2. bunx vitest run --project demo ${script}.test.ts src/demo/agent/runtime/tour-link.test.ts`,
     '  3. See it on the dev server: ?demo-tools&demo-start=signed-in&demo-locale=de' +
       `&demo-brand=${kit}&demo-tour=${id}&demo-tour-mode=lernen`,

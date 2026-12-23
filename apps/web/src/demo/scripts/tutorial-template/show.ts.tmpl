@@ -8,6 +8,11 @@ import { showChapter } from '../show/chapter';
 import type { Show, ShowAct } from '../show/define';
 import {
   /*#each act*/
+  __actName__Picture,
+  /*#end*/
+} from './__id__-pictures';
+import {
+  /*#each act*/
   __ACT___PRACTICE,
   /*#end*/
   openTasks,
@@ -27,6 +32,7 @@ const __ACT___ACT: ShowAct = {
   },
   // Fill in: `today` once all of it works for a customer today.
   status: 'demo',
+  picture: __actName__Picture,
   enter: '__enter__',
   lesson: {
     // Fill in: what the viewer can do afterwards.

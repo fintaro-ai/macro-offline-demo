@@ -53,7 +53,8 @@ function placeIn(page: Page, ring: Box): Promise<Place> {
       if (isA('li[role="checkbox"]')) {
         return { kind: 'press', x: box.left + square.x, y: box.top + square.y };
       }
-      const control = 'a[href], button, [role="button"], [role="link"]';
+      const control =
+        'a[href], button, [role="button"], [role="link"], [role="menuitem"], [role="option"]';
       if (isA(control) || under?.closest(control)) {
         return { kind: 'press', ...middle };
       }

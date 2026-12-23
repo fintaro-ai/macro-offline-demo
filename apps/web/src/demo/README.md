@@ -1813,14 +1813,15 @@ entry point must do the same or check `DEMO_TOOLS`.
        `bun src/demo/scripts/new-tutorial.ts --id=<id> --world=<pack id>
        --acts=<act>,<act>` ([`scripts/new-tutorial.ts`](scripts/new-tutorial.ts);
        `--dry-run` only lists). It writes `agent/scripts/<id>.ts` (the show),
-       `<id>-practice.ts` (the viewer's tasks) and `<id>.test.ts`, and registers
-       the chapter and its two texts. It plays at once, with a small example
+       `<id>-practice.ts` (the viewer's tasks), `<id>-pictures.tsx` (one picture
+       per act, for its card and its tile) and `<id>.test.ts`, and registers the
+       chapter and its two texts. It plays at once, with a small example
        that writes a task down. The world has to be one that a kit opens
        (`kitIds` of its pack), and the example uses the screens of the Kira
        world, today the only one. A bad or taken id and another world end it
        with exit 2, a missing anchor with exit 3, and nothing is written.
     3. *Write the lines* at every `Fill in:`
-       (`grep -n "Fill in" src/demo/agent/scripts/<id>*.ts`), and delete the
+       (`grep -n "Fill in" src/demo/agent/scripts/<id>*`), and delete the
        comment; then both texts in `en/demo.ts` and `de.ts`. The figure says
        "Du", the interface "Sie". A line has at most 74 characters and 15
        words, a task's `ask` 62 and 15, a hint 68 characters. An act is shown

@@ -104,17 +104,21 @@ describe('a run over fixtures', () => {
     expect(lines).toContain(`would write ${script('neue-kundin.ts')}`);
   });
 
-  it('writes the three files, with every act and no placeholder', () => {
+  it('writes its files, with every act and no placeholder', () => {
     expect(run(...GOOD)).toBe(0);
-    const files = ['.ts', '-practice.ts', '.test.ts'].map((ending) =>
-      read(script(`neue-kundin${ending}`))
+    const files = ['.ts', '-practice.ts', '-pictures.tsx', '.test.ts'].map(
+      (ending) => read(script(`neue-kundin${ending}`))
     );
     for (const text of files) expect(text).not.toMatch(/__\w+__|\/\*#/);
-    const [show, practice] = files;
+    const [show, practice, pictures] = files;
     expect(show).toContain('NEUE_KUNDIN_SHOW: Show');
     for (const act of ['ANRUF', 'WAS_FEHLT']) {
       expect(show).toContain(`const ${act}_ACT: ShowAct`);
       expect(practice).toContain(`export const ${act}_PRACTICE: Practice`);
+    }
+    for (const act of ['anruf', 'wasFehlt']) {
+      expect(show).toContain(`picture: ${act}Picture`);
+      expect(pictures).toContain(`export function ${act}Picture(`);
     }
   });
 
@@ -156,7 +160,7 @@ describe('a run over fixtures', () => {
     [
       'an id the chapter glob leaves out',
       ['--id=erste-steps', '--world=kira', '--acts=anruf'],
-      'may not end in -steps or -practice',
+      'may not end in -steps, -practice or -pictures',
     ],
     [
       'an unknown world',
@@ -232,7 +236,8 @@ describe('the real tree', () => {
       const reachable = text
         .replaceAll("'../../seed/", `'${agent}/../seed/`)
         .replaceAll("'../", `'${agent}/`)
-        .replaceAll("'./kira-tag", `'${agent}/scripts/kira-tag`);
+        .replaceAll("'./kira-tag", `'${agent}/scripts/kira-tag`)
+        .replaceAll("'@icon/", `'${WEB_ROOT}/src/components/icon/`);
       writeFileSync(join(root, path), reachable);
     }
     const { ZZ_PROBE_SHOW }: { ZZ_PROBE_SHOW: Show } = await import(
