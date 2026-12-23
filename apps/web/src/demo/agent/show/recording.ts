@@ -5,7 +5,13 @@
  */
 import type { VoiceTrack } from './core/speech';
 import type { ScriptedLine } from './define';
-import { mark, type ShowMoment, setVoiceTracks, showMoments } from './state';
+import {
+  mark,
+  type ShowMoment,
+  setVoiceTracks,
+  showMoments,
+  showState,
+} from './state';
 
 export type ShowRecordingApi = {
   /** Line id to its recorded length and loudness. */
@@ -13,6 +19,10 @@ export type ShowRecordingApi = {
   moments: () => readonly ShowMoment[];
   /** All the show on this page and its tutorial say, once it has begun. */
   lines: () => readonly ScriptedLine[];
+  /** The next screen opens out of sight: there is nothing to film. */
+  unseen: () => boolean;
+  /** Has `move` called with how far the story's day goes on, in milliseconds. */
+  onLater: (move: (ms: number) => void) => void;
 };
 
 declare global {
@@ -37,6 +47,13 @@ export function offerLines(lines: () => readonly ScriptedLine[]): void {
   if (RECORDING) tellLines = lines;
 }
 
+let moveDate = (_ms: number): void => undefined;
+
+/** The story goes on some time later; on a visitor's page nothing changes. */
+export function passTime(ms: number): void {
+  if (RECORDING && ms > 0) moveDate(ms);
+}
+
 /** Offers the recording API; returns the function that takes it away. */
 export function exposeRecordingApi(): () => void {
   if (!RECORDING) return () => undefined;
@@ -44,6 +61,10 @@ export function exposeRecordingApi(): () => void {
     voice: setVoiceTracks,
     moments: () => [...showMoments()],
     lines: () => tellLines(),
+    unseen: () => showState.unseen,
+    onLater: (move) => {
+      moveDate = move;
+    },
   };
   window.__MACRO_SHOW__ = api;
   // What the cursor does has a sound of its own in the film.

@@ -313,6 +313,7 @@ export default {
   showSampleData: 'Demo with sample data',
   showStatusToday: 'Works today',
   showStatusDemo: 'Demo only',
+  showStatusNext: 'Your first step',
   // A show as a tutorial: first the figure's way, then the visitor's own
   learnLabel: 'Task, {{name}} helps',
   learnHint: 'Hint',
@@ -1290,6 +1291,7 @@ export default {
   fintaroPanelDescription:
     '{{name}} is an AI intern in training. Tell it what to show or do, or show it a task once below and it repeats it with its own cursor. Everything runs offline in this browser.',
   fintaroCursorTag: '{{name}} · AI',
+  agentViewersPart: '{{name}} shows: you do this',
   fintaroPhraseGreeting:
     'Hello, I am {{name}}, an AI intern. Show me a task once and I will repeat it. I only work with the demo data in this browser.',
   fintaroPhraseLearning: 'I am watching. Show me the task once, step by step.',

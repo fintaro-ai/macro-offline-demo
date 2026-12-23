@@ -25,8 +25,11 @@ import { FULL_POSE, type WorldPose } from './core/world-pose';
 export const SHOW_STATUSES = ['today', 'demo'] as const;
 export type ShowStatus = (typeof SHOW_STATUSES)[number];
 
+/** What a point on a card is about: a status, or the viewer's `next` step. */
+export type PointStatus = ShowStatus | 'next';
+
 /** One line of a card's list: what a status stands for in this show. */
-export type CardPoint = { status: ShowStatus; text: string };
+export type CardPoint = { status: PointStatus; text: string };
 
 export type ActInfo = {
   id: string;
@@ -122,6 +125,8 @@ export type ShowState = {
   yours: CoachSide | undefined;
   /** The overview is there to read and choose from; the page has no part in it. */
   overview: boolean;
+  /** The next screen opens out of sight, and no card stands in for it. */
+  unseen: boolean;
   goals: ShowGoal[];
   /** The goals are on screen: they show in the acts that work on them. */
   goalsShown: boolean;
@@ -144,6 +149,7 @@ const off = (): ShowState => ({
   spot: 'corner',
   yours: undefined,
   overview: false,
+  unseen: false,
   goals: [],
   goalsShown: false,
 });
@@ -234,6 +240,10 @@ export function setYours(yours: CoachSide | undefined): void {
 
 export function setOverview(overview: boolean): void {
   setState({ overview });
+}
+
+export function setUnseen(unseen: boolean): void {
+  setState({ unseen });
 }
 
 export function gesture(kind: Gesture): void {

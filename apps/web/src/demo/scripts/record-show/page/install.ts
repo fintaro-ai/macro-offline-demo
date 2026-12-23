@@ -14,6 +14,7 @@ import { Activity, watchActivity } from './activity';
 import { FilmedAnimations } from './animations';
 import { ShowClock } from './clock';
 import { type FigureCanvas, watchFigureCanvas } from './figure-canvas';
+import { SkippedTime } from './skipped-time';
 
 export type FilmSetup = {
   /** The page's date and time when the show begins, in Unix milliseconds. */
@@ -36,6 +37,8 @@ export type FilmReport = {
   clip: string | undefined;
   /** The film's last picture has been shown, whatever the page still does. */
   closed: boolean;
+  /** The next screen opens out of sight: `skip` until there is one to film. */
+  unseen: boolean;
   /** It has ended once its last act is over and the page is whole again. */
   progress: 'playing' | 'ended' | 'failed';
   line: FilmLine | undefined;
@@ -48,6 +51,8 @@ export type FilmApi = {
   begun: () => string[] | undefined;
   /** Moves the page to `ms` after the show began, and waits until it is done. */
   step: (ms: number) => Promise<FilmReport>;
+  /** The page's time goes on by `ms`, and the film's does not. */
+  skip: (ms: number) => Promise<FilmReport>;
   /** Waits again, without moving time: something arrived from the server. */
   settle: () => Promise<FilmReport>;
   /** Whether the 3D figure is drawn. */
@@ -64,6 +69,8 @@ type FilmCore = {
   clock: ShowClock;
   activity: Activity;
   dateNow: () => number;
+  /** The story goes on: from now on the date is `ms` later. */
+  later: (ms: number) => void;
   random: () => number;
   roots: Set<WeakRef<ShadowRoot>>;
   documents: Set<Document>;
@@ -133,8 +140,9 @@ function createCore(host: Host, setup: FilmSetup): FilmCore {
 
   const seeded = seededRandom(RANDOM_SEED);
   let stop: { at: number; date: number } | undefined;
+  let laterBy = 0;
   const dateNow = () => {
-    if (stop) return Math.floor(stop.date + clock.now() - stop.at);
+    if (stop) return Math.floor(stop.date + clock.now() - stop.at + laterBy);
     const loaded = setup.startDate - LOADING_MS + (realDate() - setup.openedAt);
     if (clock.frozen) {
       stop = { at: clock.now(), date: Math.max(setup.startDate, loaded) };
@@ -147,6 +155,9 @@ function createCore(host: Host, setup: FilmSetup): FilmCore {
     clock,
     activity,
     dateNow,
+    later: (ms) => {
+      laterBy += ms;
+    },
     random: () => (clock.frozen ? seeded() : realRandom()),
     roots: new Set(),
     documents: new Set(),
@@ -298,6 +309,7 @@ function createFilm(
 ): FilmApi {
   const { clock, activity } = core;
   const animations = new FilmedAnimations();
+  const skipped = new SkippedTime();
   let since = 0;
   /** Where the show's run stood when it was last seen. */
   let act: string | undefined;
@@ -311,6 +323,7 @@ function createFilm(
     set: (api: ShowRecordingApi | undefined) => {
       recording = api;
       api?.voice(setup.tracks);
+      api?.onLater(core.later);
     },
   });
 
@@ -355,6 +368,7 @@ function createFilm(
       act,
       clip: edge?.kind === 'begin' ? edge.id : undefined,
       closed: edge?.kind === 'end',
+      unseen: recording?.unseen() ?? false,
       progress: progressOf(
         status,
         document.querySelector(setup.startSelector) !== null
@@ -363,23 +377,30 @@ function createFilm(
     };
   };
 
+  const moveTo = async (at: number): Promise<FilmReport> => {
+    await clock.advance(at, async () => {
+      await activity.settle();
+    });
+    return settle();
+  };
+
   return {
     begun: () =>
       clock.frozen
         ? (agentState()?.scenes ?? []).map((scene) => actOf(scene.id))
         : undefined,
-    step: async (ms) => {
-      await clock.advance(since + ms, async () => {
-        await activity.settle();
-      });
-      return settle();
+    step: (ms) => moveTo(since + ms + skipped.ms),
+    skip: (ms) => {
+      const now = clock.now();
+      skipped.add(now, ms);
+      return moveTo(now + ms);
     },
     settle,
     drawFigure: figure.show,
     moments: () =>
       (recording?.moments() ?? []).map((moment) => ({
         ...moment,
-        at: moment.at - since,
+        at: moment.at - since - skipped.before(moment.at),
       })),
     lines: () =>
       (recording?.lines() ?? []).map(({ id, text }) => ({ id, text })),

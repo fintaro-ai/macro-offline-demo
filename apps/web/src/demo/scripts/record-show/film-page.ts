@@ -30,7 +30,10 @@ export type FilmPageOptions = {
 export type FilmPage = {
   /** Every act of the show, in order. */
   acts: string[];
-  /** Moves the page to a frame of the film, counted from the show's start. */
+  /**
+   * Moves the page to a frame of the film, counted from the show's start. While
+   * the next screen opens out of sight the page goes on and the film waits.
+   */
   goTo: (frame: number) => Promise<FilmReport>;
   /** The page as it stands now, as a PNG. */
   picture: () => Promise<Buffer>;
@@ -183,12 +186,23 @@ export async function openFilmPage(
     );
   };
 
-  const goTo = async (frame: number): Promise<FilmReport> => {
-    let report = await ask<FilmReport>(`step(${frame * frameMs})`);
+  const arrive = async (call: string): Promise<FilmReport> => {
+    let report = await ask<FilmReport>(call);
     // What the server sent may ask for more.
     while (loading()) {
       while (loading()) await Bun.sleep(REQUEST_LOOK_MS);
       report = await ask<FilmReport>('settle()');
+    }
+    return report;
+  };
+  const pass = async (): Promise<void> => {
+    await draw(frameMs, { noDisplayUpdates: true });
+  };
+  const goTo = async (frame: number): Promise<FilmReport> => {
+    let report = await arrive(`step(${frame * frameMs})`);
+    while (report.unseen && report.progress === 'playing') {
+      await pass();
+      report = await arrive(`skip(${frameMs})`);
     }
     return report;
   };
@@ -215,9 +229,7 @@ export async function openFilmPage(
         if (!screenshotData) throw new Error('the browser drew no picture');
         return Buffer.from(screenshotData, 'base64');
       },
-      pass: async () => {
-        await draw(frameMs, { noDisplayUpdates: true });
-      },
+      pass,
       drawFigure: (on) => ask(`drawFigure(${on})`),
       moments: () => ask('moments()'),
       lines: () => ask('lines()'),

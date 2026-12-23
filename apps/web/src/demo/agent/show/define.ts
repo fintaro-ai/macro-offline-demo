@@ -13,14 +13,16 @@ import {
   scene,
 } from '../core/script';
 import type { Target } from '../core/target';
+import { viewersPart } from '../fx/steps';
 import type { Gesture } from './core/figure-pose';
 import type { CoachSide } from './core/figure-spot';
 import { plainLine } from './core/speech';
 import type { TransitionKind } from './core/transitions';
 import { FULL_POSE, STAGE_POSE } from './core/world-pose';
+import { later } from './day-time';
 import type { TaskDone } from './practice/done';
 import type { FreshRows } from './practice/example';
-import type { ActInfo, ShowGoal, ShowStatus } from './state';
+import type { ActInfo, PointStatus, ShowGoal, ShowStatus } from './state';
 import {
   type CardLine,
   closer,
@@ -101,6 +103,10 @@ export type ActTools = {
   status: (status: ShowStatus) => AgentStep;
   /** One of the show's goals is reached. */
   tick: (goalId: string) => AgentStep;
+  /** What the viewer does in this story: the cursor says so meanwhile. */
+  yours: (steps: readonly AgentStep[]) => AgentStep[];
+  /** What comes next happens some minutes later (`day-time.ts`). */
+  later: (minutes: number) => AgentStep;
 };
 
 /** The card that opens an act, or stands on its own at the end. */
@@ -114,9 +120,11 @@ export type ShowCard = {
   benefit?: Localized;
   /** The time of day, in words. */
   clock?: Localized;
+  /** … and on the clock, "14:05": what the page dates in a film. */
+  time?: string;
   status?: ShowStatus;
-  /** A short list under the title: what each status stands for. */
-  points?: readonly { status: ShowStatus; text: Localized }[];
+  /** A short list under the title: what each status stands for, what is next. */
+  points?: readonly { status: PointStatus; text: Localized }[];
   /** Small, below everything else: what the viewer should know about the show. */
   note?: Localized;
   /** What the act is about at a glance (`pictures/pieces.tsx`). */
@@ -134,8 +142,11 @@ export type ShowAct = ShowCard & {
   lesson?: {
     /** What the viewer can do afterwards, as the figure says it. */
     can: Localized;
-    /** Who and what it is about, for a viewer who did not see the act before. */
-    context: Localized;
+    /**
+     * Who and what it is about, for a viewer who did not see the act before;
+     * none where the act says so itself.
+     */
+    context?: Localized;
     /** Brings the example to where this act begins: any act may be the first. */
     given: (context: ScriptContext) => void | Promise<void>;
     /** One of the few to begin with. */
@@ -228,6 +239,8 @@ export function actTools(
     cut,
     status: statusStep,
     tick,
+    yours: viewersPart,
+    later,
   };
 }
 
@@ -305,6 +318,7 @@ export function buildShow(
         act: infoOf(act, index),
         lines: lines.card(act),
         prepare: [...(begin ? [begin(act)] : []), ...act.prepare(tools)],
+        time: act.time,
         rest: STAGE_POSE,
         goals,
         goalsShown: act.goals ?? false,

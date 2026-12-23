@@ -158,7 +158,10 @@ const TAG_TIP_SHIFT = 9;
 /** The tag's width before it was measured. */
 const TAG_WIDTH_GUESS = 96;
 
-/** Who moves the cursor, always declared as an AI, and a sign of what it does. */
+/**
+ * Who moves the cursor, always declared as an AI, or whose part it shows, and
+ * a sign of what it does.
+ */
 function NameTag(props: {
   pose: CursorPose;
   touch: boolean;
@@ -185,7 +188,10 @@ function NameTag(props: {
       ref={tag}
       data-demo-agent-tag={side()}
       class={cn(
-        'demo-agent-tag absolute flex h-5 items-center gap-1.5 rounded-full bg-button-accent-bg px-2 text-xs leading-none font-medium whitespace-nowrap text-button-accent-ink shadow-control ring-1 ring-surface/70',
+        'demo-agent-tag absolute flex items-center gap-1.5 rounded-full leading-none font-medium whitespace-nowrap shadow-control ring-1 ring-surface/70',
+        fxCues.viewersPart
+          ? 'h-6 bg-ink px-2.5 text-sm text-surface'
+          : 'h-5 bg-button-accent-bg px-2 text-xs text-button-accent-ink',
         props.touch ? 'top-6' : 'top-[22px]'
       )}
       style={
@@ -194,7 +200,9 @@ function NameTag(props: {
           : { right: `${offset() - (props.touch ? 0 : TAG_TIP_SHIFT)}px` }
       }
     >
-      {t('demo.fintaroCursorTag', { name: persona().name })}
+      {fxCues.viewersPart
+        ? t('demo.agentViewersPart', { name: persona().name })
+        : t('demo.fintaroCursorTag', { name: persona().name })}
       <Switch>
         <Match when={busy()}>
           <WorkingSign />

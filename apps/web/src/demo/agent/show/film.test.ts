@@ -11,7 +11,10 @@ import { buildLesson } from './practice/lesson';
 import { boardState } from './practice/overview';
 import { closeStage, passLine, showMoments, showState } from './state';
 
-vi.mock('./recording', () => ({ RECORDING: true }));
+vi.mock('./recording', () => ({
+  RECORDING: true,
+  passTime: () => undefined,
+}));
 // Neither the example's data nor the page around it is what a clip is about.
 vi.mock('./practice/example', () => ({
   createExample: () => ({

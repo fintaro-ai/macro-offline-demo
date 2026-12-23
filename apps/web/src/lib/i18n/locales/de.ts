@@ -8131,6 +8131,7 @@ export default {
     showSampleData: 'Demo mit Beispieldaten',
     showStatusToday: 'Heute nutzbar',
     showStatusDemo: 'Noch Demo',
+    showStatusNext: 'Dein erster Schritt',
     learnLabel: 'Aufgabe, {{name}} hilft',
     learnHint: 'Tipp',
     learnDoIt: '{{name}} macht das',
@@ -9129,6 +9130,7 @@ export default {
     fintaroPanelDescription:
       '{{name}} ist eine KI in Ausbildung. Schreiben Sie, was die KI zeigen oder tun soll, oder zeigen Sie unten eine Aufgabe einmal vor: {{name}} wiederholt sie mit dem eigenen Cursor. Alles läuft offline in diesem Browser.',
     fintaroCursorTag: '{{name}} · KI',
+    agentViewersPart: '{{name}} zeigt: Das machst du',
     fintaroPhraseGreeting:
       'Guten Tag, ich bin {{name}}, eine KI in Ausbildung. Zeigen Sie mir eine Aufgabe einmal, dann wiederhole ich sie. Ich arbeite nur mit den Demo-Daten in diesem Browser.',
     fintaroPhraseLearning:

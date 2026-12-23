@@ -1744,15 +1744,19 @@ entry point must do the same or check `DEMO_TOOLS`.
   (`showChapter`) that plays on its own, never in the whole tour, on desktop
   only, and `world` binds it to a world pack.
   - *Write one* as a `Show` (`show/define.ts`): `goals`, `acts` and a
-    `goodbye`. An act has `title`, `benefit`, `clock`, `status`, a `picture`
+    `goodbye`. An act has `title`, `benefit`, `clock`, `time`, `status`, a `picture`
     (built from `show/pictures/pieces.tsx`), an `enter` transition, the
     `opening` lines said over its card, `prepare` (steps that open its screen
     out of sight; wait there for an element of that screen) and `play`. The
     goodbye's card can have a `note`: small print, such as that the data is an
-    example and the voice made by AI. In `play`, `say` starts a line and the next steps run while it is said,
+    example and the voice made by AI. A point on it with the status `next` is
+    the viewer's own first step and stands out. In `play`, `say` starts a line
+    and the next steps run while it is said,
     `closer`/`wide` move the camera, `cut` changes the screen within the act,
     `tick` ticks a goal; the usual steps (`click`, `type`, `waitFor`) do the
-    work. Lines are `{ de, en }` with `*…*` around the words that matter:
+    work. Put what the viewer does in this story into `yours([...])`: the
+    cursor's tag then says that the figure only shows it ("Kira zeigt: Das
+    machst du"), and names the AI alone where it points or writes itself. Lines are `{ de, en }` with `*…*` around the words that matter:
     short ones, one thought each.
   - *Transitions* (`show/core/transitions.ts`): `iris`, `dive`, `orbit`,
     `flip`, `fly`. The app stays one mounted page that is moved as a whole
@@ -1797,8 +1801,12 @@ entry point must do the same or check `DEMO_TOOLS`.
     after the last word, not on the page behind it. With `demo-tour-mode=lernen` that page plays the
     tutorial's clips instead (`buildLesson` in `show/practice/lesson.ts`): the
     overview up to its board, then every act that has a `lesson`, each from its
-    whole card and its `context` line to its result. No scene waits for a
-    viewer. The page marks a clip with the moments `begin` and `end`, and the
+    whole card and its `context` line (if it has one) to its result. No scene
+    waits for a viewer. The day goes on in a film: an act begins no earlier than
+    its `time` ("14:05"), and `later(minutes)` lets time pass within it
+    (`show/day-time.ts`), so the page dates what happens as the story tells it.
+    Live, both do nothing. While the next screen opens out of sight (`cut`), the
+    page goes on and the film waits (`unseen` in `show/state.ts`). The page marks a clip with the moments `begin` and `end`, and the
     last word of a line with `said` (`show/state.ts`).
   - *Its check*: `agent/e2e/agent-e2e.ts --brand=kira --chapters=kira-tag
     --viewport=desktop` (`e2e/checks/kira.ts`).
@@ -1859,7 +1867,7 @@ entry point must do the same or check `DEMO_TOOLS`.
        --out=<folder>` ([`scripts/record-show.ts`](scripts/record-show.ts); it
        opens the Kira world, `--param=demo-brand=<kit>` another).
        The folder then holds `ueberblick.mp4` (every case on its card, then the
-       board for two seconds), a clip per act that stands on its own
+       board to be read), a clip per act that stands on its own
        (`01-<act>.mp4`, `02-<act>.mp4`, …), `film.mp4` (the whole show) and
        `texte.json` (the lines of every film with their start and end in
        seconds, for subtitles and a voice). An act gets a clip when it has a
@@ -3318,6 +3326,7 @@ steps under `pageCrashes`.
 | `src/demo/handlers/ai-agents-routines-search/index.ts` | The dashboard chat provider (`DASHBOARD_PROVIDER`, `ai/dashboard.ts`: the builder's explicit commands in a native agent session) registers only with `?demo-tools`; without them the other offline providers answer. |
 | `src/features/block-artifact/artifact-block.tsx`, `views/artifact-frame-view.tsx` | With `?demo-tools` an artifact's header carries the dashboard publish button and its frame the records overlay (`my-dashboards/publish.tsx`, `records.tsx`). `DEMO_MODE` alone: a `file:` page renders the offline snapshot through `srcdoc`, which only makes the original viewer work offline. |
 | `src/features/block-call/component/CallRecording/CallRecordingTitle.tsx`, `CallRecordingBody.tsx`, `CallSourceBadge.tsx`, `CallTranscript.tsx`, `transcript-text.ts` | Under a Kira kit (`dayCallPage`, `seed/kira-day/call-page.ts`) an imported call's badge reads *Phone* instead of the provider, the transcript offers *Copy transcript* (speaker, time and text), and the example day's call says that everyone agreed to the written record. Every other world and build keeps Macro's page. |
+| `src/features/block-agent/ui/SessionMark.tsx` | An agent session's headers show the kit's own mark in the Kira kits (`bootHousePersona`), where the assistant is Kira, and the logo of the model's maker everywhere else. |
 | `src/features/suggestions/draft-origin.tsx`, `components/draft-origin-bar.tsx` | The bar under a drafted reply names the kit's own AI (*Drafted by Kira*, `bootHousePersona`) instead of Macro, and leaves out the source links the product shows. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
 | `src/components/app/sidebar-next/sidebar-rail.tsx` (expand button) | Demo builds lazily wrap the expand button's icon in `studio/rail-brand.tsx`: with a kit applied and the `workspace` logo variant it shows the kit's mark (`BrandMark`: its icon file, else its monogram) sized `--rail-button-size` minus 0.75rem, and the sidebar icon on hover or keyboard focus, in the same slot, so the rail's fit count does not change. Original Macro and `classic`: only the icon. |

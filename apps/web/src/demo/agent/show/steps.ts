@@ -13,7 +13,7 @@ import {
   waitFor,
 } from '../core/script';
 import type { Target } from '../core/target';
-import { clearMarks } from '../fx/cues';
+import { clearMarks, showViewersPart } from '../fx/cues';
 import { nextFrame, prefersReducedMotion } from '../runtime/stage';
 import { ARRIVAL_MS } from './core/arrival';
 import type { Gesture } from './core/figure-pose';
@@ -36,6 +36,7 @@ import {
   samePose,
   type WorldPose,
 } from './core/world-pose';
+import { dayMovesTo } from './day-time';
 import { type Glide, glideTo } from './glide';
 import { RECORDING } from './recording';
 import { arrangePage, rectOnPage } from './stage';
@@ -57,6 +58,7 @@ import {
   setOverview,
   setSpot,
   setStatus,
+  setUnseen,
   setYours,
   showGoals,
   showState,
@@ -243,7 +245,12 @@ export function cut(prepare: readonly AgentStep[]): AgentStep {
         )
       );
       placeWorld(OPENING_POSE);
-      for (const step of prepare) await screen.perform(step);
+      setUnseen(true);
+      try {
+        for (const step of prepare) await screen.perform(step);
+      } finally {
+        setUnseen(false);
+      }
       await screen.animate(CUT_ARRIVE_MS, (p) =>
         placeWorld(
           still ? stillPose(p, STAGE_POSE) : arrivingPose('dive', p, STAGE_POSE)
@@ -312,6 +319,8 @@ export type ActOpening = {
   lines: readonly CardLine[];
   /** Opens the act's screen while the app is out of sight. */
   prepare: readonly AgentStep[];
+  /** When the act plays, for a film (`day-time.ts`). */
+  time?: string;
   /** Where the app comes to rest: on the stage, or as the whole page. */
   rest: WorldPose;
   /**
@@ -336,7 +345,7 @@ export type ActOpening = {
  */
 export function openAct(opening: ActOpening): AgentStep {
   const { act, kind, lines, prepare, rest, goals, goalsShown, voice } = opening;
-  const { yours, clip, last } = opening;
+  const { time, yours, clip, last } = opening;
   return call(
     async (screen) => {
       await untilFree(screen);
@@ -368,6 +377,7 @@ export function openAct(opening: ActOpening): AgentStep {
       const leaving = stands
         ? 0
         : Math.max(times.leave, times.cardInAt + times.cardIn);
+      if (still) moveCard(1);
       if (!stands) {
         await screen.animate(leaving, (p) => {
           const gone = partOf(p * leaving, 0, times.leave);
@@ -376,12 +386,16 @@ export function openAct(opening: ActOpening): AgentStep {
               ? stillPose(1 - gone, STAGE_POSE)
               : leavingPose(kind, gone, from)
           );
-          moveCard(partOf(p * leaving, times.cardInAt, times.cardIn));
+          if (!still)
+            moveCard(partOf(p * leaving, times.cardInAt, times.cardIn));
         });
       }
 
       clearMarks();
+      // The act before may have ended in the middle of the viewer's part.
+      showViewersPart(false);
       arrangePage(yours);
+      dayMovesTo(time);
       if (opens) {
         await screen.animate(still ? 0 : Math.max(ARRIVAL_MS - leaving, 0));
       }
@@ -407,13 +421,14 @@ export function openAct(opening: ActOpening): AgentStep {
       setYours(yours);
       setSpot(yours ? 'coach' : 'corner');
       setCard({ ...act, kind, stage: 'out' });
+      if (still) moveCard(1);
       const arriving = Math.max(times.cardOut, times.arriveAt + times.arrive);
       await screen.animate(arriving, (p) => {
         const back = partOf(p * arriving, times.arriveAt, times.arrive);
         placeWorld(
           still ? stillPose(back, rest) : arrivingPose(kind, back, rest)
         );
-        moveCard(partOf(p * arriving, 0, times.cardOut));
+        if (!still) moveCard(partOf(p * arriving, 0, times.cardOut));
       });
       setCard(undefined);
       clearLine();

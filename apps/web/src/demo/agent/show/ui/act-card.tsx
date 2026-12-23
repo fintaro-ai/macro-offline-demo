@@ -10,19 +10,20 @@ import { match } from 'ts-pattern';
 import { figurePlace } from '../core/figure-spot';
 import { easeInOut, easeOut } from '../core/transitions';
 import { STAGE_POSE } from '../core/world-pose';
-import { type ActCard, type ShowStatus, showState } from '../state';
+import { type ActCard, type PointStatus, showState } from '../state';
 
 /** The iris covers the window from any point in it. */
 const IRIS_PX = 200;
 
-function statusLabel(status: ShowStatus): string {
+function statusLabel(status: PointStatus): string {
   return match(status)
     .with('today', () => t('demo.showStatusToday'))
     .with('demo', () => t('demo.showStatusDemo'))
+    .with('next', () => t('demo.showStatusNext'))
     .exhaustive();
 }
 
-export function StatusChip(props: { status: ShowStatus; class?: string }) {
+export function StatusChip(props: { status: PointStatus; class?: string }) {
   return (
     <span
       data-demo-show-status={props.status}
@@ -103,7 +104,10 @@ function CardText(props: { card: ActCard }) {
           <ul class="demo-show-card-points">
             <For each={points()}>
               {(point, at) => (
-                <li style={part(0.36 + at() * 0.14)}>
+                <li
+                  data-next={point.status === 'next' ? '' : undefined}
+                  style={part(0.36 + at() * 0.14)}
+                >
                   <StatusChip status={point.status} />
                   <span>{point.text}</span>
                 </li>

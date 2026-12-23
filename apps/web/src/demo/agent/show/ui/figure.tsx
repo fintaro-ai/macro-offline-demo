@@ -78,6 +78,8 @@ export function ShowFigure() {
   let gestureSince = start;
   let slow = 0;
   let quality = 0;
+  /** How long it has stood still in all, for a film. */
+  let heldMs = 0;
 
   /** The way from the figure's head to `point`, as a direction and a gaze. */
   const towards = (point: { x: number; y: number }) => {
@@ -138,8 +140,14 @@ export function ShowFigure() {
     const at = now();
     const frameMs = at - last;
     last = at;
+    // The film leaves this time out: the figure would seem to hop.
+    if (RECORDING && showState.unseen) {
+      heldMs += frameMs;
+      gestureSince += frameMs;
+      return;
+    }
     const seconds = Math.min(frameMs / 1000, LONGEST_FRAME_S);
-    const time = (at - start) / 1000;
+    const time = (at - start - heldMs) / 1000;
     settleQuality(frameMs);
 
     // A voice speaks at its own pace, however fast the agent works.

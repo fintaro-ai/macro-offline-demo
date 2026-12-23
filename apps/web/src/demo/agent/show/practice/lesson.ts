@@ -114,7 +114,8 @@ class LessonWriter {
 
   /**
    * The act as the show plays it, up to what a tutorial leaves out. A clip of
-   * it stands on its own: it says what it is about, and ends with the result.
+   * it stands on its own: it says what it is about, where the act does not say
+   * so itself, and ends with the result.
    */
   watch(act: LessonAct, index: number, clip = false): AgentScene {
     const { voice, infoOf, lines } = this.texts;
@@ -122,10 +123,10 @@ class LessonWriter {
     const tools = actTools(this.context, act.id, this.texts, true);
     // The same order as in the show, so the lines keep their ids.
     const opening = lines.card(act);
-    const about: CardLine = {
-      ...lines.under(`${act.id}~kontext`, act.lesson.context),
-      gesture: 'talk',
-    };
+    const { context } = act.lesson;
+    const about: CardLine[] = context
+      ? [{ ...lines.under(`${act.id}~kontext`, context), gesture: 'talk' }]
+      : [];
     // The example goes back to its beginning once the card hides the page.
     const begin = call(
       () => {
@@ -137,9 +138,11 @@ class LessonWriter {
     const open = (cardLines: readonly CardLine[]) =>
       openAct({
         kind: act.enter,
-        act: infoOf(act, index),
+        // The first act's card in the show carries the show's own name.
+        act: { ...infoOf(act, index), cardTitle: lines.text(act.title) },
         lines: cardLines,
         prepare: [begin, ...act.prepare(tools)],
+        time: act.time,
         rest: STAGE_POSE,
         goals,
         goalsShown: act.goals ?? false,
@@ -149,7 +152,7 @@ class LessonWriter {
     const goesOn = () => !clip && index > 1 && this.seen === index - 1;
     return scene(act.id, lines.text(act.title), [
       { ...open(opening), when: goesOn },
-      { ...open([about, ...opening]), when: () => !goesOn() },
+      { ...open([...about, ...opening]), when: () => !goesOn() },
       ...act.play(tools),
       heard(),
       pause(RESULT_MS),
