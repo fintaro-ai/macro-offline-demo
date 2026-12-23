@@ -52,7 +52,12 @@
         url=object(raw,'text/css',key);
       } else if(Object.hasOwn(pkg.workers,key)) {
         const worker=pkg.workers[key], lookup={};
-        for(const ref of worker.refs) if(ref!==key && exists(ref)) lookup[ref]=resource(ref);
+        // A classic worker under file:// cannot fetch a blob URL either: give it its wasm as a data URL.
+        const inline=/(^|\/)(?:psd|ai|fig|pptx|docx|calculation)\.worker[-.]/.test(key);
+        for(const ref of worker.refs) if(ref!==key && exists(ref)) {
+          const node=inline && ref.endsWith('.wasm') && binary.get(ref);
+          lookup[ref]=node ? 'data:application/wasm;base64,'+node.textContent.trim() : resource(ref);
+        }
         const boot=';(()=>{const m='+JSON.stringify(lookup)+';globalThis.__macroOfflineURL=(x,b)=>{const u=b===undefined?new URL(x):new URL(x,b);if(u.protocol==="file:"&&u.pathname.startsWith("/__macro_offline__/")){const k=decodeURIComponent(u.pathname.slice(19));if(m[k])return new URL(m[k]);} return u;};})();\n';
         url=object(boot+worker.text,'text/javascript',key);
       } else if(imported.has(key)) return imported.get(key);

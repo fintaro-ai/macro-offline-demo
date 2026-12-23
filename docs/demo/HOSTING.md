@@ -236,6 +236,10 @@ Geprüft: Aus demselben Build (`demo:pages:build`) entsteht eine Datei von 307 M
 
 Dateien neben der Seite, etwa das Manifest und die Bilder der Galerie (`demo-gallery/`), liest die Datei aus dem Paket:
 `boot.js` beantwortet `fetch()` und `file:`-Adressen von Bildern und Medien, die auf eine eingebettete Datei zeigen.
+
+Die Worker für Photoshop, Illustrator, Figma, PowerPoint, Word und die Tabellenberechnung können unter `file://` weder ihre
+Engine noch deren `.wasm` nachladen. `pack.cjs` bündelt die Engine deshalb in den Worker, `boot.js` gibt ihm die `.wasm` als
+Data-URL mit. Die Datenbank (`database_sql`) läuft in der HTML-Datei noch nicht.
 `NODE_PATH=$(npm root -g) node --test scripts/offline-html/pack.test.mjs` prüft das an einem kleinen Paket.
 
 Der Link auf den Release-Anhang gehört in die README oder dorthin, wo die Adresse der Demo weitergegeben wird: Die
