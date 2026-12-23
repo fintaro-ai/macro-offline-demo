@@ -1,0 +1,8 @@
+import { expect, it } from 'vitest';
+import { builtShow } from '../show/built-show';
+import { checkShow } from '../show/core/quality';
+import { __ID___SHOW } from './__id__';
+
+it('keeps every rule for a show and its tutorial, in both languages', () => {
+  expect(checkShow(builtShow(__ID___SHOW))).toEqual([]);
+});

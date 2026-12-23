@@ -1,0 +1,113 @@
+/**
+ * "__title__": a show (`../show/`). The figure shows each act; in the
+ * tutorial the viewer then does it alone (`__id__-practice.ts`).
+ */
+import { click, waitFor } from '../core/script';
+import { byRole } from '../core/target';
+import { showChapter } from '../show/chapter';
+import type { Show, ShowAct } from '../show/define';
+import {
+  /*#each act*/
+  __ACT___PRACTICE,
+  /*#end*/
+  openTasks,
+  writeTask,
+} from './__id__-practice';
+import { ASSISTANT_ROUTE, shows } from './kira-tag-steps';
+
+/*#each act*/
+const __ACT___ACT: ShowAct = {
+  id: '__act__',
+  // Fill in: what the act is about, in a few words.
+  title: { de: '__actTitle__', en: 'Example __number__' },
+  // Fill in: what the viewer gains, in one sentence.
+  benefit: {
+    de: 'Was zu tun ist, steht an einem Ort.',
+    en: 'What there is to do is in one place.',
+  },
+  // Fill in: `today` once all of it works for a customer today.
+  status: 'demo',
+  enter: '__enter__',
+  lesson: {
+    // Fill in: what the viewer can do afterwards.
+    can: {
+      de: 'Halte fest, *was zu tun ist*.',
+      en: 'Write down *what there is to do*.',
+    },
+    // Fill in: who and what it is about, for a viewer who begins here.
+    context: {
+      de: 'Eine Kundin wartet auf ihre Unterlagen.',
+      en: 'A customer is waiting for her documents.',
+    },
+    // Fill in: what the example needs in the app's data before the act begins.
+    given: () => undefined,
+    practice: __ACT___PRACTICE,
+  },
+  // Fill in: the screen the act begins on, and what is on it once it is ready.
+  prepare: () => openTasks(),
+  play: (tools) => {
+    // Fill in: the example the figure shows.
+    const example = {
+      de: 'Unterlagen zusammenstellen',
+      en: 'Put the documents together',
+    };
+    return [
+      // Fill in: the figure's lines; the steps after one run while it is said.
+      tools.say(
+        {
+          de: 'Ich schreibe auf, *was zu tun ist*. So geht nichts unter.',
+          en: 'I write down *what there is to do*. So nothing gets lost.',
+        },
+        'point'
+      ),
+      ...writeTask(tools, example),
+      // In a long list the new row may be out of sight.
+      click(byRole('button', tools.context.t('entityActions.open')), {
+        label: 'open the task',
+      }),
+      waitFor({ target: shows(tools, example), idle: true }),
+      tools.say({
+        de: 'Da steht es: *ein Satz*, und jeder weiß Bescheid.',
+        en: 'There it is: *one sentence*, and everyone knows.',
+      }),
+    ];
+  },
+};
+
+/*#end*/
+export const __ID___SHOW: Show = {
+  id: '__id__',
+  acts: [
+    /*#each act*/
+    __ACT___ACT,
+    /*#end*/
+  ],
+  lesson: {
+    // Fill in: what all acts have in common, as a heading over them.
+    heading: { de: 'Zum Ausprobieren', en: 'Things to try' },
+    // Fill in: how the figure welcomes the viewer.
+    hello: [
+      {
+        de: 'Servus! Ich zeige dir etwas, und dann *machst du es selbst*.',
+        en: 'Hi! I show you something, and then *you do it yourself*.',
+      },
+    ],
+    choose: {
+      de: 'Das ist eine Übung. *Es wird nichts verschickt.*',
+      en: 'This is practice. *Nothing is really sent.*',
+    },
+    chooseAgain: {
+      de: 'Was davon würde dir *heute schon* helfen?',
+      en: 'Which of these would help you *today*?',
+    },
+    // Fill in: the screen the viewer is on when the tutorial is over.
+    home: ASSISTANT_ROUTE,
+  },
+};
+
+export const __ID___CHAPTER = showChapter(__ID___SHOW, {
+  // Fill in: both texts, in `en/demo.ts` and `de.ts` of `lib/i18n/locales`.
+  titleKey: 'demo.agentShow__Id__Title',
+  summaryKey: 'demo.agentShow__Id__Summary',
+  world: '__world__',
+});
