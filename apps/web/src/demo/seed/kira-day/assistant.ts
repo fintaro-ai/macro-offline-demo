@@ -226,6 +226,30 @@ export const DAY_TEAM_YESTERDAY: DemoText = {
 2. **Technical team:** Every branch gets one contact person.`,
 };
 
+/** What there is to say without anything to look up, and what one can ask. */
+export const DAY_SMALL_TALK = {
+  help: {
+    de: 'Ich helfe dir bei Mails, Kunden, Aufgaben und Dokumenten.',
+    en: 'I help you with mail, customers, tasks and documents.',
+  },
+  nothing: {
+    de: 'Dazu habe ich nichts gefunden.',
+    en: 'I found nothing about that.',
+  },
+  examples: {
+    de: `Frag mich zum Beispiel:
+
+- „Wer wartet auf mich?“
+- „Was ist bei Nordlicht offen?“
+- „Darf das Mahlwerk nass werden?“`,
+    en: `Ask me, for example:
+
+- “Who is waiting for me?”
+- “What is open with Nordlicht?”
+- “May the grinder get wet?”`,
+  },
+} as const satisfies Record<string, DemoText>;
+
 /** What a branch may ask about the day's guide (`document.ts`). */
 export type DayGuideQuestion = {
   /** Gets folded text; the first question that is meant answers. */

@@ -11,6 +11,7 @@ import {
   type KiraDay,
   kiraDay,
 } from '../../../seed/kira-day';
+import { DAY_SMALL_TALK } from '../../../seed/kira-day/assistant';
 import { dayState } from '../../../seed/kira-day/state';
 import {
   DEMO_COMPANIES,
@@ -36,11 +37,13 @@ import { corpus, fold } from '../shared/corpus';
 import { cite, personByKey, personTag, who } from './mentions';
 import type { AiProvider, AiTurn, Beat, ToolBeat } from './provider';
 
-type Text = { de: string; en: string };
+/** `du`: the German of the example day, where Kira is on first-name terms. */
+type Text = { de: string; en: string; du?: string };
 
 /** The text in `locale`, with the default cast's words swapped for the active pack's. */
 function t(locale: DemoLocale, text: Text): string {
-  return runtimeWorldText(text[locale]);
+  const informal = locale === 'de' && kiraDay(DEMO_PACK) ? text.du : undefined;
+  return runtimeWorldText(informal ?? text[locale]);
 }
 
 export function euro(value: number, locale: DemoLocale): string {
@@ -347,6 +350,12 @@ function keySentences(text: string, max: number): string[] {
 
 // --- answers -------------------------------------------------------------------
 
+/** In the example day only: these words, then what one can ask there. */
+function dayTalk({ locale }: AiTurn, words: Text): string | undefined {
+  if (!kiraDay(DEMO_PACK)) return undefined;
+  return `${t(locale, words)} ${t(locale, DAY_SMALL_TALK.examples)}`;
+}
+
 function greeting(turn: AiTurn): Beat[] {
   const hour = Number(
     new Intl.DateTimeFormat('de-AT', {
@@ -371,10 +380,12 @@ function greeting(turn: AiTurn): Beat[] {
   return [
     {
       kind: 'text',
-      text: t(turn.locale, {
-        de: `${de} Womit kann ich helfen? Zum Beispiel:\n\n- **Tagesüberblick** – Termine, fällige Aufgaben und wichtige Mails\n- **Kundenstatus** – etwa „Wie steht es um Donautal?“\n- **Antwort entwerfen** – „Entwirf eine Antwort an Markus Ebner“\n- **Dokumente zusammenfassen** – erwähnen Sie ein Dokument mit @`,
-        en: `${en} How can I help? For example:\n\n- **Daily overview** – meetings, tasks due and important email\n- **Customer status** – e.g. “How are things with Donautal?”\n- **Draft a reply** – “Draft a reply to Markus Ebner”\n- **Summarize documents** – mention a document with @`,
-      }),
+      text:
+        dayTalk(turn, { de, en }) ??
+        t(turn.locale, {
+          de: `${de} Womit kann ich helfen? Zum Beispiel:\n\n- **Tagesüberblick** – Termine, fällige Aufgaben und wichtige Mails\n- **Kundenstatus** – etwa „Wie steht es um Donautal?“\n- **Antwort entwerfen** – „Entwirf eine Antwort an Markus Ebner“\n- **Dokumente zusammenfassen** – erwähnen Sie ein Dokument mit @`,
+          en: `${en} How can I help? For example:\n\n- **Daily overview** – meetings, tasks due and important email\n- **Customer status** – e.g. “How are things with Donautal?”\n- **Draft a reply** – “Draft a reply to Markus Ebner”\n- **Summarize documents** – mention a document with @`,
+        }),
     },
   ];
 }
@@ -385,6 +396,7 @@ function thanks(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(turn.locale, {
         de: 'Gern geschehen! Sagen Sie Bescheid, wenn ich noch etwas vorbereiten soll.',
+        du: 'Gern geschehen! Sag Bescheid, wenn ich noch etwas vorbereiten soll.',
         en: 'You’re welcome! Let me know if there’s anything else I should prepare.',
       }),
     },
@@ -395,10 +407,12 @@ function help(turn: AiTurn): Beat[] {
   return [
     {
       kind: 'text',
-      text: t(turn.locale, {
-        de: 'Ich arbeite direkt in Ihrem Alpenblick-Workspace und kann:\n\n| Bereich | Beispiel |\n| --- | --- |\n| Dokumente | „Fasse das Jour-fixe-Protokoll zusammen“ |\n| E-Mail | „Entwirf eine Antwort an Donautal“ |\n| CRM & Vertrieb | „Wie sieht unsere Pipeline aus?“ |\n| Kalender | „Was steht heute an?“ |\n| Aufgaben | „Welche Aufgaben sind überfällig?“ |\n| Routinen | „Erstelle jeden Montag einen Wochenbericht“ |\n\nIch zitiere dabei immer die Quellen, damit Sie alles nachprüfen können.',
-        en: 'I work directly in your Alpenblick workspace and can:\n\n| Area | Example |\n| --- | --- |\n| Documents | “Summarize the weekly meeting notes” |\n| Email | “Draft a reply to Donautal” |\n| CRM & sales | “What does our pipeline look like?” |\n| Calendar | “What’s on today?” |\n| Tasks | “Which tasks are overdue?” |\n| Routines | “Create a weekly report every Monday” |\n\nI always cite my sources so you can check everything.',
-      }),
+      text:
+        dayTalk(turn, DAY_SMALL_TALK.help) ??
+        t(turn.locale, {
+          de: 'Ich arbeite direkt in Ihrem Alpenblick-Workspace und kann:\n\n| Bereich | Beispiel |\n| --- | --- |\n| Dokumente | „Fasse das Jour-fixe-Protokoll zusammen“ |\n| E-Mail | „Entwirf eine Antwort an Donautal“ |\n| CRM & Vertrieb | „Wie sieht unsere Pipeline aus?“ |\n| Kalender | „Was steht heute an?“ |\n| Aufgaben | „Welche Aufgaben sind überfällig?“ |\n| Routinen | „Erstelle jeden Montag einen Wochenbericht“ |\n\nIch zitiere dabei immer die Quellen, damit Sie alles nachprüfen können.',
+          en: 'I work directly in your Alpenblick workspace and can:\n\n| Area | Example |\n| --- | --- |\n| Documents | “Summarize the weekly meeting notes” |\n| Email | “Draft a reply to Donautal” |\n| CRM & sales | “What does our pipeline look like?” |\n| Calendar | “What’s on today?” |\n| Tasks | “Which tasks are overdue?” |\n| Routines | “Create a weekly report every Monday” |\n\nI always cite my sources so you can check everything.',
+        }),
     },
   ];
 }
@@ -488,6 +502,7 @@ function memory(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(turn.locale, {
         de: `Das habe ich mir über Sie gemerkt:\n\n${memoryContent('de')}\n\nSagen Sie z. B. „Merk dir, dass ich freitags keine Termine vor 10 Uhr möchte“, um etwas zu ergänzen.`,
+        du: `Das habe ich mir über dich gemerkt:\n\n${memoryContent('de')}\n\nSag zum Beispiel „Merk dir, dass ich freitags keine Termine vor 10 Uhr möchte“, um etwas zu ergänzen.`,
         en: `Here’s what I remember about you:\n\n${memoryContent('en')}\n\nSay something like “Remember that I don’t want meetings before 10 on Fridays” to add to it.`,
       }),
     },
@@ -577,6 +592,7 @@ function calendarBeat(
     },
     activity: t(turn.locale, {
       de: 'Prüfe Ihren Kalender …',
+      du: 'Ich schaue in deinen Kalender …',
       en: 'Checking your calendar …',
     }),
     ms: 600,
@@ -636,6 +652,7 @@ function day(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(locale, {
         de: 'Ich schaue mir Ihren Tag an.',
+        du: 'Ich schaue mir deinen Tag an.',
         en: 'Let me look at your day.',
       }),
     },
@@ -645,6 +662,7 @@ function day(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(locale, {
         de: `\n\n### ${dayLabel(turn.now, 'de')}\n\n**Termine**\n${eventLines}\n\n**Wartet auf Sie**\n${mailLines}\n\n**Aufgaben mit Priorität**\n${taskLines}\n\n> Tipp: Die Rückfrage von Donautal zu den Staffelpreisen ist am ältesten – wollen Sie, dass ich eine Antwort entwerfe?`,
+        du: `\n\n### ${dayLabel(turn.now, 'de')}\n\n**Termine**\n${eventLines}\n\n**Wartet auf dich**\n${mailLines}\n\n**Aufgaben mit Priorität**\n${taskLines}`,
         en: `\n\n### ${dayLabel(turn.now, 'en')}\n\n**Meetings**\n${eventLines}\n\n**Waiting for you**\n${mailLines}\n\n**Priority tasks**\n${taskLines}\n\n> Tip: Donautal’s question about volume pricing has waited longest – shall I draft a reply?`,
       }),
     },
@@ -659,7 +677,11 @@ function inbox(turn: AiTurn): Beat[] {
       ? 'Angebot Rechnung Termin Ausschreibung'
       : 'offer invoice meeting tender',
     ['email'],
-    { de: 'Durchsuche Ihren Posteingang …', en: 'Searching your inbox …' },
+    {
+      de: 'Durchsuche Ihren Posteingang …',
+      du: 'Ich schaue in deinen Posteingang …',
+      en: 'Searching your inbox …',
+    },
     8
   );
   const recent = entries(turn)
@@ -684,6 +706,7 @@ function inbox(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(locale, {
         de: 'Ich gehe Ihren Posteingang durch.',
+        du: 'Ich gehe deinen Posteingang durch.',
         en: 'I’m going through your inbox.',
       }),
     },
@@ -1091,6 +1114,7 @@ function emailDraft(turn: AiTurn): Beat[] {
       kind: 'text',
       text: t(locale, {
         de: `\n\nDer Entwurf an ${contact?.name ?? company.name} ist fertig. Er greift die Rückfrage zu den Staffelpreisen auf${offer ? ` und stützt sich auf ${cite(offer)}` : ''}${thread ? `, Verlauf: ${cite(thread)}` : ''}.\n\nSie können ihn oben prüfen, anpassen und direkt senden.`,
+        du: `\n\nDer Entwurf an ${contact?.name ?? company.name} ist fertig${thread ? `, Verlauf: ${cite(thread)}` : ''}.\n\nDu kannst ihn oben prüfen, ändern und abschicken.`,
         en: `\n\nThe draft to ${contact?.name ?? company.name} is ready. It answers the volume pricing question${offer ? ` and is based on ${cite(offer)}` : ''}${thread ? `, thread: ${cite(thread)}` : ''}.\n\nYou can review, edit and send it right above.`,
       }),
     },
@@ -1254,7 +1278,11 @@ function tasks(turn: AiTurn): Beat[] {
     turn,
     locale === 'de' ? 'Aufgabe' : 'task',
     ['task'],
-    { de: 'Prüfe Ihre Aufgaben …', en: 'Checking your tasks …' },
+    {
+      de: 'Prüfe Ihre Aufgaben …',
+      du: 'Ich schaue in deine Aufgaben …',
+      en: 'Checking your tasks …',
+    },
     8
   );
   const list = (
@@ -1360,6 +1388,7 @@ function find(turn: AiTurn): Beat[] {
           })
         : t(locale, {
             de: `Zu „${query}“ habe ich im Workspace nichts gefunden. Versuchen Sie einen anderen Begriff oder einen Firmennamen.`,
+            du: `Zu „${query}“ habe ich nichts gefunden. Versuch es mit einem anderen Wort oder einem Firmennamen.`,
             en: `I couldn’t find anything for “${query}” in the workspace. Try another term or a company name.`,
           }),
     },
@@ -1372,16 +1401,27 @@ function freeForm(turn: AiTurn): Beat[] {
     turn,
     turn.text,
     undefined,
-    { de: 'Durchsuche den Workspace …', en: 'Searching the workspace …' },
+    {
+      de: 'Durchsuche den Workspace …',
+      du: 'Ich schaue nach …',
+      en: 'Searching the workspace …',
+    },
     5
   );
   const top = search.hits.slice(0, 4);
   const firstText = top[0] ? keySentences(top[0].entry.text, 2).join(' ') : '';
+  const nothing =
+    dayTalk(turn, DAY_SMALL_TALK.nothing) ??
+    t(locale, {
+      de: 'Dazu habe ich in Ihrem Workspace keine passenden Inhalte gefunden. Ich beantworte Fragen zu Ihren Dokumenten, E-Mails, Terminen, Aufgaben und Kunden – zum Beispiel „Wie steht es um Donautal?“ oder „Was steht heute an?“.',
+      en: 'I couldn’t find matching content in your workspace. I answer questions about your documents, email, meetings, tasks and customers – for example “How are things with Donautal?” or “What’s on today?”.',
+    });
   return [
     {
       kind: 'text',
       text: t(locale, {
         de: 'Ich schaue in Ihren Unterlagen nach.',
+        du: 'Ich schaue in euren Unterlagen nach.',
         en: 'Let me check your workspace.',
       }),
     },
@@ -1393,10 +1433,7 @@ function freeForm(turn: AiTurn): Beat[] {
             de: `\n\nDazu habe ich Folgendes gefunden:\n\n${top.map((hit) => `- ${cite(hit.entry)}${hit.snippets[0] ? ` – ${hit.snippets[0].replace(/<\/?macro_em>/g, '')}` : ''}`).join('\n')}${firstText ? `\n\n**Kurz zusammengefasst:** ${firstText}` : ''}\n\nSoll ich eines davon genauer lesen oder daraus eine Aufgabe machen?`,
             en: `\n\nHere’s what I found:\n\n${top.map((hit) => `- ${cite(hit.entry)}${hit.snippets[0] ? ` – ${hit.snippets[0].replace(/<\/?macro_em>/g, '')}` : ''}`).join('\n')}${firstText ? `\n\n**In short:** ${firstText}` : ''}\n\nShall I read one of them in detail or turn it into a task?`,
           })
-        : t(locale, {
-            de: '\n\nDazu habe ich in Ihrem Workspace keine passenden Inhalte gefunden. Ich beantworte Fragen zu Ihren Dokumenten, E-Mails, Terminen, Aufgaben und Kunden – zum Beispiel „Wie steht es um Donautal?“ oder „Was steht heute an?“.',
-            en: '\n\nI couldn’t find matching content in your workspace. I answer questions about your documents, email, meetings, tasks and customers – for example “How are things with Donautal?” or “What’s on today?”.',
-          }),
+        : `\n\n${nothing}`,
     },
   ];
 }
