@@ -1,0 +1,1 @@
+export{i as createFormAdapter}from"./form-BmQQ_jmC.js";

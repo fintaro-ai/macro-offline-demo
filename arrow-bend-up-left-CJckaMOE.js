@@ -1,0 +1,1 @@
+export{_r as default}from"./startup-app-4-CyK__OGk.js";

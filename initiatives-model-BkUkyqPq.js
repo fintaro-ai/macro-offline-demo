@@ -1,1 +1,0 @@
-import{r as e}from"./model-D9mLZ9mL.js";function t(t){return t.table(e.initiatives)}export{t};

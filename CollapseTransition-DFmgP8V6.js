@@ -1,0 +1,1 @@
+export{xs as CollapseTransition}from"./startup-app-canvasRender-6-DDvYxS5x.js";

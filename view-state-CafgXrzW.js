@@ -1,0 +1,1 @@
+import{ds as e}from"./startup-app-1-BN79xK2w.js";var t=`${e}netzplan-view`;function n(e,t){return e===`map`||e===`list`?e:t?`list`:`map`}function r(e){try{return n(localStorage.getItem(t),e)}catch{return n(null,e)}}function i(e){try{localStorage.setItem(t,e)}catch{}}function a(){try{localStorage.removeItem(t)}catch{}}export{r as n,i as r,a as t};

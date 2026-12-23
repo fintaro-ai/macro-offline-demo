@@ -1,1 +1,0 @@
-import{Ct as e}from"./vendor-1-Bjw7c5lg.js";import{i as t,n}from"./session-controls-DUxFykqO.js";function r(){return e(n,{live:t,class:`px-2`,compact:!0})}export{r as LiveTogetherPanelControls};

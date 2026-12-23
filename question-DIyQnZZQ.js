@@ -1,0 +1,1 @@
+export{yn as default}from"./startup-app-canvasRender-4-972cRwi_.js";

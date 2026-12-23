@@ -1,0 +1,1 @@
+export{Yi as initialsAvatar}from"./startup-app-1-BN79xK2w.js";

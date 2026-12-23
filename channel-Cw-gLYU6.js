@@ -1,0 +1,1 @@
+export{r as createChannelAdapter}from"./channel-mK0vnGwr.js";

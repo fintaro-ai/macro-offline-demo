@@ -1,0 +1,1 @@
+import{k as e}from"./vendor-10-DCFsUHWi.js";var t=e(`workspace-shell`,{me:null,personas:null,team:null,insel:null});export{t};

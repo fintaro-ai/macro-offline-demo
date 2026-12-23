@@ -1,1 +1,0 @@
-export{et as default}from"./startup-app-canvasRender-8-BA31Ja3_.js";

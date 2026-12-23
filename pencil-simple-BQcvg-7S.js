@@ -1,0 +1,1 @@
+export{et as default}from"./startup-app-2-yzaZO8GS.js";

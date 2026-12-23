@@ -1,0 +1,1 @@
+export{Ho as default}from"./startup-app-canvasRender-12-DP6KlfUZ.js";

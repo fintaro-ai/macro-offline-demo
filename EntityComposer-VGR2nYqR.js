@@ -1,0 +1,1 @@
+export{jr as EntityComposer}from"./startup-app-canvasRender-3-CbTKV_DH.js";

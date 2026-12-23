@@ -1,0 +1,1 @@
+export{n as createDatabaseAdapter}from"./database-B4HQLFc6.js";

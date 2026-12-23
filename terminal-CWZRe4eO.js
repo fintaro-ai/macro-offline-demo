@@ -1,1 +1,0 @@
-export{Ei as default}from"./startup-app-2-B81HGzP3.js";

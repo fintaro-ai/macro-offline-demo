@@ -1,0 +1,1 @@
+export{Fa as default}from"./startup-app-canvasRender-5-BhPeWdcA.js";

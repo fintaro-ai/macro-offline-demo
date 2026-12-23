@@ -1,1 +1,0 @@
-import{gn as e}from"./startup-app-4-DT-ek-e8.js";function t(e){return`import:${e}`}function n(n,r){e(n,t(r))}export{t as n,n as t};

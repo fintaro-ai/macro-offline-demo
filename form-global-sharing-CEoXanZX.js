@@ -1,0 +1,1 @@
+export{n as openFormShareModal}from"./form-global-sharing-DOmm3Drh.js";

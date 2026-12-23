@@ -1,0 +1,1 @@
+import{Ct as e}from"./vendor-1-Bjw7c5lg.js";import{n as t}from"./order-Bno0ChB8.js";function n(){return e(t,{})}export{n as default};

@@ -1,1 +1,0 @@
-import{Ct as e}from"./vendor-1-Bjw7c5lg.js";import{t}from"./entity-activity-section-jyjKYPCT.js";function n(n){return e(t,{get entityId(){return n.record.id},get entityType(){return n.record.type===`company`?`COMPANY`:`CONTACT`},get order(){return n.order}})}export{n as CrmRecordActivity};

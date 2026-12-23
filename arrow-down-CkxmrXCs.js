@@ -1,0 +1,1 @@
+export{Qt as default}from"./startup-app-canvasRender-11-Cwe0vTS7.js";

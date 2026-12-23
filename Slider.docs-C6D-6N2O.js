@@ -1,0 +1,1 @@
+export{t as default}from"./Slider.docs-D8hdXjoy.js";

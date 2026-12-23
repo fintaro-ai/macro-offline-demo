@@ -1,0 +1,1 @@
+export{t as default}from"./TagDot.docs-B3A6w4YB.js";

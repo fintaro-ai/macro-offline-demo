@@ -1,1 +1,0 @@
-import{hi as e}from"./startup-app-1-Cz46xQGo.js";e(`api.github.com`,e=>{e.get(`/repos/macro-inc/macro`,()=>({stargazers_count:12345}))});

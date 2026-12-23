@@ -1,0 +1,1 @@
+export{Vt as resolveComponent}from"./startup-app-4-CyK__OGk.js";

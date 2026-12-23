@@ -1,1 +1,0 @@
-import{Cs as e}from"./startup-app-canvasRender-8-BA31Ja3_.js";async function t(t){return(await e(t)).map(e=>({...e,userAccessLevel:e.access}))}export{t as loadForm};
