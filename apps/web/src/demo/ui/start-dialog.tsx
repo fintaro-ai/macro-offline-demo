@@ -7,6 +7,7 @@ import { ActionDialogShell, Button, Dialog, RadioGroup, Tabs } from '@ui';
 import { createSignal, For } from 'solid-js';
 import { match } from 'ts-pattern';
 import { rememberAfterReload } from '../agent/runtime/resume';
+import { setOpenLesson } from '../agent/runtime/tour-link';
 import { useOfferedLiveAgent } from '../agent/ui/context';
 import { MeetingEntry } from '../meeting-live/entry';
 import { detach } from '../runtime/timing';
@@ -117,6 +118,7 @@ export function StartDialog(props: {
       if (reloading) return;
       props.onStarted();
       if (leaving) {
+        setOpenLesson(undefined);
         setDemoWorkspaceTheme(false, false);
         return;
       }

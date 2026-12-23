@@ -10,6 +10,7 @@ import {
 } from '@app/features/workspace-shell/request';
 import { isLanguage } from '@app/lib/i18n/languages';
 import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
+import { setOpenLesson } from './agent/runtime/tour-link';
 import { DESKTOP_TABS_STORAGE_KEY } from './desktop-tabs/request';
 import { DEMO_FOCUS_STORAGE_KEY } from './focus/mode';
 import { delay } from './runtime/timing';
@@ -356,6 +357,9 @@ export async function resetDemo(locale?: DemoLocale): Promise<void> {
 
 /** Signs in or out as `flow` asks, on a clean app (`__MACRO_DEMO__.start()`). */
 export async function restartDemo(flow: DemoStartFlow): Promise<void> {
+  // A new start leaves an open tutorial: the address must not reopen it over
+  // the flow asked for, or over a run queued for the next load.
+  setOpenLesson(undefined);
   await reloadWith({ pendingStart: flow }, { scope: 'all', keepWorlds: true });
 }
 

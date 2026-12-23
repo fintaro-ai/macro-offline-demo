@@ -1,5 +1,6 @@
 import { interfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openLesson, setOpenLesson } from './agent/runtime/tour-link';
 import {
   applyBootParams,
   applyPendingWipe,
@@ -222,6 +223,19 @@ describe('reloads and the address', () => {
     expect(flush).toHaveBeenCalledOnce();
     expect(stop).not.toHaveBeenCalled();
     expect(location.search).toBe('?demo-brand=kira');
+  });
+
+  it('a restart leaves an open tutorial before it writes the address', async () => {
+    setDemoStore(fakeStore('de'));
+    setOpenLesson('kira-tag');
+    let written: string | undefined = 'unwritten';
+    setUrlStateFlusher(() => {
+      written = openLesson();
+    });
+
+    await restartDemo('signed-out');
+
+    expect(written).toBeUndefined();
   });
 
   it('a reset without a running sync drops the locale from the address', async () => {
