@@ -47,9 +47,19 @@ function visit(root, fn) {
     }
   }
 }
-const pdfWorker = key => /(^|\/)pdfjs-worker[-.].*\.js$/.test(key);
+const pdfWorker = key => /(^|\/)(?:pdfjs-worker|(?:psd|ai|fig|pptx|docx|calculation)\.worker)[-.].*\.js$/.test(key);
+const innerURL = n => { while(n?.type==='MemberExpression') n=n.object; if(n?.type==='NewExpression' && n.callee?.name==='URL') { const deeper=innerURL(n.arguments[0]); return deeper || n; } return null; };
 function transform(key, main, refs) {
   let text = fs.readFileSync(all.get(key), 'utf8').replace(/^\s*\/\/[#@]\s*sourceMappingURL=.*$/gm,'');
+  // Under file:// a worker cannot import its engine from a blob URL: bundle it in.
+  if(!main && pdfWorker(key)) {
+    const glue=text.match(/assets\/\w+_engine-[\w-]+\.js/)?.[0];
+    if(glue) {
+      const before=text;
+      text=text.replace(/import\(\s*\/\*\s*@vite-ignore\s*\*\/\s*(?:new URL\(new URL\(`[^`]+`,import\.meta\.url\)\.href,``\+import\.meta\.url\)\.href|\w+\.href)\)/, 'import('+JSON.stringify('./'+glue)+')');
+      if(text===before) throw Error('Engine import not found in '+key);
+    }
+  }
   const [imports] = lexer.parse(text);
   const edits=[];
   for (const i of imports) {
@@ -73,7 +83,7 @@ function transform(key, main, refs) {
       // URL. The PDF worker is bundled as a self-contained classic script.
       if(n.type==='NewExpression' && n.callee?.name==='Worker') {
         const [src, options] = n.arguments;
-        const url = src?.type==='MemberExpression' ? src.object : src;
+        const url = innerURL(src);
         if(url?.type==='NewExpression' && url.callee?.name==='URL' &&
            pdfWorker(asset(key,literal(url.arguments[0])) || '')) {
           const type = options?.properties?.find(p =>
