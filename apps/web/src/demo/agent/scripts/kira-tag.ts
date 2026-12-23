@@ -406,7 +406,7 @@ const YOUR_YES: ShowAct = {
   goals: true,
   opening: [
     {
-      de: 'Jetzt brauche ich *dich*, für Frage drei.',
+      de: 'Bei Frage drei brauche ich *dich*.',
       en: 'Now I need *you*, for question three.',
       gesture: 'point',
     },
