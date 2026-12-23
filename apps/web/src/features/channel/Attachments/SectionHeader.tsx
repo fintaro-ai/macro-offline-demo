@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Spinner from '@icon/system/bold/spinner-gap-bold.svg?component-solid';
 import { Button, cn, Panel } from '@ui';
 import { type Accessor, type JSX, Show } from 'solid-js';
@@ -51,11 +52,11 @@ export function LoadMoreButton(props: {
         fallback={
           <>
             <Spinner class="size-3.5 animate-spin" />
-            Loading...
+            {t('channelView.loading')}
           </>
         }
       >
-        Load More
+        {t('channelView.loadMore')}
       </Show>
     </Button>
   );

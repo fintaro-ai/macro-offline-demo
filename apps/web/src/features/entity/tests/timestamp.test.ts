@@ -1,6 +1,11 @@
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
 import { applyDurationToDate } from '@core/util/dateSearch/dateParser';
-import { describe, expect, it, vi } from 'vitest';
-import { formatRelativeTimestamp, formatTimestamp } from '../utils/timestamp';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  formatDateAndTime,
+  formatRelativeTimestamp,
+  formatTimestamp,
+} from '../utils/timestamp';
 
 describe('formatTimestamp', () => {
   describe('Date object handling', () => {
@@ -178,5 +183,50 @@ describe('formatRelativeTimestamp', () => {
       expect(typeof result).toBe('string');
       expect(result.length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('interface language', () => {
+  const now = new Date(2026, 11, 23, 12, 0);
+  const relative = (...date: [number, number, number, number, number]) =>
+    formatRelativeTimestamp(new Date(...date));
+  const condensed = (...date: [number, number, number, number, number]) =>
+    formatRelativeTimestamp(new Date(...date), { condensed: true });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    setInterfaceLanguage('en');
+  });
+
+  it('writes the English forms', () => {
+    vi.useFakeTimers({ now });
+    expect(relative(2026, 11, 23, 11, 59)).toBe('1 minute ago');
+    expect(relative(2026, 11, 23, 10, 0)).toBe('2 hours ago');
+    expect(condensed(2026, 11, 23, 11, 59)).toBe('1 min ago');
+    expect(condensed(2026, 11, 23, 11, 0)).toBe('1 hr ago');
+    expect(relative(2026, 11, 22, 5, 34)).toBe('5:34AM yesterday');
+    expect(condensed(2026, 11, 22, 5, 34)).toBe('yest');
+    expect(relative(2026, 11, 13, 9, 0)).toBe('Dec 13');
+    expect(relative(2025, 11, 13, 9, 0)).toBe('12/13/25');
+    expect(formatDateAndTime(new Date(2026, 3, 15, 14, 30))).toBe(
+      'Apr 15, 2:30 PM'
+    );
+  });
+
+  it('writes the German forms', async () => {
+    setInterfaceLanguage('de');
+    await interfaceLanguageReady(5_000);
+    vi.useFakeTimers({ now });
+    expect(relative(2026, 11, 23, 12, 0)).toBe('gerade eben');
+    expect(relative(2026, 11, 23, 11, 59)).toBe('vor 1 Minute');
+    expect(relative(2026, 11, 23, 10, 0)).toBe('vor 2 Stunden');
+    expect(condensed(2026, 11, 23, 11, 0)).toBe('vor 1 Std.');
+    expect(relative(2026, 11, 22, 11, 34)).toBe('gestern um 11:34');
+    expect(condensed(2026, 11, 22, 5, 34)).toBe('gestern');
+    expect(relative(2026, 11, 13, 9, 0)).toBe('13. Dez.');
+    expect(relative(2025, 11, 13, 9, 0)).toBe('13.12.25');
+    expect(formatDateAndTime(new Date(2026, 3, 15, 14, 30))).toBe(
+      '15. Apr., 14:30'
+    );
   });
 });

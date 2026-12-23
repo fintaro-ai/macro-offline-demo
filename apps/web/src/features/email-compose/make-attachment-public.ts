@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { Telemetry } from '@macro-inc/observability';
 import { ensureEmailAttachmentPublic } from '@queries/email/integration';
@@ -7,8 +8,8 @@ export const makeAttachmentPublic = async (attachmentId: string) => {
   const result = await ensureEmailAttachmentPublic(attachmentId);
   if (!result) return;
   if (!result.isErr()) {
-    toast.success('Recipients can now view this file', {
-      subtext: 'File share permissions have been updated to public view-only',
+    toast.success(t('emailCompose.publicNow'), {
+      subtext: t('emailCompose.publicNowDetail'),
     });
     analytics.track('share_entity', {
       entityType: 'email_attachment',
@@ -17,8 +18,8 @@ export const makeAttachmentPublic = async (attachmentId: string) => {
       accessLevel: 'view',
     });
   } else {
-    toast.alert('Recipients may not be able to view this file', {
-      subtext: 'Please consult the document owner to change share permissions',
+    toast.alert(t('emailCompose.publicFailed'), {
+      subtext: t('emailCompose.publicFailedDetail'),
     });
     Telemetry.error('Failed to make attachment public', {
       errors: JSON.stringify(result.error),

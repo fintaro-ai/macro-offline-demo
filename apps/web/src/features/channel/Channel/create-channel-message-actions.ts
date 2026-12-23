@@ -99,18 +99,18 @@ function createDefaultEffects(): ChannelMessageActionEffects {
       }),
     copyToClipboard: (text) => navigator.clipboard.writeText(text),
     notifyCopyLinkSuccess: () => {
-      toast.success('Link copied to clipboard');
+      toast.success(t('channelView.linkCopied'));
     },
     notifyCopyLinkFailure: (error) => {
       console.error('failed to copy link', error);
-      toast.failure('Failed to copy link');
+      toast.failure(t('channelView.linkCopyFailed'));
     },
     notifyCopyMessageTextSuccess: () => {
-      toast.success('Message copied to clipboard');
+      toast.success(t('channelView.messageCopied'));
     },
     notifyCopyMessageTextFailure: (error) => {
       console.error('failed to copy message text', error);
-      toast.failure('Failed to copy message');
+      toast.failure(t('channelView.messageCopyFailed'));
     },
   };
 }

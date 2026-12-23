@@ -15,6 +15,7 @@ import {
   updatePipelineTeamShare,
 } from '@app/features/crm/sharing-adapter';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { interfaceLanguage, type TranslationKey, t } from '@app/lib/i18n';
 import { useChannelParticipants } from '@channel/use-channel-participants';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
@@ -128,6 +129,7 @@ import {
   Switch,
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { match } from 'ts-pattern';
 import { CustomScrollbar } from '../CustomScrollbar';
 import { ForwardToChannel } from '../ForwardToChannel';
 import { Permissions } from '../SharePermissions';
@@ -149,6 +151,8 @@ import {
   type LinkSharePayload,
   type LinkShareScope,
   type ShareItemType,
+  type ShareStatus,
+  type TeamShareLevel,
   type TeamSharePayload,
   type TeamShareScope,
   teamShareScopeOptionsForItem,
@@ -201,22 +205,29 @@ export function shareLevelsFor(
   return undefined;
 }
 
-const SHARE_LINK_SUBTEXT =
-  'Sending this link in a Macro message will automatically update permissions to include recipients.';
-
 // Only these items' owners (a pipeline's editors) can grant access, so only
 // they may forward. Their links don't grant access to recipients either, so
-// copying skips SHARE_LINK_SUBTEXT.
-const RESTRICTED_SHARE_DESCRIPTIONS: Partial<Record<ShareItemType, string>> = {
-  external_chat:
-    'Only the owner can share access to this chat. Sending always requires your own connected account.',
-  crm_pipeline:
-    'Only editors can share this pipeline. You can copy a link for people who already have access.',
-  agent_session:
-    'Only the owner can share access to this session. You can copy a link for people who already have access.',
-  initiative:
-    'Only the owner can share access to this project. You can copy a link for people who already have access.',
+// copying skips the `linkGrants` hint.
+const RESTRICTED_SHARE_DESCRIPTIONS: Partial<
+  Record<ShareItemType, TranslationKey>
+> = {
+  external_chat: 'coreUi.chatOwnerOnly',
+  crm_pipeline: 'coreUi.pipelineEditorsOnly',
+  agent_session: 'coreUi.sessionOwnerOnly',
+  initiative: 'coreUi.projectOwnerOnly',
 };
+
+const restrictedShareDescription = (itemType: ShareItemType) => {
+  const key = RESTRICTED_SHARE_DESCRIPTIONS[itemType];
+  return key && t(key);
+};
+
+const SHARE_STATUS_LABELS = {
+  Public: 'coreUi.statusPublic',
+  Team: 'coreUi.statusTeam',
+  Shared: 'coreUi.statusShared',
+  'Just me': 'coreUi.statusJustMe',
+} as const satisfies Record<ShareStatus['label'], TranslationKey>;
 
 type ChannelPermissionSetter = (
   channelId: string,
@@ -288,19 +299,32 @@ const accessLevelText = (accessLevel?: AccessLevel | null) => {
   switch (accessLevel) {
     case 'comment':
       if (blockName === 'md' && !ENABLE_MARKDOWN_COMMENTS) {
-        return 'View';
+        return t('coreUi.levelView');
       }
-      return 'Comment';
+      return t('coreUi.levelComment');
     case 'view':
-      return 'View';
+      return t('coreUi.levelView');
     case 'edit':
-      return 'Edit';
+      return t('coreUi.levelEdit');
     case 'owner':
-      return 'Owner';
+      return t('coreUi.owner');
     default:
-      return 'Remove Access';
+      return t('coreUi.removeAccess');
   }
 };
+
+const teamLevelText = (level: TeamShareLevel): string =>
+  match(level)
+    .with('view', () => t('coreUi.levelView'))
+    .with('comment', () => t('coreUi.levelComment'))
+    .with('edit', () => t('coreUi.levelEdit'))
+    .exhaustive();
+
+/** English names the block type itself; other languages name the item. */
+const shareTooltip = (type: ShareBlockType, itemType: ShareItemType): string =>
+  t('coreUi.shareItem', {
+    item: interfaceLanguage() === 'en' ? type : getShareItemNoun(itemType),
+  });
 
 const [refetchArray, setRefetchArray] = createSignal<(() => void)[]>([]);
 export const refetchDocumentShareButtonResource = () => {
@@ -380,7 +404,7 @@ function GroupChannelLabel(props: { channelId: string; fallbackName: string }) {
     const remaining = rest.length - names.length;
     const base = names.join(', ');
     if (remaining === 0) return base;
-    return `${base} +${remaining} ${remaining === 1 ? 'other' : 'others'}`;
+    return t('coreUi.andOthers', { names: base, count: remaining });
   });
 
   const tooltipContent = createMemo(() =>
@@ -436,15 +460,15 @@ function TeamAccessSection(props: { teamShare: TeamShareControls }) {
   return (
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <span class="font-medium">Team access</span>
+        <span class="font-medium">{t('coreUi.teamAccess')}</span>
         <p class="text-sm text-ink-muted">
-          Share this {props.teamShare.itemNoun} directly with the owner's team.
+          {t('coreUi.shareWithTeam', { item: props.teamShare.itemNoun })}
         </p>
       </div>
       <Dropdown>
         <Dropdown.Trigger
           variant="secondary"
-          aria-label="Team access"
+          aria-label={t('coreUi.teamAccess')}
           class="min-w-16.75 py-1 pl-2 pr-1 flex items-center gap-1"
         >
           {getTeamShareScopeCopy(teamShareScope())}
@@ -452,7 +476,7 @@ function TeamAccessSection(props: { teamShare: TeamShareControls }) {
         </Dropdown.Trigger>
         <Dropdown.Content portalScope="local">
           <Dropdown.RadioGroup
-            aria-label="Team access level"
+            aria-label={t('coreUi.teamAccessLevel')}
             value={teamShareScope()}
             onChange={(value) =>
               props.teamShare.setAccessLevel(value as TeamShareScope)
@@ -501,14 +525,14 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
                 )}
               >
                 <span class="text-xs font-medium whitespace-nowrap">
-                  {shareStatus().label}
+                  {t(SHARE_STATUS_LABELS[shareStatus().label])}
                 </span>
               </div>
             </Tooltip>
           </div>
           <Tabs
             touch="segmented"
-            aria-label="Link sharing scope"
+            aria-label={t('coreUi.linkScope')}
             size="sm"
             value={scope()}
             options={LINK_SHARE_SCOPE_OPTIONS}
@@ -519,7 +543,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
         <Show when={scope() !== 'NONE'}>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2 text-ink-muted">
-              <span>Access level</span>
+              <span>{t('coreUi.accessLevel')}</span>
               <ShareOptions
                 editPermissionEnabled={props.editPermissionEnabled}
                 allowedAccessLevels={props.allowedAccessLevels}
@@ -530,7 +554,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
             </div>
             <Button variant="secondary" onClick={props.copyLink}>
               <CopyIcon class="size-4" />
-              <span>Copy Link</span>
+              <span>{t('coreUi.copyLinkTitle')}</span>
             </Button>
           </div>
         </Show>
@@ -548,7 +572,7 @@ function LinkSharingControls(props: LinkSharingControlsProps) {
 
 function LinkSharingSkeleton() {
   return (
-    <ListSkeleton.Root label="Loading link sharing" class="p-4">
+    <ListSkeleton.Root label={t('coreUi.loadingLinkSharing')} class="p-4">
       <div class="flex flex-col gap-3">
         <div class="flex items-center justify-between gap-3">
           <ListSkeleton.Bar class="h-3 w-32" />
@@ -588,7 +612,7 @@ function AfterFirstPaint(props: ParentProps<{ fallback: JSX.Element }>) {
 
 function ShareFormSkeleton() {
   return (
-    <ListSkeleton.Root label="Loading share form" class="p-4">
+    <ListSkeleton.Root label={t('coreUi.loadingShareForm')} class="p-4">
       <div class="flex flex-col gap-3">
         <ListSkeleton.Bar class="h-8 w-full" />
         <ListSkeleton.Bar class="h-3 w-40" />
@@ -601,7 +625,7 @@ function ShareFormSkeleton() {
 /** Placeholder rows for the channels an item is shared with. */
 function RecipientsSkeleton() {
   return (
-    <ListSkeleton.Root label="Loading people with access">
+    <ListSkeleton.Root label={t('coreUi.loadingPeople')}>
       <div class="grid gap-3">
         <For each={[0, 1]}>
           {() => (
@@ -665,11 +689,13 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
   };
 
   const mobileTabs = createMemo((): UnderlineTabItem[] => {
-    const tabs: UnderlineTabItem[] = [{ value: 'share', label: 'Share' }];
+    const tabs: UnderlineTabItem[] = [
+      { value: 'share', label: t('coreUi.share') },
+    ];
     if ((props.recipients?.length ?? 0) > 0 || props.owner)
       tabs.push({
         value: 'people',
-        label: props.ownerOnlyRoster ? 'Owner' : 'People',
+        label: props.ownerOnlyRoster ? t('coreUi.owner') : t('coreUi.people'),
       });
     if (
       props.linkSharing ||
@@ -677,9 +703,9 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
       (props.userPermissions === Permissions.OWNER &&
         !isLinkSharingDisabledForItem(props.itemType))
     )
-      tabs.push({ value: 'link', label: 'Link' });
+      tabs.push({ value: 'link', label: t('coreUi.linkTab') });
     if (teamShareOnOwnCard(props.itemType, props.teamShare))
-      tabs.push({ value: 'team', label: 'Team' });
+      tabs.push({ value: 'team', label: t('coreUi.team') });
     return tabs;
   });
 
@@ -708,7 +734,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
         <MobileDrawer.Content
-          aria-label="Share"
+          aria-label={t('coreUi.share')}
           class="h-[80vh] overflow-y-auto"
         >
           <div class="flex justify-center pt-3 pb-1 shrink-0">
@@ -731,7 +757,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
                 disabled={!forwardRef()?.canSubmit()}
                 onClick={() => forwardRef()?.handleSubmit()}
               >
-                Share
+                {t('coreUi.share')}
               </Button>
             </Show>
           </div>
@@ -757,14 +783,14 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
               fallback={
                 <Show when={!props.canForward}>
                   <p class="px-4 py-3 text-sm text-ink-muted">
-                    {RESTRICTED_SHARE_DESCRIPTIONS[props.itemType]}
+                    {restrictedShareDescription(props.itemType)}
                   </p>
                 </Show>
               }
             >
               <DirectAccessInvite
                 source={props.requests}
-                description="Invite someone to read this conversation. Sending requires their own connected account."
+                description={t('coreUi.inviteToRead')}
               />
             </Show>
             <Show when={props.canForward}>
@@ -800,7 +826,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
               <div class="px-4 py-3">
                 <Button variant="secondary" onClick={props.copyLink}>
                   <CopyIcon class="size-4" />
-                  <span>Copy Link</span>
+                  <span>{t('coreUi.copyLinkTitle')}</span>
                 </Button>
               </div>
             </Show>
@@ -812,10 +838,15 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
               <Show when={props.owner}>
                 <div class="flex justify-between">
                   <div class="flex items-center gap-2 overflow-hidden font-medium">
-                    <OwnerLabel ownerId={props.owner} viewerLabel="Me" />
+                    <OwnerLabel
+                      ownerId={props.owner}
+                      viewerLabel={t('coreUi.me')}
+                    />
                   </div>
                   <div class="flex items-center">
-                    <div class="font-medium text-ink-muted text-xs">Owner</div>
+                    <div class="font-medium text-ink-muted text-xs">
+                      {t('coreUi.owner')}
+                    </div>
                   </div>
                 </div>
               </Show>
@@ -863,21 +894,21 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
                           }
                           fallback={
                             props.channelNameMap.get(recipient.channel_id)
-                              ?.name || 'Conversation'
+                              ?.name || t('coreUi.conversation')
                           }
                         >
                           <GroupChannelLabel
                             channelId={recipient.channel_id}
                             fallbackName={
                               props.channelNameMap.get(recipient.channel_id)
-                                ?.name || 'Conversation'
+                                ?.name || t('coreUi.conversation')
                             }
                           />
                         </Show>
                       </div>
                       <Show when={props.itemType === 'form'}>
                         <span class="shrink-0 text-xs text-ink-muted">
-                          Can respond (channel)
+                          {t('coreUi.canRespond')}
                         </span>
                       </Show>
                     </div>
@@ -1096,7 +1127,7 @@ export function ShareModal(props: ShareModalProps) {
       copyEntityLink(shareUrl(props.blockAlias, props.id), {
         subtext: RESTRICTED_SHARE_DESCRIPTIONS[props.itemType]
           ? undefined
-          : SHARE_LINK_SUBTEXT,
+          : t('coreUi.linkGrants'),
       }),
       'share-modal'
     );
@@ -1171,10 +1202,10 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
-        toast.success('Removed channel access');
+        toast.success(t('coreUi.removedChannel'));
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     } else if (usesGraphqlSharePolicy(props.itemType)) {
@@ -1185,12 +1216,12 @@ export function ShareModal(props: ShareModalProps) {
         fireAndForget(refetch(), 'share-modal');
         toast.success(
           props.itemType === 'project'
-            ? 'Removed folder access'
-            : 'Removed channel access'
+            ? t('coreUi.removedFolder')
+            : t('coreUi.removedChannel')
         );
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     } else if (props.itemType === 'crm_pipeline') {
@@ -1199,10 +1230,10 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
-        toast.success('Removed channel access');
+        toast.success(t('coreUi.removedChannel'));
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     } else if (props.itemType === 'agent_session') {
@@ -1211,10 +1242,10 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
-        toast.success('Removed channel access');
+        toast.success(t('coreUi.removedChannel'));
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     } else if (props.itemType === 'initiative') {
@@ -1223,12 +1254,12 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
-        toast.success('Removed channel access', {
-          subtext: 'Channel no longer has access to this project',
+        toast.success(t('coreUi.removedChannel'), {
+          subtext: t('coreUi.channelLostProject'),
         });
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
         console.error(result);
       }
@@ -1239,10 +1270,10 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         await refetch();
-        toast.success('Removed channel access');
+        toast.success(t('coreUi.removedChannel'));
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     } else if (props.itemType === 'form') {
@@ -1252,12 +1283,12 @@ export function ShareModal(props: ShareModalProps) {
       });
       if (result.isOk()) {
         await refetch();
-        toast.success('Removed channel access', {
-          subtext: 'Its members can no longer respond',
+        toast.success(t('coreUi.removedChannel'), {
+          subtext: t('coreUi.channelLostForm'),
         });
       } else {
-        toast.alert('Failed to remove channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.removeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
       }
     }
@@ -1322,7 +1353,7 @@ export function ShareModal(props: ShareModalProps) {
       if (result && result.isOk()) {
         fireAndForget(refetch(), 'share-modal');
         if (!hideSuccessToast) {
-          toast.success('Changed channel access level', {
+          toast.success(t('coreUi.changedChannel'), {
             subtext: accessLevelText(accessLevel),
           });
         }
@@ -1335,8 +1366,8 @@ export function ShareModal(props: ShareModalProps) {
         });
         return true;
       } else {
-        toast.alert('Failed to change channel access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.changeChannelFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
         console.error(result);
         return false;
@@ -1404,8 +1435,8 @@ export function ShareModal(props: ShareModalProps) {
         return;
       }
       if (result.isErr()) {
-        toast.alert('Failed to change team access', {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.changeTeamFailed'), {
+          subtext: t('coreUi.tryAgain'),
         });
         console.error(result);
         return;
@@ -1417,12 +1448,15 @@ export function ShareModal(props: ShareModalProps) {
         setCallRecordTeamShareCache(props.id, shared);
       }
       if (scope === 'NONE') {
-        toast.success(`Removed team access for this ${itemNoun}`);
+        toast.success(t('coreUi.removedTeam', { item: itemNoun }));
         return;
       }
 
-      toast.success('Updated team access', {
-        subtext: `The owner's team can ${scope} this ${itemNoun}`,
+      toast.success(t('coreUi.updatedTeam'), {
+        subtext: t('coreUi.teamCan', {
+          level: teamLevelText(scope).toLowerCase(),
+          item: itemNoun,
+        }),
       });
       analytics.track('share_entity', {
         entityType: props.itemType,
@@ -1455,7 +1489,7 @@ export function ShareModal(props: ShareModalProps) {
           setAccessLevel: setTeamShareAccessLevel,
           itemNoun:
             props.blockAlias === 'snippet'
-              ? 'snippet'
+              ? t('itemNouns.snippet')
               : getShareItemNoun(props.itemType),
           scopeOptions: teamShareScopeOptionsForItem(props.itemType),
         }
@@ -1489,8 +1523,8 @@ export function ShareModal(props: ShareModalProps) {
 
       const entityLabel = getShareItemNoun(props.itemType);
       if (!result || result.isErr()) {
-        toast.alert(`Failed to change ${entityLabel} access`, {
-          subtext: 'Please try again',
+        toast.alert(t('coreUi.changeAccessFailed', { item: entityLabel }), {
+          subtext: t('coreUi.tryAgain'),
         });
         console.error(result);
         return;
@@ -1498,7 +1532,7 @@ export function ShareModal(props: ShareModalProps) {
 
       fireAndForget(refetch(), 'share-modal');
       if (scope === 'NONE') {
-        toast.success(`Disabled link sharing for this ${entityLabel}`, {
+        toast.success(t('coreUi.linkDisabled', { item: entityLabel }), {
           subtext: getLinkShareScopeCopy('NONE').description,
         });
         return;
@@ -1508,11 +1542,20 @@ export function ShareModal(props: ShareModalProps) {
         sharePermission.linkShareAccessLevel ?? 'view';
       const audience =
         scope === 'PUBLIC'
-          ? 'Anyone with the link'
-          : "Members of the owner's team with the link";
-      toast.success(`Updated ${getLinkShareScopeCopy(scope).title} sharing`, {
-        subtext: `${audience} can ${accessLevelText(effectiveAccessLevel).toLowerCase()} this ${entityLabel}`,
-      });
+          ? t('coreUi.shareLinkTitle')
+          : t('coreUi.teamWithLink');
+      toast.success(
+        t('coreUi.updatedSharing', {
+          scope: getLinkShareScopeCopy(scope).title,
+        }),
+        {
+          subtext: t('coreUi.audienceCan', {
+            audience,
+            level: accessLevelText(effectiveAccessLevel).toLowerCase(),
+            item: entityLabel,
+          }),
+        }
+      );
 
       analytics.track('share_entity', {
         entityType: props.itemType,
@@ -1608,13 +1651,13 @@ export function ShareModal(props: ShareModalProps) {
           <Panel.Body>
             <Show when={!canForward() && !directSharingOwner()}>
               <p class="px-4 py-3 text-sm text-ink-muted">
-                {RESTRICTED_SHARE_DESCRIPTIONS[props.itemType]}
+                {restrictedShareDescription(props.itemType)}
               </p>
             </Show>
             <Show when={directSharingOwner()}>
               <DirectAccessInvite
                 source={requests}
-                description="Invite someone to read this conversation. Sending requires their own connected account."
+                description={t('coreUi.inviteToRead')}
               />
             </Show>
             <Show when={canForward()}>
@@ -1650,7 +1693,7 @@ export function ShareModal(props: ShareModalProps) {
               <div class="flex justify-end px-4 py-3">
                 <Button variant="secondary" onClick={copyLink}>
                   <CopyIcon class="size-4" />
-                  <span>Copy Link</span>
+                  <span>{t('coreUi.copyLinkTitle')}</span>
                 </Button>
               </div>
             </Show>
@@ -1690,8 +1733,10 @@ export function ShareModal(props: ShareModalProps) {
           >
             <Panel.Header class="px-4">
               <span class="text-sm font-medium">
-                <Show when={!ownerOnlyRoster()} fallback="Owner">
-                  People with access to this {getShareItemNoun(props.itemType)}
+                <Show when={!ownerOnlyRoster()} fallback={t('coreUi.owner')}>
+                  {t('coreUi.peopleWithAccess', {
+                    item: getShareItemNoun(props.itemType),
+                  })}
                 </Show>
               </span>
             </Panel.Header>
@@ -1717,12 +1762,12 @@ export function ShareModal(props: ShareModalProps) {
                               requests.state()?.owner ??
                               undefined
                             }
-                            viewerLabel="Me"
+                            viewerLabel={t('coreUi.me')}
                           />
                         </div>
                         <div class="flex items-center">
                           <div class="font-medium text-ink-muted text-xs">
-                            Owner
+                            {t('coreUi.owner')}
                           </div>
                         </div>
                       </div>
@@ -1781,21 +1826,21 @@ export function ShareModal(props: ShareModalProps) {
                                 }
                                 fallback={
                                   channelNameMap().get(recipient.channel_id)
-                                    ?.name || 'Conversation'
+                                    ?.name || t('coreUi.conversation')
                                 }
                               >
                                 <GroupChannelLabel
                                   channelId={recipient.channel_id}
                                   fallbackName={
                                     channelNameMap().get(recipient.channel_id)
-                                      ?.name || 'Conversation'
+                                      ?.name || t('coreUi.conversation')
                                   }
                                 />
                               </Show>
                             </div>
                             <Show when={props.itemType === 'form'}>
                               <span class="shrink-0 text-xs text-ink-muted">
-                                Can respond (channel)
+                                {t('coreUi.canRespond')}
                               </span>
                             </Show>
                           </div>
@@ -1919,9 +1964,7 @@ export function ShareModal(props: ShareModalProps) {
 }
 
 function pendingRequestsLabel(count: number) {
-  return count === 1
-    ? '1 pending permission request'
-    : `${count} pending permission requests`;
+  return t('coreUi.pendingRequests', { count });
 }
 
 export function ShareTrigger(props: {
@@ -2021,7 +2064,7 @@ export function ShareTrigger(props: {
       hotkeyToken: TOKENS.block.share,
       runWithInputFocused: true,
       scopeId,
-      description: 'Share',
+      description: () => t('coreUi.share'),
       hotkey: 'cmd+s',
     });
     onCleanup(() => registration.dispose());
@@ -2036,7 +2079,7 @@ export function ShareTrigger(props: {
       subtext:
         blockType() === 'agent' || blockType() === 'initiative'
           ? undefined
-          : SHARE_LINK_SUBTEXT,
+          : t('coreUi.linkGrants'),
     });
     analytics.track('copy_share_link', { blockType: blockType() });
     return result;
@@ -2069,18 +2112,18 @@ export function ShareTrigger(props: {
     const share =
       shareStatus()?.tooltip ??
       (blockType() === 'agent'
-        ? 'Share agent session'
+        ? t('coreUi.shareSession')
         : blockType() === 'initiative'
-          ? 'Share project'
+          ? t('coreUi.shareProject')
           : inBlock
-            ? 'This item has been shared with you.'
-            : `Share ${blockType()}`);
+            ? t('coreUi.sharedWithYou')
+            : shareTooltip(blockType(), itemType()));
     if (requests.count() === 0) return share;
     return `${share} · ${pendingRequestsLabel(requests.count())}`;
   };
 
   return (
-    <HeaderActionGroup label="Sharing" size={props.size}>
+    <HeaderActionGroup label={t('coreUi.sharing')} size={props.size}>
       <div
         ref={requests.ref}
         class="flex items-stretch touch:items-center touch:gap-1"
@@ -2090,7 +2133,7 @@ export function ShareTrigger(props: {
         <HeaderActionButton
           grouped
           size={isTouchDevice() ? undefined : props.size}
-          label="Share"
+          label={t('coreUi.share')}
           disabled={props.disabled}
           tooltip={tooltip()}
           count={requests.count()}
@@ -2111,9 +2154,9 @@ export function ShareTrigger(props: {
           <CopyButton
             as={ButtonGroup.Button}
             variant="ghost"
-            aria-label="Copy Share Link"
+            aria-label={t('coreUi.copyShareLink')}
             disabled={props.disabled}
-            tooltip="Copy Share Link"
+            tooltip={t('coreUi.copyShareLink')}
             size={iconSize()}
             onClick={ShareLinkAction().action}
             icon={
@@ -2156,14 +2199,14 @@ export function ShareOptions(props: {
     // Always add view option
     optionsList.push({
       value: 'view',
-      label: `Can ${accessLevelText('view').toLowerCase()}`,
+      label: t('coreUi.canView'),
     });
 
     // Add comment option if applicable
     if (blockName !== 'md' || ENABLE_MARKDOWN_COMMENTS) {
       optionsList.push({
         value: 'comment',
-        label: `Can ${accessLevelText('comment').toLowerCase()}`,
+        label: t('coreUi.canComment'),
       });
     }
 
@@ -2171,7 +2214,7 @@ export function ShareOptions(props: {
     if (editPermissionEnabled()) {
       optionsList.push({
         value: 'edit',
-        label: `Can ${accessLevelText('edit').toLowerCase()}`,
+        label: t('coreUi.canEdit'),
       });
     }
 

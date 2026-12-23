@@ -125,6 +125,17 @@ const LABELED_PROPERTY_OPTIONS: ReadonlyMap<string, { label: string }> =
     ].map((option) => [option.value, option])
   );
 
+const TASK_OPTIONS: ReadonlyMap<string, { label: string }> = new Map(
+  [...TASK_STATUS_OPTIONS, ...TASK_PRIORITY_OPTIONS].map((option) => [
+    option.value,
+    option,
+  ])
+);
+
+/** A status or priority in the interface language; its stored row is English. */
+export const getTaskOptionLabel = (optionId: string): string | undefined =>
+  TASK_OPTIONS.get(optionId)?.label;
+
 export const getPropertyOptionLabel = (
   optionId: string
 ): string | undefined => {

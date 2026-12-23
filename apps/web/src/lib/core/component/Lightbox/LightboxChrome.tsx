@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import ChevronLeftIcon from '@icon/system/regular/caret-left.svg';
 import ChevronRightIcon from '@icon/system/regular/caret-right.svg';
@@ -28,7 +29,7 @@ export function LightboxChrome(props: LightboxChromeProps) {
             style={{ 'z-index': 'calc(var(--z-index-modal) + 1)' }}
             onClick={props.onPrevious}
             disabled={!props.onPrevious}
-            aria-label="Previous image"
+            aria-label={t('coreUi.previousImage')}
           >
             <ChevronLeftIcon class="size-5 text-ink" />
           </button>
@@ -38,7 +39,7 @@ export function LightboxChrome(props: LightboxChromeProps) {
             style={{ 'z-index': 'calc(var(--z-index-modal) + 1)' }}
             onClick={props.onNext}
             disabled={!props.onNext}
-            aria-label="Next image"
+            aria-label={t('coreUi.nextImage')}
           >
             <ChevronRightIcon class="size-5 text-ink" />
           </button>

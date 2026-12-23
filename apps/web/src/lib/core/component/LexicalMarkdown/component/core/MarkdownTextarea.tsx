@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { PortalScope } from '@core/component/ScopedPortal';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import type { ChannelWithParticipants } from '@core/user';
@@ -431,7 +432,7 @@ export function MarkdownTextarea(props: MarkdownTextareaProps) {
           role="textbox"
           aria-multiline="true"
           aria-readonly={!props.editable()}
-          aria-label={props.placeholder || 'Message'}
+          aria-label={props.placeholder || t('coreUi.message')}
         />
 
         <DecoratorRenderer editor={editor} />

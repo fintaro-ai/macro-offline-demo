@@ -1,4 +1,5 @@
 import { taskSourceComposerContext } from '@app/features/task-composer/source-context';
+import { t } from '@app/lib/i18n';
 import { useFlow } from '@app/observability/flow';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { applyAiOps } from '@block-md/ai-edit/applyAiOps';
@@ -344,7 +345,7 @@ export function MarkdownPopup(props: {
       <Button
         size="icon-sm"
         variant="ghost"
-        tooltip="Stop AI edit"
+        tooltip={t('docEditor.stopAiEdit')}
         onClick={() => cancelAiEdit(blockId)}
       >
         <div class="size-2.5 rounded-xs bg-current" />
@@ -358,7 +359,7 @@ export function MarkdownPopup(props: {
     if (!instruction) return;
     const nodeIds = resolveSelectedNodeIds();
     if (nodeIds.length === 0) {
-      toast.failure('Could not resolve the selected nodes');
+      toast.failure(t('docEditor.selectionLost'));
       return;
     }
     // The highlight is already tracking the selection; flagging the run
@@ -400,8 +401,10 @@ export function MarkdownPopup(props: {
     selectedCheckboxCount() > 1;
 
   const createTaskLabel = () => {
-    if (isConverting()) return 'Converting...';
-    return convertsCheckboxes() ? `${selectedCheckboxCount()} tasks` : 'Task';
+    if (isConverting()) return t('docEditor.converting');
+    return convertsCheckboxes()
+      ? t('docEditor.taskCount', { count: selectedCheckboxCount() })
+      : t('docEditor.task');
   };
 
   const handleConvertToTasks = () => {
@@ -414,14 +417,14 @@ export function MarkdownPopup(props: {
         setIsConverting(false);
         const created = results.filter((result) => result.isOk()).length;
         if (created > 0) {
-          toast.success(`Created ${created} task${created > 1 ? 's' : ''}`);
+          toast.success(t('docEditor.createdTasks', { count: created }));
         }
         if (
           results.some(
             (result) => result.isErr() && result.error.tag !== 'EmptyCheckbox'
           )
         ) {
-          toast.failure('Some checklist items could not become tasks');
+          toast.failure(t('docEditor.someNotTasks'));
         }
         setPopupVisible(false);
       },
@@ -462,7 +465,7 @@ export function MarkdownPopup(props: {
       { discrete: true }
     );
     if (next) return next;
-    toast.failure('Could not link the task in this document');
+    toast.failure(t('docEditor.linkTaskFailed'));
     if (mentionUuid) {
       fireAndForget(
         untrackMention(blockId, mentionUuid, 'document'),
@@ -529,7 +532,7 @@ export function MarkdownPopup(props: {
           }),
           linkInSource: canEdit()
             ? {
-                label: 'Link in document',
+                label: t('docEditor.linkInDocument'),
                 insert: linkTask,
               }
             : undefined,
@@ -553,12 +556,12 @@ export function MarkdownPopup(props: {
       await navigator.clipboard.writeText(location);
     } catch (error) {
       Telemetry.error(error, { surface: 'markdown-editor' });
-      toast.failure('Could not copy link');
+      toast.failure(t('docEditor.copyLinkFailed'));
       return;
     }
     // Desktop gets the inline check-icon flip; on touch the toolbar is
     // small and easily dismissed, so confirm with a toast as well.
-    if (isTouchDevice()) toast.success('Link copied to clipboard');
+    if (isTouchDevice()) toast.success(t('docEditor.linkCopied'));
     setLocationCopied(true);
     setTimeout(() => setLocationCopied(false), 2000);
   };
@@ -569,7 +572,7 @@ export function MarkdownPopup(props: {
       undefined
     );
     if (!created) {
-      toast.failure('Please highlight text to comment.');
+      toast.failure(t('docEditor.highlightToComment'));
       return;
     }
     setPopupVisible(false);
@@ -680,7 +683,7 @@ export function MarkdownPopup(props: {
             {/* Selection actions: AI edit + create task. */}
             <Show when={shouldShowEditWithAiButton()}>
               <Toolbar.Button size="sm" onClick={() => setActivePrompt('ai')}>
-                AI edit
+                {t('docEditor.aiEdit')}
               </Toolbar.Button>
             </Show>
             <Show when={shouldShowCreateTaskButton()}>
@@ -688,8 +691,8 @@ export function MarkdownPopup(props: {
                 size="sm"
                 tooltip={
                   convertsCheckboxes()
-                    ? 'Create a task for each checklist item'
-                    : 'Create task from snippet'
+                    ? t('docEditor.taskPerItem')
+                    : t('docEditor.taskFromSnippet')
                 }
                 onClick={handleCreateTask}
                 disabled={isConverting()}
@@ -717,11 +720,11 @@ export function MarkdownPopup(props: {
             <Show when={shouldShowTableButton()}>
               <Toolbar.Button
                 size="sm"
-                tooltip="Convert list to table"
+                tooltip={t('docEditor.listToTable')}
                 onClick={handleConvertListToTable}
               >
                 <GridIcon class="size-4" />
-                Table
+                {t('docEditor.table')}
               </Toolbar.Button>
               <Toolbar.Divider />
             </Show>
@@ -729,10 +732,10 @@ export function MarkdownPopup(props: {
               <CommentButton onClick={handleInsertComment} />
             </Show>
             <Toolbar.Button
-              aria-label="Copy link to snippet"
+              aria-label={t('docEditor.copySnippetLink')}
               size="icon-sm"
               onClick={() => fireAndForget(handleShare(), 'markdown-editor')}
-              tooltip="Copy link to snippet"
+              tooltip={t('docEditor.copySnippetLink')}
             >
               <Dynamic
                 component={locationCopied() ? CheckIcon : LinkIcon}
@@ -754,7 +757,7 @@ export function MarkdownPopup(props: {
               <textarea
                 class="grow resize-none overflow-hidden bg-transparent pl-2 text-sm placeholder:text-ink-placeholder focus:outline-none"
                 rows={1}
-                placeholder="Describe changes"
+                placeholder={t('docEditor.describeChanges')}
                 ref={(el) => {
                   requestAnimationFrame(() => el.focus());
                 }}
@@ -777,7 +780,7 @@ export function MarkdownPopup(props: {
             <input
               type="text"
               class="h-6 grow bg-transparent pl-2 text-sm placeholder:text-ink-placeholder focus:outline-none"
-              placeholder="Paste or insert link"
+              placeholder={t('docEditor.pasteLink')}
               value={linkInput()}
               ref={(el) => {
                 requestAnimationFrame(() => el.focus());
@@ -802,7 +805,7 @@ export function MarkdownPopup(props: {
             <Button
               size="icon-sm"
               variant="secondary"
-              tooltip="Insert link"
+              tooltip={t('docEditor.insertLink')}
               disabled={!linkInput().trim()}
               onClick={handleInsertLink}
             >
@@ -990,14 +993,14 @@ export function MarkdownPopup(props: {
         >
           <MobileDrawer.Portal>
             <MobileDrawer.Overlay />
-            <MobileDrawer.Content aria-label="Edit with AI">
+            <MobileDrawer.Content aria-label={t('docEditor.editWithAi')}>
               <MobileDrawer.Handle class="pb-1" />
               <div class="flex items-center gap-2 px-4 pb-3">
                 <SparkleIcon class="size-4 shrink-0 text-ink-extra-muted" />
                 <textarea
                   class="grow resize-none bg-transparent py-1.5 text-sm placeholder:text-ink-placeholder focus:outline-none"
                   rows={1}
-                  placeholder="Describe changes"
+                  placeholder={t('docEditor.describeChanges')}
                   value={aiEditInput()}
                   ref={(el) => {
                     requestAnimationFrame(() => el.focus());

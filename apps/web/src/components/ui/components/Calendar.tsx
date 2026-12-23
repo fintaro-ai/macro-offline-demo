@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { formatLocalDate } from '@core/util/local-date';
 import CorvuCalendar, {
   type RootSingleProps as CorvuCalendarRootSingleProps,
@@ -98,7 +99,7 @@ export function Calendar(props: CalendarProps) {
                 variant="ghost"
                 size="icon-sm"
                 action="prev-month"
-                aria-label="Go to previous month"
+                aria-label={t('calendar.goToPreviousMonth')}
               >
                 <CaretLeftIcon class="size-3" />
               </CorvuCalendar.Nav>
@@ -107,7 +108,7 @@ export function Calendar(props: CalendarProps) {
                 variant="ghost"
                 size="icon-sm"
                 action="next-month"
-                aria-label="Go to next month"
+                aria-label={t('calendar.goToNextMonth')}
               >
                 <CaretRightIcon class="size-3" />
               </CorvuCalendar.Nav>
@@ -128,10 +129,21 @@ const MONTH_RANGE_YEARS = 100;
 const MONTH_OPTION_HEIGHT = 32;
 const DRAWER_MONTH_OPTION_HEIGHT = 44;
 
-export const formatCalendarMonth = new Intl.DateTimeFormat(undefined, {
-  month: 'long',
-  year: 'numeric',
-}).format;
+const monthFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A month with its year, in the interface language. */
+export function formatCalendarMonth(date: Date): string {
+  const locale = formatLocale();
+  let formatter = monthFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric',
+    });
+    monthFormatters.set(locale, formatter);
+  }
+  return formatter.format(date);
+}
 
 type MonthOption = {
   date: Date;
@@ -475,9 +487,9 @@ function CalendarTable(props: {
 }) {
   const calendar = CorvuCalendar.useContext();
   const longWeekday = () =>
-    new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+    new Intl.DateTimeFormat(formatLocale(), { weekday: 'long' });
   const narrowWeekday = () =>
-    new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
+    new Intl.DateTimeFormat(formatLocale(), { weekday: 'narrow' });
   return (
     <CorvuCalendar.Table class="w-full table-fixed border-collapse">
       <thead>

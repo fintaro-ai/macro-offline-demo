@@ -1,4 +1,5 @@
 import { DocumentAccessDenied } from '@app/features/access-requests/access-requests';
+import { t } from '@app/lib/i18n';
 import { NonDocumentBlockTypes, useBlockId, useBlockName } from '@core/block';
 import { BlockContainer } from '@core/component/BlockContainer';
 import { blockDataSignal } from '@core/internal/BlockLoader';
@@ -50,7 +51,7 @@ export function DocumentBlockContainer(
           <Switch
             fallback={
               <LoadErrorPanel
-                title="Unable to load this document"
+                title={t('coreUi.documentFailed')}
                 onRetry={retryLoad}
               />
             }
@@ -60,7 +61,7 @@ export function DocumentBlockContainer(
                 returns, so no Retry (a second concurrent load could leak
                 the first one's sync source). */}
             <Match when={isLoading() && nativeNetworkStatus() === 'offline'}>
-              <LoadErrorPanel title="Unable to load this document" />
+              <LoadErrorPanel title={t('coreUi.documentFailed')} />
             </Match>
             <Match when={isLoading()}>
               {local.loadingFallback ?? <LoadingPanel />}

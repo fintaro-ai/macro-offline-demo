@@ -3,7 +3,8 @@
  * as a snapshot of 2026-12-09. First names and the public role text only:
  * no surnames (except the signed-in user's own), no photos (initials
  * avatars), no phone numbers from the page, mailboxes on `.example`, and no
- * statement about anyone beyond that role text. The seeds were written for
+ * statement about anyone beyond that role text. Two shared accounts
+ * (`shared`) act in the example day instead of a real colleague. The seeds were written for
  * twelve people, so three of their keys stand in for a colleague who holds
  * the same seat (`aliases`); the office dog and the house AI are not people
  * of this table (the house AI is the call agent's account, `houseAi`).
@@ -11,7 +12,7 @@
  * Seed keys keep the default cast's spelling (`lena` is the signed-in
  * user's key) so every id derived from a key stays stable.
  */
-import { KIRA_KIT_IDS } from '../../agent/persona/persona';
+import { FINTARO_KIT_IDS, KIRA_KIT_IDS } from '../../agent/persona/persona';
 import { ALPENBLICK_PACK } from './alpenblick';
 import { buildPerson } from './person';
 import type { DemoPersonInput, DemoTeam, DemoWorldPack } from './types';
@@ -156,6 +157,32 @@ const PEOPLE = [
     teamRole: 'member',
     seatPlan: 'premium',
   }),
+  // The example day's own cast (`../kira-day/`): it says what a colleague
+  // does without putting words into the mouth of a real one.
+  person({
+    key: 'technik',
+    localPart: 'technik',
+    firstName: 'Technik',
+    lastName: '',
+    role: { de: 'Gemeinsames Konto', en: 'Shared account' },
+    groups: ['product'],
+    phone: '+49 555 0111',
+    teamRole: 'member',
+    seatPlan: 'business',
+    shared: true,
+  }),
+  person({
+    key: 'betreuung',
+    localPart: 'betreuung',
+    firstName: 'Betreuung',
+    lastName: '',
+    role: { de: 'Gemeinsames Konto', en: 'Shared account' },
+    groups: ['success'],
+    phone: '+49 555 0112',
+    teamRole: 'member',
+    seatPlan: 'business',
+    shared: true,
+  }),
 ];
 
 /** An invented newcomer for `?demo-start=onboarding`: not on the public page. */
@@ -207,6 +234,8 @@ export const KIRA_PACK: DemoWorldPack = {
     elif: 'App-Entwickler.',
     miriam: 'Backoffice und Kundenservice.',
     felix: 'AI Engineer: verbindet Modelle mit Unternehmensdaten.',
+    technik: 'Gemeinsames Konto für Fragen an die Technik.',
+    betreuung: 'Gemeinsames Konto für die Betreuung der Kunden.',
     clara: 'Neu im Team.',
   },
   houseAi: {
@@ -214,6 +243,14 @@ export const KIRA_PACK: DemoWorldPack = {
     role: { de: 'Haus-KI', en: 'House AI' },
   },
   kitIds: KIRA_KIT_IDS,
+  // Fintaro's finance page, training chapters and kits.
+  omits: {
+    nav: ['finance'],
+    routes: ['finance'],
+    chapters: ['fintaro-angebot', 'fintaro-postfach', 'fintaro-termin'],
+    commands: ['fintaro-offer', 'fintaro-inbox', 'fintaro-booking'],
+    kits: FINTARO_KIT_IDS,
+  },
   rewrite: {
     from: {
       domain: ALPENBLICK_PACK.domain,

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Plus from '@icon/system/regular/plus.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, cn, Dropdown, Layer } from '@ui';
@@ -19,7 +20,11 @@ interface SoupActiveFiltersBarProps {
  * Contains filter chips on the left, and add/clear buttons on the right.
  */
 const AddFilterButton = () => (
-  <Dropdown.Trigger variant="ghost" size="icon-sm" tooltip="Add filters">
+  <Dropdown.Trigger
+    variant="ghost"
+    size="icon-sm"
+    tooltip={t('viewMenus.addFilters')}
+  >
     <Plus class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
   </Dropdown.Trigger>
 );
@@ -50,10 +55,12 @@ export function SoupActiveFiltersBar(props: SoupActiveFiltersBarProps) {
                 onClick={() => props.onClearAll()}
                 variant="secondary"
                 size="sm"
-                tooltip="Clear active filters"
+                tooltip={t('viewMenus.clearActiveFilters')}
               >
                 <XIcon class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-                <span class="hidden @min-[300px]/split:inline">Clear all</span>
+                <span class="hidden @min-[300px]/split:inline">
+                  {t('drive.clearAllFilters')}
+                </span>
               </Button>
             </div>
           </div>

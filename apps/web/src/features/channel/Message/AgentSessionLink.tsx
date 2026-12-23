@@ -57,10 +57,10 @@ export function AgentSessionLink(props: AgentSessionLinkProps) {
                   'bg-surface px-2 py-0.5 text-xs leading-none text-ink-muted',
                   'transition-colors hover:bg-hover hover:text-ink'
                 )}
-                title="Open the agent session this message came from"
+                title={t('channelView.openSessionTitle')}
                 onClick={(event) => open(link().sessionId, event)}
               >
-                Open Session
+                {t('channelView.openSession')}
                 <ArrowUpRightIcon class="size-3" aria-hidden="true" />
               </button>
             }
@@ -69,8 +69,8 @@ export function AgentSessionLink(props: AgentSessionLinkProps) {
               variant="secondary"
               size="icon-sm"
               class="bg-transparent font-normal"
-              aria-label="Open session"
-              title="Open the agent session this message came from"
+              aria-label={t('channelView.openSessionLabel')}
+              title={t('channelView.openSessionTitle')}
               onClick={(event: MouseEvent) => open(link().sessionId, event)}
             >
               <ArrowUpRightIcon class="size-3" aria-hidden="true" />

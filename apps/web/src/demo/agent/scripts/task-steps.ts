@@ -67,8 +67,16 @@ function openComposer(context: ScriptContext): AgentStep[] {
     return [click(byRole('button', context.t('mobile.newTask')))];
   }
   return [
-    // The view's New button; its name is not translated in the app.
-    click(byRole('button', /^New task, subtask/), { label: 'open New' }),
+    click(
+      byRole(
+        'button',
+        labelled(
+          [context.t('docEditor.createAny'), context.t('docEditor.createSome')],
+          /^New task, subtask/
+        )
+      ),
+      { label: 'open New' }
+    ),
     click(byRole('menuitem', context.t('create.taskLabel'))),
   ];
 }
@@ -155,8 +163,19 @@ export function createTaskSteps(
   } = {}
 ): AgentStep[] {
   const within = composer(context);
-  const title = byRole('textbox', 'Title', { within });
-  const clear = byRole('button', /^Clear( Draft)?$/, { within });
+  const title = byRole(
+    'textbox',
+    labelled([context.t('docEditor.taskTitle')], /^Title$/),
+    { within }
+  );
+  const clear = byRole(
+    'button',
+    labelled(
+      [context.t('docEditor.clear'), context.t('docEditor.clearDraft')],
+      /^Clear( Draft)?$/
+    ),
+    { within }
+  );
   const submit = byRole('button', context.t('create.taskCreate'), { within });
   const assignee =
     draft.assignee && draft.assignee.userId !== DEMO_VIEWER.userId

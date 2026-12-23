@@ -44,7 +44,7 @@ import {
 } from 'solid-js';
 import { useOfferedLiveAgent } from '../agent/ui/context';
 import { financeEnabled } from '../finance/enabled';
-import { demoShows } from '../settings/access';
+import { demoNavShown, demoShows } from '../settings/access';
 import { DemoSettingsSection } from '../settings/section';
 import {
   demoSettingsReopenTab,
@@ -232,7 +232,7 @@ function QuickBar(props: { onClose: () => void }) {
           onPicked={(kit) => leaveDemoWorkspaceThemeFor(kit.id, true)}
         />
       </div>
-      <Show when={financeEnabled}>
+      <Show when={financeEnabled && demoNavShown('finance')}>
         <Button
           variant="ghost"
           size="sm"

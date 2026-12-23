@@ -1,5 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { formatDate, formatDateValue, formatTimeRange } from './formatting';
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  formatDate,
+  formatDateValue,
+  formatLocalNumber,
+  formatNumber,
+  formatTimeRange,
+} from './formatting';
 
 vi.mock('@app/features/calendar/utils/preferences', () => ({
   useCalendarPreferences: () => [{ timeFormat: '12-hour' }],
@@ -9,6 +16,18 @@ describe('formatDate', () => {
   it('shows a day as its short month, day and year', () => {
     expect(formatDate(new Date(2025, 2, 14))).toBe('Mar 14, 2025');
     expect(formatDate(new Date(2026, 11, 1, 23, 59))).toBe('Dec 1, 2026');
+  });
+});
+
+describe('formatLocalNumber', () => {
+  afterEach(() => setInterfaceLanguage('en'));
+
+  it('follows the interface language, and formatNumber stays English', async () => {
+    expect(formatLocalNumber(48000.5)).toBe('48,000.5');
+    setInterfaceLanguage('de');
+    await interfaceLanguageReady(5_000);
+    expect(formatLocalNumber(48000.5)).toBe('48.000,5');
+    expect(formatNumber(48000.5)).toBe('48,000.5');
   });
 });
 

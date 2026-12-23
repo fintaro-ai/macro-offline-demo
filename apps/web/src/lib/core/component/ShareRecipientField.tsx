@@ -2,6 +2,7 @@ import type {
   RecipientOption,
   ShareForm,
 } from '@app/features/sharing/share-delivery/share-delivery';
+import { t } from '@app/lib/i18n';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { isMobile } from '@core/mobile/isMobile';
 import { useCombinedRecipientSource } from '@queries/contacts/recipient-source';
@@ -15,7 +16,7 @@ export function ShareRecipientField(props: {
 }) {
   return (
     <RecipientSelector<'user' | 'contact' | 'channel'>
-      placeholder="To: Email or group"
+      placeholder={t('coreUi.toRecipients')}
       setSelectedOptions={props.form.setRecipients}
       selectedOptions={props.form.recipients()}
       triedToSubmit={props.form.triedToSubmit}

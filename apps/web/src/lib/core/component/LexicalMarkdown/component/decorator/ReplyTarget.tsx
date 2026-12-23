@@ -1,5 +1,6 @@
 import { projectRouteId } from '@app/features/projects/core/route';
 import { openProject } from '@app/features/projects/open-project';
+import { t } from '@app/lib/i18n';
 import {
   callDetailSearch,
   callDetailSearchCodec,
@@ -146,7 +147,10 @@ export function ReplyTarget(props: ReplyTargetDecoratorProps) {
     <QuoteReplyPreview
       label={senderName()}
       text={props.displayText}
-      ariaLabel={`Replying to ${senderName()}: ${props.displayText}`}
+      ariaLabel={t('coreUi.replyTargetNamed', {
+        name: senderName(),
+        text: props.displayText,
+      })}
       disabled={!target()}
       onClick={openTarget}
       buttonAttrs={{

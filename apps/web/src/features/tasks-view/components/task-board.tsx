@@ -65,7 +65,7 @@ function Columns(props: {
   return (
     <KanbanBoard.Columns
       endColumn={props.endColumn}
-      aria-label={props['aria-label'] ?? 'Task board'}
+      aria-label={props['aria-label'] ?? t('docEditor.board')}
     >
       {(column) => (
         <Show when={columnsById().get(column().id)}>

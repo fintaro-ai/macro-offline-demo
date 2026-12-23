@@ -3,6 +3,7 @@
 // live through the Branding Studio's public engine API.
 import { Select } from '@ui';
 import { createMemo, createSignal, Show } from 'solid-js';
+import { demoKitOffered } from '../settings/access';
 import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
 import { demoLocale } from './actions';
@@ -20,7 +21,9 @@ function featuredKits(
   active: BrandKit
 ): readonly BrandKit[] {
   const featured = kits.filter(
-    (kit) => FEATURED_KIT_IDS.includes(kit.id) || isOriginalKit(kit)
+    (kit) =>
+      (FEATURED_KIT_IDS.includes(kit.id) || isOriginalKit(kit)) &&
+      demoKitOffered(kit.id)
   );
   return featured.some((kit) => kit.id === active.id)
     ? featured

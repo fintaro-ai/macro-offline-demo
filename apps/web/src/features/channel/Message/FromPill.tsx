@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { UserCardTrigger } from '@core/component/UserCardTrigger';
 import { getDisplayName, macroIdToEmail, tryMacroId } from '@core/user';
 import { cn } from '@ui';
@@ -35,7 +36,7 @@ export function FromPill(props: FromPillProps) {
           props.class
         )}
       >
-        from
+        {t('channelView.from')}
         <UserCardTrigger
           placement="top"
           triggerAs="span"

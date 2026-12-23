@@ -1,4 +1,5 @@
 import type { TaskTemplateContents } from '@app/features/task-templates/core/template';
+import { t } from '@app/lib/i18n';
 import {
   createTaskComposerProperties,
   createTaskWithProperties,
@@ -323,8 +324,8 @@ export function createTaskComposer(
   const sharesWithTeam = () => (team() ? shareWithTeam() : false);
   const sharingHint = () =>
     shareWithTeam()
-      ? 'Visible to your whole team'
-      : 'Only you and people you share with';
+      ? t('docEditor.visibleToTeam')
+      : t('docEditor.visibleToShared');
   const [taskCreating, setIsCreating] = createSignal(false);
   const isCreating = () => taskCreating() || isSavingTemplate();
   const [tagLayoutMode, setTagLayoutMode] =
@@ -551,7 +552,7 @@ export function createTaskComposer(
     const taskTitle = title().trim();
     const taskContent = content().trim();
     if (!taskTitle && !inSplit) {
-      setErrorMessage('Please give this task a title');
+      setErrorMessage(t('docEditor.nameTask'));
       return;
     }
     const id = recovered?.id ?? crypto.randomUUID();
@@ -635,17 +636,19 @@ export function createTaskComposer(
     if (!draftSessionActive || currentUserId() !== draftOwner) return;
     if (!createdTask) {
       if (!started) {
-        setErrorMessage(
-          'Unable to save this draft on your device. Keep the composer open and try again.'
-        );
+        setErrorMessage(t('docEditor.draftNotSaved'));
         return;
       }
       if (!inSplit && !keepOpen) props.onCreateFailure?.();
       pendingSplit?.cancel();
-      toast.failure('Task creation was not confirmed', {
-        subtext:
-          'Your draft is saved on this device. Check Tasks before retrying.',
-        actions: [{ label: 'Recover draft', onClick: () => recoverDraft(id) }],
+      toast.failure(t('docEditor.notConfirmed'), {
+        subtext: t('docEditor.draftSaved'),
+        actions: [
+          {
+            label: t('docEditor.recoverDraft'),
+            onClick: () => recoverDraft(id),
+          },
+        ],
       });
       return;
     }
@@ -733,7 +736,7 @@ export function createTaskComposer(
   };
 
   onMount(() => {
-    host.setDisplayName('New task');
+    host.setDisplayName(t('docEditor.newTask'));
     const container = containerRef();
     if (container) {
       attachHotkeys(container);
@@ -743,7 +746,7 @@ export function createTaskComposer(
   registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: composeHotkeyScope,
-    description: 'Create task',
+    description: () => t('docEditor.createTask'),
     keyDownHandler: () => {
       fireAndForget(createTask(), 'compose-task');
       return true;
@@ -950,7 +953,7 @@ export function createTaskComposer(
     .withAppLinkResolver(host.resolveAppLink)
     .withMentions()
     .withTags({
-      applyTargetLabel: 'Task',
+      applyTargetLabel: t('docEditor.task'),
       isApplied: (tag) => composerTags.isApplied(tag.optionId),
       onCreate: (tag) => {
         fireAndForget(

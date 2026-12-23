@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
@@ -91,7 +92,7 @@ export function ComposeDocument(props: ComposeDocumentProps) {
         }
       );
     } catch {
-      toast.failure('Failed to create Document');
+      toast.failure(t('docEditor.createDocumentFailed'));
       reopen();
       return;
     }
@@ -128,14 +129,14 @@ export function ComposeDocument(props: ComposeDocumentProps) {
   let titleRoot: HTMLDivElement | undefined;
 
   onMount(() => {
-    panel.handle.setDisplayName('New document');
+    panel.handle.setDisplayName(t('docEditor.newDocument'));
     const root = container();
     if (root) attachHotkeys(root);
   });
   registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: scope,
-    description: 'Create document',
+    description: () => t('docEditor.createDocument'),
     keyDownHandler: () => {
       fireAndForget(submit(), 'compose-document');
       return true;
@@ -155,7 +156,7 @@ export function ComposeDocument(props: ComposeDocumentProps) {
               }
               disabled={isCreating()}
               tabIndex={-1}
-              tooltip="Continue editing in split"
+              tooltip={t('docEditor.continueInSplit')}
               size="icon-md"
             >
               <ArrowsOutIcon class="size-4 touch:size-6 shrink-0 pointer-events-none" />
@@ -166,7 +167,7 @@ export function ComposeDocument(props: ComposeDocumentProps) {
           variant="ghost"
           onClick={() => panel.handle.close()}
           tabIndex={-1}
-          tooltip="Close"
+          tooltip={t('docEditor.close')}
           size="icon-md"
         >
           <XIcon class="size-4 touch:size-6 shrink-0 pointer-events-none" />
@@ -203,7 +204,7 @@ export function ComposeDocument(props: ComposeDocumentProps) {
           disabled={!title().trim() || isCreating()}
           hasContent={!!title().trim()}
         >
-          Create Document
+          {t('docEditor.createDocumentButton')}
         </EntityComposer.Submit>
       </EntityComposer.Footer>
     </EntityComposer.Root>

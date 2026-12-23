@@ -5,6 +5,7 @@ import {
   prDisplayName,
   toGithubKey,
 } from '@app/features/block-pr/util/prKey';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import GitMerge from '@icon/system/regular/git-merge.svg';
@@ -55,11 +56,11 @@ export const MagicChipPullRequest: Component<{ url: string }> = (props) => {
       ? `${parsed ? `#${parsed.number} · ` : ''}${title}`
       : parsed
         ? prDisplayName(parsed)
-        : 'Pull request';
+        : t('coreUi.pullRequest');
   };
-  const count = (key: 'additions' | 'deletions') => {
-    const value = metadata()[key];
-    return typeof value === 'number' ? value : undefined;
+  const lines = (key: 'additions' | 'deletions') => {
+    const count = metadata()[key];
+    return typeof count === 'number' ? { count } : undefined;
   };
   const isDraft = () =>
     metadata().draft === true && metadata().status === 'open';
@@ -82,21 +83,25 @@ export const MagicChipPullRequest: Component<{ url: string }> = (props) => {
         <GitMerge aria-hidden="true" class="size-3.5 text-note" />
       </Show>
       <span class="min-w-0 flex-1 truncate text-left">{label()}</span>
-      <Show when={count('additions') != null}>
-        <span
-          class="shrink-0 font-mono tabular-nums text-success"
-          aria-label={`${count('additions')} lines added`}
-        >
-          +{count('additions')}
-        </span>
+      <Show when={lines('additions')}>
+        {(changed) => (
+          <span
+            class="shrink-0 font-mono tabular-nums text-success"
+            aria-label={t('coreUi.linesAdded', { count: changed().count })}
+          >
+            +{changed().count}
+          </span>
+        )}
       </Show>
-      <Show when={count('deletions') != null}>
-        <span
-          class="shrink-0 font-mono tabular-nums text-failure"
-          aria-label={`${count('deletions')} lines deleted`}
-        >
-          −{count('deletions')}
-        </span>
+      <Show when={lines('deletions')}>
+        {(changed) => (
+          <span
+            class="shrink-0 font-mono tabular-nums text-failure"
+            aria-label={t('coreUi.linesDeleted', { count: changed().count })}
+          >
+            −{changed().count}
+          </span>
+        )}
       </Show>
     </>
   );

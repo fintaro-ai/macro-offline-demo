@@ -20,6 +20,8 @@ function screen(touch: boolean): CallContext {
     now: () => new Date(),
     route: () => '/tasks',
     perform: vi.fn(async () => {}),
+    animate: async () => {},
+    unmark: () => {},
     find: findTarget,
   };
 }

@@ -3,6 +3,7 @@ import {
   MACRO_EMAIL_SIGNATURE,
 } from '@app/features/email-compose/core/constants';
 import type { EmailMessage } from '@app/features/email-message/core/email-message';
+import { formatLocale, t } from '@app/lib/i18n';
 import type { UserMentionRecord } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import { setEditorStateFromHtml } from '@core/component/LexicalMarkdown/utils/setEditorStateFromHtml';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -52,6 +53,7 @@ import {
   convertEmailRecipientToContactInfo,
 } from '../core/recipient-conversion';
 import type { ReplyType } from '../core/reply-type';
+import { draftFailureMessage } from '../core/send-labels';
 import { partitionByAttachmentLimit } from './attachment-limit';
 import { createAttachmentLinkOffer } from './attachment-links';
 import {
@@ -373,7 +375,7 @@ export function createReplyComposer(
         detachFromObsoleteDraft(
           'save-rejected',
           persistence.unsavedEdits(editVersion),
-          'Saving your edits as a new draft.'
+          t('emailCompose.savingAsNew')
         );
     },
     onAlreadySent: handleAlreadySent,
@@ -447,9 +449,7 @@ export function createReplyComposer(
         ? hasLocalChanges && differentDraft && editor() && collectDraft(true)
         : hasLocalChanges || (currentDraftId !== undefined && differentDraft);
     if (keptNewerReply) {
-      props.notices.feedback.alert(
-        'Your newer reply was kept. The earlier message was not reopened.'
-      );
+      props.notices.feedback.alert(t('emailCompose.newerReplyKept'));
       props.setShowReply?.(true);
       return;
     }
@@ -699,8 +699,8 @@ export function createReplyComposer(
     props.notices.reportError(error);
     const failureMessage =
       operation === 'save' && props.drafts.saveLocalDraft
-        ? 'Draft could not be synced'
-        : `Failed to ${operation} draft`;
+        ? t('emailCompose.draftNotSynced')
+        : draftFailureMessage(operation);
     if (!session.serverConfirmed()) {
       // A best-effort pre-send save may fail while delivery still succeeds.
       // Background saves and explicit draft actions report their own failure.
@@ -721,9 +721,7 @@ export function createReplyComposer(
       state.threadId === savedDraftThreadId() &&
       state.inboxId === persistedInboxId()
     ) {
-      props.notices.feedback.alert(
-        'This scheduled email was sent. Your composer has been updated.'
-      );
+      props.notices.feedback.alert(t('emailCompose.scheduledSentUpdated'));
       return;
     }
     props.notices.feedback.failure(failureMessage);
@@ -948,11 +946,11 @@ export function createReplyComposer(
       props.notices.feedback.failure(
         error instanceof Error
           ? error.message
-          : 'Could not change inbox. Retry the same inbox to recover.',
+          : t('emailCompose.changeInboxFailed'),
         {
           actions: [
             {
-              label: 'Retry inbox change',
+              label: t('emailCompose.retryInboxChange'),
               onClick: () => {
                 fireAndForget(
                   saveSelectedInbox(inboxId, senderEmail),
@@ -1091,7 +1089,7 @@ export function createReplyComposer(
     // Thread identity can be available before its account/alias catalog. Wait
     // rather than sending a new reply from the temporary primary fallback.
     if (props.accounts.loading() && !form.draft) {
-      props.notices.feedback.alert('Loading email sender addresses...');
+      props.notices.feedback.alert(t('emailCompose.loadingSenders'));
       return;
     }
 
@@ -1100,9 +1098,7 @@ export function createReplyComposer(
     const bcc = form.recipients().bcc.map(convertEmailRecipientToContactInfo);
 
     if ((to?.length ?? 0) + (cc?.length ?? 0) + (bcc?.length ?? 0) === 0) {
-      props.notices.feedback.failure(
-        'Email failed to send. No recipients provided'
-      );
+      props.notices.feedback.failure(t('emailCompose.sendNoRecipients'));
       return;
     }
 
@@ -1111,30 +1107,26 @@ export function createReplyComposer(
       props.notices.reportError(
         new Error("Can't send email, no email thread found")
       );
-      props.notices.feedback.failure('Email failed to send');
+      props.notices.feedback.failure(t('emailCompose.emailFailed'));
       return;
     }
 
     let inboxId = activeInboxId();
     if (!inboxId) {
       if (props.accounts.loading()) {
-        props.notices.feedback.alert('Loading email accounts...');
+        props.notices.feedback.alert(t('emailCompose.loadingAccounts'));
         return;
       }
 
       if (props.accounts.failed()) {
-        props.notices.feedback.failure(
-          'Email failed to send: Could not load email accounts'
-        );
+        props.notices.feedback.failure(t('emailCompose.sendNoAccounts'));
         props.notices.reportError('Failed to load email links');
         return;
       }
 
       const inboxes = props.accounts.inboxes();
       if (inboxes.length < 1) {
-        props.notices.feedback.failure(
-          'Email failed to send: No email account connected'
-        );
+        props.notices.feedback.failure(t('emailCompose.sendNotConnected'));
         props.notices.reportError('No links found');
         return;
       }
@@ -1190,7 +1182,9 @@ export function createReplyComposer(
     const scheduleAction = schedule.action();
     if (scheduleAction === 'unavailable') {
       props.notices.feedback.alert(
-        `This email is scheduled for ${schedule.confirmedTime()?.toLocaleString()}. Choose a new time to update it, or cancel the schedule to edit.`
+        t('emailCompose.isScheduled', {
+          time: schedule.confirmedTime()?.toLocaleString(formatLocale()) ?? '',
+        })
       );
       return;
     }
@@ -1368,7 +1362,7 @@ export function createReplyComposer(
           if (snapshot) restoreMountedReply(snapshot);
         }
         props.notices.reportError(error);
-        props.notices.feedback.failure('Failed to send email');
+        props.notices.feedback.failure(t('emailCompose.sendFailed'));
         return;
       }
       if (
@@ -1400,7 +1394,9 @@ export function createReplyComposer(
         markDoneUndoHandle = undefined;
         await doneHandle?.undo({
           onError: () =>
-            props.notices.feedback.failure('Failed to restore thread to inbox'),
+            props.notices.feedback.failure(
+              t('emailCompose.restoreThreadFailed')
+            ),
         });
       };
       const undoSend = (draftId: string) =>
@@ -1463,9 +1459,7 @@ export function createReplyComposer(
           });
         } catch (error) {
           props.notices.reportError(error);
-          props.notices.feedback.failure(
-            'Email sent, but unable to mark thread done'
-          );
+          props.notices.feedback.failure(t('emailCompose.sentNotDone'));
         }
       }
       try {
@@ -1507,9 +1501,7 @@ export function createReplyComposer(
   const deleteDraftAndReset = async () => {
     if (sendLocked() || restoring()) return;
     if (schedule.state().type === 'scheduled') {
-      props.notices.feedback.alert(
-        'Cancel the schedule before deleting this draft.'
-      );
+      props.notices.feedback.alert(t('emailCompose.cancelBeforeDeleting'));
       return;
     }
     if (submitting() || pendingDeletion() || movingInbox() || scheduling())
@@ -1563,7 +1555,7 @@ export function createReplyComposer(
       bccRecipients: form.recipients().bcc,
       setCc: (next) => form.setRecipients('cc', next),
       onRecipientAdded: (email) => {
-        props.notices.feedback.success(`${email} added to CC`);
+        props.notices.feedback.success(t('emailCompose.addedToCc', { email }));
       },
     });
   };
@@ -1623,8 +1615,7 @@ export function createReplyComposer(
   const handleSendTimeChange = (date: Date | null) =>
     scheduleBlocked() ? false : schedule.select(date);
 
-  const changedElsewhereNotice =
-    'The draft changed elsewhere. Your newer text was kept as a new draft.';
+  const changedElsewhereNotice = () => t('emailCompose.changedElsewhere');
   const detachFromObsoleteDraft = (
     reason: KeptAsNewDraftReason,
     unsavedEdits: number,
@@ -1662,9 +1653,7 @@ export function createReplyComposer(
     setTerminalState(undefined);
     props.notices.feedback.alert(message);
     if (omittedAttachments) {
-      props.notices.feedback.alert(
-        'Previously saved attachments could not be copied to the new draft. Please attach those files again.'
-      );
+      props.notices.feedback.alert(t('emailCompose.attachmentsNotCopied'));
     }
     void autosave.save().catch(() => {});
   };
@@ -1711,7 +1700,7 @@ export function createReplyComposer(
       detachFromObsoleteDraft(
         'changed-elsewhere',
         persistence.unsavedEdits(editVersion),
-        changedElsewhereNotice,
+        changedElsewhereNotice(),
         replaced.draftId
       );
     })
@@ -1759,7 +1748,7 @@ export function createReplyComposer(
             detachFromObsoleteDraft(
               'scheduled-elsewhere',
               unsavedEdits,
-              'This email was scheduled in another tab. Your newer text was kept as a new draft.'
+              t('emailCompose.scheduledElsewhere')
             );
             return;
           }
@@ -1770,7 +1759,9 @@ export function createReplyComposer(
           schedule.observe(state);
           if (changedElsewhere && lastScheduledTime !== state.sendTime) {
             props.notices.feedback.alert(
-              `Email scheduled for ${nextTime.toLocaleString()}. Cancel the schedule to edit.`
+              t('emailCompose.scheduledForCancel', {
+                time: nextTime.toLocaleString(formatLocale()),
+              })
             );
           }
           lastScheduledTime = state.sendTime;
@@ -1784,7 +1775,7 @@ export function createReplyComposer(
             session.dispatch({ type: 'schedule-cancelled' });
             lastScheduledTime = undefined;
             props.notices.feedback.success(
-              'Schedule cancelled. This email is editable again.'
+              t('emailCompose.scheduleCancelledEditable')
             );
           }
           return;
@@ -1817,10 +1808,10 @@ export function createReplyComposer(
         state.type === 'sent' ? 'sent-elsewhere' : 'changed-elsewhere',
         unsavedEdits,
         state.type !== 'sent'
-          ? changedElsewhereNotice
+          ? changedElsewhereNotice()
           : wasScheduled
-            ? 'The scheduled email was sent while you were editing. Your newer text was kept as a new draft and was not sent.'
-            : 'This email was already sent. Your newer text was kept as a new draft and was not sent.'
+            ? t('emailCompose.sentWhileEditing')
+            : t('emailCompose.alreadySentKept')
       );
       return true;
     }
@@ -1831,9 +1822,10 @@ export function createReplyComposer(
     setTerminalState(state.type);
     clearDraftState();
     if (state.type === 'sent') {
-      if (wasScheduled) props.notices.feedback.success('Scheduled email sent');
+      if (wasScheduled)
+        props.notices.feedback.success(t('emailCompose.scheduledSent'));
     } else {
-      props.notices.feedback.alert('This draft is no longer available.');
+      props.notices.feedback.alert(t('emailCompose.draftGone'));
     }
     return false;
   }
@@ -1859,17 +1851,22 @@ export function createReplyComposer(
     terminalState() !== undefined ||
     sendLocked();
   const sendUnavailableReason = () => {
-    if (sendLocked()) return 'Queued to send. Cancel the send before editing.';
-    if (terminalState() === 'sent') return 'This email has already been sent.';
-    if (terminalState() === 'missing')
-      return 'This draft is no longer available.';
-    if (schedule.operation() === 'committing') return 'Scheduling email…';
-    if (schedule.operation() === 'updating') return 'Updating schedule…';
-    if (schedule.operation() === 'cancelling') return 'Cancelling schedule…';
-    if (submitting() || operationSending(currentOperation())) return 'Sending…';
-    if (attachmentLinks.uploading()) return 'Uploading files to share…';
+    if (sendLocked()) return t('emailCompose.queuedLocked');
+    if (terminalState() === 'sent') return t('emailCompose.alreadySent');
+    if (terminalState() === 'missing') return t('emailCompose.draftGone');
+    if (schedule.operation() === 'committing')
+      return t('emailCompose.scheduling');
+    if (schedule.operation() === 'updating')
+      return t('emailCompose.updatingSchedule');
+    if (schedule.operation() === 'cancelling')
+      return t('emailCompose.cancellingSchedule');
+    if (submitting() || operationSending(currentOperation()))
+      return t('emailCompose.sendingNow');
+    if (attachmentLinks.uploading()) return t('emailCompose.uploadingShared');
     if (schedule.action() === 'unavailable')
-      return `Scheduled for ${schedule.confirmedTime()?.toLocaleString()}. Choose a new time to update it, or cancel the schedule to edit.`;
+      return t('emailCompose.scheduledForHint', {
+        time: schedule.confirmedTime()?.toLocaleString(formatLocale()) ?? '',
+      });
     return undefined;
   };
   const sendActionDisabled = () =>

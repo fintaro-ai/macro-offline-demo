@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Question from '@icon/system/regular/question.svg';
 
 /**
@@ -10,7 +11,7 @@ export default function Gone() {
         <Question class="size-10" />
       </div>
       <p class="text-ink-muted text-center max-w-xs">
-        Whoops! It looks like the file was not successfully uploaded.
+        {t('coreUi.uploadGone')}
       </p>
       <span class="text-accent">410</span>
     </div>

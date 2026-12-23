@@ -4,6 +4,7 @@
  * a German and an English version with the same file key.
  */
 import { gross, invoice, net, vat } from '../../seed/email/invoice.ts';
+import { runtimeWorldData } from '../../seed/world/rewrite.ts';
 import type { DemoLocale } from '../../store/types';
 import { businessPdf, type PdfDocument } from './pdf.ts';
 
@@ -888,7 +889,7 @@ export function emailDocument(
 ): { filename: string; bytes: Uint8Array } | undefined {
   const build = DOCUMENTS[key];
   if (!build) return undefined;
-  const doc = build(locale);
+  const doc = runtimeWorldData(build(locale));
   return { filename: doc.filename, bytes: businessPdf(doc.pdf) };
 }
 

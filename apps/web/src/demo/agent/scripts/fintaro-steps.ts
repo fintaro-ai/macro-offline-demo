@@ -22,7 +22,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byRole, byText, byTour } from '../core/target';
+import { byRole, byText, byTour, labelled } from '../core/target';
 import {
   DEFAULT_PERSONA,
   type PersonaPhraseId,
@@ -190,7 +190,7 @@ export function showInboxSteps(context: ScriptContext): AgentStep[] {
   ];
 }
 
-/** The thread header's button that puts a thread away; its name is not translated. */
+/** The thread header's button that puts a thread away. */
 const MARK_DONE = byRole(
   'button',
   /^(mark done|erledigt|als erledigt markieren)$/i
@@ -246,7 +246,12 @@ export function offerParagraphs(
 // ---------------------------------------------------------------- calendar
 
 /** The "New" button of the calendar's header (the sidebar has one with the same name). */
-const NEW_BUTTON = byRole('button', /^New event, task/, { nth: 1 });
+const newButton = ({ t }: ScriptContext) =>
+  byRole(
+    'button',
+    labelled([t('calendar.createMenu')], /^(New event, task|Neu: Termin)/),
+    { nth: 1 }
+  );
 
 /** Creates an event through the app's own dialog and points at the result. */
 export function bookMeetingSteps(
@@ -260,7 +265,7 @@ export function bookMeetingSteps(
   });
 
   return [
-    click(NEW_BUTTON, { label: 'open New' }),
+    click(newButton(context), { label: 'open New' }),
     click(byRole('menuitem', t('create.eventLabel')), { label: 'pick event' }),
     type(meeting.title, { target: title, clear: true, label: 'event title' }),
     say(t('demo.fintaroBookDetails')),

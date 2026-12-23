@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DatePickerUI } from '@core/component/DatePicker/DatePickerUI';
 import { useDateSearch } from '@core/util/dateSearch/useDateSearch';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -19,6 +20,7 @@ import {
   on,
   Show,
 } from 'solid-js';
+import { sendTimeText } from '../core/send-labels';
 
 type DateSelectorMode = 'search' | 'calendar';
 
@@ -232,7 +234,7 @@ export const DateSelector = (props: DateSelectorProps) => {
   };
 
   const getOptionTextValue = (option: DateSelectorOption) => {
-    if (option.type === 'select-custom') return 'Custom date';
+    if (option.type === 'select-custom') return t('emailCompose.customDate');
 
     return option.type === 'option' ? option.displayText : '';
   };
@@ -296,7 +298,7 @@ export const DateSelector = (props: DateSelectorProps) => {
       onInputChange={onInputChange}
       allowsEmptyCollection
       placement="bottom-start"
-      placeholder={props.placeholder ?? 'Select date'}
+      placeholder={props.placeholder ?? t('emailCompose.selectDate')}
       closeOnSelection={false}
       // Filtering is done by `useDateSearch`
       defaultFilter={() => true}
@@ -378,12 +380,12 @@ export const DateSelector = (props: DateSelectorProps) => {
                     when={searchQuery().trim()}
                     fallback={
                       <div class="text-center py-2 text-ink-muted text-sm">
-                        Enter a date or duration
+                        {t('emailCompose.enterDate')}
                       </div>
                     }
                   >
                     <div class="text-center py-2 text-ink-muted text-sm">
-                      No dates match "{searchQuery()}"
+                      {t('emailCompose.noDates', { query: searchQuery() })}
                     </div>
                   </Show>
                 </Show>
@@ -393,7 +395,7 @@ export const DateSelector = (props: DateSelectorProps) => {
             <Show when={props.withTime}>
               <div class="px-2 py-1.5 border-t border-edge-muted">
                 <label class="flex items-center justify-between text-sm">
-                  Time
+                  {t('emailCompose.time')}
                   <input
                     type="time"
                     value={
@@ -408,10 +410,11 @@ export const DateSelector = (props: DateSelectorProps) => {
             </Show>
             <div class="px-2 py-1.5 border-t border-edge-muted">
               <div class="text-xs text-ink-muted">
-                <span>Use queries like </span>
+                <span>{t('emailCompose.useQueriesLike')} </span>
                 <code class="bg-active px-1">3d</code>,{' '}
                 <code class="bg-active px-1">1w</code>,{' '}
-                <code class="bg-active px-1">feb 17</code>, or{' '}
+                <code class="bg-active px-1">feb 17</code>
+                {t('emailCompose.or')}{' '}
                 <code class="bg-active px-1">tomorrow</code>
               </div>
             </div>
@@ -438,9 +441,13 @@ const CurrentValueDisplay = (props: CurrentValueDisplayProps) => {
   const currentDateDisplay = createMemo(() => {
     if (props.selectedOption.type === 'select-custom') return '';
     try {
-      return format(props.selectedOption.date, "MMMM d, yyyy 'at' h:mm a");
+      return sendTimeText(
+        props.selectedOption.date,
+        "MMMM d, yyyy 'at' h:mm a",
+        { dateStyle: 'long', timeStyle: 'short' }
+      );
     } catch {
-      return 'Invalid date';
+      return t('emailCompose.invalidDate');
     }
   });
 
@@ -450,7 +457,7 @@ const CurrentValueDisplay = (props: CurrentValueDisplayProps) => {
         <Show when={props.showValue}>
           <div class="flex min-w-0 flex-1 items-center gap-2 px-1.5">
             <span class="shrink-0 text-xs text-ink-muted">
-              {props.currentLabel ?? 'Current:'}
+              {props.currentLabel ?? t('emailCompose.currentLabel')}
             </span>
             <span class="min-w-0 truncate text-xs font-medium">
               {currentDateDisplay()}
@@ -464,7 +471,7 @@ const CurrentValueDisplay = (props: CurrentValueDisplayProps) => {
             class="min-h-10 shrink-0 rounded-lg px-3 text-xs text-ink-muted underline hover:bg-hover hover:text-ink"
             classList={{ 'w-full text-left': !props.showValue }}
           >
-            {props.clearLabel ?? 'Clear'}
+            {props.clearLabel ?? t('emailCompose.clear')}
           </button>
         </Show>
       </div>
@@ -504,14 +511,14 @@ const DateSelectorItem: Component<
 
     if (item.type === 'option') return item.displayText;
 
-    return 'Custom date...';
+    return t('emailCompose.customDateOption');
   };
 
   const description = () => {
     const item = props.item.rawValue;
 
     if (item.type === 'option') return item.secondaryText;
-    return 'Pick from calendar';
+    return t('emailCompose.pickFromCalendar');
   };
 
   const item = () => (

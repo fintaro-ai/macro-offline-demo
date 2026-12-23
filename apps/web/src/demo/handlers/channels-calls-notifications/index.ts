@@ -2,6 +2,7 @@
 import './channels';
 import './external';
 import './messages';
+import './agent-approvals';
 import './graphql';
 import './sections';
 import './calls';

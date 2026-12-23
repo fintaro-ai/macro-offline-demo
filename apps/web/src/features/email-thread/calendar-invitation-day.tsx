@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import {
   createCalendarOccurrenceQueryRange,
@@ -8,6 +9,7 @@ import { Button } from '@ui';
 import { For, Show } from 'solid-js';
 import {
   type CalendarInvitation,
+  invitationLocale,
   invitationSchedule,
 } from '../email-message/core/calendar-invitation';
 import {
@@ -55,25 +57,27 @@ export function CalendarInvitationDay(props: {
     isEvent(item) && occurrenceAtInvitationTime(props.invitation, item);
   const invitationListed = () => items()?.some(isInvitation) ?? false;
   const label = (value: string) =>
-    new Intl.DateTimeFormat(undefined, {
+    new Intl.DateTimeFormat(invitationLocale(), {
       hour: 'numeric',
       minute: '2-digit',
       hour12: props.hour12,
     }).format(new Date(value));
   return (
     <section
-      aria-label="Your day"
+      aria-label={t('emailMessage.yourDay')}
       class="mb-4 rounded-lg border border-edge-muted p-4 text-sm"
     >
       <div class="flex items-center justify-between">
-        <h4 class="font-medium">Your day</h4>
+        <h4 class="font-medium">{t('emailMessage.yourDay')}</h4>
         <Button variant="ghost" class="min-h-11" onClick={props.onClose}>
-          Close
+          {t('emailMessage.close')}
         </Button>
       </div>
       <Show when={!query.isLoading && !invitationListed()}>
         <p class="my-3 rounded-md bg-accent-bg p-3 text-ink">
-          <span class="mr-2 font-medium">This invitation</span>
+          <span class="mr-2 font-medium">
+            {t('emailMessage.thisInvitation')}
+          </span>
           {
             invitationSchedule(
               props.invitation,
@@ -85,29 +89,22 @@ export function CalendarInvitationDay(props: {
       </Show>
       <Show
         when={range()}
-        fallback={
-          <p role="status">
-            This invitation's time is unresolved, so conflicts could not be
-            checked.
-          </p>
-        }
+        fallback={<p role="status">{t('emailMessage.dayTimeUnresolved')}</p>}
       >
         <Show when={query.isPending}>
-          <p role="status">Loading calendar…</p>
+          <p role="status">{t('emailMessage.loadingCalendar')}</p>
         </Show>
       </Show>
       <Show when={query.isError}>
-        <p role="status">
-          Calendar unavailable. Conflicts could not be checked.
-        </p>
+        <p role="status">{t('emailMessage.dayUnavailable')}</p>
       </Show>
       <Show when={data()?.syncStatus === 'syncing'}>
-        <p role="status">Calendar is syncing. This agenda may be incomplete.</p>
+        <p role="status">{t('emailMessage.daySyncing')}</p>
       </Show>
       <Show
         when={data()?.items.length === 0 && data()?.syncStatus !== 'syncing'}
       >
-        <p>No events found for this day.</p>
+        <p>{t('emailMessage.dayEmpty')}</p>
       </Show>
       <ul class="mt-3 flex flex-col gap-2">
         <For each={items()}>
@@ -119,15 +116,17 @@ export function CalendarInvitationDay(props: {
               <span class="mr-3 text-ink-muted">
                 {item.occurrence.time.kind === 'timed'
                   ? `${label(item.occurrence.time.startsAt)}–${label(item.occurrence.time.endsAt)}`
-                  : 'All day'}
+                  : t('emailMessage.allDay')}
               </span>
               {item.event.title}
               <Show when={isInvitation(item)}>
-                <span class="ml-2 font-medium">This invitation</span>
+                <span class="ml-2 font-medium">
+                  {t('emailMessage.thisInvitation')}
+                </span>
               </Show>
               <Show when={invitationConflicts(props.invitation, item, props)}>
                 <span class="ml-2 text-ink-muted">
-                  Overlaps this invitation
+                  {t('emailMessage.overlapsInvitation')}
                 </span>
               </Show>
             </li>
@@ -135,9 +134,7 @@ export function CalendarInvitationDay(props: {
         </For>
       </ul>
       <Show when={(data()?.items.length ?? 0) > 20}>
-        <p class="mt-2 text-ink-muted">
-          More events are available in your calendar.
-        </p>
+        <p class="mt-2 text-ink-muted">{t('emailMessage.dayMoreEvents')}</p>
       </Show>
     </section>
   );

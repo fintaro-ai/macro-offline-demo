@@ -15,6 +15,7 @@ import {
   highlightResult,
   showCard,
   showGain,
+  showViewersPart,
 } from './cues';
 import { expectedTypingMs } from './human';
 import { cardHoldMs } from './motion';
@@ -67,6 +68,19 @@ export function highlight(
     },
     { label: 'highlight the result' }
   );
+}
+
+/**
+ * What `steps` show is the viewer's own part of the work (a decision, a mail
+ * sent): the cursor's tag says so for as long as they run, or the agent would
+ * seem to approve its own request.
+ */
+export function viewersPart(steps: readonly AgentStep[]): AgentStep[] {
+  return [
+    call(() => showViewersPart(true), { label: 'your part begins' }),
+    ...steps,
+    call(() => showViewersPart(false), { label: 'your part ends' }),
+  ];
 }
 
 /** Shows the ghost of `target` at the cursor until `dropGhost`. */

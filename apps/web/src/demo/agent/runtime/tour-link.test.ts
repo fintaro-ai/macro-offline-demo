@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatPairs, serialize } from '../../url-state/params';
 import { AGENT_CHAPTERS } from '../scripts';
+import { CHOICE_ID } from '../show/practice/scene-ids';
 import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberedAgentSpeed } from './speed';
-import { applyTourBootParam } from './tour-link';
-import { tourChapterIds } from './tour-request';
+import { applyTourBootParam, openLesson } from './tour-link';
+import { requestedTour, tourChapterIds } from './tour-request';
 
 // Checking the chapter registry needs neither the sidebar nor translation data.
 vi.mock('@components/app/sidebar-next/nav-items', () => ({
@@ -132,6 +134,36 @@ describe('applyTourBootParam', () => {
     expect(location.search).toBe('');
     expect(takeResumeNote()).toEqual({ kind: 'run', link: true });
     expect(rememberedAgentSpeed()).toBe(1.5);
+  });
+
+  it('leaves a tutorial in the address, for a reload to open it again', () => {
+    const link =
+      '?demo-tour=kira-tag&demo-tour-mode=lernen&demo-tour-act=dein-ja';
+    visit(`${link}&demo-tour-speed=fast`);
+    applyTourBootParam();
+
+    expect(location.search).toBe(link);
+    expect(openLesson()).toBe('kira-tag');
+    expect(takeResumeNote()).toMatchObject({ learn: true, act: 'dein-ja' });
+  });
+
+  it('comes back to a tutorial’s tiles, as the open one stands in the address', () => {
+    const search = formatPairs(
+      serialize({ lesson: 'kira-tag' }, {}, 'address')
+    );
+    expect(requestedTour(new URLSearchParams(search))).toEqual({
+      chapterId: 'kira-tag',
+      learn: true,
+      act: CHOICE_ID,
+    });
+  });
+
+  it('takes a show that is only watched out of the address', () => {
+    visit('?demo-tour=kira-tag&demo-tour-act=dein-ja');
+    applyTourBootParam();
+
+    expect(location.search).toBe('');
+    expect(openLesson()).toBeUndefined();
   });
 
   it('leaves a link without either alone', () => {

@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { GithubPullRequestStatusIcon } from '@components/app/side-panel';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { USE_MACRO_PR_SUMMARY_BLOCK } from '@core/constant/featureFlags';
@@ -35,7 +36,7 @@ function hasLineChanges(pr: GithubPullRequest): boolean {
 }
 
 function formatLineCount(value: number | null | undefined): string {
-  return (value ?? 0).toLocaleString();
+  return (value ?? 0).toLocaleString(formatLocale());
 }
 
 function lineChangesLabel(pr: GithubPullRequest): string | undefined {
@@ -128,7 +129,9 @@ function PullRequestPill(props: { pr: GithubPullRequest }): JSX.Element {
         when={foreignEntityId()}
         fallback={
           <a
-            aria-label={`Open GitHub pull request ${pullRequestLabel(props.pr)}`}
+            aria-label={t('docEditor.openGithubPr', {
+              name: pullRequestLabel(props.pr),
+            })}
             class={PILL_CLASS}
             href={props.pr.url}
             target="_blank"
@@ -141,7 +144,9 @@ function PullRequestPill(props: { pr: GithubPullRequest }): JSX.Element {
       >
         <button
           type="button"
-          aria-label={`Open pull request ${pullRequestLabel(props.pr)}`}
+          aria-label={t('docEditor.openPr', {
+            name: pullRequestLabel(props.pr),
+          })}
           class={PILL_CLASS}
           title={pullRequestTitle(props.pr)}
           {...navHandlers}
@@ -177,10 +182,10 @@ function InlineTaskGithubPullRequestsContent(props: {
           variant="secondary"
           size="sm"
           tooltip={{
-            content: 'Copy branch name',
+            content: t('docEditor.copyBranch'),
             hotkey: TOKENS.entity.action.copyBranchName,
           }}
-          aria-label="Copy branch name"
+          aria-label={t('docEditor.copyBranch')}
           class={badgeTriggerClasses({
             variant: 'outline',
             size: 'sm',

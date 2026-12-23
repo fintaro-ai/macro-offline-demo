@@ -37,6 +37,9 @@ export const emailKeys = createQueryKeys('email', {
   ) => ({
     queryKey: [{ domains, inboxIds }],
   }),
+  // The mutation key too, so a view can tell which threads are being written.
+  draftReply: (threadId: string) => ({ queryKey: [threadId] }),
+  draftReplyOrigins: (threadId: string) => ({ queryKey: [threadId] }),
   scheduledMessages: (linkIds: string[]) => ({
     queryKey: [{ linkIds }],
   }),

@@ -21,7 +21,6 @@ import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import LockKeyIcon from '@icon/system/regular/lock-key.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
-import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import SwatchesIcon from '@icon/system/regular/swatches.svg';
@@ -259,12 +258,6 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         icon: LockKeyIcon,
         keywords: ['sign in', 'login', 'passkey', 'devices', 'apps', 'sso'],
       }),
-      // Demo tools only (`enableDemoSyncLogin`).
-      tabItem('tabSyncLoginApprovals', {
-        tab: 'SyncLogin Approvals',
-        icon: ShieldCheckIcon,
-        keywords: ['approvals', 'approve', 'confirm', 'sign', 'agent'],
-      }),
       tabItem('tabAppearance', {
         tab: 'Appearance',
         icon: SwatchesIcon,
@@ -413,7 +406,6 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
 const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Account: 'account',
   SyncLogin: 'synclogin',
-  'SyncLogin Approvals': 'synclogin-approvals',
   'API Keys': 'api-keys',
   'Account Managers': 'account-managers',
   Notifications: 'notifications',
@@ -501,7 +493,6 @@ export const useSettingsTabAvailable = () => {
       case 'Billing':
         return true;
       case 'SyncLogin':
-      case 'SyncLogin Approvals':
         return enableDemoSyncLogin.enabled;
       case 'Email':
         return ENABLE_EMAIL;

@@ -7,13 +7,16 @@
  */
 
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
+import { kiraDay } from '../../seed/kira-day';
 import {
   DEMO_COMPANIES,
   DEMO_DOMAIN,
+  DEMO_PACK,
   DEMO_PEOPLE,
   type DemoCompanyRow,
   type DemoPersonRow,
 } from '../../seed/world';
+import { createRewriter } from '../../seed/world/rewrite';
 import { getDemoStore } from '../../store/current';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -24,6 +27,7 @@ import {
   type EmailSendRow,
   emailTables,
   escapeHtml,
+  paragraphsHtml,
 } from './model';
 import {
   deliverInbound,
@@ -123,11 +127,15 @@ export function offerAnswerLine(locale: string, internal = false): string {
 }
 
 /** How the customer greets the person who wrote. */
-function salutation(store: DemoStore, senderName: string): string {
+export function salutation(store: DemoStore, senderName: string): string {
   const de = store.locale === 'de';
   // The signed-in person of the world is the one customers know by name.
   const known = DEMO_PEOPLE[0];
   if (known && senderName === known.name) {
+    // Another pack's person may go by first name alone, and need not be a "Frau".
+    if (DEMO_PACK.rewrite || !known.lastName) {
+      return de ? `Guten Tag ${known.name}` : `Hello ${known.name}`;
+    }
     return de
       ? `Sehr geehrte Frau ${known.lastName}`
       : `Dear Ms ${known.lastName}`;
@@ -168,6 +176,16 @@ function replyHtml(
   return `<div dir="ltr">${body}</div>`;
 }
 
+/** What an example day's customer answers in their own thread, whatever the topic. */
+function dayAnswer(store: DemoStore, threadId: string): string | undefined {
+  const replies = Object.entries(kiraDay(DEMO_PACK)?.replies ?? {});
+  const [, reply] =
+    replies.find(([key]) => ids.uuid(`email-thread:${key}`) === threadId) ?? [];
+  const words = reply?.answer[store.locale];
+  // In this world's names, as the thread's own mail.
+  return words && createRewriter(DEMO_PACK, store.locale)?.text(words);
+}
+
 /**
  * The scripted answer to a sent mail: the first known recipient (a
  * colleague or a CRM contact) answers in the same thread after
@@ -189,8 +207,11 @@ export async function scriptReply(
   const topic = replyTopic(
     `${message.subject ?? ''} ${message.bodyText ?? ''}`
   );
+  const answer = recipient.internal
+    ? undefined
+    : dayAnswer(store, send.threadId);
   const key =
-    topic === 'general'
+    answer || topic === 'general'
       ? `reply:${send.threadId}`
       : `reply:${send.threadId}:${topic}`;
   if (!markScripted(store, key)) return;
@@ -204,12 +225,14 @@ export async function scriptReply(
       from: recipient.contact,
       to: [message.from ?? { email: '', name: null, photoUrl: null }],
       subject: subject.startsWith(prefix) ? subject : `${prefix}${subject}`,
-      html: replyHtml(
-        store,
-        recipient,
-        message.from?.name ?? DEMO_PEOPLE[0]?.name ?? '',
-        topic
-      ),
+      html: answer
+        ? `<div dir="ltr">${paragraphsHtml(answer)}</div>`
+        : replyHtml(
+            store,
+            recipient,
+            message.from?.name ?? DEMO_PEOPLE[0]?.name ?? '',
+            topic
+          ),
       replyingToId: message.id,
     });
   });

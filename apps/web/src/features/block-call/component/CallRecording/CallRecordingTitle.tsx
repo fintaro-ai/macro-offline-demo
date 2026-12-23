@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { dayCallPage } from '@app/demo/seed/kira-day/call-page';
 import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isMobile } from '@core/mobile/isMobile';
@@ -6,7 +8,7 @@ import HashIcon from '@icon/system/regular/hash.svg';
 import { InlineFetchedEntityTagsPill } from '@property/tags';
 import type { CallRecord } from '@service-call/client';
 import { Button } from '@ui';
-import { createSignal, Show, Suspense } from 'solid-js';
+import { createMemo, createSignal, Show, Suspense } from 'solid-js';
 import { createRecordingIdentity } from '../../primitives/recording-identity';
 import { CallSourceBadge } from '../CallSourceBadge';
 import {
@@ -17,6 +19,9 @@ import {
 export function CallRecordingTitle(props: { record: CallRecord }) {
   const [participantsOpen, setParticipantsOpen] = createSignal(false);
   const { title, dateRange } = createRecordingIdentity(() => props.record);
+  const demoPage = createMemo(() =>
+    DEMO_MODE ? dayCallPage(props.record.callId) : undefined
+  );
 
   return (
     <header class="flex min-w-0 flex-col gap-1 @container/call-title">
@@ -47,10 +52,20 @@ export function CallRecordingTitle(props: { record: CallRecord }) {
           </Button>
         </Show>
         <Show when={props.record.source}>
-          {(source) => <CallSourceBadge source={source()} />}
+          {(source) => (
+            <CallSourceBadge
+              source={source()}
+              label={demoPage() && t('demo.callSourcePhone')}
+            />
+          )}
         </Show>
         <span class="mr-auto">{dateRange()}</span>
       </div>
+      <Show when={demoPage()?.agreedToRecord}>
+        <p class="text-sm text-ink-muted" data-call-record-agreed>
+          {t('demo.callRecordAgreed')}
+        </p>
+      </Show>
       <div class="mt-2 flex flex-wrap gap-2">
         <Suspense fallback={null}>
           <InlineFetchedEntityTagsPill

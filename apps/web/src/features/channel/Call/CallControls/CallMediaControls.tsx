@@ -122,7 +122,7 @@ function Root(props: {
         ref={state.setUpload}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        aria-label="Upload background image"
+        aria-label={t('channelView.uploadBackground')}
         class="sr-only"
         tabindex={-1}
         onChange={(event) => {
@@ -149,10 +149,12 @@ function MicrophoneControl() {
       mobileContent={
         <div class="space-y-4">
           <div>
-            <MobileDrawer.Label>Microphone</MobileDrawer.Label>
+            <MobileDrawer.Label>
+              {t('channelView.microphone')}
+            </MobileDrawer.Label>
             <MobileDrawer.Section>
               <DeviceDrawerOptions
-                label="Microphone"
+                label={t('channelView.microphone')}
                 devices={call.audioInputDevices()}
                 selected={call.activeAudioInputDeviceId() ?? ''}
                 disabled={call.isConnecting()}
@@ -162,10 +164,12 @@ function MicrophoneControl() {
           </div>
           <Show when={'setSinkId' in HTMLMediaElement.prototype}>
             <div>
-              <MobileDrawer.Label>Speaker</MobileDrawer.Label>
+              <MobileDrawer.Label>
+                {t('channelView.speaker')}
+              </MobileDrawer.Label>
               <MobileDrawer.Section>
                 <DeviceDrawerOptions
-                  label="Speaker"
+                  label={t('channelView.speaker')}
                   devices={call.audioOutputDevices()}
                   selected={call.activeAudioOutputDeviceId() ?? ''}
                   disabled={call.isConnecting()}
@@ -182,7 +186,7 @@ function MicrophoneControl() {
           <MobileDrawer.Section>
             <ToggleSwitch
               size="md"
-              label="Noise suppression"
+              label={t('channelView.noiseSuppression')}
               labelClass="order-first flex-1"
               class="min-h-11 w-full px-3 py-2.5 text-sm"
               checked={call.isNoiseSuppressed()}
@@ -194,9 +198,9 @@ function MicrophoneControl() {
       }
     >
       <Dropdown.Group>
-        <Dropdown.GroupLabel>Microphone</Dropdown.GroupLabel>
+        <Dropdown.GroupLabel>{t('channelView.microphone')}</Dropdown.GroupLabel>
         <MediaDeviceRadioItems
-          label="Microphone"
+          label={t('channelView.microphone')}
           devices={call.audioInputDevices()}
           selected={call.activeAudioInputDeviceId() ?? ''}
           disabled={call.isConnecting()}
@@ -206,9 +210,9 @@ function MicrophoneControl() {
       <Show when={'setSinkId' in HTMLMediaElement.prototype}>
         <Dropdown.Separator />
         <Dropdown.Group>
-          <Dropdown.GroupLabel>Speaker</Dropdown.GroupLabel>
+          <Dropdown.GroupLabel>{t('channelView.speaker')}</Dropdown.GroupLabel>
           <MediaDeviceRadioItems
-            label="Speaker"
+            label={t('channelView.speaker')}
             devices={call.audioOutputDevices()}
             selected={call.activeAudioOutputDeviceId() ?? ''}
             disabled={call.isConnecting()}
@@ -230,7 +234,7 @@ function MicrophoneControl() {
             </span>
           }
         >
-          <span class="flex-1">Noise suppression</span>
+          <span class="flex-1">{t('channelView.noiseSuppression')}</span>
         </Dropdown.CheckboxItem>
       </Dropdown.Group>
     </CallControlBar.Microphone>
@@ -259,10 +263,10 @@ function CameraControl() {
       mobileContent={
         <div class="space-y-4">
           <div>
-            <MobileDrawer.Label>Camera</MobileDrawer.Label>
+            <MobileDrawer.Label>{t('channelView.camera')}</MobileDrawer.Label>
             <MobileDrawer.Section>
               <DeviceDrawerOptions
-                label="Camera"
+                label={t('channelView.camera')}
                 devices={call.videoInputDevices()}
                 selected={call.activeVideoInputDeviceId() ?? ''}
                 disabled={call.isConnecting()}
@@ -271,18 +275,20 @@ function CameraControl() {
             </MobileDrawer.Section>
           </div>
           <div>
-            <MobileDrawer.Label>Background</MobileDrawer.Label>
+            <MobileDrawer.Label>
+              {t('channelView.background')}
+            </MobileDrawer.Label>
             <MobileDrawer.Section
               role="radiogroup"
-              aria-label="Background"
+              aria-label={t('channelView.background')}
               class="grid grid-cols-3 gap-2 p-2"
             >
               <For
                 each={
                   [
-                    { value: 'none', label: 'None', blur: 0 },
-                    { value: 'light', label: 'Light', blur: 2 },
-                    { value: 'heavy', label: 'Strong', blur: 5 },
+                    { value: 'none', label: t('channelView.none'), blur: 0 },
+                    { value: 'light', label: t('channelView.light'), blur: 2 },
+                    { value: 'heavy', label: t('channelView.strong'), blur: 5 },
                   ] as const
                 }
               >
@@ -328,9 +334,9 @@ function CameraControl() {
       }
     >
       <Dropdown.Group>
-        <Dropdown.GroupLabel>Camera</Dropdown.GroupLabel>
+        <Dropdown.GroupLabel>{t('channelView.camera')}</Dropdown.GroupLabel>
         <MediaDeviceRadioItems
-          label="Camera"
+          label={t('channelView.camera')}
           devices={call.videoInputDevices()}
           selected={call.activeVideoInputDeviceId() ?? ''}
           disabled={call.isConnecting()}
@@ -339,7 +345,7 @@ function CameraControl() {
       </Dropdown.Group>
       <Dropdown.Separator />
       <Dropdown.Group>
-        <Dropdown.GroupLabel>Background</Dropdown.GroupLabel>
+        <Dropdown.GroupLabel>{t('channelView.background')}</Dropdown.GroupLabel>
         <div class="mx-2 grid grid-cols-3 gap-2">
           <Dropdown.RadioGroup
             class="contents"
@@ -350,23 +356,23 @@ function CameraControl() {
           >
             <BackgroundTile
               value="none"
-              label="None"
+              label={t('channelView.none')}
               disabled={backgroundDisabled()}
             >
               <BackgroundCameraPreview track={cameraTrack()} />
             </BackgroundTile>
             <BackgroundTile
               value="light"
-              label="Light blur"
-              caption="Light"
+              label={t('channelView.lightBlur')}
+              caption={t('channelView.light')}
               disabled={backgroundDisabled()}
             >
               <BackgroundCameraPreview track={cameraTrack()} blur="light" />
             </BackgroundTile>
             <BackgroundTile
               value="heavy"
-              label="Strong blur"
-              caption="Strong"
+              label={t('channelView.strongBlur')}
+              caption={t('channelView.strong')}
               disabled={backgroundDisabled()}
             >
               <BackgroundCameraPreview track={cameraTrack()} blur="heavy" />
@@ -404,7 +410,7 @@ function ScreenControl(props: { unavailable?: boolean }) {
           <ToggleSwitch
             size="md"
             label={<ShareAudioLabel />}
-            aria-label="Share audio"
+            aria-label={t('channelView.shareAudio')}
             labelClass="order-first flex-1"
             class="min-h-11 w-full px-3 py-2.5 text-sm"
             checked={call.shareScreenAudio()}
@@ -435,7 +441,7 @@ function ScreenControl(props: { unavailable?: boolean }) {
             }}
             class="flex-row-reverse"
             classList={{ 'opacity-50': !!shareAudioReason() }}
-            aria-label="Share audio"
+            aria-label={t('channelView.shareAudio')}
             aria-disabled={!!shareAudioReason()}
             aria-describedby={
               shareAudioReason() ? shareAudioDescription : undefined
@@ -486,7 +492,7 @@ function DeviceDrawerOptions(props: {
   onSelect: (id: string) => void;
 }) {
   const options = () => [
-    { deviceId: '', label: 'System default' },
+    { deviceId: '', label: t('channelView.systemDefault') },
     ...props.devices
       .filter((device) => device.deviceId !== '')
       .map((device, index) => ({
@@ -540,7 +546,7 @@ function ShareAudioLabel() {
   return (
     <span class="flex min-w-0 flex-1 items-center gap-2">
       <SpeakerIcon class="size-4 shrink-0" />
-      <span class="flex-1 text-left">Share audio</span>
+      <span class="flex-1 text-left">{t('channelView.shareAudio')}</span>
     </span>
   );
 }

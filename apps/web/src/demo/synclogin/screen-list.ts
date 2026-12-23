@@ -4,6 +4,8 @@
  * without loading any screen.
  */
 export const SYNCLOGIN_SCREENS = [
+  'requests',
+  'approve',
   'login-account',
   'login-passkey',
   'login-company',
@@ -13,7 +15,6 @@ export const SYNCLOGIN_SCREENS = [
   'settings-profile',
   'perm-timed-grant',
   'perm-history',
-  'mobile-approval',
   'emergency-stop',
   'agent-activity-log',
   'no-access',
@@ -70,6 +71,11 @@ export function isSyncloginScreen(
   value: string | undefined
 ): value is SyncloginScreen {
   return SYNCLOGIN_SCREENS.some((screen) => screen === value);
+}
+
+/** One request's page, `#/demo-synclogin/approve/<id>`. */
+export function syncloginRequestHref(requestId: string): string {
+  return `${syncloginScreenHref('approve')}/${requestId}`;
 }
 
 /** `#/demo-synclogin/<slug>`, or the index `#/demo-synclogin`. */

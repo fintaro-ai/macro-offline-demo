@@ -29,6 +29,8 @@ export const EMAIL_KV = {
   scripted: 'email:scripted',
   /** Saved search history and misc. */
   recentSearches: 'email:recent-searches',
+  /** The drafts Draft reply wrote (message ids). */
+  draftReplies: 'email:draft-replies',
 } as const;
 
 /** Mail sent by the system itself; never Signal (§5.4 of the report). */
@@ -765,6 +767,14 @@ export function escapeHtml(value: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/** Plain text as mail, a blank line between its paragraphs. */
+export function paragraphsHtml(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((block) => `<p>${block.split('\n').map(escapeHtml).join('<br>')}</p>`)
+    .join('\n');
 }
 
 /** `bodyHtml` arrives as base64url (no padding) UTF-8. */

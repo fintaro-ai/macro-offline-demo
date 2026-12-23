@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import {
   createFilesReadyHandler,
@@ -64,7 +65,7 @@ export function createComposeBodyActions(): ComposeBodyActions {
   return {
     focusSibling: createPanelFocusSibling(),
     recipientAdded: (email) => {
-      toast.success(`${email} added to CC`);
+      toast.success(t('emailCompose.addedToCc', { email }));
     },
     readDroppedFiles: readDroppedEmailFiles,
     insertFiles(editor, { files, directories, dropEvent, onVideos }) {

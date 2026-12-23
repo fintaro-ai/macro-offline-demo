@@ -98,7 +98,7 @@ function PickerSearchInput(props: {
       onInput={props.onInput}
       onKeyDown={props.onKeyDown}
       class="flex-1 min-w-0 text-sm bg-transparent outline-none caret-accent placeholder:text-ink-placeholder"
-      placeholder={props.placeholder ?? 'Search...'}
+      placeholder={props.placeholder ?? t('commandMenu.searchPlaceholder')}
     />
   );
 }
@@ -580,8 +580,10 @@ export const SearchableMultiSelect = (props: SearchableMultiSelectProps) => {
                   <div class="py-3 px-2 text-center text-xs text-ink-muted">
                     <Show when={!props.source}>
                       {searchQuery().trim()
-                        ? `No options match "${searchQuery()}"`
-                        : 'No options available'}
+                        ? t('viewMenus.noOptionsMatch', {
+                            query: searchQuery(),
+                          })
+                        : t('viewMenus.noOptions')}
                     </Show>
                   </div>
                 }
@@ -862,7 +864,7 @@ export const SearchableMultiSelectInline = (
           fallback={
             <div class="py-3 px-2 text-center text-xs text-ink-muted">
               <Show when={!props.source}>
-                No options match "{searchQuery()}"
+                {t('viewMenus.noOptionsMatch', { query: searchQuery() })}
               </Show>
             </div>
           }

@@ -81,6 +81,18 @@ export function findSoupEntities(
   return [...found.values()];
 }
 
+/** The GraphQL type name of every Soup entity there is, by id. */
+export function soupTypes(store: DemoStore): Map<string, string> {
+  const context = contextOf(store);
+  const types = new Map<string, string>();
+  for (const mapper of soupEntityMappers()) {
+    for (const { id, __typename } of mapper.list(context)) {
+      if (!types.has(id)) types.set(id, __typename);
+    }
+  }
+  return types;
+}
+
 /**
  * The patches for the affected ids: an entity still found is updated, one
  * that was found before its row was removed (`removed`, id to GraphQL type

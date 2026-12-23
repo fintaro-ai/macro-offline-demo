@@ -106,7 +106,7 @@ required or tested by this demo.
 
 ## Finance pane
 
-Offline builds include `#/finance` by default, independently of `?demo-tools`. Set `VITE_DEMO_FINANCE=false` to omit the entry. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The page uses the split router's `finance` namespace for the quarter, section, filter and detail. The receipt ledger is scoped by team, viewer and quarter. The separate Wise and Erste Bank examples are scoped by viewer in the same local store. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
+Offline builds include `#/finance` by default, independently of `?demo-tools`. Set `VITE_DEMO_FINANCE=false` to omit the entry. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The Kira brand's world leaves the page out ([World packs](#world-packs-seedworld)). The page uses the split router's `finance` namespace for the quarter, section, filter and detail. The receipt ledger is scoped by team, viewer and quarter. The separate Wise and Erste Bank examples are scoped by viewer in the same local store. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
 
 ## Run it
 
@@ -233,8 +233,10 @@ workspace theme, on the same view (the view and its splits live in the hash,
   sidebar widths and list filters or sorts, which have no stored key a link
   could restore cleanly.
 - **Actions** (`ONE_SHOT_KEYS`): `demo-reset`, `demo-start`, `demo-return`,
-  `demo-tour`, `demo-tour-speed`, `demo-live*`, `demo-dashboard-builder`,
-  `demo-connect`, `wt-intro`. Applied once and removed; never written back.
+  `demo-tour`, `demo-tour-mode`, `demo-tour-act`, `demo-tour-speed`,
+  `demo-live*`, `demo-dashboard-builder`, `demo-connect`, `wt-intro`. Applied
+  once and removed; never written back, but for an open tutorial's
+  (`demo-tour-mode`, below).
 
 The presenter's copied link (`settings/link.ts`, `demoLink`) writes the same
 state keys with the same encoders (`serialize(…, 'link')`), plus the actions
@@ -256,12 +258,14 @@ Ansicht teilen“ copies the page's own address with its code
 | `?demo-light-theme=<id>`, `?demo-dark-theme=<id>` | The built-in theme for light and dark mode (Settings > Appearance), by id or its slug (`macro-light`, `macro-dark`, …; `themeIdFromParam`), read in `studio/engine/theme-request.ts` (`applyAppearanceParams`) into `macro-light-theme` and `macro-dark-theme`. State: written for a built-in theme other than Macro's default; a kit's or a custom theme writes none. |
 | `?demo-mono=1\|0` | Monochrome icons (`enable-monochrome-icons`, Settings > Appearance; `switchParam` words). State: written while they are on. |
 | `?demo-tour[=<chapter>]` | `?demo-tour` or `?demo-tour=tour` starts the full tour on load. A known chapter ID starts that chapter. A tour enables tools for this page only. An invalid or repeated tour parameter, or a tour paired with `demo-tools=off`, cancels pending tours and ignores the accompanying speed. A valid link waits up to five minutes for the agent to load (`agent/runtime/tour-link.ts`). `?demo-tour-speed=slow\|normal\|fast\|turbo` also works alone. |
+| `?demo-tour-mode=lernen` | With `?demo-tour=<chapter>`: a show as a tutorial, to see and then to do (*Make a tutorial* under [Live agent](#live-agent)). Any other value, or a chapter that is no show, plays the chapter. While the tutorial is open, however it was started, the address keeps `demo-tour`, `demo-tour-mode` and `demo-tour-act=auswahl` (the tiles to choose from), so a reload opens it again; they go once it is left, or the demo restarts (`openLesson` in `agent/runtime/tour-link.ts`). |
+| `?demo-tour-act=<act>` | With `?demo-tour=<chapter>&demo-tour-mode=lernen`: begins the tutorial with that act, on the act's own example. Without the mode the show begins there, too, on the same example, and everything is taken back at the end. |
 | `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read after the boot wipe and remembered under the world prefix (`macro-demo:world:ui-kit`). Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. State (`variants/ui-request.ts`): read on every load and kept in the address; a page without a route is put on the kit's route, one that shows a route keeps it, so a reload or a copied address stays on its view. `macro` and an unknown value go from the address. The kit's theme from `?demo-theme` is handed over only when the link names another kit than the remembered one. Warmthunder keeps its own arrangement in its route's hash query (`#/variants/warmthunder?wt-tab=…&wt-split=…&wt-windows=…&wt-layout=…&wt-reveal=…&wt-focus=…&wt-theme=…`, `variants/warmthunder/intro.ts`), each written only when it differs from the kit's default; parameters before the hash move there once read, and `wt-intro` is one-shot. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`; with `?demo-theme` the kit's own theme setting opens in that mode too (`system` is the kit's Auto), kept under `macro-demo:world:ui-kit-theme` until the kit takes it (`takeUiKitTheme`). |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. State: written when it is not `classic`. Works without `?demo-tools`. |
-| `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe. State: written while a kit is applied and the variant is not `workspace`; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
+| `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the left edge of the nav icons, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button, on the same line (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe. State: written while a kit is applied and the variant is not `workspace`; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts a page without a route on `#/demo-gallery` (one that shows a route keeps it, `boot-route.ts`) and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
 | `?demo-map=1` | Opens the [Netzplan](#netzplan-netzplan) (`netzplan/request.ts`) without the demo's tools, like `?demo-gallery`: the installer puts a page without a route on `#/netzplan` (one that shows a route keeps it, `boot-route.ts`) and the parameter stays in the address (the hash routes never change the query), so a reload or a copied address stays on the view it shows. It counts as a start choice (`START_PARAMS`, `ui/state.ts`), so a link with `?demo-tools` too opens without the start dialog. The plain URL never shows it. With `?demo-tools` the route also opens from the demo overview's card. |
-| `?meeting-live=de\|en` | Replaces the whole app with the Meeting Live page (`studio/brand-root.tsx`, `meeting-live/`): `DemoBrandRoot` renders only the meeting, without the router, the app's providers, the demo shell or a tour. The value picks the meeting's language; another value or none takes the interface language's. Works without `?demo-tools` and stays in the address, so a reload opens the meeting again; leaving the meeting removes it. With `?demo-tools` the start dialog and the demo overview open it (`meeting-live/entry.tsx`). The plain URL never shows it. |
+| `?meeting-live=de\|en` | Replaces the whole app with the Meeting Live page (`studio/brand-root.tsx`, `meeting-live/`): `DemoBrandRoot` renders only the meeting, without the router, the app's providers, the demo shell or a tour. The value picks the meeting's language; another value or none takes the interface language's. Works without `?demo-tools` and stays in the address, so a reload opens the meeting again; leaving the meeting removes it. The AI it invites is the brand's house AI, else Fintaro (`meeting-live/ai-name.ts`). With `?demo-tools` the start dialog and the demo overview open it (`meeting-live/entry.tsx`). The plain URL never shows it. |
 | `?demo-dashboard-builder=1` | One-shot, only on `#/agents` and only with `?demo-tools`, whose builder entries read it: opens the [dashboard builder](#personal-dashboards-in-the-native-ui) in the new-chat composer with the **Mein Tag** template selected (`my-dashboards/launch.ts`; on touch the phone composer's sheet). Read when `my-dashboards/launch.ts` loads and taken out of the address at boot (`releaseBuilderParam`, the router's history state kept), so a copied or reloaded address never opens the builder again. Another value, another route or a move away before the builder mounts leaves it unused. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
@@ -364,9 +368,15 @@ regenerate them rather than editing by hand. The official Kira Secure Suite
 (`kira`) and Fintaro (`fintaro-workspace`) kits come from their brand repositories at a
 pinned commit, read with `git show`, so pass the checkouts:
 `bun apps/web/src/demo/studio/scripts/build-presets.ts --kira-repo <kira-garage> --fintaro-repo <fintaro>`.
-Without them the script keeps both files unchanged. Each kit's
-`source.notes` names the files it took and the few it derived (a mark in
-`currentColor`, an inverted logo). KIRA's fonts (Wix Madefor Display,
+Without them the script keeps both files, and only rebuilds Kira's square
+marks from its own wordmark (`kiraLogos`): the brand's favicon is the whole
+lettering in a square, so the in-app mark is the wordmark's K in
+`currentColor`, and favicon and app icons are that K in ink on a gold tile.
+Each kit's `source.notes` names the files it took and the few it derived (a
+mark in `currentColor`, an inverted logo). A rendered logo leaves out the
+file's own `<title>` (`svgParts` in `engine/svg.ts`), which the browser would
+show as a second tooltip; a wordmark is named by the app's name instead.
+KIRA's fonts (Wix Madefor Display,
 Instrument Sans) are the `@fontsource` 5.3.0 files KIRA ships, under
 `studio/fonts/<id>/` with their OFL. Both kits set every light and dark
 theme colour themselves: Kira Secure Suite's dark mode (KIRA defines none) is
@@ -389,7 +399,7 @@ engine derives both themes. The script also writes `studio/presets/revisions.ts`
 preset's `updatedAt`: boot skips a stored snapshot of an older revision of a
 preset (the app starts as Macro until the studio applies the current kit),
 so a kit change never paints the old colours or name. Bump the kit's
-`updatedAt` in the script whenever its colours, name or fonts change.
+`updatedAt` in the script whenever its colours, name, fonts or logos change.
 
 **Create brand** (Gallery > Create brand, `ui/sections/create-brand.tsx`)
 builds a new custom kit from a website address, pasted page source, an
@@ -601,8 +611,9 @@ registerSeed('documents', (world, ctx) => {
 
 A world pack is the cast a brand's world is made of: the team, its people,
 the newcomer, the keys that stand in for a missing person, who has no CRM
-access, the pending invitation, the mail signature footer, short blurbs and
-the Branding Studio kits that open it (`DemoWorldPack`, `seed/world/types.ts`).
+access, the pending invitation, the mail signature footer, short blurbs, the
+Branding Studio kits that open it and what it leaves out because it belongs to
+another brand (`omits`; `DemoWorldPack`, `seed/world/types.ts`).
 There are two:
 
 - **Alpenblick** (`alpenblick.ts`): the fictional Vienna software company all
@@ -620,6 +631,31 @@ There are two:
   call agent's account (`<persona>@call-agents.demo.invalid`, see
   [Calling the agent](#calling-the-agent-agentcall-handlerschannels-calls-notificationscall-agentsts)),
   not a `DemoPerson`.
+  Only this world has the example day (`seed/kira-day/`): one invented
+  customer's case told through the whole workspace. It holds a mail with three
+  questions and an unsent, half-open draft, the customer's channel with the
+  question handed to a colleague, the house AI's approval for the last question
+  (`approval.ts`, [Agent approvals](#agent-approvals-handlerschannels-calls-notificationsagent-approvalsts)),
+  its tasks, the For you rows, an invoice by mail, and the customer's
+  call. The seeded day stops before the decision: the request is open and the
+  call is still to come, so its page opens from the show or by link and no list
+  shows it (`unlisted`). Where the day stands is read in `state.ts`; the words
+  around the prepared replies and the customers' answers are in `replies.ts`.
+  The For you row names its draft
+  (`draft` in `assistant.ts`), so the thread shows *Drafted by Kira* under it
+  while it is unsent. The call's page (`call-page.ts`, under the Kira kits
+  only) says *Phone* instead of the provider, that everyone agreed to the
+  written record, and offers *Copy transcript*. `kiraDay(pack)` is
+  `undefined` for every other pack; a seed that shows a part of it merges the
+  rows with `mergeByKey` (same key replaces the shared row). Asking the
+  assistant who is waiting for an answer reads the same For you rows
+  (`waiting` in `handlers/ai-agents-routines-search/ai/scripted.ts`).
+  Fintaro does not appear in it: `omits` names the finance page (navigation
+  and route, so `#/finance` opens Home), the three `fintaro-*` chapters with
+  the commands that play them, and the Fintaro kits, which the brand picker,
+  the agent's *switch brand*, the booking simulator, the ready-made links, the
+  overview and the gallery then leave out. The Branding Studio still lists
+  every kit.
 
 How a boot gets its cast:
 
@@ -628,7 +664,10 @@ How a boot gets its cast:
   the boot's kit (`activateWorldPack`). `seed/world.ts` re-exports the active
   cast as live bindings (`export let DEMO_PEOPLE`, …), so about sixty
   importers need no change, and tests activate a pack
-  (`activateWorldPackById`) before importing a seed.
+  (`activateWorldPackById`) before importing a seed. It also hands the pack's
+  `omits` to `settings/access.ts` (`setDemoWorldOmissions`), whose
+  `demoNavShown`, `demoRouteShown`, `demoChapterOffered`, `demoCommandOffered`
+  and `demoKitOffered` answer with them, whatever "Tailor the demo" shows.
 - Each pack has its own saved world: `worldKey(locale, pack)` is `v1:<locale>`
   for the default pack (worlds saved before packs stay valid) and
   `v1:<locale>:kira` for Kira. Seed versions are not bumped. Switching brands
@@ -645,7 +684,9 @@ How a boot gets its cast:
   once over every string and key of the seeded tables and kv
   (`rewriteWorldData`, idempotent) and at runtime through the brand text swap
   (`runtimeWorldText` in `studio/engine/identity.ts`), for text the app builds
-  while it runs.
+  while it runs, and over the files written on request (mail PDFs, HTML
+  dashboards, Drive's text files; `seed/world/kira-files.test.ts`). The
+  shipped Drive files (`assets/documents-editors/`) still name Alpenblick.
   A surname after a capitalized word is an external person or business that
   only shares the name ("Sandra Gruber", "Elektro Huber OG") and stays; the
   cast's lowercase first names in booking slugs and branch prefixes follow
@@ -778,6 +819,17 @@ handlers answers unchanged and is recorded.
   on the contact's through the address. The
   new inquiry in the shared sales inbox comes only with `?demo-tools`. Tests:
   `scripted.test.ts`.
+- Draft reply (`handlers/email/draft-reply.ts`, words in `draft-reply-text.ts`,
+  with `?demo-tools`): answers `POST /email/threads/:id/draft-reply` in the page
+  after 1.6 s, without a model. **Rewrite** keeps the greeting, the numbered
+  points, the person's own paragraphs and the name, and changes only the
+  opening, closing and sign-off: "kürzer"/"shorter", "freundlicher"/"warmer",
+  else a plain version. A new reply is built from the subject, for the example
+  day's customer from its prepared draft with the answers approved since. The
+  day's two customers each have their own shorter and warmer wording
+  (`seed/kira-day/replies.ts`). "Schreib noch, dass …", "Schreib dazu: …" and a
+  plain sentence beginning with ich/wir/I/we are added above the closing words;
+  wishes about the tone never are. Tests: `draft-reply.test.ts`.
 
 ### Third-party hosts
 
@@ -916,6 +968,7 @@ everything else.
 | `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
 | `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
+| `macro-demo:lesson:<show id>` | Which acts of a tutorial this browser's viewer has done, with the least help it took, and which they have watched to the end: `{ done: { [act]: 'none' \| 'words' \| 'ring' \| 'shown' }, seen: [act] }` (`agent/show/practice/progress.ts`). |
 | `macro-demo:world:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. Under the world prefix, like the boot snapshot: a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“) clears them with the brand state, a language switch keeps them. |
 | `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
 | `macro-demo:world:variant-warmthunder` | Warmthunder's arrangement and settings (`variants/warmthunder/state.ts`), a per-viewer convenience. Kept by a language or start switch, cleared by a full reset. |
@@ -958,13 +1011,18 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 `ui/` and `guide/` draw the demo's own controls over every page, loaded
 lazily beside the router's root frame (`ui/mount.tsx`):
 
-- **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the
-  workspace as Lena, the onboarding as Clara, the sign-in page) and the brand
-  (Original Macro, the default, and the Branding Studio's official Kira
-  Security and Fintaro kits, `ui/brand-select.tsx`, through `studio/engine`). It greets a visitor's first load once
+- **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the live
+  agent's tutorial where this world has one, first and already picked; the
+  workspace as Lena; the live agent's tour; the onboarding as Clara; the sign-in
+  page) and the brand (Original Macro, the default, and the Branding Studio's
+  official Kira Security and Fintaro kits, less those the world omits,
+  `ui/brand-select.tsx`, through `studio/engine`). The tutorial is no longer
+  offered once a brand of another world is picked in the dialog. A start that
+  reloads the page hands the tutorial or the tour to the next load
+  (`agent/runtime/resume.ts`). It greets a visitor's first load once
   (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
-  `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
-  zurücksetzen“ clears it again.
+  `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten zurücksetzen“
+  clears it again.
 - **Demo controls** (`ui/panel.tsx`): opened by the launcher, a small icon
   button at the bottom right (`[data-demo-shell-trigger]`, named „Demo-Steuerung
   öffnen“; clear of a rail docked right or at the bottom, the safe areas and,
@@ -1681,6 +1739,152 @@ entry point must do the same or check `DEMO_TOOLS`.
   corner change `demo.agent_window.move` (action, corner, docked, mode; no text).
   A finished run goes back to the docked bar with Again, New request and
   Close (`ui/controls.tsx`).
+- **Shows** (`agent/show/`): a story in acts that the kit's own 3D figure
+  tells on the running demo. It stands at the bottom right, looks at what it
+  talks about and speaks in a large bubble while the agent's cursor works the
+  real screens; every act opens on a card (title, picture, benefit, time of
+  day, `today` or `demo`). The first one is `scripts/kira-tag.ts`, one day in
+  the Kira world (`?demo-tools&demo-brand=kira&demo-tour=kira-tag`): seven
+  acts on an invented customer's three questions. A show is a chapter
+  (`showChapter`) that plays on its own, never in the whole tour, on desktop
+  only, and `world` binds it to a world pack.
+  - *Write one* as a `Show` (`show/define.ts`): `goals`, `acts` and a
+    `goodbye`. An act has `title`, `benefit`, `clock`, `time`, `status`, a `picture`
+    (built from `show/pictures/pieces.tsx`), an `enter` transition, the
+    `opening` lines said over its card, `prepare` (steps that open its screen
+    out of sight; wait there for an element of that screen) and `play`. The
+    goodbye's card can have a `note`: small print, such as that the data is an
+    example and the voice made by AI. A point on it with the status `next` is
+    the viewer's own first step and stands out. In `play`, `say` starts a line
+    and the next steps run while it is said,
+    `closer`/`wide` move the camera, `cut` changes the screen within the act,
+    `tick` ticks a goal; the usual steps (`click`, `type`, `waitFor`) do the
+    work. Put what the viewer does in this story into `yours([...])`: the
+    cursor's tag then says that the figure only shows it ("Kira zeigt: Das
+    machst du"), and names the AI alone where it points or writes itself. Lines are `{ de, en }` with `*…*` around the words that matter:
+    short ones, one thought each.
+  - *Transitions* (`show/core/transitions.ts`): `iris`, `dive`, `orbit`,
+    `flip`, `fly`. The app stays one mounted page that is moved as a whole
+    (`show/stage.ts`), so nothing reloads. Under reduced motion every state
+    shows at once.
+  - *The figure* (`show/figure/`) is drawn by one WebGL shader from a pure
+    pose (`show/core/figure-pose.ts`), with the applied kit's wordmark on its
+    chest; without WebGL the story goes on without it.
+  - *What it does to the page*: side columns fold while it is on and come back
+    after it (`show/sidebars.ts`). Behind the card of the first act it marks the
+    demo's data and holds saving (`show/practice/example.ts`). `fresh` of a show
+    then puts the rows its story needs back to their seeds, so it plays whatever
+    the visitor did with them before; a tutorial goes back to that beginning
+    before every act it shows. When it ends, or is stopped, tables and documents
+    go back to the mark (`show/practice/rewind.ts`), and only then the app reads
+    them again: what it keeps by itself of messages and requests begins anew
+    (`refreshAfterRewind` in `variants/bridge-refresh.ts`), or a message posted
+    a second time would not show. This takes back everything done meanwhile,
+    the visitor's own changes as well: what is to stay is done before or after
+    it. A reload meanwhile opens the data as it was, with the visitor's own
+    columns. `kira-tag` has its two customers' mails fresh, takes the day's
+    later messages back and lets them arrive at their moment
+    (`seed/kira-day/story.ts`). While the tab is hidden the show waits. Out of
+    sight, the page is out of the keyboard's reach (`inert`), except while the
+    agent opens the next screen behind an act's card; Escape leaves the overview.
+  - *Its voice* (`show/recorded-voice.ts`): every line can be recorded, all of
+    a show's lines in one file per language with a sheet of their places
+    (`show/voices/<show>.<language>.mp3` and `.json`). It plays from these
+    files, so nothing leaves the page. A show sounds from the start when the
+    visitor pressed something on the page before, and otherwise after **Sound
+    on**, as browsers require; without a recording a voice on this device
+    reads the lines. The voice is made by AI, and no real person's voice is
+    copied. After a change to what is said, record the new lines and pack them:
+    `scripts/record-show.ts --script-only` writes the lines,
+    `scripts/pack-show-voice.ts` turns one `.wav` per line into both files, and
+    `recorded-voice.test.ts` fails while the sheet and what is said differ. The
+    list, the sheet and the test cover the show and its tutorial
+    (`show/spoken-lines.ts`). Sound that came with the show ends with it, and a
+    show does not turn it on again for a visitor who turned it off.
+  - *A film of it*: `scripts/record-show.ts` plays the same show frame by
+    frame, with the recorded lines' times (`--voice`), under automation only
+    (`?demo-film`). Beside the film it writes when each line, transition,
+    press and key happened, for the sound. The first card of a film stands from
+    its first frame on, and a film ends on its last card (`goodbye`), a moment
+    after the last word, not on the page behind it. With `demo-tour-mode=lernen` that page plays the
+    tutorial's clips instead (`buildLesson` in `show/practice/lesson.ts`): the
+    overview up to its board, then every act that has a `lesson`, each from its
+    whole card and its `context` line (if it has one) to its result. No scene
+    waits for a viewer. The day goes on in a film: an act begins no earlier than
+    its `time` ("14:05"), and `later(minutes)` lets time pass within it
+    (`show/day-time.ts`), so the page dates what happens as the story tells it.
+    Live, both do nothing. While the next screen opens out of sight (`cut`), the
+    page goes on and the film waits (`unseen` in `show/state.ts`). The page marks a clip with the moments `begin` and `end`, and the
+    last word of a line with `said` (`show/state.ts`).
+  - *Its check*: `agent/e2e/agent-e2e.ts --brand=kira --chapters=kira-tag
+    --viewport=desktop` (`e2e/checks/kira.ts`).
+  - **Make a tutorial**: the figure shows each act, then the viewer does the
+    same with an example of their own
+    ([`agent/show/practice/`](agent/show/practice/)). All commands run from
+    `apps/web`.
+    1. *Decide the case*, one per act: what the viewer can do afterwards, the
+       example the figure shows, and a similar one for the viewer: the same
+       way through the app, another occasion. Two or three acts are enough.
+    2. *Scaffold it*:
+       `bun src/demo/scripts/new-tutorial.ts --id=<id> --world=<pack id>
+       --acts=<act>,<act>` ([`scripts/new-tutorial.ts`](scripts/new-tutorial.ts);
+       `--dry-run` only lists). It writes `agent/scripts/<id>.ts` (the show),
+       `<id>-practice.ts` (the viewer's tasks), `<id>-pictures.tsx` (one picture
+       per act, for its card and its tile) and `<id>.test.ts`, and registers the
+       chapter and its two texts. It plays at once, with a small example
+       that writes a task down. The world has to be one that a kit opens
+       (`kitIds` of its pack), and the example uses the screens of the Kira
+       world, today the only one. A bad or taken id and another world end it
+       with exit 2, a missing anchor with exit 3, and nothing is written.
+    3. *Write the lines* at every `Fill in:`
+       (`grep -n "Fill in" src/demo/agent/scripts/<id>*`), and delete the
+       comment; then both texts in `en/demo.ts` and `de.ts`. The figure says
+       "Du", the interface "Sie". A line has at most 74 characters and 15
+       words, a task's `ask` 62 and 15, a hint 68 characters. An act is shown
+       in 8 to 50 seconds, the overview takes less than 60. One to three tasks
+       per act, each with a hint for every place on the way, the steps with
+       which the figure does it (none for a decision or for sending), and an
+       end that is a result in the app, never the press. If a step fails all
+       the same, the tutorial goes back to its tiles and says so there. The
+       hints go from the last place to the first: the ring goes around the
+       first one in the list that is on screen, and the button that opened a
+       dialog still is. Another way is no mistake, and nothing is promised
+       ([`show/core/quality.ts`](agent/show/core/quality.ts)).
+       A hint with `when` answers what does not help: it comes first in the
+       list and appears unasked. An `early` end is for who got there without
+       the task before, which then is not ticked. `card` is the line on the
+       card before the try, where it differs from the act.
+    4. *Check it*: `bunx vitest run --project demo
+       src/demo/agent/scripts/<id>.test.ts src/demo/agent/runtime/tour-link.test.ts`,
+       then play it as a viewer does, on the static build of [Run it](#run-it)
+       (`bun run demo:pages`, then in a second terminal
+       `node ../../scripts/demo-pages/serve.mjs ../../site
+       --base=/macro-offline-demo/ --port=4173`):
+       `bun src/demo/scripts/play-tutorial.ts --show=<id> --by=hand`
+       ([`scripts/play-tutorial.ts`](scripts/play-tutorial.ts); the Kira world
+       only). It and the next step's script look at that address; `--url` names
+       another. The test reads the texts, only this run sees the app.
+    5. *Give it a voice*, if it should have one:
+       `bun src/demo/scripts/record-show.ts --script-only --show=<id>
+       --locale=<de|en> --out=<lines>.json`, one `<line id>.wav` per line in a
+       folder, then `bun src/demo/scripts/pack-show-voice.ts --show=<id>
+       --locale=<de|en> --lines=<lines>.json --sounds=<folder>`.
+    6. *Hand it out*. A link:
+       `?demo-tools&demo-start=signed-in&demo-brand=<kit>&demo-tour=<id>&demo-tour-mode=lernen`,
+       with `&demo-tour-act=<act>` for one act; the kit has to belong to the
+       world. The first tutorial of a world in `AGENT_CHAPTERS` is also the
+       one the help menu, the start dialog and the request "Beispiele" open; a
+       second one in the same world is reached by its link only.
+       Films of what the figure shows, without the viewer's part, from the same
+       served build: `bun src/demo/scripts/record-show.ts --tutorial --show=<id>
+       --out=<folder>` ([`scripts/record-show.ts`](scripts/record-show.ts); it
+       opens the Kira world, `--param=demo-brand=<kit>` another).
+       The folder then holds `ueberblick.mp4` (every case on its card, then the
+       board to be read), a clip per act that stands on its own
+       (`01-<act>.mp4`, `02-<act>.mp4`, …), `film.mp4` (the whole show) and
+       `texte.json` (the lines of every film with their start and end in
+       seconds, for subtitles and a voice). An act gets a clip when it has a
+       `lesson`.
 - **How the cursor moves and looks** (`fx/motion.ts`, `fx/human.ts`,
   `fx/pose.ts`, `runtime/hands.ts`, `ui/cursor.tsx`, `ui/agent.css`): a
   rounded arrow in the accent colour with the app's control shadow, and a
@@ -1702,8 +1906,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   usual pace every pause is 1.45 times the quick rhythm (about 15 characters
   a second at 1x). A `type` step with `pace: 'calm'` (or every step passed
   through `calmly()`) types slower still (every pause 2.25 times longer, a
-  thought before about every third word) and never slips. Both paces follow
-  the speed; the intro card estimates them with `expectedTypingMs`.
+  thought before about every third word) and never slips. `pace: 'quick'`
+  types a word that opens a menu in one go, so its whole list does not flash
+  by first, and `pace: 'swift'` writes a sentence in a show in less than half
+  the time. All paces follow the speed; the intro card estimates them with `expectedTypingMs`.
 - **Small mistakes**, seeded per chapter or command (`agent.motion({ seed })`,
   default 2027: the same run plays the same way): now and then the pointer
   lands beside a small target or at the end of a long flight, rests, and
@@ -1783,8 +1989,20 @@ entry point must do the same or check `DEMO_TOOLS`.
   puts away the next routine mail it finds. Requests in the panel ("create
   an event …") create what was asked every time.
 - **Entry points** (all only with `?demo-tools`): the start dialog's guided
-  option, the demo controls, the rail's help menu, the More menu on phones,
-  and `requestDemoShell('agent')`.
+  options, the demo controls, the rail's help menu, the More menu on phones, and
+  `requestDemoShell('agent')`.
+- **Entries to a tutorial** (`?demo-tools`, desktop, in a world that has one):
+  "Beispiele ansehen und ausprobieren" / "See examples and try them" is the
+  first item of the help menu and the first, preselected choice in the start
+  dialog. A request such as "Zeig mir Beispiele" or "Show me examples" does the
+  same through the command `start-chapter` (chapter `examples`). All of them run
+  `runChapter(id, { learn: true })` and open the overview; the bar's "Again"
+  repeats the tutorial, not the show. `lessonChapter(touch)`
+  (`agent/scripts/index.ts`) decides which chapter that is: the first offered
+  one with a `lesson`. The page reads it as `agent.lesson()`; the help menu,
+  which must not load the scripts, reads `demoLessonOffered()`
+  (`settings/access.ts`) and asks with `requestDemoShell('lesson')`. In a world
+  without a tutorial the request "Beispiele" starts the tour.
 - **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
   presents itself as the brand's house AI, "KI in Ausbildung" / "AI intern":
   Kira under the four Kira kits (`kira`, `kira-editorial`, `kira-sculptural`,
@@ -1802,7 +2020,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   no longer answers to "kira". Three chapters play the intern at work (`fintaro-angebot`,
   `fintaro-postfach`, `fintaro-termin`: prepared offer text, putting routine
   mail away, booking in the calendar), all with prepared answers and no
-  model. Routine mail is a single notice that waits for no reply and is not
+  model; the Kira brand's world leaves them out (`omits`). Routine mail is a single notice that waits for no reply and is not
   from a customer (the seeded inbox has no Noise). Phones play the inbox
   chapter only: the offer and the booking drive the desktop's reply composer
   and calendar dialog. The chapter `gesamter-ablauf` ("{{name}} spielt den
@@ -2225,6 +2443,24 @@ dialogue begins on the first read, and the app places lines relative to
 timestamps are offset by that gap (e.g. 26:14:03 instead of about 8 minutes
 in); a fresh world or `?demo-reset` is unaffected.
 
+## Agent approvals (`handlers/channels-calls-notifications/agent-approvals.ts`)
+
+An agent's yes/no question before a risky action is an `agent_requested`
+activity in a channel plus a row in `comms_agent_approvals`. The app's own card
+(`features/agent-requests`) reads `GET /agent-requests/approvals/:id` and
+answers with `POST …/approve` or `…/decline`; the SyncLogin pages answer the
+same row through `answerApproval`, so either side shows the other's decision.
+A row's `followUp` makes an answer visible: the agent writes in the channel,
+and the open point of a mail draft gets its answer (or, when
+declined or taken back, the sentence in `followUp.draft.declined`, which
+promises nothing and can be sent), also in the
+composer's own copy on the device (`handlers/email/device-draft.ts`). While
+SyncLogin's emergency stop is on (`synclogin/emergency.ts`), an open approval
+waits. Only the Kira
+world seeds one (`seed/kira-day/approval.ts`); the card's picture comes from
+`assets/documents-editors/source/freigabe.cjs`. Test:
+`bunx vitest run --project demo src/demo/handlers/channels-calls-notifications/agent-approvals.test.ts`.
+
 ## Calling the agent (`agent/call/`, `handlers/channels-calls-notifications/call-agents.ts`)
 
 The brand's agent persona (`agent/persona/persona.ts`) has an agent account
@@ -2362,7 +2598,7 @@ tools-only phone participants below. Every number is a fictional 555 number.
   ("Anruf mit …"/"Call with …") with the viewer as participant, the caller as
   a guest with a phone number, a DE/EN transcript and Dialpad's recap with
   action items as the summary; the record's `source.provider` is `dialpad`,
-  so the call detail shows the Dialpad badge. A CRM contact lists a number it
+  so the call detail shows the Dialpad badge (*Phone* under a Kira kit). A CRM contact lists a number it
   called from as a `call` number (`crm/phones.ts`, `GET/PUT
   /crm/contacts/:id/phones`, saved lists in kv `crm:contact-phones`). A
   record's Calls list shows them, as it shows every call: the demo does not
@@ -2730,8 +2966,7 @@ page, navigation, AI, integrations and the demo layer (offered only with
 Passwords and Activity hidden; Agents, Drive and every area a dashboard block
 counts stay) and `synclogin` (SyncLogin as its own product: every module and
 the part `macro-settings`, the settings that are Macro's alone, hidden;
-Account, SyncLogin, Approvals, Integrations, Machines, the MCP server and API
-keys stay. Machines and the MCP server stay through `keepsSettingsTabs` on
+Account, SyncLogin, Integrations, Machines, the MCP server and API keys stay. Machines and the MCP server stay through `keepsSettingsTabs` on
 `macro-settings`, although the hidden Agents module lists them. It needs
 `?demo-tools`, which turns SyncLogin on:
 `?demo-tools&demo-preset=synclogin#/settings/synclogin`). `choice.ts` parses, stores and links the choice; `state.ts` is the
@@ -2753,6 +2988,11 @@ running page's signal; app code reads it through one accessor per kind in
   middleware, and a live switch leaves its route), its WebMCP tools and its
   live agent chapters and commands are not offered. Nothing is covered with
   CSS.
+- **Parts set aside**: while a show has the stage (`agent/show/stage.ts`),
+  `setPartsAside(ids)` in `access.ts` hides some parts on top of the visitor's
+  choice (the model picker and Macro's videos) and returns the function that
+  gives them back. It lasts for that show only: the stored choice, the
+  switches and every link keep what the visitor set.
 - **Opt-in parts**: a part with `shownByDefault: false` adds what the
   original lacks and starts off; the stored list then names it while it is
   on (`partShownIn`, `withPartShown`), and a link writes it as `demo-show`.
@@ -3000,6 +3240,29 @@ with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded
 and every image in view complete;
 scaled in the browser to 720 px (desktop) or 390 px (phone) wide and written
 as `<card>.<device>.<locale>.webp` with a merged `manifest.json`.
+`bun src/demo/scripts/record-show.ts --show=<chapter id> --out=<film>.mp4
+[--url=<url>] [--voice=<sheet>.json] [--acts=<id>,…] [--resume]
+[--from=<s>] [--to=<s>] [--tutorial]` films a show (`agent/show/`) from a served static
+build (`demo-film` in the page's address) at 1080p and 30 frames a second. The
+page runs on the film's clock (`record-show/page/`: timers, dates, animation
+frames, CSS and Web animations), which stands still while a frame is drawn,
+so the film is even on a slow machine. Every act becomes a part in
+`<film>.parts/`, a whole run joins them; several processes can film different
+`--acts` for one `--out`, then `--join`. `--script-only` writes the lines to be
+spoken. `<film>.timeline.json` beside each film holds the frames and seconds
+of acts, lines and moments for the sound. A line there has its text, its first
+frame, and its start and end in seconds.
+`--tutorial` with a folder as `--out` films everything a tutorial is handed out
+as: the clips straight into the folder, the show's acts into `film.parts/`, and
+`texte.json` from the timelines that lie there. `--acts=<id>,…` films only these
+again, as a clip and as a part (`ueberblick` is one of them); `film.mp4` is
+joined once all its parts are there. `--resume` keeps what is complete,
+`--join` only joins and writes `texte.json`, and `--script-only` (with a file as
+`--out`) writes the lines of the clips, too. `--from` and `--to` do not go with
+it. A show without a tutorial, or a build older than the clips, is refused.
+It needs ffmpeg and Playwright's
+headless shell on Linux. Tests:
+`bunx vitest run --project demo src/demo/scripts/record-show`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 `bun run demo:e2e <url> [--suite=pages,crawl,journeys] [--locale=de|en]
@@ -3040,6 +3303,7 @@ steps under `pageCrashes`.
 | `vite.base.ts`, `tsconfig.json` | `@app/demo-install` alias (`install.ts` / `noop.ts`); demo HTML plugin (CSP, no gateway preconnect). |
 | `vite.base.ts`, `src/vite-env.d.ts` | Demo builds only: `VITE_DEMO_BASE` (the base, `./` for static hosts; default `/app`), `VITE_DEMO_SOURCEMAP=false`, `VITE_DEMO_MODELS_URL`. |
 | `src/vite-env.d.ts`, `.env.demo` | `VITE_DEMO_MODE`; the demo build's env. |
+| `index.html` | The boot shell's script, demo builds only: the workspace shell's ground (`features/workspace-shell/request.ts`), no Macro mark under a link that names a brand (`?demo-brand`), and the wide sidebar's 256px held (`data-sidebar`) instead of the rail's 56px unless the sidebar is folded, so the content does not move once the app draws. `studio/engine/boot.ts` settles the width after a link's parameters. |
 | `src/lib/core/constant/servers.ts` | Demo hosts for every service and the sync service. |
 | `src/lib/core/constant/featureFlags.ts` | `defineFlag` takes its value from `flags.ts`. |
 | `src/lib/analytics/analytics.ts`, `src/observability/browser.ts` | No analytics providers, no telemetry export. |
@@ -3050,13 +3314,16 @@ steps under `pageCrashes`.
 | `package.json` | `demo:openapi` regenerates `generated/openapi-index.json`. |
 | `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`); every `t()` message, the sign-in page's included. |
 | `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |
+| `vite.base.ts` | Demo builds only: `demoLayoutSize()` (`vite-plugin.ts`) puts `agent/show/layout-size.ts` in the place of `@solid-primitives/resize-observer`. It passes everything on; only while a show has the stage does `createElementSize` read an element's layout size instead of its painted box, which the moved and enlarged page would falsify. |
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. With `?meeting-live` it renders only the Meeting Live page instead (`meeting-live/`, [URL parameters](#url-parameters-read-before-the-hash)). |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
 | `src/features/auth/views/auth-view.tsx`, `src/features/auth/components/login-picker.tsx` | Behind `enableDemoSyncLogin` (`ENABLE_DEMO_SYNCLOGIN`, on only with `?demo-tools`): **Continue with SyncLogin** above Google, which then turns outlined, and the simulated SyncLogin steps (`synclogin/login-flow.tsx`) in the same sign-in card. Flag off, the original picker renders. |
-| `src/lib/core/constant/SettingsState.tsx`, `settingsTabsConfig.tsx`, `src/features/settings/SettingsTabContent.tsx` | Settings tabs **SyncLogin** (`synclogin/settings-page.tsx`) and **Approvals** (`synclogin/approvals/approvals-page.tsx`, slug `synclogin-approvals`) under Personal, available only while `enableDemoSyncLogin` is on. With the flag on, the MCP server tab is named **SyncLogin MCP** (`MCP_SERVER_TAB_ITEM`); off, its label is the original. |
+| `src/lib/core/constant/SettingsState.tsx`, `settingsTabsConfig.tsx`, `src/features/settings/SettingsTabContent.tsx` | Settings tab **SyncLogin** (`synclogin/settings-page.tsx`) under Personal, available only while `enableDemoSyncLogin` is on. With the flag on, the MCP server tab is named **SyncLogin MCP** (`MCP_SERVER_TAB_ITEM`); off, its label is the original. |
+| `src/features/agent-requests/`, `src/features/channel/SystemActivity.tsx`, `core/system-activity.ts`, `queries/system-activity.ts`, `src/features/agent-cards/components/kit/card.tsx` | The product's approval card in the channel timeline (activity `agent_requested`), taken over from upstream with its approval kind only. No `DEMO_MODE` guard: a channel without such an activity renders as before. The one addition is **Open in SyncLogin** with the request's code (`context.details`), there only with `?demo-tools`. |
 | `src/features/settings/Agent.tsx` | With `enableDemoSyncLogin` on, the MCP server page is titled **SyncLogin MCP server** and its title, description and section heading are translated; off, the original English text renders. |
+| `src/features/settings/connections/integrations-view.tsx` | Behind `enableDemoSyncLogin`: **+ SyncLogin** beside Add custom, with the dialog `synclogin/connect/connect-dialog.tsx`. Flag off, the original page renders. |
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
@@ -3079,11 +3346,14 @@ steps under `pageCrashes`.
 | `src/routes/routes.ts` | Only under `DEMO_MODE && DEMO_TOOLS`, `LEGACY_TYPES_OPEN_TO_AGENTS` gains `artifact`, so the agent can open a dashboard it built (`artifact/<id>`). Without the tools: Macro's list. |
 | `src/demo/handlers/ai-agents-routines-search/index.ts` | The dashboard chat provider (`DASHBOARD_PROVIDER`, `ai/dashboard.ts`: the builder's explicit commands in a native agent session) registers only with `?demo-tools`; without them the other offline providers answer. |
 | `src/features/block-artifact/artifact-block.tsx`, `views/artifact-frame-view.tsx` | With `?demo-tools` an artifact's header carries the dashboard publish button and its frame the records overlay (`my-dashboards/publish.tsx`, `records.tsx`). `DEMO_MODE` alone: a `file:` page renders the offline snapshot through `srcdoc`, which only makes the original viewer work offline. |
+| `src/features/block-call/component/CallRecording/CallRecordingTitle.tsx`, `CallRecordingBody.tsx`, `CallSourceBadge.tsx`, `CallTranscript.tsx`, `transcript-text.ts` | Under a Kira kit (`dayCallPage`, `seed/kira-day/call-page.ts`) an imported call's badge reads *Phone* instead of the provider, the transcript offers *Copy transcript* (speaker, time and text), and the example day's call says that everyone agreed to the written record. Every other world and build keeps Macro's page. |
+| `src/features/block-agent/ui/SessionMark.tsx` | An agent session's headers show the kit's own mark in the Kira kits (`bootHousePersona`), where the assistant is Kira, and the logo of the model's maker everywhere else. |
+| `src/features/suggestions/draft-origin.tsx`, `components/draft-origin-bar.tsx` | The bar under a drafted reply names the kit's own AI (*Drafted by Kira*, `bootHousePersona`) instead of Macro, and leaves out the source links the product shows. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
 | `src/components/app/sidebar-next/sidebar-rail.tsx` (expand button) | Demo builds lazily wrap the expand button's icon in `studio/rail-brand.tsx`: with a kit applied and the `workspace` logo variant it shows the kit's mark (`BrandMark`: its icon file, else its monogram) sized `--rail-button-size` minus 0.75rem, and the sidebar icon on hover or keyboard focus, in the same slot, so the rail's fit count does not change. Original Macro and `classic`: only the icon. |
 | `src/components/app/sidebar-next/recents-section.tsx` | With the flag `demo-compact-recents` (on in every demo) Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only") and the section hides while it has no rows and the filter is off (`recents-visibility.ts`), including while its query loads. Flag off: Macro's header with the "Unread only" switch, always shown. |
 | `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |
-| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent. |
+| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent and, in a world with a show, its tutorial (`demoLessonOffered`). |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 | `src/lib/core/hotkey/hotkeys.ts` | `shouldIgnoreKeyEvent` also lets through a key event the live agent marked as its own (`agent-keys.ts`), only with `DEMO_MODE` and `DEMO_TOOLS`, so the agent can press the app's real shortcuts. |
 | `src/lib/core/hotkey/types.ts`, `src/lib/core/hotkey/hotkeys.ts`, `src/lib/core/hotkey/getCommands.ts` | Not a `DEMO_MODE` guard: an optional `sheetHidden` on a hotkey command keeps it out of the shortcut sheet (`getShortcutSheet`), which lists hidden keys too. Only the demo's Alt+Shift+D (`ui/launcher-hotkey.ts`) sets it, so the plain demo's Keyboard shortcuts dialog matches Macro main. |
@@ -3107,6 +3377,10 @@ steps under `pageCrashes`.
 | `src/features/agents-view/model-selector.tsx`, `src/features/dictation/availability.ts`, `src/features/chat/ChatWithAgentButton.tsx` | The model picker, voice input and Chat with Agent buttons follow `model-picker`, `voice-input` and `ai-entries`. |
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 | `src/features/email-view/components/EmailList.tsx` | Behind the feature flag `enable-upstream-preview-ports` (`enableUpstreamPreviewPorts`, `featureFlags.ts`), which `DEMO_FLAG_OVERRIDES` (`flags.ts`) ties to `DEMO_TOOLS`: beside the reading pane, E marks the hovered row done, as its hover Done button does, never the open thread. Flag off (the plain URL and the real app): macro main's behaviour. |
+| `src/features/email-thread/draft-reply-adapter.tsx` | Draft reply's footer names the kit's own AI as the author, and Draft reply stays enabled without a connection, since the demo answers in the page. |
+| `src/features/email-thread/` (rest of Draft reply), `src/lib/core/constant/featureFlags.ts` (`enableEmailDraftReply`) | Not a demo patch: Mail's Draft reply and its in-place Rewrite, taken from upstream. Flag off (the plain URL and the real app without PostHog): the reply row is as before. |
+| `src/features/block-email/component/useEmailThreadTools.tsx`, `views/email-thread-parts.tsx` | Not demo-specific: *Exclude thread from CRM* is in the thread menus only; the desktop header has no icon for it. |
+| `src/features/{agents-view,block-agent,block-call,block-email,block-md,channel,email-compose,email-message,meetings,task-composer,tasks-view}/`, `src/features/settings/{TeamGeneral,SettingsTabContent}.tsx`, `src/lib/core/{comments,component,messages,util}/`, `src/lib/i18n/locales/{en,de}/` | Not a demo patch: the text of these screens goes through `t()` (namespaces `agentChat`, `channelView`, `coreUi`, `dateLabels`, `docEditor`, `emailCompose`, `emailMessage`, `itemNouns`, `meetingsUi`, `settingsTeam`), with a German translation. Demo code that finds a control by its label builds the label with `t()` too. |
 | `src/features/drive-view/drive-redesign-create-menu.tsx` | Behind `enable-upstream-preview-ports`: Drive's create menu is wide, with single-line items (`CreateMenuItem` `singleLine`). Flag off: macro main's menu. |
 | `src/features/agents-view/components/AgentSessionPane.tsx` | Behind `enable-upstream-preview-ports`: on a wide touch pane, where the session list stays beside the inline preview (`useInlinePreviewLayout`) and there is no Back button, the phone dock stays. Flag off: macro main's behaviour. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
@@ -3131,24 +3405,32 @@ shortcut profiles (`enable-hotkey-profiles`, on only in dev builds of
 production: Settings → Shortcuts' profile section) and
 `enable-upstream-preview-ports` (Mail's E on the hovered row, Drive's wide
 create menu, the phone dock beside an agent session's inline preview; App
-patches). They are read once per page; switching the tools needs a reload.
+patches). So does Mail's Draft reply with its in-place Rewrite
+(`enable-email-draft-reply`, a product feature this repository takes from
+upstream; the demo writes the text itself). They are read once per page;
+switching the tools needs a reload.
 
 SyncLogin (`synclogin/`, `ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS`) shows only with
 `?demo-tools`: a sign-in choice in Macro's own card (the known account, a
 passkey prompt, company sign-in, what Macro receives) and Settings → SyncLogin
-(sign-in methods with a security key, the security levels, apps with access,
-agent approvals, devices, your data). The security levels are a ladder
-(`synclogin/approvals/ladder.ts`): L1 Quick confirms with a tap, L2 Standard
-and L3 Critical with a press held down (`HoldButton`), and each level asks for
-the method picked there (button, email link, passkey, Face ID, passkey and Face
-ID, security key). Settings → Approvals lists what the agents wait for, most
-urgent first (priority P1–P5, then level, then age), each in its form: a
-payment, a contract with its signers, a call with its recording and transcript,
-a PDF offer, a meeting, an email. Approving runs the level's gesture and, for
-any method beyond a tap, a simulated check; every decision lands in the
-history (who, what, when, where, how). With the tools on, the MCP server tab
+(what waits for approval, sign-in methods with a security key, apps with
+access, devices, your data). `#/demo-synclogin/requests` lists what the agents
+ask for and `#/demo-synclogin/approve/<id>` is one request's page
+(`synclogin/requests/`): the parts and their order are SyncLogin's own (who
+asks for what, the agent's statement, the risk, the code to compare, approve
+once or for a time, who decided and when, take it back), the look is the
+brand's. At its end the person can block the asking agent alone (`blockAgent`
+in `requests/live.ts`, for this page load): its open requests are declined and
+its running approvals end. The list differs on
+purpose: what runs out first comes first, and settled requests stay below.
+Both answer the row the channel's card shows
+([Agent approvals](#agent-approvals-handlerschannels-calls-notificationsagent-approvalsts));
+a brand without a request of its own gets two samples when SyncLogin opens.
+With the tools on, the MCP server tab
 is **SyncLogin MCP**, and the preset `synclogin` shows SyncLogin as its own
-product.
+product. Settings → Integrations offers **+ SyncLogin** (`synclogin/connect/`):
+the company's domain, a preview, then a connected row. Only the team's own
+`.example` domain is set up; the check and the connection stay in the page.
 Every step is simulated and labelled **Demo · simulated**; allowing signs in
 the demo user through the demo's passwordless routes. The consent step shows
 on every SyncLogin sign-in so it can be presented; settings changes live in
@@ -3219,12 +3501,11 @@ walks through it (desktop only).
   next load (the cast is read once per boot); the page keeps the previous
   cast until then.
 
-- Macro's channel and call surfaces are not translated yet (main shows
-  them in English too): in a German demo the composer placeholder „Type @ to
-  share with …“, the „Today - New“ divider, „… started a call“ and the
-  Messages / Attachments / Calls tabs stay English. Drive's "This image
-  couldn’t be displayed." is the same. The i18n rule translates such a
-  surface whole, so the demo leaves them to Macro.
+- Some of Macro's own surfaces are not translated yet, so they stay English
+  in a German demo: Drive's "This image couldn’t be displayed.", creating a
+  channel, a channel's bots, the meeting page, version history, the saved
+  views of Tasks, the date picker and the GIF and equation menus. The i18n
+  rule translates such a surface whole.
 - On a phone, desktop Drive addresses (`#/drive/image/<id>`,
   `#/drive/code/<id>`) opened directly show "couldn’t be displayed"; the
   phone's own routes (`#/image/…`, `#/code/…`) work. The phone has no

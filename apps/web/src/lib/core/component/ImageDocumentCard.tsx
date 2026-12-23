@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import { useSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
@@ -32,8 +33,8 @@ export function ImageDocumentPreviewStatus(props: {
       </Show>
       <span>
         {props.failed
-          ? 'Preview unavailable'
-          : (props.label ?? 'Preparing preview')}
+          ? t('coreUi.previewUnavailable')
+          : (props.label ?? t('coreUi.preparingPreview'))}
       </span>
     </div>
   );
@@ -68,7 +69,7 @@ export function ImageDocumentCard(props: {
   return (
     <button
       type="button"
-      aria-label={`Open ${props.fileName} in a new split`}
+      aria-label={t('coreUi.openImage', { name: props.fileName })}
       class="block w-fit max-w-full overflow-hidden rounded-xl border border-edge-muted text-left hover:border-accent hover-transition-border focus-visible:outline-2 focus-visible:outline-accent"
       {...open}
     >

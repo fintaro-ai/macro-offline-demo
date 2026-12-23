@@ -1,4 +1,5 @@
 import type { SoupGroupHeaderRow } from '@app/features/soup';
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { isMobile } from '@core/mobile/isMobile';
@@ -79,7 +80,7 @@ export function TaskGroupHeader(props: {
     unnamedProjectId() ? 'INITIATIVE' : undefined
   );
   const label = createMemo(() => {
-    if (!props.row.groupId) return props.row.label || 'Not set';
+    if (!props.row.groupId) return props.row.label || t('docEditor.notSet');
 
     if (props.groupBy === 'status' || props.groupBy === 'priority') {
       return getPropertyOptionLabel(props.row.groupId) ?? props.row.label;

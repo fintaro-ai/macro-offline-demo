@@ -21,7 +21,7 @@ export function TasksMobileControls(props: {
     scopeId: panel.splitHotkeyScope,
     enabled: panel.isPanelActive,
     search: {
-      description: 'Search tasks',
+      description: t('docEditor.searchTasks'),
       run: () => {
         focusSearch?.();
         return true;

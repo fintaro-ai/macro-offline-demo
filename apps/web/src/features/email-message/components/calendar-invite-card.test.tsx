@@ -1,3 +1,4 @@
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +19,7 @@ vi.mock('@ui', async () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  setInterfaceLanguage('en');
 });
 const resolved: InvitationResolution = {
   kind: 'resolved',
@@ -76,6 +78,23 @@ describe('native invitation card', () => {
     expect(document.activeElement).toBe(maybe);
     expect(yes.checked).toBe(true);
     expect(screen.getByRole('status').textContent).toContain('try again');
+  });
+  it('answers the calendar with the same values in German', async () => {
+    setInterfaceLanguage('de');
+    await interfaceLanguageReady(5_000);
+    const respond = vi.fn();
+    render(() => (
+      <CalendarInviteCard
+        invitation={invitationFixture}
+        actions={{ resolution: resolved, respond }}
+      />
+    ));
+    const answer = (name: string) =>
+      screen.getByRole('radio', { name }) as HTMLInputElement;
+    expect(answer('Ja').checked).toBe(true);
+    fireEvent.click(answer('Vielleicht'));
+    fireEvent.click(answer('Nein'));
+    expect(respond.mock.calls).toEqual([['tentative'], ['declined']]);
   });
   it.each(['cancelled', 'reply', 'counter'] as const)(
     'never offers RSVP or Join for %s',

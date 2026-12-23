@@ -1,0 +1,289 @@
+/* The pictures on a show's cards (`pieces.tsx`). Sizes are in the picture's
+   own `em`, so a picture grows with the window. */
+
+.demo-pic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  color: var(--color-ink);
+  font-size: calc(17 * var(--show-unit));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.demo-pic-piece {
+  position: relative;
+  animation: demo-pic-rise 520ms cubic-bezier(0.2, 1.15, 0.35, 1) both;
+  animation-delay: calc(520ms + var(--at) * 190ms);
+}
+
+.demo-pic-piece[data-enter="pop"] {
+  animation-name: demo-pic-pop;
+}
+
+.demo-pic-piece[data-enter="left"] {
+  animation-name: demo-pic-left;
+}
+
+.demo-pic-piece[data-enter="right"] {
+  animation-name: demo-pic-right;
+}
+
+.demo-pic-piece[data-enter="draw"] {
+  animation-name: demo-pic-draw;
+  transform-origin: 0 50%;
+}
+
+@keyframes demo-pic-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.4em) scale(0.94);
+  }
+}
+
+@keyframes demo-pic-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes demo-pic-left {
+  from {
+    opacity: 0;
+    transform: translateX(-2.4em) rotate(-5deg);
+  }
+}
+
+@keyframes demo-pic-right {
+  from {
+    opacity: 0;
+    transform: translateX(2.4em) rotate(5deg);
+  }
+}
+
+@keyframes demo-pic-draw {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+/* --- sheets --- */
+
+.demo-pic-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62em;
+  border-radius: 0.9em;
+  padding: 0.95em 1.1em;
+  background: #fff;
+  box-shadow:
+    0 1.4em 2.6em -1.2em rgb(18 26 40 / 0.45),
+    0 0 0 1px rgb(18 26 40 / 0.07);
+  color: #272f3c;
+}
+
+.demo-pic-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding-bottom: 0.15em;
+  color: #6c7685;
+  font-size: 0.82em;
+}
+
+.demo-pic-head-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+}
+
+.demo-pic-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.demo-pic-row > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.demo-pic-scribble {
+  display: block;
+  height: 0.5em;
+  border-radius: 99px;
+  background: #dfe3e9;
+}
+
+.demo-pic-tick {
+  display: grid;
+  width: 1.4em;
+  height: 1.4em;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 99px;
+  background: #1f9d63;
+  color: #fff;
+  animation: demo-pic-pop 420ms cubic-bezier(0.2, 1.7, 0.35, 1) both;
+  animation-delay: calc(520ms + var(--at) * 190ms);
+}
+
+.demo-pic-number {
+  display: grid;
+  width: 1.5em;
+  height: 1.5em;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 99px;
+  background: #272f3c;
+  color: #fff;
+  font-size: 0.86em;
+}
+
+.demo-pic-box {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+  border: 2px solid #b8c0cc;
+  border-radius: 0.36em;
+}
+
+/* --- words on a ground --- */
+
+.demo-pic-tag-ground {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  border-radius: 99px;
+  padding: 0.32em 0.85em;
+  background: var(--show-light);
+  color: #272f3c;
+  white-space: nowrap;
+}
+
+.demo-pic-tag-ground[data-tone="done"] {
+  background: #1f9d63;
+  color: #fff;
+}
+
+.demo-pic-tag-ground[data-tone="quiet"] {
+  background: #e9ecf1;
+}
+
+.demo-pic-mark {
+  border-radius: 0.3em;
+  padding: 0.08em 0.34em;
+  background: color-mix(in oklab, var(--show-light) 46%, white);
+}
+
+/* --- icons on the way --- */
+
+.demo-pic-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.86em;
+}
+
+.demo-pic-tile {
+  display: grid;
+  width: 2.9em;
+  height: 2.9em;
+  place-items: center;
+  border-radius: 0.9em;
+  background: #fff;
+  box-shadow: 0 0.9em 1.8em -0.8em rgb(18 26 40 / 0.5);
+  color: #272f3c;
+}
+
+.demo-pic-tile[data-tone="light"] {
+  background: var(--show-light);
+}
+
+.demo-pic-tile[data-tone="done"] {
+  background: #1f9d63;
+  color: #fff;
+}
+
+/* Not yet its turn. */
+.demo-pic-later .demo-pic-tile {
+  opacity: 0.42;
+  scale: 0.84;
+}
+
+.demo-pic-count {
+  color: var(--color-ink);
+  font-family: var(--brand-font-heading, var(--font-sans));
+  font-size: 5.4em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.demo-show-card-dark .demo-pic-count,
+.demo-show-card-dark .demo-pic-stop {
+  color: #fff;
+}
+
+.demo-pic-way {
+  width: 2.6em;
+  height: 0.26em;
+  flex-shrink: 0;
+}
+
+.demo-pic-way > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--show-light);
+}
+
+.demo-pic-way::after {
+  position: absolute;
+  top: 50%;
+  right: -0.1em;
+  width: 0.62em;
+  height: 0.62em;
+  border-top: 0.26em solid var(--show-light);
+  border-right: 0.26em solid var(--show-light);
+  border-radius: 0.1em;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+/* --- a picture's own movements --- */
+
+/* On the tile inside the piece, whose own animation is its coming in: it
+   rings once it is there. */
+.demo-pic-ring .demo-pic-tile {
+  animation: demo-pic-ring 1300ms ease-out infinite;
+  animation-delay: calc(1040ms + var(--at) * 190ms);
+}
+
+@keyframes demo-pic-ring {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0deg);
+  }
+  8%,
+  24% {
+    transform: rotate(-9deg);
+  }
+  16%,
+  32% {
+    transform: rotate(9deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-pic-piece,
+  .demo-pic-tick,
+  .demo-pic-ring .demo-pic-tile {
+    animation: none;
+  }
+}

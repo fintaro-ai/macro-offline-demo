@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SidePanel } from '@components/app/side-panel';
 import { DocumentMention } from '@core/component/LexicalMarkdown/component/decorator/DocumentMention';
 import { toast } from '@core/component/Toast/Toast';
@@ -28,10 +29,10 @@ export function TaskDuplicateMatchPill() {
               'hover:bg-failure/15 focus-visible:bg-failure/15 focus-visible:ring-failure/60',
               open() && 'bg-failure/15'
             )}
-            title="Possible duplicate tasks"
+            title={t('docEditor.possibleDuplicates')}
           >
             <WarningIcon class="size-3 shrink-0" />
-            <span class="truncate">Possible duplicate</span>
+            <span class="truncate">{t('docEditor.possibleDuplicate')}</span>
             <CaretDownIcon class="size-3 shrink-0 text-current/70" />
           </Dropdown.Trigger>
           <Dropdown.Content class="max-w-[calc(100vw-24px)]">
@@ -51,7 +52,7 @@ export function TaskDuplicateMatchesSidePanelSection() {
       <Show when={matches.count() > 0}>
         <SidePanel.Section
           id="duplicates"
-          title="Duplicate Tasks"
+          title={t('docEditor.duplicateTasks')}
           defaultOpen
           order={60}
         >
@@ -82,12 +83,16 @@ function useTaskDuplicateMatches() {
         matchIds: matchesToDismiss.map((match) => match.id),
         otherDocumentIds: matchesToDismiss.map((match) => match.taskId),
       });
-      toast.success(plural ? 'Duplicates dismissed.' : 'Duplicate dismissed.');
+      toast.success(
+        plural
+          ? t('docEditor.duplicatesDismissed')
+          : t('docEditor.duplicateDismissed')
+      );
     } catch {
       toast.failure(
         plural
-          ? 'Could not dismiss duplicates.'
-          : 'Could not dismiss duplicate.'
+          ? t('docEditor.dismissDuplicatesFailed')
+          : t('docEditor.dismissDuplicateFailed')
       );
     }
   };
@@ -151,7 +156,7 @@ function TaskDuplicateMention(props: { match: TaskDuplicate }) {
       <DocumentMention
         key={props.match.id}
         documentId={props.match.taskId}
-        documentName={props.match.taskName || 'Untitled task'}
+        documentName={props.match.taskName || t('docEditor.untitledTask')}
         blockName="task"
         theme={{}}
       />
@@ -167,7 +172,7 @@ function DismissDuplicateButton(props: { onDismiss: () => void }) {
       class="shrink-0"
       onClick={props.onDismiss}
     >
-      Dismiss
+      {t('docEditor.dismiss')}
     </Button>
   );
 }
@@ -180,7 +185,7 @@ function DismissAllButton(props: { onDismissAll: () => void }) {
       class="mt-1 w-fit"
       onClick={props.onDismissAll}
     >
-      Dismiss all
+      {t('docEditor.dismissAll')}
     </Button>
   );
 }

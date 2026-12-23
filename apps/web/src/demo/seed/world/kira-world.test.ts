@@ -77,7 +77,9 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
         members.filter((member) => member.user_id === person.userId)
       ).toHaveLength(1);
     }
-    expect(Object.keys(world().tables.people ?? {})).toHaveLength(10);
+    expect(Object.keys(world().tables.people ?? {})).toHaveLength(
+      KIRA_PACK.people.length + 1
+    );
   });
 
   it('holds no word of the default cast: no name, surname, mailbox or organization', () => {
@@ -90,6 +92,24 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
       ).toBeNull();
     }
     expect(json).not.toMatch(/alpenblick/i);
+  });
+
+  it('does not mention Fintaro, the brand of the demo’s other house AI', () => {
+    expect(JSON.stringify(world())).not.toMatch(/fintaro/i);
+  });
+
+  it('gives the example customer the same eight branches everywhere, none started yet', () => {
+    const rewriter = createRewriter(KIRA_PACK, locale)!;
+    const bodies = Object.values(DOCUMENT_BODIES).map((module) =>
+      rewriter.text(module.default[locale])
+    );
+    const text = [JSON.stringify(world()), ...bodies].join('\n');
+    expect(text).toMatch(
+      locale === 'de' ? /8 Filialen, Wartung/ : /8 branches, maintenance/
+    );
+    expect(text).not.toMatch(
+      /\b(?:1\d|zwölf|twelve) (?:Filialen|branches|stores)|Pilotfiliale|pilot branch/i
+    );
   });
 
   it('holds no handle, ticket prefix, login or code of the default company', () => {
@@ -176,6 +196,8 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
       expect(text, path).not.toMatch(
         /alpenblick|Mariahilfer|Leopoldstraße|FN 512345|Grinzing|Heurig|wine tavern|\bCTO\b|Büro in München|Munich office|Vienna team|Team in Wien|Schneeberg/i
       );
+      // The brand's text swap leaves an editable document alone.
+      expect(text, path).not.toMatch(/fintaro|\bMacro\b/i);
       // The default company's towns: only a trade fair or a customer may name them.
       for (const line of text.split('\n')) {
         if (/Wien|Vienna|München|Munich|Graz/.test(line)) {

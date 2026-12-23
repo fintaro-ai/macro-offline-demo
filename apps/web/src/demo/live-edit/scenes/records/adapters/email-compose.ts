@@ -18,6 +18,7 @@
  * summary after its first character, so there its text is written at once, at
  * this op.
  */
+import { t } from '@app/lib/i18n';
 import { emailTables } from '../../../../handlers/email/model';
 import { emitRefreshEmail } from '../../../../handlers/email/ops';
 import { getDemoStore } from '../../../../store/current';
@@ -103,12 +104,14 @@ const realDeps: EmailComposeDeps = {
     [
       ...document.querySelectorAll<HTMLInputElement>('#email-compose-to-input'),
     ].find(visible),
-  subject: () =>
-    [
+  subject: () => {
+    const label = CSS.escape(t('emailCompose.subject'));
+    return [
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'input[aria-label="Subject"], textarea[aria-label="Subject"]'
+        `input[aria-label="${label}"], textarea[aria-label="${label}"]`
       ),
-    ].find(visible),
+    ].find(visible);
+  },
   body: () => editorRoots()[0],
 };
 

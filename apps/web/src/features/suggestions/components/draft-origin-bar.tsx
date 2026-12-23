@@ -2,7 +2,7 @@ import { t } from '@app/lib/i18n';
 import ArrowsClockwiseIcon from '@icon/system/regular/arrows-clockwise.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import { Button } from '@ui';
-import type { JSX } from 'solid-js';
+import { type JSX, Show } from 'solid-js';
 
 /**
  * The footer of a reply whose draft a session wrote: that it did, the items
@@ -10,6 +10,8 @@ import type { JSX } from 'solid-js';
  */
 export function DraftOriginBar(props: {
   children?: JSX.Element;
+  /** A demo kit's own AI, which signs with its name and lists no sources. */
+  author?: string;
   /** Rating the draft, before Rewrite. */
   feedback?: JSX.Element;
   onRewrite(): void;
@@ -24,24 +26,34 @@ export function DraftOriginBar(props: {
         aria-hidden="true"
       />
       <span class="shrink-0 text-violet-ink">
-        {t('suggestions.draftedByMacro')}
+        {props.author
+          ? t('demo.draftedByName', { name: props.author })
+          : t('suggestions.draftedByMacro')}
       </span>
-      <span class="shrink-0 text-ink-extra-muted">
-        {t('suggestions.draftedFromThread')}
-      </span>
-      <div class="flex min-w-0 flex-1 items-center gap-3 text-ink-muted">
-        {props.children}
+      <Show when={!props.author}>
+        <span class="shrink-0 text-ink-extra-muted">
+          {t('suggestions.draftedFromThread')}
+        </span>
+        <div class="flex min-w-0 flex-1 items-center gap-3 text-ink-muted">
+          {props.children}
+        </div>
+      </Show>
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        {props.feedback}
+        <Button
+          variant="ghost"
+          size="sm"
+          tooltip={
+            props.author
+              ? t('demo.rewriteDraftWithName', { name: props.author })
+              : t('suggestions.rewriteDraftHint')
+          }
+          onClick={props.onRewrite}
+        >
+          <ArrowsClockwiseIcon class="size-3.5" />
+          {t('suggestions.rewriteDraft')}
+        </Button>
       </div>
-      {props.feedback}
-      <Button
-        variant="ghost"
-        size="sm"
-        tooltip={t('suggestions.rewriteDraftHint')}
-        onClick={props.onRewrite}
-      >
-        <ArrowsClockwiseIcon class="size-3.5" />
-        {t('suggestions.rewriteDraft')}
-      </Button>
     </div>
   );
 }

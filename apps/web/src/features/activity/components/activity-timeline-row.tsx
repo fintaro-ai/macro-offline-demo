@@ -1,25 +1,25 @@
-import {
-  formatCompactRelativeTimestamp,
-  formatDateAndTime,
-} from '@entity/utils/timestamp';
+import { formatDateAndTime } from '@entity/utils/timestamp';
 import type { PropertyDefinitionDomain } from '@property/types';
 import { cn } from '@ui';
 import { type JSX, Show } from 'solid-js';
 import type { EntityDisplay } from '../context/activity-context';
 import { entryHead, entrySize, type FeedEntry } from '../core/collapse-runs';
-import { describeActionForEntity, describeRun } from '../core/describe-action';
+import {
+  actorHelperVerb,
+  capitalize,
+  describeActionForEntity,
+  describePropertyChange,
+  describeRun,
+} from '../core/describe-action';
 import type { RailEnds } from '../core/feed-rows';
 import { ActionGlyph } from './action-glyph';
 import { ActionPhrase } from './action-phrase';
 import { ActorName } from './actor-name';
+import { compactAge } from './compact-age';
 import { EntityMention } from './entity-mention';
 import { PropertyChangeText } from './property-change';
 
 const NO_RAIL: RailEnds = { above: false, below: false };
-
-function capitalize(value: string): string {
-  return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
-}
 
 function Separator() {
   return (
@@ -31,16 +31,18 @@ function Separator() {
 
 /**
  * Glyph-rail activity line for a single event or a collapsed run. Reads
- * "<actor> <verb> [connector] <entity> [count] · <time>" on one line; long
- * content truncates. The glyph is a plain icon; `rail` says which connector
+ * "<actor> <verb> [connector] <entity> [count] · <time>" on one line, plus the
+ * helper verb and the closing verb of a language that has them ("Anna *hat*
+ * eine Nachricht in #general *gesendet*"); long content truncates. The glyph is a plain icon; `rail` says which connector
  * segments run from it toward the neighbouring rows, so the rows read as one
  * line with a gap around each glyph. Mentions and click-to-open handlers
  * arrive already resolved so this leaf stays presentational. `compact` is
- * the side panel's density.
+ * the side panel's density; `actorIsViewer` picks the helper verb.
  */
 export function ActivityTimelineRow(props: {
   entry: FeedEntry;
   actorName?: string;
+  actorIsViewer?: boolean;
   showActor?: boolean;
   compact?: boolean;
   rail?: RailEnds;
@@ -51,6 +53,8 @@ export function ActivityTimelineRow(props: {
 }) {
   const showActor = () => props.showActor !== false;
   const actorName = () => props.actorName ?? '';
+  const helperVerb = () =>
+    actorName() ? actorHelperVerb(props.actorIsViewer === true) : '';
   const rail = () => props.rail ?? NO_RAIL;
   const head = () => entryHead(props.entry);
   const described = () => describeRun(props.entry);
@@ -65,6 +69,12 @@ export function ActivityTimelineRow(props: {
   // folds it in instead ("made 5 edits").
   const countSuffix = () =>
     props.display || propertyChange() ? described().countLabel : undefined;
+  // Without a named entity the phrase already closes itself.
+  const ending = () => {
+    if (!props.display) return undefined;
+    const change = propertyChange();
+    return change ? describePropertyChange(change).ending : parts().ending;
+  };
 
   return (
     <div
@@ -121,6 +131,9 @@ export function ActivityTimelineRow(props: {
           <span class="shrink-0 font-medium text-ink">
             <ActorName name={actorName()} />
           </span>
+          <Show when={helperVerb()}>
+            {(verb) => <span class="shrink-0 text-ink-muted">{verb()}</span>}
+          </Show>
         </Show>
         {/* The sentence gives way in order: the entity name truncates to its
             icon, then the sentence clips at its right edge. The actor, the
@@ -147,23 +160,30 @@ export function ActivityTimelineRow(props: {
           >
             {(display) => (
               <>
-                <span class="shrink-0 text-ink-muted">
-                  <Show
-                    when={propertyChange()}
-                    fallback={
-                      showActor() ? parts().verb : capitalize(parts().verb)
-                    }
-                  >
-                    {(change) => (
+                <Show
+                  when={propertyChange()}
+                  fallback={
+                    <Show when={parts().verb}>
+                      {(verb) => (
+                        <span class="shrink-0 text-ink-muted">
+                          {showActor() ? verb() : capitalize(verb())}
+                        </span>
+                      )}
+                    </Show>
+                  }
+                >
+                  {(change) => (
+                    <span class="shrink-0 text-ink-muted">
                       <PropertyChangeText
                         action={change()}
                         definition={props.propertyDefinition}
                         valueLabel={props.propertyValueLabel}
                         capitalize={!showActor()}
+                        openEnded
                       />
-                    )}
-                  </Show>
-                </span>
+                    </span>
+                  )}
+                </Show>
                 <Show when={parts().connector}>
                   {(connector) => (
                     <span class="shrink-0 text-ink-muted">{connector()}</span>
@@ -181,12 +201,16 @@ export function ActivityTimelineRow(props: {
             )}
           </Show>
         </span>
-        <Show when={countSuffix()}>
+        <Show when={propertyChange() ? undefined : countSuffix()}>
+          {(label) => <span class="shrink-0 text-ink-muted">{label()}</span>}
+        </Show>
+        <Show when={ending()}>
+          {(verb) => <span class="shrink-0 text-ink-muted">{verb()}</span>}
+        </Show>
+        <Show when={propertyChange() ? countSuffix() : undefined}>
           {(label) => (
             <>
-              <Show when={propertyChange()}>
-                <Separator />
-              </Show>
+              <Separator />
               <span class="shrink-0 text-ink-muted">{label()}</span>
             </>
           )}
@@ -197,7 +221,7 @@ export function ActivityTimelineRow(props: {
             dateTime={head().occurredAt}
             title={formatDateAndTime(head().occurredAt)}
           >
-            {formatCompactRelativeTimestamp(head().occurredAt)}
+            {compactAge(head().occurredAt)}
           </time>
         </span>
       </div>

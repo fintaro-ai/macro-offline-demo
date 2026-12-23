@@ -39,7 +39,12 @@ import {
   commandAnswerSchema,
   readModelAnswer,
 } from '../core/model';
-import { type RunResult, type RunSnapshot, ScriptRunner } from '../core/runner';
+import {
+  type RunResult,
+  type RunSnapshot,
+  ScriptRunner,
+  type StepOutcome,
+} from '../core/runner';
 import {
   type AgentScene,
   type AgentScript,
@@ -57,8 +62,17 @@ import {
   DEFAULT_PERSONA,
   personaParams,
 } from '../persona/persona';
-import { chaptersFor, tourScenes } from '../scripts';
+import {
+  chaptersFor,
+  lessonChapter,
+  lessonScript,
+  tourScenes,
+} from '../scripts';
 import { areaChoices } from '../scripts/areas';
+import { caseBrokeOff } from '../show/practice/overview';
+import { CHOICE_ID } from '../show/practice/scene-ids';
+import { goOn, isPractising } from '../show/practice/turn';
+import { finishLine } from '../show/state';
 import { type Awaited, createDriver, type Driver } from './driver';
 import { unhover } from './events';
 import {
@@ -72,6 +86,7 @@ import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberAgentSpeed, rememberedAgentSpeed } from './speed';
 import { createStage, prefersReducedMotion, type Stage } from './stage';
 import { watchTakeover } from './takeover';
+import { setOpenLesson } from './tour-link';
 
 /** The cursor leaves a moment after the last step, so its end is seen. */
 const LEAVE_AFTER_MS = 1400;
@@ -81,8 +96,10 @@ const MAX_SUGGESTIONS = 4;
 const TAKEN_UP_MS = 120;
 /** Where the cursor lifts off to at a request: towards the middle of the page. */
 const LIFT_TO = { x: 0.5, y: 0.42 };
+/** The tutorial among the chapters a request can name. */
+const EXAMPLES = 'examples';
 
-export type AgentMode = 'tour' | 'chapter' | 'command';
+export type AgentMode = 'tour' | 'chapter' | 'lesson' | 'command';
 
 export type AgentAnswer = {
   text: string;
@@ -126,7 +143,14 @@ export type AgentViewState = {
   resumed: string | undefined;
 };
 
-export type RunOptions = { speed?: number; locale?: DemoLocale };
+export type RunOptions = {
+  speed?: number;
+  locale?: DemoLocale;
+  /** A show as a tutorial: to see and then to do (`../show/practice`). */
+  learn?: boolean;
+  /** The act of a show to begin with. */
+  act?: string;
+};
 
 /** How human the hands are, and what the last run played. */
 export type MotionReport = MotionSettings & {
@@ -138,6 +162,8 @@ export type LiveAgent = {
   state: AgentViewState;
   stage: Stage;
   chapters: () => { id: string; title: string; summary: string }[];
+  /** The chapter to run with `learn`, where this page has a tutorial. */
+  lesson: () => string | undefined;
   /** Example requests in the interface language. */
   suggestions: () => string[];
   runChapter: (chapterId: string, options?: RunOptions) => Promise<RunResult>;
@@ -172,6 +198,8 @@ export type LiveAgent = {
   next: () => void;
   previous: () => void;
   goToChapter: (chapterId: string) => void;
+  /** Goes on with this scene (`SceneInfo.id`), also from a held run. */
+  goToScene: (sceneId: string) => void;
   setSpeed: (speed: number) => void;
   stop: () => Promise<void>;
   /** Clears a finished run from the screen. */
@@ -286,21 +314,34 @@ export function createLiveAgent(options: {
     };
   };
 
+  const lesson = () => lessonChapter(isTouchDevice())?.id;
+
+  /** What requests call the tutorial; none where this page has none. */
+  const exampleChoices = (): Choice[] => {
+    if (!lesson()) return [];
+    const label = t('demo.learnMenuItem');
+    const names = [label, 'beispiele', 'examples', 'tutorial*'];
+    return [{ id: EXAMPLES, label, names }];
+  };
+
   const world = (context: ScriptContext): CommandWorld => ({
     ...groupChoices(context),
     areas: areaChoices(),
     people: personChoices(),
     brands: brandChoices(context.brands),
     locales: languageChoices(context.language),
-    chapters: chaptersFor(context.touch).map((chapter) => ({
-      id: chapter.id,
-      label: t(chapter.titleKey, named()),
-      names: [
-        t(chapter.titleKey, named()),
-        chapter.id,
-        ...(chapter.names ?? []),
-      ],
-    })),
+    chapters: [
+      ...chaptersFor(context.touch).map((chapter) => ({
+        id: chapter.id,
+        label: t(chapter.titleKey, named()),
+        names: [
+          t(chapter.titleKey, named()),
+          chapter.id,
+          ...(chapter.names ?? []),
+        ],
+      })),
+      ...exampleChoices(),
+    ],
   });
 
   const commandContext = (): CommandContext => {
@@ -364,7 +405,8 @@ export function createLiveAgent(options: {
   const play = async (
     script: AgentScript,
     mode: AgentMode,
-    speed: number | undefined
+    speed: number | undefined,
+    startAt = 0
   ): Promise<RunResult> => {
     await stop();
     if (script.scenes.length === 0) {
@@ -390,18 +432,6 @@ export function createLiveAgent(options: {
       skippedNote: (label) => t('demo.agentStepSkipped', { step: label }),
       waitingNote,
     });
-    const current = new ScriptRunner(script, driver, {
-      speed: speed ?? state.speed,
-      onChange: (snapshot) => {
-        if (runner !== current) return;
-        // Whenever the agent stops working (done, stopped, failed, paused,
-        // taken over) what marked its work leaves the page with it.
-        if (snapshot.status !== 'running') clearMarks();
-        setState('run', reconcile(snapshot));
-      },
-    });
-    runner = current;
-
     // A new run starts with no card, recap or highlight left from the last.
     resetCues();
     setState({
@@ -421,11 +451,61 @@ export function createLiveAgent(options: {
     stage.show(pointer);
     // Input in the agent's own panel (typing, Escape or a press outside to
     // close it) talks to the agent; it does not take the run over.
+    // In a tutorial the page is the visitor's to work on.
     const unwatch = watchTakeover(() => {
-      if (!state.panelOpen) current.pause('takeover');
+      if (!state.panelOpen && !isPractising()) runner?.pause('takeover');
     });
 
-    running = current.start();
+    // A step that cannot be done ends a tutorial's case, not the tutorial: it
+    // goes on where the visitor chooses the next one.
+    const choice =
+      mode === 'lesson'
+        ? script.scenes.findIndex(({ id }) => id.endsWith(`:${CHOICE_ID}`))
+        : -1;
+    const goesBack = ({ status, sceneIndex }: RunSnapshot) =>
+      status === 'failed' && choice !== -1 && sceneIndex !== choice;
+    /** Of the runs before the tutorial went back. */
+    const earlier: StepOutcome[] = [];
+
+    const runFrom = async (sceneIndex: number): Promise<RunResult> => {
+      const current = new ScriptRunner(script, driver, {
+        speed: state.speed,
+        onChange: (snapshot) => {
+          if (runner !== current) return;
+          // Whenever the agent stops working (done, stopped, failed, paused,
+          // taken over) what marked its work leaves the page with it.
+          if (snapshot.status !== 'running') clearMarks();
+          if (goesBack(snapshot)) return;
+          const outcomes = [...earlier, ...snapshot.outcomes];
+          setState('run', reconcile({ ...snapshot, outcomes }));
+        },
+      });
+      runner = current;
+      // Nor does the bubble of a run before stay beside this one.
+      stage.say(undefined);
+      const played = current.start();
+      if (sceneIndex > 0) current.goToScene(sceneIndex);
+      const outcome = await played;
+      if (goesBack(current.snapshot())) {
+        console.warn('[demo] a tutorial’s case broke off:', outcome.error);
+        earlier.push(...outcome.outcomes);
+        caseBrokeOff();
+        return runFrom(choice);
+      }
+      return { ...outcome, outcomes: [...earlier, ...outcome.outcomes] };
+    };
+
+    const wholeRun = async () => {
+      const outcome = await runFrom(startAt);
+      try {
+        await script.after?.();
+      } catch (error) {
+        // The run is over all the same: the next one must be able to begin.
+        console.error('[demo] tidying up after a run failed', error);
+      }
+      return outcome;
+    };
+    running = wholeRun();
     const result = await running;
     unwatch();
 
@@ -433,7 +513,7 @@ export function createLiveAgent(options: {
     // pane or open menu behind; one that ran to its end is only forgotten.
     settleShow(result.status);
     if (result.status === 'failed') {
-      const failedScene = script.scenes[current.snapshot().sceneIndex];
+      const failedScene = script.scenes[state.run?.sceneIndex ?? 0];
       stage.say(t('demo.agentFailed', { step: failedScene?.title ?? '' }));
       console.warn('[demo] the live agent stopped:', result.error);
     } else if (result.status === 'stopped') {
@@ -451,12 +531,11 @@ export function createLiveAgent(options: {
 
   /** A run in the other language starts after the reload into that world. */
   const inOtherLocale = async (
-    locale: DemoLocale | undefined,
-    chapterId: string | undefined,
-    speed: number | undefined
+    { locale, ...run }: RunOptions,
+    chapterId?: string
   ): Promise<boolean> => {
     if (!locale || locale === getDemoStore().locale) return false;
-    rememberAfterReload({ kind: 'run', chapterId, speed });
+    rememberAfterReload({ kind: 'run', chapterId, ...run });
     updateDemoMeta({ language: locale });
     await switchDemoLocale(locale, locale);
     return true;
@@ -465,29 +544,44 @@ export function createLiveAgent(options: {
   const RELOADING: RunResult = { status: 'stopped', outcomes: [] };
 
   const runChapter = async (chapterId: string, run: RunOptions = {}) => {
-    if (await inOtherLocale(run.locale, chapterId, run.speed)) return RELOADING;
+    if (await inOtherLocale(run, chapterId)) return RELOADING;
 
     const context = scriptContext();
     const chapter = chaptersFor(context.touch).find(
       (entry) => entry.id === chapterId
     );
     if (!chapter) {
+      setOpenLesson(undefined);
       const error = `no chapter "${chapterId}" on this layout`;
       return { status: 'failed' as const, outcomes: [], error };
     }
+    // Before it is built: a show in progress gives the visitor's own data
+    // back as it ends, and it may be the one that starts again.
+    await stop();
+    const lessonPlayed = run.learn ? lessonScript(chapter, context) : undefined;
+    // A reload opens a tutorial again, unless it has been left.
+    setOpenLesson(lessonPlayed && chapter.id);
+    const after = async () => {
+      setOpenLesson(undefined);
+      if (lessonPlayed) await lessonPlayed.after?.();
+      else await chapter.after?.(context);
+    };
+    const scenes = lessonPlayed?.scenes ?? tourScenes(context, chapter.id);
+    const first = `${chapter.id}:${run.act}`;
     return play(
-      {
-        id: chapter.id,
-        title: t(chapter.titleKey, named()),
-        scenes: tourScenes(context, chapter.id),
-      },
-      'chapter',
-      run.speed
+      { id: chapter.id, title: t(chapter.titleKey, named()), scenes, after },
+      lessonPlayed ? 'lesson' : 'chapter',
+      run.speed,
+      Math.max(
+        scenes.findIndex(({ id }) => id === first),
+        0
+      )
     );
   };
 
   const runTour = async (run: RunOptions = {}) => {
-    if (await inOtherLocale(run.locale, undefined, run.speed)) return RELOADING;
+    if (await inOtherLocale(run)) return RELOADING;
+    await stop();
     return play(
       {
         id: 'tour',
@@ -625,6 +719,14 @@ export function createLiveAgent(options: {
     context: CommandContext,
     answer: AgentAnswer
   ): Promise<AgentAnswer> => {
+    const lessonId = params.chapter === EXAMPLES ? lesson() : undefined;
+    if (lessonId) {
+      const result = await runChapter(lessonId, { learn: true });
+      const learned = { ...answer, result };
+      setState('lastAnswer', learned);
+      return learned;
+    }
+
     const scenes = command.build(params, context);
     const [first, ...rest] = scenes;
     if (!first) return answer;
@@ -636,11 +738,15 @@ export function createLiveAgent(options: {
       steps: [say(answer.reply, { holdMs: 0 }), ...first.steps],
     };
     const isTour = command.id === 'start-chapter';
+    const chapter = chaptersFor(context.touch).find(
+      ({ id }) => isTour && id === params.chapter
+    );
     const result = await play(
       {
         id: `command:${command.id}`,
         title: isTour ? t('demo.agentTourTitle') : t(command.titleKey, named()),
         scenes: isTour ? scenes : [opening, ...rest],
+        after: () => chapter?.after?.(context),
       },
       isTour ? 'tour' : 'command',
       undefined
@@ -695,6 +801,15 @@ export function createLiveAgent(options: {
     if (index !== -1) runner?.goToScene(index);
   };
 
+  const goToScene = (sceneId: string) => {
+    const index = state.scenes.findIndex(({ id }) => id === sceneId);
+    if (index === -1) return;
+    // A show's next card would wait until the line being said has ended.
+    finishLine();
+    runner?.goToScene(index);
+    runner?.resume();
+  };
+
   /** Continues what was asked for before the page reloaded. */
   const resumeAfterReload = async () => {
     const note = takeResumeNote();
@@ -703,8 +818,9 @@ export function createLiveAgent(options: {
 
     if (note.kind === 'run') {
       setState('resumed', note.chapterId ?? 'tour');
-      const run = { speed: note.speed };
-      await (note.chapterId ? runChapter(note.chapterId, run) : runTour(run));
+      const { chapterId, speed, learn, act } = note;
+      const run = { speed, learn, act };
+      await (chapterId ? runChapter(chapterId, run) : runTour(run));
       return;
     }
 
@@ -733,6 +849,7 @@ export function createLiveAgent(options: {
         title: t(chapter.titleKey, named()),
         summary: t(chapter.summaryKey, named()),
       })),
+    lesson,
     suggestions: () => exampleTexts(commands(isTouchDevice())),
     runChapter,
     runTour,
@@ -750,9 +867,13 @@ export function createLiveAgent(options: {
     perform,
     pause: () => runner?.pause('paused'),
     resume: () => runner?.resume(),
-    next: () => runner?.next(),
+    next: () => {
+      // While the visitor works, "next" means that they are done looking.
+      if (!goOn()) runner?.next();
+    },
     previous: () => runner?.previous(),
     goToChapter,
+    goToScene,
     setSpeed: (speed) => {
       if (!(speed > 0)) return;
       setState('speed', speed);

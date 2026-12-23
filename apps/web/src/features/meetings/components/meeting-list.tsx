@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 import { For, Show } from 'solid-js';
 
@@ -26,11 +27,13 @@ export function MeetingList(props: {
             <div class="flex items-center justify-between gap-3">
               <span class="font-medium text-ink truncate">{meeting.title}</span>
               <Show when={meeting.active}>
-                <span class="text-xs text-accent shrink-0">In progress</span>
+                <span class="text-xs text-accent shrink-0">
+                  {t('meetingsUi.inProgress')}
+                </span>
               </Show>
             </div>
             <input
-              aria-label={`Call link for ${meeting.title}`}
+              aria-label={t('meetingsUi.linkFor', { title: meeting.title })}
               readOnly
               value={meeting.url}
               onFocus={(event) => event.currentTarget.select()}
@@ -45,14 +48,14 @@ export function MeetingList(props: {
                     variant="primary"
                     onClick={() => props.onJoin(meeting)}
                   >
-                    Join call
+                    {t('meetingsUi.joinCall')}
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
                     onClick={() => props.onCopy(meeting)}
                   >
-                    Copy link
+                    {t('meetingsUi.copyLink')}
                   </Button>
                   <Button
                     size="sm"
@@ -60,15 +63,12 @@ export function MeetingList(props: {
                     class="ml-auto"
                     onClick={() => props.onRequestRevoke(meeting.id)}
                   >
-                    Revoke link
+                    {t('meetingsUi.revokeLink')}
                   </Button>
                 </div>
               }
             >
-              <p class="text-xs text-ink-muted">
-                This link will no longer let people join. Current participants
-                can stay in the call, and calendar invitations are kept.
-              </p>
+              <p class="text-xs text-ink-muted">{t('meetingsUi.revokeHint')}</p>
               <div class="flex gap-2 justify-end">
                 <Button
                   size="sm"
@@ -76,7 +76,7 @@ export function MeetingList(props: {
                   disabled={props.revokingId === meeting.id}
                   onClick={() => props.onRequestRevoke(undefined)}
                 >
-                  Keep link
+                  {t('meetingsUi.keepLink')}
                 </Button>
                 <Button
                   size="sm"
@@ -85,8 +85,8 @@ export function MeetingList(props: {
                   onClick={() => props.onRevoke(meeting.id)}
                 >
                   {props.revokingId === meeting.id
-                    ? 'Revoking…'
-                    : 'Revoke link'}
+                    ? t('meetingsUi.revoking')
+                    : t('meetingsUi.revokeLink')}
                 </Button>
               </div>
             </Show>

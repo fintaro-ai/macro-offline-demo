@@ -1,12 +1,15 @@
 import {
+  formatDollars,
   isUpgrade,
   type PaidPlanTier,
   PLAN_BY_TIER,
-  PLAN_USAGE_LABELS,
+  type PlanService,
   type PlanTier,
   planBenefits,
   planPriceAt,
+  planUsageLabel,
 } from '@app/features/paywall/plans';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import CheckIcon from '@phosphor-fill/check-fat-fill.svg';
 import type { BillingInterval } from '@service-auth/generated/schemas/billingInterval';
 import { Button } from '@ui';
@@ -41,27 +44,40 @@ const PlanPrice = (props: {
     !props.hasPaid &&
     props.interval === 'year' &&
     PLAN_BY_TIER[props.tier].annualPrice !== undefined;
+  const price = () => {
+    const params = {
+      price: formatDollars(planPriceAt(props.tier, props.interval)),
+    };
+    if (props.interval === 'year') {
+      return props.perSeat
+        ? t('settingsBilling.seatPriceAnnual', params)
+        : t('settingsBilling.planPriceAnnual', params);
+    }
+    return props.perSeat
+      ? t('settingsBilling.seatPrice', params)
+      : t('settingsBilling.planPrice', params);
+  };
   return (
     <p class="text-ink-extra-muted text-xs">
-      ${planPriceAt(props.tier, props.interval)}{' '}
-      {props.perSeat ? 'per seat / month' : '/ month'}
-      {props.interval === 'year' ? ', billed annually' : ''}
+      {price()}
       <Show when={showMonthlyNote()}>
         {' '}
-        (${PLAN_BY_TIER[props.tier].price} monthly)
+        {t('settingsBilling.monthlyPriceNote', {
+          price: formatDollars(PLAN_BY_TIER[props.tier].price),
+        })}
       </Show>
       <Show when={props.aiUsageEnabled && props.tier !== 'premium'}>
         {' '}
-        · {PLAN_USAGE_LABELS[props.tier]}
+        · {planUsageLabel(props.tier)}
       </Show>
     </p>
   );
 };
 
-const SERVICE_LABEL = {
-  'self-serve': 'Self-serve',
-  'white-glove': 'White-glove onboarding',
-} as const;
+const SERVICE_KEYS = {
+  'self-serve': 'settingsBilling.selfServe',
+  'white-glove': 'settingsBilling.whiteGlove',
+} as const satisfies Record<PlanService, TranslationKey>;
 
 /** Plan cards shared by Billing settings and the upgrade paywall. */
 export function BillingPlanCard(props: {
@@ -82,6 +98,13 @@ export function BillingPlanCard(props: {
 }) {
   const name = () => PLAN_BY_TIER[props.plan].name;
   const upgrade = () => isUpgrade(props.state.tier, props.plan);
+  const action = () => {
+    const params = { plan: name() };
+    if (!props.state.hasPaid) return t('settingsBilling.getPlan', params);
+    return upgrade()
+      ? t('settingsBilling.upgradeTo', params)
+      : t('settingsBilling.switchTo', params);
+  };
   return (
     <SettingsCard class="@container/plan-card h-full">
       <section class="flex h-full flex-col gap-4 p-5">
@@ -105,7 +128,7 @@ export function BillingPlanCard(props: {
                 }
               >
                 <span class="text-sm font-medium text-accent">
-                  Free for one month!
+                  {t('settingsBilling.freeMonth')}
                 </span>
               </Show>
             </div>
@@ -119,7 +142,7 @@ export function BillingPlanCard(props: {
             <Show when={PLAN_BY_TIER[props.plan].service}>
               {(service) => (
                 <p class="text-ink-extra-muted text-xs">
-                  {SERVICE_LABEL[service()]}
+                  {t(SERVICE_KEYS[service()])}
                 </p>
               )}
             </Show>
@@ -136,11 +159,7 @@ export function BillingPlanCard(props: {
               }
               onClick={() => props.onSelectPlan?.(props.plan, props.interval)}
             >
-              {props.state.hasPaid
-                ? upgrade()
-                  ? `Upgrade to ${name()}`
-                  : `Switch to ${name()}`
-                : `Get ${name()}`}
+              {action()}
             </Button>
           </Show>
         </header>
@@ -160,13 +179,12 @@ export function BillingPlanCard(props: {
           <p class="text-xs text-ink-extra-muted">
             <Show when={upgrade()}>
               {props.state.trialing
-                ? 'Charged today. The Pro trial ends.'
-                : 'Prorated for the rest of this period.'}
+                ? t('settingsBilling.chargedToday')
+                : t('settingsBilling.prorated')}
             </Show>
             <Show when={props.state.teamRole === 'owner'}>
               {' '}
-              This moves only your seat; teammates' plans are set per seat in
-              Team settings.
+              {t('settingsBilling.onlyYourSeat')}
             </Show>
           </p>
         </Show>

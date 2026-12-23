@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isMobile } from '@core/mobile/isMobile';
 import NewTab from '@icon/system/regular/arrow-square-out.svg';
 import ArrowsOut from '@icon/system/regular/arrows-out-simple.svg';
@@ -44,7 +45,7 @@ export function MediaButtons(props: MediaButtonsProps) {
           as={Button}
           variant="ghost"
           size="icon-sm"
-          tooltip="View full screen"
+          tooltip={t('coreUi.viewFull')}
           on:mousedown={(e: MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
@@ -58,7 +59,7 @@ export function MediaButtons(props: MediaButtonsProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          tooltip="Open in new tab"
+          tooltip={t('coreUi.openNewTab')}
           on:mousedown={(e: MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
@@ -72,7 +73,7 @@ export function MediaButtons(props: MediaButtonsProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          tooltip="Remove"
+          tooltip={t('coreUi.remove')}
           on:mousedown={(e: MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
@@ -100,7 +101,7 @@ export function MediaButtons(props: MediaButtonsProps) {
             <Dropdown.Trigger
               size="icon-sm"
               variant="ghost"
-              tooltip="More options"
+              tooltip={t('coreUi.moreOptions')}
             >
               <ThreeDotsIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
             </Dropdown.Trigger>
@@ -114,7 +115,7 @@ export function MediaButtons(props: MediaButtonsProps) {
                     }}
                   >
                     <ArrowsOut class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">View full screen</span>
+                    <span class="flex-1 truncate">{t('coreUi.viewFull')}</span>
                   </Dropdown.Item>
                 </Show>
                 <Show when={props.newTab && !isMobile()}>
@@ -125,7 +126,9 @@ export function MediaButtons(props: MediaButtonsProps) {
                     }}
                   >
                     <NewTab class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Open in new tab</span>
+                    <span class="flex-1 truncate">
+                      {t('coreUi.openNewTab')}
+                    </span>
                   </Dropdown.Item>
                 </Show>
               </Dropdown.Group>
@@ -138,7 +141,7 @@ export function MediaButtons(props: MediaButtonsProps) {
                     }}
                   >
                     <Trash class="size-4 shrink-0 text-failure" />
-                    <span class="flex-1 truncate">Remove</span>
+                    <span class="flex-1 truncate">{t('coreUi.remove')}</span>
                   </Dropdown.Item>
                 </Dropdown.Group>
               </Show>

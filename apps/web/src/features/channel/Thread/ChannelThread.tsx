@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DebugSuspense } from '@channel/DebugSuspense';
 import { useUserId } from '@core/context/user';
 import { useMessageViewerOverride } from '@core/messages/message-transport';
@@ -339,7 +340,7 @@ export function ChannelThread(props: ThreadProps) {
             onClick={(event) =>
               replyAction()?.({ message: props.data(), event })
             }
-            aria-label="Reply"
+            aria-label={t('channelView.reply')}
           />
         </Show>
       </Thread.ActionsFooter>

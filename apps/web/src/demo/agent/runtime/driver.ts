@@ -48,7 +48,12 @@ import {
 } from './events';
 import type { Hands } from './hands';
 import { atSpeed } from './speed';
-import { type FocusIntent, prefersReducedMotion, type Stage } from './stage';
+import {
+  type FocusIntent,
+  nextFrame,
+  prefersReducedMotion,
+  type Stage,
+} from './stage';
 import {
   AGENT_UI_ATTRIBUTE,
   aimPoint,
@@ -83,6 +88,8 @@ const ROAM_LEASH = 46;
 const ROAM_FAR = 140;
 const ROAM_SHARE = 0.4;
 const ROAM_LONGEST = 220;
+/** An animation goes on from here after a frame that took longer. */
+const LONGEST_FRAME_MS = 90;
 /** A correction that leaves more than this to repair is given up. */
 const MOST_REPAIRED_CHARACTERS = 6;
 
@@ -766,25 +773,61 @@ export function createDriver(options: DriverOptions): Driver {
     await step.run(callContext(env));
   };
 
+  /** Aborts `limit` once a nested step has had its `ms`. */
+  const expire = async (ms: number, limit: AbortController, env: StepEnv) => {
+    try {
+      await env.elapse(ms, limit.signal);
+    } catch {
+      // The run was stopped or sent elsewhere, which ends the step as well.
+    }
+    limit.abort();
+  };
+
   /**
    * A step performed from inside a `call`: left out when its `when` says no,
    * and given up after its own `timeoutMs`, if it has one, so the call can
-   * try something else. Without one the call's time bounds it.
+   * try something else. Without one the call's time bounds it. None begins
+   * while the run is held, nor once the call itself is over.
    */
   const performNested = async (step: AgentStep, env: StepEnv) => {
+    await env.sleep(0);
     if (step.when && !step.when(readContext)) return;
     if (step.timeoutMs === undefined) return perform(step, env);
 
     const limit = new AbortController();
     const abort = () => limit.abort();
     env.signal.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(abort, step.timeoutMs);
+    detach(expire(step.timeoutMs, limit, env), 'the limit of a nested step');
     try {
       await perform(step, { ...env, signal: limit.signal });
     } finally {
-      clearTimeout(timer);
+      abort();
       env.signal.removeEventListener('abort', abort);
     }
+  };
+
+  /** `CallContext.animate`: frame by frame, on the run's own clock. */
+  const animate = async (
+    ms: number,
+    frame: ((p: number) => void) | undefined,
+    env: StepEnv
+  ) => {
+    let passed = 0;
+    let last = performance.now();
+    frame?.(ms > 0 ? 0 : 1);
+    while (passed < ms && !env.instant()) {
+      await nextFrame();
+      const now = performance.now();
+      // A frame the browser was busy for does not make the picture jump.
+      passed += Math.min(now - last, LONGEST_FRAME_MS) * env.speed();
+      // Held here while the run is paused; that time does not count.
+      await env.sleep(0);
+      last = performance.now();
+      stage.touch();
+      frame?.(Math.min(passed / ms, 1));
+    }
+    if (env.instant()) frame?.(1);
+    if (env.signal.aborted) throw new DOMException('aborted', 'AbortError');
   };
 
   function callContext(env: StepEnv): CallContext {
@@ -793,6 +836,8 @@ export function createDriver(options: DriverOptions): Driver {
       find: findTarget,
       perform: (step) => performNested(step, env),
       route: currentRoute,
+      animate: (ms, frame) => animate(ms, frame, env),
+      unmark: () => stage.focus(undefined),
     };
   }
 
@@ -803,6 +848,9 @@ export function createDriver(options: DriverOptions): Driver {
     perform: () =>
       Promise.reject(new AgentStepError('a condition cannot perform steps')),
     route: currentRoute,
+    animate: () =>
+      Promise.reject(new AgentStepError('a condition cannot animate')),
+    unmark: () => undefined,
   };
 
   const settle = async (env: StepEnv) => {

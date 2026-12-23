@@ -312,7 +312,11 @@ function propertyKey(id: string): string {
 }
 
 /** `key: 'value',` at `indent`, wrapped as the formatter wraps it. */
-function messageLine(indent: string, key: string, value: string): string {
+export function messageLine(
+  indent: string,
+  key: string,
+  value: string
+): string {
   const line = `${indent}${key}: ${quote(value)},`;
   if (line.length <= LINE_WIDTH) return line;
   return `${indent}${key}:\n${indent}  ${quote(value)},`;
@@ -374,7 +378,7 @@ export type SharedEdit = {
   skipped: boolean;
 };
 
-function insertAt(text: string, index: number, insert: string): string {
+export function insertAt(text: string, index: number, insert: string): string {
   return text.slice(0, index) + insert + text.slice(index);
 }
 
@@ -419,7 +423,7 @@ export function editRegistry(text: string, names: KitNames): SharedEdit {
 }
 
 /** Adds `line` among the relative imports, in the formatter's order. */
-function withImport(text: string, path: string, line: string): string {
+export function withImport(text: string, path: string, line: string): string {
   const spec = /from '([^']+)'/.exec(line)?.[1] ?? '';
   const imports = [...text.matchAll(/^import [^\n]* from '([^']+)';$/gm)];
   if (imports.length === 0)

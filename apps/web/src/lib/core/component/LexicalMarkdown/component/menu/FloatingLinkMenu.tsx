@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { LinkHoverCard } from '@core/component/Link';
 import { ScopedPortal } from '@core/component/ScopedPortal';
 import { toast } from '@core/component/Toast/Toast';
@@ -189,10 +190,10 @@ export function FloatingLinkMenu(props: {
     try {
       await navigator.clipboard.writeText(pendingLinkInfo()!.url || '');
     } catch {
-      toast.failure('Could not copy link');
+      toast.failure(t('coreUi.copyLinkFailed'));
       return;
     }
-    toast.success('Copied link to clipboard');
+    toast.success(t('coreUi.linkCopiedShort'));
   };
 
   const handleEditClick = () => {
@@ -452,7 +453,7 @@ export function FloatingLinkMenu(props: {
                   onClick={openInNewTab}
                   variant="primary"
                   size="icon-sm"
-                  tooltip="Open in new tab"
+                  tooltip={t('coreUi.openNewTab')}
                 >
                   <NewTab class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
                 </Button>
@@ -460,7 +461,7 @@ export function FloatingLinkMenu(props: {
                   onClick={handleEditClick}
                   variant="ghost"
                   size="icon-sm"
-                  tooltip="Edit link"
+                  tooltip={t('coreUi.editLink')}
                 >
                   <Pencil class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
                 </Button>
@@ -468,7 +469,7 @@ export function FloatingLinkMenu(props: {
                   onClick={copyLink}
                   variant="ghost"
                   size="icon-sm"
-                  tooltip="Copy link"
+                  tooltip={t('coreUi.copyLink')}
                 >
                   <Copy class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
                 </Button>
@@ -476,7 +477,7 @@ export function FloatingLinkMenu(props: {
                   onClick={handleUnlink}
                   variant="ghost"
                   size="icon-sm"
-                  tooltip="Remove link"
+                  tooltip={t('coreUi.removeLink')}
                 >
                   <Trash class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
                 </Button>
@@ -504,7 +505,7 @@ export function FloatingLinkMenu(props: {
                   });
                 }}
                 onFocus={() => setIsEditing(true)}
-                placeholder="Link text"
+                placeholder={t('coreUi.linkText')}
                 class="min-w-0 grow bg-transparent text-ink outline-none placeholder:text-ink-placeholder"
               />
             </div>
@@ -520,11 +521,11 @@ export function FloatingLinkMenu(props: {
               onClick={handleSubmit}
               variant="primary"
               size="sm"
-              tooltip="Apply link changes"
+              tooltip={t('coreUi.applyLink')}
               disabled={!pendingLinkInfo()?.url && !pendingLinkInfo()?.linkText}
             >
               <Check class="size-3 touch:size-6 shrink-0 pointer-events-none" />{' '}
-              Apply
+              {t('coreUi.apply')}
             </Button>
           </div>
         </MenuWrapper>

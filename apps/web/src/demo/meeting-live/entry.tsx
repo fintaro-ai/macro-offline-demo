@@ -2,6 +2,7 @@ import { interfaceLanguage } from '@app/lib/i18n';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { Button } from '@ui';
 import { type DemoLocale, demoLocaleFor } from '../store/types';
+import { meetingAiName } from './ai-name';
 
 /** Preserve the deployment path, including the single-file build. */
 export function MeetingEntry(props: { locale?: DemoLocale }) {
@@ -19,8 +20,8 @@ export function MeetingEntry(props: { locale?: DemoLocale }) {
         <p class="font-medium text-ink">Meeting Live</p>
         <p class="text-xs leading-5 text-ink-muted">
           {language() === 'de'
-            ? 'Fintaro in einem simulierten Gespräch mit Sprache und Ton testen.'
-            : 'Try Fintaro in a simulated meeting with voice and audio.'}
+            ? `${meetingAiName()} in einem simulierten Gespräch mit Sprache und Ton testen.`
+            : `Try ${meetingAiName()} in a simulated meeting with voice and audio.`}
         </p>
       </div>
       <Button data-testid="meeting-open" variant="secondary" onClick={open}>

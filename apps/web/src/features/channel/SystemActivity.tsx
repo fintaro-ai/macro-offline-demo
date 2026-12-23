@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import {
   getDisplayName,
@@ -14,6 +15,7 @@ import { getBotDisplayName } from '@queries/messages/message-sender';
 import type { ChannelAccessDecision } from '@service-storage/generated/schemas/channelAccessDecision';
 import { Match, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
+import { AgentRequestActivity } from '../agent-requests/agent-request';
 import {
   AccessRequestActivityRow,
   type AccessRequestOutcome,
@@ -25,8 +27,12 @@ import {
 } from './core/system-activity';
 
 function name(id: string | null | undefined): string {
-  if (!id) return 'Someone';
-  return getBotDisplayName(id) || getDisplayName(tryMacroId(id)) || 'Someone';
+  if (!id) return t('channelView.someone');
+  return (
+    getBotDisplayName(id) ||
+    getDisplayName(tryMacroId(id)) ||
+    t('channelView.someone')
+  );
 }
 
 function requesterName(id: string, stored: string | undefined): string {
@@ -52,12 +58,17 @@ export function SystemActivity(props: {
         { kind: 'call_ended' },
         { kind: 'unknown' },
         { kind: 'access_requested' },
-        () => 'a participant'
+        { kind: 'agent_requested' },
+        () => t('channelView.aParticipant')
       )
       .exhaustive();
   const accessRequest = () =>
     props.event.action.kind === 'access_requested'
       ? props.event.action
+      : undefined;
+  const agentRequest = () =>
+    props.event.action.kind === 'agent_requested'
+      ? props.event.action.request
       : undefined;
   return (
     <Switch
@@ -77,6 +88,11 @@ export function SystemActivity(props: {
             requesterName={request().requesterName}
             event={props.event}
           />
+        )}
+      </Match>
+      <Match when={agentRequest()}>
+        {(request) => (
+          <AgentRequestActivity eventId={props.event.id} request={request()} />
         )}
       </Match>
     </Switch>

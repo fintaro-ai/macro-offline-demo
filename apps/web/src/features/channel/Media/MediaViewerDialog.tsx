@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DialogClosesOnNavigation } from '@components/app/mobile/close-on-navigation';
 import { FileDownloadButton } from '@core/component/FileDownload';
 import { Lightbox, LightboxToolbar } from '@core/component/Lightbox';
@@ -106,8 +107,8 @@ function VideoViewerContent(props: {
         <LightboxToolbar isVisible={true}>
           <FileDownloadButton download={props.download} iconOnly />
           <Dialog.CloseButton
-            aria-label="Close"
-            tooltip="Close"
+            aria-label={t('channelView.close')}
+            tooltip={t('channelView.close')}
             as={Button}
             variant="ghost"
             size="icon-md"
@@ -133,7 +134,7 @@ function VideoViewerContent(props: {
             style={{ 'z-index': 'calc(var(--z-index-modal) + 1)' }}
             onClick={props.onPrevious}
             disabled={!props.onPrevious}
-            aria-label="Previous media"
+            aria-label={t('channelView.previousMedia')}
           >
             <ChevronLeftIcon class="size-5 text-ink" />
           </button>
@@ -143,7 +144,7 @@ function VideoViewerContent(props: {
             style={{ 'z-index': 'calc(var(--z-index-modal) + 1)' }}
             onClick={props.onNext}
             disabled={!props.onNext}
-            aria-label="Next media"
+            aria-label={t('channelView.nextMedia')}
           >
             <ChevronRightIcon class="size-5 text-ink" />
           </button>

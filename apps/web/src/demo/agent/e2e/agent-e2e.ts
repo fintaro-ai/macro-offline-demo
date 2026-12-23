@@ -8,7 +8,7 @@
  *     [--viewport=desktop|phone] [--locale=de|en|<language>] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
  *     [--only=<command id>,<command id>] [--interface] [--keyboard] [--gate] \
- *     [--video=<chapter id>] [--mistakes[=<seed>]]
+ *     [--video=<chapter id>] [--mistakes[=<seed>]] [--brand=<kit id>]
  *
  * `--locale` takes any interface language (`fr`, `ja`, `zh-Hans`): another
  * one than German or English opens the English world, asks the agent to
@@ -36,6 +36,10 @@
  * lists what each typed field held afterwards (`typed`) to compare, and
  * `--mistakes` plays at speed 2 unless `--speed` says otherwise (none are
  * played above 2) and without `?demo-fast` (none are played with it).
+ *
+ * `--brand` opens a Branding Studio kit, and with it the world of kits that
+ * bring their own: a chapter of that world (`kira-tag` with `--brand=kira`)
+ * plays only there, and the commands that world leaves out are not asked for.
  */
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -48,6 +52,7 @@ import {
   waitForDemo,
   waitForQuiet,
 } from '../../scripts/smoke';
+import { worldPackForKit } from '../../seed/world';
 import type { RunResult } from '../core/runner';
 import type { AgentAnswer } from '../runtime/agent';
 import type { HandsRecord } from '../runtime/hands';
@@ -114,6 +119,8 @@ function shellUrl(
   url.searchParams.set('demo-shell', '');
   // The live agent is one of the demo's tools: without them there is none.
   if (tools) url.searchParams.set('demo-tools', '');
+  const brand = argument('brand');
+  if (brand) url.searchParams.set('demo-brand', brand);
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
@@ -534,8 +541,10 @@ async function runOne(
         ? argument('only')?.split(',').filter(Boolean)
         : // The built-in requests are German and English only.
           [];
+      const leftOut = worldPackForKit(argument('brand')).omits?.commands ?? [];
       for (const test of expected.commands) {
         if (viewport === 'phone' && test.touch === false) continue;
+        if (leftOut.includes(test.command)) continue;
         if (only && !only.includes(test.command)) continue;
         await run.command(test);
       }

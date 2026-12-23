@@ -1,0 +1,129 @@
+/**
+ * What the viewer of "__title__" does alone, act by act: the way
+ * just seen, with an example not seen before (`../show/practice/`).
+ */
+import { beginOwnTry, ownTask } from '../../seed/kira-day/own-try';
+import { type AgentStep, call, click, type, waitFor } from '../core/script';
+import { byRole } from '../core/target';
+import type { ActTools, Localized, Practice } from '../show/define';
+import {
+  ASSISTANT,
+  ASSISTANT_ROUTE,
+  open,
+  openAlone,
+} from './kira-tag-steps';
+
+/** The list of tasks, from elsewhere: an open task would stay in its place. */
+export function openTasks(): AgentStep[] {
+  return [
+    ...openAlone(ASSISTANT_ROUTE, ASSISTANT),
+    open('/tasks', byRole('grid')),
+  ];
+}
+
+/** The controls that write a task down, by their names in the app. */
+function controls({ context: { t } }: ActTools) {
+  const dialog = byRole('dialog', t('tasksView.newTask'));
+  return {
+    add: byRole('button', t('docEditor.createAny')),
+    task: byRole('menuitem', t('create.taskLabel')),
+    dialog,
+    title: byRole('textbox', t('docEditor.taskTitle'), { within: dialog }),
+    create: byRole('button', t('create.taskCreate'), { within: dialog }),
+  };
+}
+
+/** Writes a task down, for the acts and for "the figure does it". */
+export function writeTask(tools: ActTools, title: Localized): AgentStep[] {
+  const at = controls(tools);
+  return [
+    click(at.add, { label: 'open New' }),
+    click(at.task, { label: 'a task' }),
+    waitFor({ target: at.dialog, idle: true }),
+    type(tools.text(title), {
+      target: at.title,
+      clear: true,
+      label: 'write the title',
+    }),
+    click(at.create, { label: 'create the task' }),
+    waitFor({ gone: at.dialog, idle: true }),
+  ];
+}
+/*#each act*/
+
+export const __ACT___PRACTICE: Practice = {
+  // Fill in: what is different now, said as the page goes to the viewer.
+  handOver: {
+    de: 'Jetzt du. *Eine andere Kundin* hat angerufen.',
+    en: 'Your turn. *Another customer* has called.',
+  },
+  // Fill in: the screen the viewer begins on, and their own example on it.
+  prepare: () => [
+    ...openTasks(),
+    call(({ store }) => beginOwnTry(store), { label: 'the own try begins' }),
+  ],
+  tasks: (tools) => {
+    const { t } = tools.context;
+    const at = controls(tools);
+    return [
+      {
+        id: 'aufschreiben',
+        // Fill in: the task in a word or two.
+        name: { de: 'Aufschreiben', en: 'Write it down' },
+        // Fill in: what there is to do, and not how.
+        ask: {
+          de: 'Sie bittet um einen *Rückruf*. Leg eine Aufgabe an.',
+          en: 'She would like a *call back*. Create a task.',
+        },
+        // Fill in: a hint for each place on the way, the last place first.
+        hints: [
+          {
+            where: {
+              de: 'Schreib zum Beispiel: „Kundin zurückrufen“.',
+              en: 'Write, for example: “Call the customer back”.',
+            },
+            at: at.title,
+            until: { holds: ({ find }) => !!find(at.title)?.textContent },
+          },
+          {
+            where: {
+              de: `Klick auf „${t('create.taskCreate')}“.`,
+              en: `Click “${t('create.taskCreate')}”.`,
+            },
+            at: at.create,
+          },
+          {
+            where: {
+              de: `Klick auf „${t('create.taskLabel')}“.`,
+              en: `Click “${t('create.taskLabel')}”.`,
+            },
+            at: at.task,
+          },
+          {
+            where: {
+              de: `Klick oben auf „${t('create.new')}“.`,
+              en: `Click “${t('create.new')}” at the top.`,
+            },
+            at: at.add,
+          },
+        ],
+        // Fill in: how the figure does it; leave it out for a decision.
+        steps: writeTask(tools, {
+          de: 'Kundin zurückrufen',
+          en: 'Call the customer back',
+        }),
+        // Fill in: the result in the app that ends the task, never the press.
+        ends: [
+          {
+            when: { holds: ({ store }) => ownTask(store) !== undefined },
+            say: {
+              de: 'Angelegt. *Mehr braucht es nicht.*',
+              en: 'Created. *That is all it takes.*',
+            },
+          },
+        ],
+      },
+    ];
+  },
+};
+/*#end*/

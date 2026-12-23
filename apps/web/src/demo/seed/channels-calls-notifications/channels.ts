@@ -9,8 +9,12 @@
 
 export type SeedText = { de: string; en: string };
 
+/** The key of the pack's house AI (`houseAi`) as a message's sender. */
+export const HOUSE_AI = 'house-ai';
+
 export type SeedMessage = {
   key: string;
+  /** A person's seed key, or `HOUSE_AI`. */
   from: string;
   at: string;
   text: SeedText;

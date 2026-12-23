@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Telemetry } from '@macro-inc/observability';
 import { createMemo, For, type ParentProps, Show } from 'solid-js';
 import { Message, type MessageActions, type MessageData } from '../Message';
@@ -169,7 +170,7 @@ export function Replies(props: RepliesProps) {
                       Telemetry.error(error, { surface: 'channel-thread' })
                     );
                   }}
-                  aria-label="Reply"
+                  aria-label={t('channelView.reply')}
                 />
               </Show>
             </Thread.ActionsFooter>

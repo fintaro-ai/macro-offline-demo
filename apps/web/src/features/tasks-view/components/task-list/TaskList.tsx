@@ -334,7 +334,7 @@ export function TaskList(props: TaskListProps) {
     },
     activation: {
       createMetadata: (intent) => ({ newSplit: intent === 'alternate' }),
-      alternateDescription: 'Open in new split',
+      alternateDescription: t('docEditor.openInSplit'),
     },
     disclosure: {
       isHeader: (row) => row.kind === 'group-header',
@@ -363,7 +363,7 @@ export function TaskList(props: TaskListProps) {
   registerHotkey({
     scopeId: panel.splitHotkeyScope,
     hotkeyToken: TOKENS.entity.action.addToProject,
-    description: 'Add to project…',
+    description: () => t('docEditor.addToProject'),
     tags: [HotkeyTags.SelectionModification],
     condition: () => panel.isPanelActive() && selectedTasks().length > 0,
     keyDownHandler: () => {
@@ -590,7 +590,7 @@ export function TaskList(props: TaskListProps) {
                       >
                         <Show
                           when={source.isLoadingMore()}
-                          fallback="Search more results"
+                          fallback={t('docEditor.searchMore')}
                         >
                           <SpinnerIcon class="size-3 animate-spin" />
                           {t('tasksView.searching')}

@@ -1,3 +1,4 @@
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { tz } from '@date-fns/tz';
 import {
   compareAsc,
@@ -12,6 +13,10 @@ import {
 export type DateValue = Date | string;
 
 const EPOCH_ZERO = new Date(0);
+
+/** English keeps the format a date always had here; others follow the interface. */
+const localeOr = <T extends string | undefined>(english: T) =>
+  interfaceLanguage() === 'en' ? english : formatLocale();
 
 interface FormatDateOptions {
   /** IANA timezone string (e.g., 'America/New_York', 'UTC'). Defaults to system timezone. */
@@ -33,10 +38,10 @@ export const formatTime = (
 ): string => {
   if (!date) return '';
   const d = date instanceof Date ? date : toDate(date);
-  return d.toLocaleTimeString('en-US', {
+  return d.toLocaleTimeString(localeOr('en-US'), {
     hour: 'numeric',
     minute: '2-digit',
-    hour12: true,
+    hour12: interfaceLanguage() === 'en' ? true : undefined,
     timeZone,
   });
 };
@@ -79,30 +84,35 @@ export const formatDate = (
   }
 
   if (isYesterday(date, timeZoneOpts)) {
-    return `${shortWeekday ? 'Yest' : 'Yesterday'} at ${time}`;
+    return shortWeekday
+      ? t('dateLabels.yesterdayAtShort', { time })
+      : t('dateLabels.yesterdayAt', { time });
   }
 
   if (differenceInCalendarDays(now, d, timeZoneOpts) < 7) {
-    const weekday = d.toLocaleDateString(undefined, {
+    const weekday = d.toLocaleDateString(localeOr(undefined), {
       weekday: shortWeekday ? 'short' : 'long',
       timeZone,
     });
-    return showTime ? `${weekday} at ${time}` : weekday;
+    return showTime ? t('dateLabels.dayAt', { day: weekday, time }) : weekday;
   }
 
-  const displayDate = d.toLocaleDateString(undefined, {
+  const displayDate = d.toLocaleDateString(localeOr(undefined), {
     month: '2-digit',
     day: '2-digit',
     year: '2-digit',
     timeZone,
   });
-  return showTime ? `${displayDate} at ${time}` : displayDate;
+  return showTime
+    ? t('dateLabels.dateAt', { date: displayDate, time })
+    : displayDate;
 };
 
 /**
  * When a message was sent: '2:33 PM' today, 'Yesterday at 11:47 PM' the day
  * before and '11/6/26, 2:33 PM' earlier, so a time alone always means today.
- * The date order and the 12- or 24-hour clock follow the browser's locale.
+ * The date order and the 12- or 24-hour clock follow the browser's locale, or
+ * the interface language when that isn't English.
  * @param date - Date object or RFC3339 string
  * @param today - Any moment of the local day the message is read on
  */
@@ -112,13 +122,15 @@ export const formatMessageTime = (
 ): string => {
   const d = toDate(date);
   const daysAgo = differenceInCalendarDays(today, d);
-  const time = d.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const time = d.toLocaleTimeString(localeOr(undefined), {
+    timeStyle: 'short',
+  });
 
   // A message from just after midnight can arrive before our clock gets there.
   if (daysAgo <= 0) return time;
-  if (daysAgo === 1) return `Yesterday at ${time}`;
+  if (daysAgo === 1) return t('dateLabels.yesterdayAt', { time });
 
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(localeOr(undefined), {
     dateStyle: 'short',
     timeStyle: 'short',
   });
@@ -126,7 +138,7 @@ export const formatMessageTime = (
 
 /** The whole date, e.g. 'Friday, November 6, 2026 at 2:33 PM'. */
 export const formatFullDateTime = (date: DateValue): string =>
-  toDate(date).toLocaleString(undefined, {
+  toDate(date).toLocaleString(localeOr(undefined), {
     dateStyle: 'full',
     timeStyle: 'short',
   });

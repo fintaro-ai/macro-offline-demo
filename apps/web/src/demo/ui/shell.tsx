@@ -149,7 +149,7 @@ export default function DemoShell() {
         } else if (surface === 'guide') api.openGuide();
         else if (surface === 'about') api.openAbout();
         else if (surface === 'start') api.openStart();
-        // 'agent' opens the Live-Agent panel, which its provider handles.
+        // 'agent' and 'lesson' are for the live agent, whose provider listens.
       },
       { holdsRequests: true }
     );

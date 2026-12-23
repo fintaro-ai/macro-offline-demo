@@ -105,8 +105,10 @@ describe('the Kira brand’s team', () => {
   const { people, team, newHire } = KIRA_PACK;
 
   it('has one person per public team member and a stand-in for every seed key', () => {
-    expect(people).toHaveLength(9);
-    expect(new Set(people.map((person) => person.key)).size).toBe(9);
+    expect(people.filter((person) => !person.shared)).toHaveLength(9);
+    expect(new Set(people.map((person) => person.key)).size).toBe(
+      people.length
+    );
     activateWorldPackById(KIRA_PACK.id);
     for (const key of SEED_KEYS) {
       const person = demoPerson(key);

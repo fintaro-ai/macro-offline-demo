@@ -2,6 +2,7 @@ import { calendarMentionOpen } from '@app/features/calendar-view/mention-open-ta
 import { openCalendarEventSplit } from '@app/features/calendar-view/open-calendar-event';
 import { externalChatApi } from '@app/features/external-chat/queries/production-api';
 import { externalChatContent } from '@app/features/external-view/hosted-content';
+import { t } from '@app/lib/i18n';
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import {
@@ -99,6 +100,10 @@ import { openDocument } from '../core/BlockLink';
 import { MentionTooltip } from './MentionTooltip';
 
 // Time threshold for showing fallback state for recently created mentions (1 minute)
+/** Saved in the document in place of the item's name, so never translated. */
+const NO_ACCESS_NAME = 'No Access';
+const DELETED_NAME = 'Deleted';
+
 const RECENT_MENTION_THRESHOLD_MS = 1 * 60 * 1000;
 
 type DocumentMentionProps = DocumentMentionDecoratorProps & {
@@ -302,8 +307,10 @@ function InlinePreview(props: {
                   class="opacity-50"
                 >
                   {props.blockName === 'task' && !props.documentName?.trim()
-                    ? 'Task name…'
-                    : (props.documentName || 'Loading...').replaceAll('\n', ' ').trim()}
+                    ? t('coreUi.taskName')
+                    : (props.documentName || t('coreUi.loading'))
+                        .replaceAll('\n', ' ')
+                        .trim()}
                   <MentionAccessories
                     blockName={props.blockName}
                     blockParams={props.blockParams}
@@ -348,8 +355,10 @@ function InlinePreview(props: {
                   data-document-name={props.documentName}
                 >
                   {props.blockName === 'task' && !props.documentName?.trim()
-                    ? 'Task name…'
-                    : (props.documentName || 'Unknown').replaceAll('\n', ' ').trim()}
+                    ? t('coreUi.taskName')
+                    : (props.documentName || t('coreUi.unknown'))
+                        .replaceAll('\n', ' ')
+                        .trim()}
                   <MentionAccessories
                     blockName={props.blockName}
                     blockParams={props.blockParams}
@@ -476,14 +485,14 @@ function InlinePreview(props: {
       <Match when={(item() as PreviewItemNoAccess).access === 'no_access'}>
         <MentionContainer
           icon={<EyeSlashDuo />}
-          text="No Access"
+          text={t('coreUi.noAccess')}
           isTask={props.blockName === 'task'}
         />
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'does_not_exist'}>
         <MentionContainer
           icon={<TrashSimple />}
-          text="Deleted"
+          text={t('coreUi.deleted')}
           isTask={props.blockName === 'task'}
         />
       </Match>
@@ -595,14 +604,14 @@ function UnavailableMentionChip(props: {
       fallback={
         <MentionContainer
           icon={<TrashSimple />}
-          text="Deleted"
+          text={t('coreUi.deleted')}
           collapsed={props.collapsed}
         />
       }
     >
       <MentionContainer
         icon={<EyeSlashDuo />}
-        text="No Access"
+        text={t('coreUi.noAccess')}
         collapsed={props.collapsed}
       />
     </Show>
@@ -757,7 +766,7 @@ function RoutineLink(props: DocumentMentionProps & { resolvedName?: string }) {
   const name = () =>
     props.documentName?.replaceAll('\n', ' ').trim() ||
     props.resolvedName?.replaceAll('\n', ' ').trim() ||
-    'Routine';
+    t('coreUi.routine');
   const open = (event: MouseEvent | KeyboardEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -820,7 +829,7 @@ function DatabaseMention(props: DocumentMentionProps) {
           <EntityMentionLink
             documentId={props.documentId}
             blockName="database"
-            name={name() || 'Database'}
+            name={name() || t('coreUi.database')}
             icon={
               <EntityIcon
                 targetType="database"
@@ -845,8 +854,8 @@ function DatabaseMention(props: DocumentMentionProps) {
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label="Expand database"
-              tooltip="Expand database"
+              aria-label={t('coreUi.expandDatabase')}
+              tooltip={t('coreUi.expandDatabase')}
               on:mousedown={(event) => event.preventDefault()}
               on:click={expand}
             >
@@ -887,7 +896,7 @@ function FormMention(props: DocumentMentionProps) {
         <EntityMentionLink
           documentId={props.documentId}
           blockName="form"
-          name={name() || 'Form'}
+          name={name() || t('coreUi.form')}
           icon={
             <EntityIcon
               targetType="form"
@@ -947,7 +956,7 @@ function ExternalChatMention(props: DocumentMentionProps) {
         <EntityMentionLink
           documentId={props.documentId}
           blockName="external_chat"
-          name={name() || 'External chat'}
+          name={name() || t('coreUi.externalChat')}
           icon={
             <EntityIcon
               targetType="external_chat"
@@ -1046,8 +1055,10 @@ export function DocumentMentionStatic(props: DocumentMentionProps) {
           data-document-name={props.documentName}
         >
           {props.blockName === 'task' && !props.documentName?.trim()
-            ? 'Task name…'
-            : (props.documentName || 'Loading...').replaceAll('\n', ' ').trim()}
+            ? t('coreUi.taskName')
+            : (props.documentName || t('coreUi.loading'))
+                .replaceAll('\n', ' ')
+                .trim()}
           <MentionAccessories
             blockName={verifyBlockName(props.blockName)}
             blockParams={props.blockParams}
@@ -1246,9 +1257,9 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     if (i.access === 'access') {
       updateMentionName(i.name);
     } else if (i.access === 'no_access') {
-      updateMentionName('No Access');
+      updateMentionName(NO_ACCESS_NAME);
     } else if (i.access === 'does_not_exist' && !isRecentMention()) {
-      updateMentionName('Deleted');
+      updateMentionName(DELETED_NAME);
     }
   });
 
@@ -1391,7 +1402,7 @@ function DocumentMentionInner(props: DocumentMentionProps) {
           </Match>
         </Switch>
       </span>
-      <MentionTooltip show={isSelectedAsNode()} text="Open" />
+      <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
     </span>
   );
 

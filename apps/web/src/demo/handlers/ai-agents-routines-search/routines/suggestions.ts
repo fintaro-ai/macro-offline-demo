@@ -12,7 +12,12 @@
 import { scheduleDemoEvent } from '../../../runtime/timing';
 import { status } from '../../../runtime/reply';
 import type { DemoCtx } from '../../../runtime/router';
+import { type DaySuggestion, kiraDay } from '../../../seed/kira-day';
+import { dayState } from '../../../seed/kira-day/state';
+import { DEMO_PACK } from '../../../seed/world';
+import { ids } from '../../../store/ids';
 import type { DemoStore } from '../../../store/store';
+import { emailTables } from '../../email/model';
 import { createSession } from '../agents/harness';
 import { startPrompt, stopTurn } from '../agents/runner';
 import { type CorpusKind, corpus, fold } from '../shared/corpus';
@@ -73,7 +78,7 @@ export function suggestionsTable(store: DemoStore) {
   return store.table<SuggestionRow>(TABLES.suggestions);
 }
 
-function resolveTarget(store: DemoStore, viewerId: string, target: TargetRef): { entityType: string; entityId: string; partId?: string } | undefined {
+export function resolveTarget(store: DemoStore, viewerId: string, target: TargetRef): { entityType: string; entityId: string; partId?: string } | undefined {
   if (target.entityId) {
     return { entityType: target.entityType, entityId: target.entityId, ...(target.partId ? { partId: target.partId } : {}) };
   }
@@ -87,6 +92,28 @@ function resolveTarget(store: DemoStore, viewerId: string, target: TargetRef): {
     if (found) return { entityType: target.entityType, entityId: found.id };
   }
   return undefined;
+}
+
+function daySuggestion(row: SuggestionRow): DaySuggestion | undefined {
+  return kiraDay(DEMO_PACK)?.suggestions.find(({ key }) => ids.uuid(`ai:suggestion:${key}`) === row.id);
+}
+
+/** Whether the mail an example day's row asks for is on its way: nobody waits any more. */
+export function answered(store: DemoStore, row: SuggestionRow): boolean {
+  const day = daySuggestion(row);
+  return Boolean(day && dayState(store).sent(day.mail));
+}
+
+/**
+ * The reply draft a row's session wrote, while it is still a draft: its text
+ * and id come from the mail, so the thread shows who drafted it and an edited
+ * draft reads the same here.
+ */
+function draftOf(store: DemoStore, row: SuggestionRow): { preview: string; partId?: string } | undefined {
+  const day = daySuggestion(row);
+  const message = day && emailTables(store).messages.get(ids.uuid(`email-message:${day.mail}:${day.draft}`));
+  if (message?.isDraft) return { preview: message.snippet ?? '', partId: message.id };
+  return row.draftPreview ? { preview: row.draftPreview } : undefined;
 }
 
 function toWire(store: DemoStore, viewerId: string, row: SuggestionRow) {
@@ -123,15 +150,14 @@ function toWire(store: DemoStore, viewerId: string, row: SuggestionRow) {
   }
   if (row.kind === 'entity') {
     const thread = about[0]!;
+    const draft = thread.entityType === 'email_thread' ? draftOf(store, row) : undefined;
     return {
       ...common,
       kind: 'entity',
       action: row.action ?? 'review',
       ...(row.from ? { from: row.from } : {}),
       ...(row.waitingSince ? { waitingSince: row.waitingSince } : {}),
-      ...(row.draftPreview && thread.entityType === 'email_thread'
-        ? { draft: { entityType: thread.entityType, entityId: thread.entityId, preview: row.draftPreview } }
-        : {}),
+      ...(draft ? { draft: { entityType: thread.entityType, entityId: thread.entityId, ...draft } } : {}),
     };
   }
   return {
@@ -147,7 +173,7 @@ const ACTIVE = new Set(['open', 'running', 'failed']);
 function feed(ctx: DemoCtx) {
   const viewer = viewerIdOf(ctx);
   const limit = Number(ctx.query.get('limit') ?? 0) || undefined;
-  const rows = suggestionsTable(ctx.store).list((row) => !row.reserve && !row.dismissed);
+  const rows = suggestionsTable(ctx.store).list((row) => !row.reserve && !row.dismissed && !answered(ctx.store, row));
   const rank = (row: SuggestionRow) => (row.status === 'running' ? 2 : row.status === 'failed' ? 1 : 0);
   const active = rows
     .filter((row) => ACTIVE.has(row.status))

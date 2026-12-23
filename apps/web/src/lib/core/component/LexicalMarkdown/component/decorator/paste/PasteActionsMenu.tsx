@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isInBlock } from '@core/block';
 import { blockElementSignal } from '@core/signal/blockElement';
 import Copy from '@icon/system/regular/copy.svg';
@@ -27,17 +28,17 @@ export function PasteActionsMenu(props: {
           <Dropdown.Group>
             <Dropdown.Item onSelect={props.onCopy}>
               <Copy class="size-4 shrink-0" />
-              <span class="flex-1 truncate">Copy</span>
+              <span class="flex-1 truncate">{t('coreUi.copy')}</span>
             </Dropdown.Item>
             <Dropdown.Item onSelect={props.onConvertToText}>
               <TextT class="size-4 shrink-0" />
-              <span class="flex-1 truncate">Convert to text</span>
+              <span class="flex-1 truncate">{t('coreUi.convertToText')}</span>
             </Dropdown.Item>
           </Dropdown.Group>
           <Dropdown.Group>
             <Dropdown.Item onSelect={props.onDelete}>
               <TrashSimple class="size-4 shrink-0" />
-              <span class="flex-1 truncate">Delete</span>
+              <span class="flex-1 truncate">{t('coreUi.delete')}</span>
             </Dropdown.Item>
           </Dropdown.Group>
         </Dropdown.Content>

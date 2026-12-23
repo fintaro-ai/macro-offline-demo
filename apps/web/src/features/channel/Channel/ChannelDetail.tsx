@@ -20,6 +20,7 @@ import {
 } from '@app/features/agent-work/views/dm-work';
 import { TeamAgentDmStatusChip } from '@app/features/settings/views/team-agent-dm-status';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { TraceFlow } from '@app/observability/flow';
 import { ChannelAttachmentsTab } from '@channel/Attachments/ChannelAttachmentsTab';
 import { useChannelBotManagement } from '@channel/Bots/use-channel-bot-management';
@@ -144,7 +145,7 @@ export function ChannelDetailTitle(props: ChannelDetailHeaderProps) {
     <div class="ph-no-capture flex min-w-0 shrink items-center gap-2">
       <ChannelTitleIcon channelId={props.channelId} />
       <span class="truncate text-sm font-semibold">
-        {channelName() ?? 'New Channel'}
+        {channelName() ?? t('channelView.newChannel')}
       </span>
     </div>
   );
@@ -195,7 +196,7 @@ export function ChannelDetailTabs(props: {
   return (
     <Tabs
       ref={setTabsElement}
-      aria-label="Channel sections"
+      aria-label={t('channelView.sections')}
       size="sm"
       touch="inset"
       class="shrink-0"
@@ -284,12 +285,12 @@ export function ChannelDetailActions(
         <DebugSuspense name="ChannelDetail.invite">
           <ChannelInviteButton
             channelId={props.channelId}
-            channelName={channelName() ?? 'New Channel'}
+            channelName={channelName() ?? t('channelView.newChannel')}
             channelType={channelType()}
           />
         </DebugSuspense>
       </Show>
-      <HeaderActionGroup label="Conversation actions">
+      <HeaderActionGroup label={t('channelView.conversationActions')}>
         <Show when={screenHarnessId()}>
           {(harnessId) => (
             <DebugSuspense name="ChannelDetail.screen-button">
@@ -388,7 +389,7 @@ function TouchChannelDetailTopBar(props: ChannelDetailHeaderProps) {
             channelId={props.channelId}
             triggerProps={{
               class: 'min-w-0 max-w-full gap-2',
-              'aria-label': 'Channel actions',
+              'aria-label': t('channelView.channelActions'),
             }}
             views={{
               options: tabs(),
@@ -428,7 +429,7 @@ function TouchChannelDetailTopBar(props: ChannelDetailHeaderProps) {
             <DebugSuspense name="ChannelDetail.touch-invite">
               <ChannelInviteButton
                 channelId={props.channelId}
-                channelName={channelName() ?? 'New Channel'}
+                channelName={channelName() ?? t('channelView.newChannel')}
                 channelType={channelType()}
               />
             </DebugSuspense>
@@ -472,7 +473,7 @@ function ChannelDetailContent(props: ChannelDetailProps) {
   const canCall = useChannelCanCall(channelId);
   const conversationType = useChannelType(channelId);
   const channelName = useChannelName(channelId, props.fallbackName);
-  useSplitDisplayName(() => channelName() ?? 'New Channel');
+  useSplitDisplayName(() => channelName() ?? t('channelView.newChannel'));
   const analytics = useAnalytics();
   // Keyed by channel id, so this counts one open per channel shown.
   onMount(() => {
@@ -616,7 +617,7 @@ function ChannelDetailContent(props: ChannelDetailProps) {
                   render={props.children}
                   context={{
                     channelId,
-                    name: () => channelName() ?? 'New Channel',
+                    name: () => channelName() ?? t('channelView.newChannel'),
                   }}
                 />
               </DebugSuspense>

@@ -5,6 +5,7 @@
  * demo controls without a reload.
  */
 import { createSignal } from 'solid-js';
+import type { DemoWorldOmissions } from '../seed/world/types';
 import { bootShows } from './choice';
 import {
   DRIVE_TYPE_NAV_IDS,
@@ -14,7 +15,30 @@ import {
 } from './parts';
 import { demoChoice } from './state';
 
-const hidden = () => demoChoice().hidden;
+/** Parts a running show keeps out of its pictures; the visitor's choice stays. */
+const [setAside, setSetAside] = createSignal<readonly string[]>([]);
+
+const hidden = (): readonly string[] =>
+  setAside().length > 0
+    ? [...demoChoice().hidden, ...setAside()]
+    : demoChoice().hidden;
+
+/** Hides `partIds` for a while; returns what gives them back. */
+export function setPartsAside(partIds: readonly string[]): () => void {
+  setSetAside(partIds);
+  return () => setSetAside([]);
+}
+
+const [omissions, setOmissions] = createSignal<DemoWorldOmissions>({});
+
+/** Set once per boot with the brand's world (`store/world-pack.ts`). */
+export function setDemoWorldOmissions(omits: DemoWorldOmissions = {}): void {
+  setOmissions(omits);
+}
+
+function inWorld(kind: keyof DemoWorldOmissions, id: string): boolean {
+  return !omissions()[kind]?.includes(id);
+}
 
 /** Whether a part shows (`./parts.ts` lists the ids). */
 export function demoShows(partId: string): boolean {
@@ -54,6 +78,7 @@ function frameKitNav(): ReadonlySet<string> {
 
 /** A rail, More, dock or "go to" entry, by the app's nav id. */
 export function demoNavShown(navId: string): boolean {
+  if (!inWorld('nav', navId)) return false;
   // A kit's extra entries follow Drive (and Databases for its own), not the
   // opt-in `drive-types` part the plain demo uses for them.
   if (frameKitNav().has(navId))
@@ -82,12 +107,33 @@ export function demoCreatableShown(blockName: string): boolean {
 
 /** A live agent chapter, by id. */
 export function demoChapterOffered(chapterId: string): boolean {
-  return shownIn(hidden(), 'chapters', chapterId);
+  return (
+    inWorld('chapters', chapterId) && shownIn(hidden(), 'chapters', chapterId)
+  );
+}
+
+const [lessonOffered, setLessonOffered] = createSignal(false);
+
+/** Set by the live agent: whether it has a tutorial for this page. */
+export function setDemoLessonOffered(offered: boolean): void {
+  setLessonOffered(offered);
+}
+
+/** Whether `requestDemoShell('lesson')` opens a tutorial here. */
+export function demoLessonOffered(): boolean {
+  return lessonOffered();
 }
 
 /** A live agent command, by id. */
 export function demoCommandOffered(commandId: string): boolean {
-  return shownIn(hidden(), 'commands', commandId);
+  return (
+    inWorld('commands', commandId) && shownIn(hidden(), 'commands', commandId)
+  );
+}
+
+/** A Branding Studio kit in the demo's own pickers, cards and links, by id. */
+export function demoKitOffered(kitId: string): boolean {
+  return inWorld('kits', kitId);
 }
 
 /** A WebMCP read tool, by name. */
@@ -137,5 +183,6 @@ function firstSegment(pathname: string): string {
 
 /** Whether a path belongs to a part that is shown. */
 export function demoRouteShown(pathname: string): boolean {
-  return shownIn(hidden(), 'routes', firstSegment(pathname));
+  const segment = firstSegment(pathname);
+  return inWorld('routes', segment) && shownIn(hidden(), 'routes', segment);
 }

@@ -217,7 +217,7 @@ function channelStop(context: ScriptContext): Stop | undefined {
       ...typedOnce(context, {
         exists: (screen) => channelSays(screen, channel, message),
         caption: t('demo.agentTypingChannel', { channel: channel.name }),
-        typing: postMessageSteps(message),
+        typing: postMessageSteps(context, message),
         result: byText(message, { contains: true }),
         recap: t('demo.agentTypingRecapChannel', { channel: channel.name }),
         item: `#${channel.name}`,

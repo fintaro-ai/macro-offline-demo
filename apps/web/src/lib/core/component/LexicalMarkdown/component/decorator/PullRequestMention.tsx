@@ -170,7 +170,7 @@ function pullRequestParts(
 }
 
 function fallbackLabel(label: string | undefined): string {
-  return label || 'Pull request';
+  return label || t('coreUi.pullRequest');
 }
 
 function PullRequestStatusIcon(props: { status: string }) {
@@ -411,10 +411,14 @@ function PullRequestPreviewBody(props: { id: string; fallbackLabel?: string }) {
                 {(checks) => (
                   <PreviewStat class="ml-auto">
                     <Show when={checks().passed}>
-                      <span class="text-success">{`${checks().passed} passed`}</span>
+                      <span class="text-success">
+                        {t('coreUi.checksPassed', { count: checks().passed })}
+                      </span>
                     </Show>
                     <Show when={checks().failed}>
-                      <span class="text-failure">{`${checks().failed} failed`}</span>
+                      <span class="text-failure">
+                        {t('coreUi.checksFailed', { count: checks().failed })}
+                      </span>
                     </Show>
                   </PreviewStat>
                 )}
@@ -437,7 +441,7 @@ export function PullRequestPreviewCard(props: {
         <Suspense
           fallback={
             <div class="p-3 flex items-center justify-center text-sm text-ink-muted">
-              Fetching PR...
+              {t('coreUi.fetchingPr')}
             </div>
           }
         >
@@ -690,7 +694,7 @@ export function PullRequestMention(props: PullRequestMentionDecoratorProps) {
             >
               <PullRequestMentionContent {...props} />
             </span>
-            <MentionTooltip show={isSelectedAsNode()} text="Open" />
+            <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
           </span>
         }
         content={

@@ -1,7 +1,9 @@
+import { t } from '@app/lib/i18n';
 import { PropertyValueIcon } from '@property/component/propertyValue/PropertyValueIcon';
 import { TagDot } from '@property/tags/TagDot';
 import type { PropertyDefinitionDomain } from '@property/types';
 import { For, Show } from 'solid-js';
+import { capitalize, describePropertyChange } from '../core/describe-action';
 import type { ActivityAction } from '../core/event';
 import {
   propertyValueLabel,
@@ -21,15 +23,26 @@ type PropertyChangedAction = Extract<
  * definition → "a property", unlabelable values → plain "changed"/"cleared"
  * wording. `from` is rendered only when the source event carried it (most
  * producers don't yet). Stays on one line: values truncate, never wrap.
+ * `openEnded` leaves out the verb some languages close with ("Status
+ * *geändert*"), for a row that goes on and says it later.
  */
 export function PropertyChangeText(props: {
   action: PropertyChangedAction;
   definition: PropertyDefinitionDomain | undefined;
   capitalize?: boolean;
+  openEnded?: boolean;
   valueLabel?: (raw: unknown) => string | undefined;
 }) {
   const definition = () => props.definition;
-  const name = () => definition()?.displayName ?? 'a property';
+  const words = () => describePropertyChange(props.action);
+  const capitalized = (text: string) =>
+    props.capitalize ? capitalize(text) : text;
+  const name = () => {
+    const known = definition()?.displayName;
+    if (known !== undefined) return known;
+    const unknown = t('activity.someProperty');
+    return words().verb ? unknown : capitalized(unknown);
+  };
   const cleared = () =>
     props.action.to === null || props.action.to === undefined;
   const label = (raw: unknown) =>
@@ -39,18 +52,12 @@ export function PropertyChangeText(props: {
 
   return (
     <span class="inline-flex min-w-0 max-w-full items-center gap-1">
-      <span class="shrink-0">
-        {cleared()
-          ? props.capitalize
-            ? 'Cleared'
-            : 'cleared'
-          : props.capitalize
-            ? 'Changed'
-            : 'changed'}
-      </span>
+      <Show when={words().verb}>
+        {(verb) => <span class="shrink-0">{capitalized(verb())}</span>}
+      </Show>
       <span class="shrink-0 font-medium text-ink">{name()}</span>
       <Show when={hasFrom()}>
-        <span class="shrink-0">from</span>
+        <span class="shrink-0">{t('activity.propertyFrom')}</span>
         <PropertyValueDisplay
           raw={props.action.from}
           definition={definition()}
@@ -58,12 +65,15 @@ export function PropertyChangeText(props: {
         />
       </Show>
       <Show when={hasTo()}>
-        <span class="shrink-0">to</span>
+        <span class="shrink-0">{t('activity.propertyTo')}</span>
         <PropertyValueDisplay
           raw={props.action.to}
           definition={definition()}
           valueLabel={props.valueLabel}
         />
+      </Show>
+      <Show when={props.openEnded ? undefined : words().ending}>
+        {(ending) => <span class="shrink-0">{ending()}</span>}
       </Show>
     </span>
   );

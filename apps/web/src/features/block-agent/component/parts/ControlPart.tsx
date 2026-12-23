@@ -9,6 +9,7 @@
  * in-progress state would only make the switch look slower than it is.
  */
 
+import { t } from '@app/lib/i18n';
 import { modelLabel } from '@core/component/AI/constant/model-label';
 import type { MessagePart } from '@service-agent-fold/generated/types';
 import { match, P } from 'ts-pattern';
@@ -24,53 +25,60 @@ function label(part: ControlPartData): string {
       // runtime refusal, after the fact, reads differently.
       .with(
         [{ kind: 'set_model' }, { kind: P.union('pending', 'accepted') }],
-        ([control]) => `Model set to ${modelLabel(control.model)}`
-      )
-      .with(
-        [{ kind: 'set_model' }, { kind: 'rejected' }],
-        ([control]) => `Couldn't switch to ${modelLabel(control.model)}`
-      )
-      .with(
-        [{ kind: 'set_config_option' }, { kind: 'pending' }],
         ([control]) =>
-          `Setting ${configLabel(control.config_id)} to ${control.value}…`
+          t('agentChat.modelSetTo', { model: modelLabel(control.model) })
+      )
+      .with([{ kind: 'set_model' }, { kind: 'rejected' }], ([control]) =>
+        t('agentChat.modelSwitchFailed', { model: modelLabel(control.model) })
+      )
+      .with([{ kind: 'set_config_option' }, { kind: 'pending' }], ([control]) =>
+        t('agentChat.optionSetting', {
+          option: configLabel(control.config_id),
+          value: control.value,
+        })
       )
       .with(
         [{ kind: 'set_config_option' }, { kind: 'accepted' }],
         ([control]) =>
-          `${configLabel(control.config_id)} set to ${control.value}`
+          t('agentChat.optionSet', {
+            option: configLabel(control.config_id),
+            value: control.value,
+          })
       )
       .with(
         [{ kind: 'set_config_option' }, { kind: 'rejected' }],
         ([control]) =>
-          `Couldn't set ${configLabel(control.config_id)} to ${control.value}`
+          t('agentChat.optionFailed', {
+            option: configLabel(control.config_id),
+            value: control.value,
+          })
       )
-      .with(
-        [{ kind: 'compact' }, { kind: 'pending' }],
-        () => 'Compacting context…'
+      .with([{ kind: 'compact' }, { kind: 'pending' }], () =>
+        t('agentChat.compacting')
       )
-      .with(
-        [{ kind: 'compact' }, { kind: 'accepted' }],
-        () => 'Context compacted'
+      .with([{ kind: 'compact' }, { kind: 'accepted' }], () =>
+        t('agentChat.compacted')
       )
-      .with(
-        [{ kind: 'compact' }, { kind: 'rejected' }],
-        () => "Couldn't compact the context"
+      .with([{ kind: 'compact' }, { kind: 'rejected' }], () =>
+        t('agentChat.compactFailed')
       )
       // A stop is acknowledged the moment it is issued — nothing answers it, so
       // it has no pending state worth naming and cannot be refused.
-      .with(
-        [{ kind: 'stop' }, { kind: 'rejected' }],
-        () => "Couldn't stop the agent"
+      .with([{ kind: 'stop' }, { kind: 'rejected' }], () =>
+        t('agentChat.agentStopFailed')
       )
-      .with([{ kind: 'stop' }, { kind: 'pending' }], () => 'Stopped')
-      .with([{ kind: 'stop' }, { kind: 'accepted' }], () => 'Stopped')
+      .with([{ kind: 'stop' }, { kind: 'pending' }], () =>
+        t('agentChat.stopped')
+      )
+      .with([{ kind: 'stop' }, { kind: 'accepted' }], () =>
+        t('agentChat.stopped')
+      )
       .exhaustive()
   );
 }
 
 function configLabel(configId: string): string {
-  if (configId === 'reasoning_effort') return 'Reasoning effort';
+  if (configId === 'reasoning_effort') return t('agentChat.reasoningEffort');
   return configId.replaceAll('_', ' ');
 }
 

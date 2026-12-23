@@ -1,4 +1,5 @@
 import { MessageFeedbackToolbar } from '@app/features/agent-feedback/views/message-feedback-toolbar';
+import { t } from '@app/lib/i18n';
 import { recordEmojiUsage } from '@core/component/Emoji/emojiUsage';
 import type {
   MessageActionEvent,
@@ -139,13 +140,13 @@ function ActionMenuContent(props: ActionMenuProps) {
   const composeActions: ActionItem[] = [
     {
       id: 'create-task',
-      label: 'Task',
+      label: t('channelView.task'),
       icon: TaskIcon,
       onClick: actions?.onCreateTask,
     },
     {
       id: 'chat',
-      label: 'Chat with Agent',
+      label: t('channelView.chatWithAgent'),
       icon: StarIcon,
       onClick: actions?.onChat,
     },
@@ -153,35 +154,35 @@ function ActionMenuContent(props: ActionMenuProps) {
   const otherActions: ActionItem[] = [
     {
       id: 'reply',
-      label: 'Reply',
+      label: t('channelView.reply'),
       icon: ReplyIcon,
       onClick: actions?.onReply,
       iconClass: 'size-4',
     },
     {
       id: 'copy-link',
-      label: 'Copy Link',
+      label: t('channelView.copyLinkAction'),
       icon: LinkIcon,
       onClick: actions?.onCopyLink,
       iconClass: 'size-4',
     },
     {
       id: 'copy-message-text',
-      label: 'Copy Text',
+      label: t('channelView.copyText'),
       icon: CopyIcon,
       onClick: actions?.onCopyMessageText,
       iconClass: 'size-4',
     },
     {
       id: 'edit',
-      label: 'Edit',
+      label: t('channelView.edit'),
       icon: EditIcon,
       onClick: actions?.onEdit,
       iconClass: 'size-4',
     },
     {
       id: 'delete',
-      label: 'Delete',
+      label: t('channelView.delete'),
       icon: TrashIcon,
       onClick: actions?.onDelete,
       destructive: true,
@@ -266,7 +267,7 @@ function ActionMenuContent(props: ActionMenuProps) {
       }}
       trigger={renderIcon(AddEmojiIcon, 'size-4')}
       triggerProps={{
-        'aria-label': 'More reactions',
+        'aria-label': t('channelView.moreReactions'),
         variant: 'ghost',
         size: props.inline ? 'icon-xs' : 'icon-sm',
       }}
@@ -285,7 +286,7 @@ function ActionMenuContent(props: ActionMenuProps) {
                   recordEmojiUsage(emoji);
                   handleReaction(emoji, event);
                 }}
-                aria-label={`React ${emoji}`}
+                aria-label={t('channelView.react', { emoji })}
                 data-message-action="react-quick"
                 data-emoji={emoji}
               >
@@ -355,9 +356,9 @@ function ActionMenuContent(props: ActionMenuProps) {
           <Dropdown.Trigger
             variant="ghost"
             size="icon-xs"
-            aria-label="More actions"
+            aria-label={t('channelView.moreActions')}
             data-message-action="more"
-            tooltip="More actions"
+            tooltip={t('channelView.moreActions')}
           >
             {renderIcon(DotsThreeIcon, 'size-4')}
           </Dropdown.Trigger>
@@ -436,7 +437,7 @@ function ActionMenuContent(props: ActionMenuProps) {
         {/* The card is the surface: no floating toolbar frame of its own. */}
         <div
           role="toolbar"
-          aria-label="Message actions"
+          aria-label={t('channelView.messageActions')}
           data-message-hover-actions
           class={cn('flex shrink-0 items-center gap-0.5', props.class)}
           onClick={(event) => event.stopPropagation()}

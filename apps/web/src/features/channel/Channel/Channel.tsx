@@ -319,8 +319,8 @@ export function Channel(props: ChannelProps) {
       ([loadAroundMessageId, error]) => {
         if (!loadAroundMessageId || !isMissingMessageError(error)) return;
 
-        toast.alert('Message no longer available', {
-          subtext: 'Showing the latest messages instead.',
+        toast.alert(t('channelView.messageGone'), {
+          subtext: t('channelView.showingLatest'),
         });
         clearStaleRestoredChannelData(props.channelId);
         targetMessageController.reset();
@@ -956,7 +956,7 @@ export function Channel(props: ChannelProps) {
       <EntityLoadGate
         result={messagesLoadResult}
         loadingFallback={<ChannelLoading />}
-        loadErrorTitle="Unable to load this channel"
+        loadErrorTitle={t('channelView.loadChannelFailed')}
         onRetry={() => fireAndForget(messagesQuery.refetch(), 'channel')}
         unauthorized={
           <ChannelAccessDenied

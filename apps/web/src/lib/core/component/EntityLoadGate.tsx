@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { nativeNetworkStatus } from '@core/mobile/native-network-status';
 import { ThrownResultError } from '@core/util/result';
 import { EmptyStatePanel } from '@ui';
@@ -119,11 +120,11 @@ export function LoadErrorPanel(props: {
   return (
     <EmptyStatePanel
       centered
-      title={props.title ?? 'Unable to load this view'}
-      description="Check your internet connection and try again."
+      title={props.title ?? t('coreUi.viewFailed')}
+      description={t('coreUi.checkConnection')}
       primaryAction={
         props.onRetry && nativeNetworkStatus() !== 'offline'
-          ? { label: 'Retry', onClick: props.onRetry }
+          ? { label: t('coreUi.retry'), onClick: props.onRetry }
           : undefined
       }
     />
@@ -140,7 +141,7 @@ export function EntityLoadGate<Data>(props: EntityLoadGateProps<Data>) {
       <Switch
         fallback={
           <div class="flex flex-col items-center justify-center h-full text-lg">
-            Sorry, an unexpected error has occurred.
+            {t('coreUi.unexpectedError')}
           </div>
         }
       >

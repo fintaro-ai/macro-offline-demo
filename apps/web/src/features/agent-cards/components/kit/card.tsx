@@ -49,7 +49,7 @@ function useCard(): CardState | undefined {
 /**
  * The one shell every agent card uses: the app's `Card` from `@ui`, filled at
  * depth 3 as every card in an agent chat is. Compose the inside from its
- * parts: `Card.Header` with an `Item`, `CardBody`, `CardFooter`.
+ * parts: `CardHeader`, `CardBody`, `CardFooter`.
  *
  * A card with `onOpen` opens its item from anywhere on it: a button covers
  * the card, so it must hold no other controls.
@@ -279,6 +279,45 @@ export function CardSingle(props: {
           <Show when={props.description}>
             <UiCard.Description class="truncate">
               {props.description}
+            </UiCard.Description>
+          </Show>
+        </Item.Content>
+        <Show when={props.trailing}>
+          <Item.Actions>{props.trailing}</Item.Actions>
+        </Show>
+      </Item>
+    </UiCard.Header>
+  );
+}
+
+/**
+ * A card's header row, `Card.Header` holding an `Item`: what the card is
+ * about (an icon or tile), its title, and one line under it naming its kind
+ * and what else matters (`Email thread · 3 people · 3:04 PM`). Both lines
+ * truncate, so the header keeps one height.
+ */
+export function CardHeader(props: {
+  media: JSX.Element;
+  title: JSX.Element;
+  /** What the item is: `Email thread`, `Routine`. */
+  kind?: JSX.Element;
+  /** The rest of the line, after the kind. */
+  meta?: JSX.Element;
+  trailing?: JSX.Element;
+}) {
+  return (
+    <UiCard.Header>
+      <Item class="gap-3 border-0 p-0">
+        {props.media}
+        <Item.Content class="gap-0">
+          <UiCard.Title class="truncate" data-card-title>
+            {props.title}
+          </UiCard.Title>
+          <Show when={props.kind || props.meta}>
+            <UiCard.Description class="truncate">
+              {props.kind}
+              <Show when={props.kind && props.meta}>{' · '}</Show>
+              {props.meta}
             </UiCard.Description>
           </Show>
         </Item.Content>

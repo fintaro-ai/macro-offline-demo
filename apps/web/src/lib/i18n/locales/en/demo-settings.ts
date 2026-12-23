@@ -115,7 +115,7 @@ export default {
     'Everything the dashboard demos use: Agents with the dashboard builder, Drive with the HTML dashboards and every area a dashboard counts. No connectors, tutorials, onboarding, upgrade hints, For you, passwords or activity.',
   presetSynclogin: 'SyncLogin only',
   presetSyncloginHint:
-    'SyncLogin as its own product: no Macro module, only account, SyncLogin, approvals, integrations, machines, MCP and API keys. Needs the demo tools.',
+    'SyncLogin as its own product: no Macro module, only account, SyncLogin, integrations, machines, MCP and API keys. Needs the demo tools.',
 
   macroSettings: 'Macro-only settings',
   macroSettingsHint:

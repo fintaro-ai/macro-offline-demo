@@ -1,4 +1,5 @@
 import { EmailAttachmentPill } from '@app/features/email-message/components/attachment-pill';
+import { t } from '@app/lib/i18n';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
 import { FileDropOverlay } from '@core/component/FileDropOverlay';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
@@ -140,7 +141,7 @@ export function ComposeBody(props: {
           }}
         >
           <div class={cn('absolute inset-0', !isDragging() && 'hidden')}>
-            <FileDropOverlay>Drop file(s) to attach</FileDropOverlay>
+            <FileDropOverlay>{t('emailCompose.dropToAttach')}</FileDropOverlay>
           </div>
 
           <Scroll>
@@ -156,7 +157,7 @@ export function ComposeBody(props: {
               initialValue={ctx.initialMarkdown?.()}
               class="text-base wrap-break-word text-ink h-auto overflow-visible"
               editable={() => !ctx.disabled()}
-              placeholder="Use `@` to reference files"
+              placeholder={t('emailCompose.mentionFiles')}
               watermark={
                 !ctx.hasPaidAccess() ? (
                   <MacroSignatureButton
@@ -243,7 +244,9 @@ function AttachmentItem(props: {
           <EmailAttachmentPill
             attachment={{
               fileName: attachment().uploadPending
-                ? `${attachment().fileName} — upload unfinished`
+                ? t('emailCompose.uploadUnfinished', {
+                    name: attachment().fileName,
+                  })
                 : attachment().fileName,
               mimeType: attachment().contentType,
             }}

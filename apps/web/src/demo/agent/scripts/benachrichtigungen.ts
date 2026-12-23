@@ -24,9 +24,6 @@ import { openArea } from './areas';
 /** The newest notification: the first row of the inbox. */
 const FIRST_ROW = byData('notification-row', undefined, { nth: 0 });
 
-/** The channel's own menu; its name is not translated in the app. */
-const CHANNEL_ACTIONS = byRole('button', 'Channel actions');
-
 /** The channel a team mutes first: small talk, nothing that needs an answer. */
 const QUIET_CHANNEL = /^(kaffeeküche|coffee-corner)$/;
 
@@ -56,7 +53,9 @@ function muteSteps(context: ScriptContext): AgentStep[] {
   const forever = byData('mute-option', 'mute');
 
   return [
-    click(CHANNEL_ACTIONS, { label: 'open the channel menu' }),
+    click(byRole('button', t('channelView.channelActions')), {
+      label: 'open the channel menu',
+    }),
     call(
       async (screen) => {
         await screen.perform(

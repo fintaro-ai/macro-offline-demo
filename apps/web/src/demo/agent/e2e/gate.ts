@@ -21,6 +21,11 @@ const TOUR_THIS_VIEW: Labels = {
   en: 'Tour this view',
 };
 
+const EXAMPLES: Labels = {
+  de: 'Beispiele ansehen und ausprobieren',
+  en: 'See examples and try them',
+};
+
 const WAIT_MS = 20_000;
 
 /** What of the agent the page holds without anyone opening anything. */
@@ -62,7 +67,7 @@ async function desktopEntries(
     .getByRole('menuitem')
     .first()
     .waitFor({ state: 'visible', timeout: WAIT_MS });
-  for (const label of [LIVE_AGENT, TOUR_THIS_VIEW]) {
+  for (const label of [LIVE_AGENT, TOUR_THIS_VIEW, EXAMPLES]) {
     const item = page.getByRole('menuitem', { name: label[locale] });
     if ((await item.count()) > 0)
       return `the help menu offers "${label[locale]}"`;

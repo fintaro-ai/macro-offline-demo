@@ -4,6 +4,7 @@
  * same part components), and what it reported back.
  */
 
+import { t } from '@app/lib/i18n';
 import { modelLabel } from '@core/component/AI/constant/model-label';
 import type {
   MessagePart,
@@ -27,7 +28,7 @@ type SubagentDetail = Extract<ToolDetail, { kind: 'subagent' }>;
 function resultSummary(result: SubagentResult): string | undefined {
   const facts: string[] = [];
   if (result.toolUses != null) {
-    facts.push(result.toolUses === 1 ? '1 tool' : `${result.toolUses} tools`);
+    facts.push(t('agentChat.toolCount', { count: result.toolUses }));
   }
   if (result.durationMs != null) {
     facts.push(
@@ -104,9 +105,9 @@ export function SubagentToolCall(props: {
     (props.detail.result?.error != null
       ? undefined
       : working()
-        ? 'Running'
+        ? t('agentChat.running')
         : (props.detail.result && resultSummary(props.detail.result)) ||
-          'Done');
+          t('agentChat.done'));
   const hasBody = () =>
     props.detail.prompt != null ||
     props.detail.children.length > 0 ||
@@ -125,7 +126,9 @@ export function SubagentToolCall(props: {
           <Show when={props.detail.prompt}>
             {(prompt) => (
               <section class="flex flex-col gap-1">
-                <h4 class="text-xs text-ink-disabled">Instructions</h4>
+                <h4 class="text-xs text-ink-disabled">
+                  {t('agentChat.instructions')}
+                </h4>
                 <blockquote class="max-h-40 overflow-y-auto overscroll-contain border-l-2 border-edge-muted pl-2 text-xs text-ink-muted whitespace-pre-wrap wrap-break-word">
                   {prompt()}
                 </blockquote>
@@ -135,7 +138,7 @@ export function SubagentToolCall(props: {
           <Show when={props.detail.children.length > 0}>
             <div
               role="region"
-              aria-label="Agent activity"
+              aria-label={t('agentChat.agentActivity')}
               tabIndex={0}
               class="flex max-h-40 flex-col overflow-y-auto overscroll-contain border-l-2 border-edge-muted pl-2"
             >
@@ -156,7 +159,9 @@ export function SubagentToolCall(props: {
           <Show when={props.detail.result}>
             {(result) => (
               <section class="flex flex-col gap-1">
-                <h4 class="text-xs text-ink-disabled">Result</h4>
+                <h4 class="text-xs text-ink-disabled">
+                  {t('agentChat.result')}
+                </h4>
                 <Show when={result().error}>
                   {(error) => <FoldedOutput text={error()} />}
                 </Show>
@@ -172,7 +177,7 @@ export function SubagentToolCall(props: {
                 </Show>
                 <Show when={result().tokens != null}>
                   <span class="text-xs text-ink-extra-muted">
-                    {result().tokens?.toLocaleString()} tokens
+                    {t('agentChat.tokenCount', { count: result().tokens ?? 0 })}
                   </span>
                 </Show>
               </section>

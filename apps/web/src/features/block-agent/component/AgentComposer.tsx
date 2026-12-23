@@ -1,4 +1,5 @@
 import { UnifiedModelSelector } from '@app/features/agents-view/model-selector';
+import { t } from '@app/lib/i18n';
 import {
   catalogModelLabel,
   modelLabel,
@@ -184,7 +185,7 @@ export function AgentComposer(props: {
       toast.failure(
         error instanceof Error
           ? error.message
-          : 'The model settings could not be changed'
+          : t('agentChat.modelChangeFailed')
       );
       return false;
     } finally {
@@ -321,7 +322,7 @@ export function AgentComposer(props: {
         await selectModel(meta.model, { configId: tiers.id, value: tier });
       } catch {
         persistedDraft.restore(sentTo, markdown);
-        toast.failure('The speed setting could not be applied. Please retry.');
+        toast.failure(t('agentChat.speedFailed'));
         return;
       } finally {
         setConfiguring(false);
@@ -344,7 +345,7 @@ export function AgentComposer(props: {
     attachmentTracker.clearAttachments();
     const sent = await act(
       promptActionOf(prompt, attachments),
-      'The message could not be sent'
+      t('agentChat.messageNotSent')
     );
     // Back in front of whatever was typed meanwhile, with its files, in the
     // session it was sent to even if this composer has gone since.
@@ -366,7 +367,7 @@ export function AgentComposer(props: {
     try {
       const sentTo = sessionId();
       setRefusal(undefined);
-      const outcome = await act(sent.action, 'The message could not be sent');
+      const outcome = await act(sent.action, t('agentChat.messageNotSent'));
       if (outcome.taken) {
         dropUnconfirmed(sent.actionId);
         return;
@@ -420,7 +421,7 @@ export function AgentComposer(props: {
       <Show when={queuedItems().length > 0}>
         <div class="pb-1.5">
           <div class="mb-1 px-1 text-xs text-ink-muted">
-            {queuedItems().length} queued
+            {t('agentChat.queuedCount', { count: queuedItems().length })}
           </div>
           <div class="max-h-[25dvh] overflow-y-auto overscroll-contain">
             <QueuedPrompts
@@ -449,13 +450,13 @@ export function AgentComposer(props: {
         <Show when={refusal()}>
           {(reason) => (
             <p class="pb-2 text-xs text-ink-extra-muted wrap-anywhere">
-              Not sent: {reason()}
+              {t('agentChat.notSentReason', { reason: reason() })}
             </p>
           )}
         </Show>
       </div>
       <Show when={checking()}>
-        <ComposerNotice text="Checking whether it was sent…" active />
+        <ComposerNotice text={t('agentChat.checkingSent')} active />
       </Show>
       <For each={unconfirmed()}>
         {(sent) => (
@@ -481,14 +482,14 @@ export function AgentComposer(props: {
         )}
       </For>
       <Show when={resuming()}>
-        <ComposerNotice text="Waking the agent's sandbox…" active />
+        <ComposerNotice text={t('agentChat.wakingSandbox')} active />
       </Show>
       <Show when={pendingElicitation()}>
         <ComposerNotice
           text={
             interactions.canAnswer()
-              ? 'The agent is waiting for your answer above; Skip lets it continue without one. Messages sent now are queued.'
-              : 'The agent is waiting for an editor to answer above. Messages sent now are queued.'
+              ? t('agentChat.waitingForYourAnswer')
+              : t('agentChat.waitingForEditor')
           }
         />
       </Show>
@@ -511,9 +512,7 @@ export function AgentComposer(props: {
         draft={persistedDraft.draft()}
         onDraftChange={persistedDraft.setDraft}
         placeholder={
-          readOnly()
-            ? 'You have view-only access to this agent session'
-            : 'Message the agent, @mention anything'
+          readOnly() ? t('agentChat.viewOnly') : t('agentChat.placeholder')
         }
         readOnly={readOnly()}
         autofocus={props.autofocus}
@@ -529,7 +528,7 @@ export function AgentComposer(props: {
         onEnterEmpty={steerTopRow()}
         onStop={() =>
           fireAndForget(
-            act({ type: 'stop' }, 'The agent could not be stopped'),
+            act({ type: 'stop' }, t('agentChat.stopFailed')),
             'agent-composer'
           )
         }

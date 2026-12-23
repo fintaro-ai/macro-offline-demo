@@ -77,6 +77,12 @@ vi.mock('../email-message/sender-icon-adapter', () => ({
 vi.mock('./calendar-invitation', () => ({
   EmailCalendarInvitation: () => null,
 }));
+vi.mock('./draft-reply-adapter', () => ({
+  createDraftReplyAdapter: () => ({
+    capability: undefined,
+    renderOrigin: () => null,
+  }),
+}));
 vi.mock('./read-receipts', () => ({
   createThreadReadReceipts: () => () => undefined,
 }));

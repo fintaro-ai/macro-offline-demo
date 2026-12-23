@@ -61,6 +61,12 @@ function sameRail(previous: FeedRow, next: FeedRow): boolean {
   );
 }
 
+/** A day keeps its key but not its label when the interface language changes. */
+function sameDayLabel(previous: FeedRow, next: FeedRow): boolean {
+  if (previous.kind !== 'day' || next.kind !== 'day') return true;
+  return previous.label === next.label;
+}
+
 /**
  * Carry previous row objects forward where the key matches, so the list
  * keys rows by reference and a refetch or a paging flag flip does not
@@ -68,14 +74,16 @@ function sameRail(previous: FeedRow, next: FeedRow): boolean {
  * matching id is a matching row; a run is keyed by its first and last event,
  * so a run that grows with the next page reads as a new row. The last entry
  * of a day gains a rail below when the next page adds to that day, so a
- * changed rail also reads as a new row.
+ * changed rail also reads as a new row, as does a relabeled day.
  */
 export function reuseRows(previous: FeedRow[], next: FeedRow[]): FeedRow[] {
   if (previous.length === 0) return next;
   const byKey = new Map(previous.map((row) => [rowKey(row), row]));
   return next.map((row) => {
     const reused = byKey.get(rowKey(row));
-    return reused && sameRail(reused, row) ? reused : row;
+    return reused && sameRail(reused, row) && sameDayLabel(reused, row)
+      ? reused
+      : row;
   });
 }
 

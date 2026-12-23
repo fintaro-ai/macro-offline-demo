@@ -47,18 +47,16 @@ export function CodeExecutionToolCall(props: {
         )}
       </Key>
       <Show when={props.record?.activityTruncated}>
-        <p class="text-xs text-ink-extra-muted">
-          Only the first 128 steps are listed.
-        </p>
+        <p class="text-xs text-ink-extra-muted">{t('agentChat.firstSteps')}</p>
       </Show>
       <Show when={props.loading}>
         <p class="text-xs text-ink-extra-muted" role="status">
-          Loading tool results…
+          {t('agentChat.loadingToolResults')}
         </p>
       </Show>
       <Show when={props.unavailable}>
         <p class="text-xs text-ink-extra-muted" role="status">
-          Tool results are unavailable.
+          {t('agentChat.toolResultsUnavailable')}
         </p>
       </Show>
       <For each={calls()}>
@@ -100,8 +98,9 @@ function ActivityRow(props: {
   // A count replaces the card's own "Failed", so a folded run says it again.
   const outcome = () => {
     if (refused()) return t('agentPermissionsChat.blockedStep');
-    if (uncertain()) return 'Outcome unknown';
-    if (props.item.status === 'failed' && props.count > 1) return 'Failed';
+    if (uncertain()) return t('agentChat.outcomeUnknown');
+    if (props.item.status === 'failed' && props.count > 1)
+      return t('agentChat.failed');
     return undefined;
   };
   const trailing = () => {
@@ -133,9 +132,9 @@ function RecordedCall(props: {
     unsuccessful: props.call.status !== 'completed',
     stopped: false,
     trailing: props.call.outputOmitted
-      ? 'Result omitted'
+      ? t('agentChat.resultOmitted')
       : props.call.status === 'unknown' || props.call.status === 'running'
-        ? 'Outcome unknown'
+        ? t('agentChat.outcomeUnknown')
         : undefined,
   });
   return (

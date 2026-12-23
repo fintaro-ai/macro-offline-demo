@@ -1311,6 +1311,18 @@ export const enableUpstreamPreviewPorts = defineFlag({
 });
 
 /**
+ * Draft reply in Mail: a thread's reply row takes one line of instruction and
+ * writes a saved reply draft to the latest message, and a draft Macro wrote
+ * can be rewritten in place. Follows PostHog, so off without it; the offline
+ * demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
+ * Override locally with VITE_ENABLE_EMAIL_DRAFT_REPLY=true.
+ */
+export const enableEmailDraftReply = defineFlag({
+  key: 'enable-email-draft-reply',
+  env: 'ENABLE_EMAIL_DRAFT_REPLY',
+});
+
+/**
  * Offline demo only: the single sidebar pins every product, the rail hides
  * none, the phone dock follows the same grouped order (`src/demo/nav-order.ts`),
  * Favorites lists every favorite, and pins scroll with Favorites and Recents.

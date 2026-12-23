@@ -1,4 +1,5 @@
 import { handleAiUsageLimitError } from '@app/features/paywall/ai-usage-limit-handling';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { type AiEditResult, requestAiEdit } from '@service-ai-editing/client';
 
@@ -14,7 +15,7 @@ export function toastAiEditResult(result: AiEditResult): void {
     handleAiUsageLimitError(result.error);
     return;
   }
-  if (result.kind === 'failed') toast.failure('AI edit failed');
+  if (result.kind === 'failed') toast.failure(t('docEditor.aiEditFailed'));
   if (result.kind === 'blocked') toast.failure(result.message);
 }
 

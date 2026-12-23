@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UrlState } from './params';
+import { shareableUrl, type UrlState } from './params';
 
 const [liveState, setLiveState] = createSignal<UrlState>({});
 
@@ -112,6 +112,47 @@ describe('addressFor', () => {
   });
 });
 
+describe('an open tutorial', () => {
+  const TOUR = 'demo-tour=probe&demo-tour-mode=lernen&demo-tour-act=auswahl';
+
+  it('stays readable, and no code carries it', () => {
+    const next = new URL(
+      addressFor('https://example.test/demo/?demo-tour=probe#/mail', {
+        state: { theme: 'dark', lesson: 'probe' },
+        defaults: {},
+      })
+    );
+    expect(next.search.endsWith(`&${TOUR}`)).toBe(true);
+    expect(decodeStateCode(next.searchParams.get('s'))?.p).toEqual({
+      theme: 'dark',
+    });
+  });
+
+  it('leaves the address once it is left, and is not in a link to share', () => {
+    const address = `https://example.test/demo/?demo-clean&${TOUR}#/mail`;
+    const plain = 'https://example.test/demo/?demo-clean#/mail';
+    expect(addressFor(address, { state: {}, defaults: {} })).toBe(plain);
+    expect(shareableUrl(new URL(address)).href).toBe(plain);
+  });
+
+  it('does not come back with an older entry of the history', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ lesson: 'probe' });
+    await settle();
+    expect(location.search).toBe(`?demo-clean&demo-gallery&${TOUR}`);
+    const older = location.href;
+
+    setLiveState({});
+    await settle();
+    expect(location.search).toBe('?demo-clean&demo-gallery');
+
+    history.replaceState(history.state, '', older);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+    expect(location.search).toBe('?demo-clean&demo-gallery');
+  });
+});
+
 describe('startUrlStateSync', () => {
   it('writes the live state as a compressed code with replaceState, keeping the hash, history state and foreign keys', async () => {
     const replace = vi.spyOn(history, 'replaceState');
@@ -176,6 +217,42 @@ describe('startUrlStateSync', () => {
     expect(new URLSearchParams(location.search).has('demo-focus')).toBe(false);
     expect(carried()).toEqual({ focus: 'quiet' });
     expect(location.hash).toBe('#/older');
+  });
+
+  it('reports the hash change the browser leaves out between two queries', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ theme: 'dark' });
+    await settle();
+    const changed = vi.fn();
+    window.addEventListener('hashchange', changed);
+
+    history.replaceState({ split: 6 }, '', '/demo/?s=older#/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(changed).not.toHaveBeenCalled();
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    // The same query: the browser reports this one itself.
+    history.replaceState({ split: 7 }, '', `${location.search}#/mail`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+    window.removeEventListener('hashchange', changed);
+  });
+
+  it('leaves a hash change alone that the browser reports across queries', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ theme: 'dark' });
+    await settle();
+    const changed = vi.fn();
+    window.addEventListener('hashchange', changed);
+
+    history.replaceState({ split: 6 }, '', '/demo/?s=older#/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+    window.removeEventListener('hashchange', changed);
   });
 
   it('stops for good on stopUrlState, so a pending write does not land', async () => {

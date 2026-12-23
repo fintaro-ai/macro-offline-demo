@@ -38,9 +38,10 @@ only, behind `enable-suggestions`.
   `features/email-thread/email-thread.tsx`). `draftOrigin` in
   `core/suggestion.ts` finds the feed's suggestion, open or done, whose draft
   is that message; `queries/draft-origin.ts` reads the feed's own entry and
-  never polls. The bar links the suggestion's other `about` items, and
-  Rewrite opens the agent composer with the thread mentioned and the request
-  typed, unsent. A send time takes the card's footer instead, and a draft
+  never polls. The bar links the suggestion's other `about` items (a demo
+  kit's own AI signs with its name instead and lists none), and Rewrite opens
+  the agent composer with the thread mentioned and the request typed, unsent. A
+  send time takes the card's footer instead, and a draft
   whose suggestion has left the feed (done over a day ago) has none.
 - The first generation starts in onboarding, not here: connecting an inbox
   calls `/suggestions/generate` once when either the person's suggestions or

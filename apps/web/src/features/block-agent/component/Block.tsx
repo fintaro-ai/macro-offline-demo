@@ -6,6 +6,7 @@ import {
 } from '@app/features/changes/changes';
 import { useBlockEntityCommands } from '@app/features/next-soup/actions';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { t } from '@app/lib/i18n';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { FloatRegion } from '@components/app/mobile/float-regions/FloatRegion';
 import { SidePanel, useSidePanel } from '@components/app/side-panel';
@@ -163,7 +164,7 @@ function AgentBlockContent(props: {
               fallback={
                 <div class="flex size-full flex-col">
                   <LoadErrorPanel
-                    title="Unable to load this agent session"
+                    title={t('agentChat.loadFailed')}
                     onRetry={loadRetryable() ? retryLoad : undefined}
                   />
                   <HeldStartupCards />
@@ -173,8 +174,8 @@ function AgentBlockContent(props: {
               <div class="flex size-full flex-col">
                 <EmptyStatePanel
                   centered
-                  title="You don't have access to this agent session"
-                  description="Ask a participant to share it with you."
+                  title={t('agentChat.noAccess')}
+                  description={t('agentChat.askToShare')}
                 />
                 {/* A reload of a create that never landed is refused too. */}
                 <HeldStartupCards />
@@ -186,7 +187,7 @@ function AgentBlockContent(props: {
             <div class="flex size-full flex-col">
               <EmptyStatePanel
                 centered
-                title="Unable to start this agent"
+                title={t('agentChat.startFailed')}
                 description={error()}
               />
               <HeldStartupCards />

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { InlinePropertyValue } from '@block-md/component/InlinePropertyValue';
 import {
   getPermissions,
@@ -202,11 +203,11 @@ function TaskPropertiesPreviewContent(
                 aria-hidden={false}
                 class="size-4 text-ink-muted"
                 role="img"
-                aria-label="Task status unavailable"
+                aria-label={t('coreUi.statusUnavailable')}
               />
             }
           >
-            <DocumentPreviewIconSkeleton label="Loading task status" />
+            <DocumentPreviewIconSkeleton label={t('coreUi.loadingStatus')} />
           </Show>
         </Show>
       }
@@ -261,10 +262,10 @@ function TaskPropertiesPreviewContent(
                           <PropertyUI.Icon property={shown()} class="size-4" />
                         </Show>
                         <span class="sr-only">
-                          Task status:{' '}
+                          {t('coreUi.taskStatus')}{' '}
                           <PropertyUI.Text
                             property={shown()}
-                            fallback="Not started"
+                            fallback={t('coreUi.notStarted')}
                           />
                         </span>
                       </PropertyUI.EditTrigger>

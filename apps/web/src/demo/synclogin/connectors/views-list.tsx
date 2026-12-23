@@ -428,10 +428,12 @@ export function IntegrationRow(props: {
   note?: JSX.Element;
   categories: string[];
   status: RowStatus;
+  /** Overrides the status word, e.g. how the row is signed in. */
+  statusLabel?: string;
   children?: JSX.Element;
 }) {
   const muted = () => props.status === 'off';
-  const word = () => statusWord(props.status);
+  const word = () => props.statusLabel ?? statusWord(props.status);
   const dotState = () => DOT_STATE[props.status];
   const kindLabel = () =>
     props.kind === 'mcp'

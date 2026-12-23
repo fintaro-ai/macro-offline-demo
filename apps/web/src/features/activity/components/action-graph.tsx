@@ -1,9 +1,9 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { cn, Layer, Tooltip } from '@ui';
-import { format } from 'date-fns';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { match } from 'ts-pattern';
-import { OVERVIEW_TZ, parseOverviewDate } from '../core/activity-dates';
+import { overviewDateText } from '../core/activity-dates';
 import {
   type ActivityStats,
   formatDayLabel,
@@ -23,17 +23,31 @@ import {
 import type { ActivityOverview } from '../core/event';
 import type { ActivityIntensity } from '../core/intensity';
 
-const WEEKDAY_LABELS = ['', 'M', '', 'W', '', 'F', ''];
+/** The letters beside the Sunday-first rows of a week. */
+const weekdayLabels = () => [
+  '',
+  t('activity.mondayLetter'),
+  '',
+  t('activity.wednesdayLetter'),
+  '',
+  t('activity.fridayLetter'),
+  '',
+];
 
 function dateLabel(date: string): string {
-  return format(parseOverviewDate(date), 'EEE, MMM d, yyyy', {
-    in: OVERVIEW_TZ,
+  return overviewDateText(date, 'EEE, MMM d, yyyy', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 }
 
 function actionLabel(day: ContributionDay): string {
-  const noun = day.count === 1 ? 'action' : 'actions';
-  return `${day.count.toLocaleString()} ${noun} on ${dateLabel(day.date)}`;
+  return t('activity.actionsOnDay', {
+    count: day.count,
+    date: dateLabel(day.date),
+  });
 }
 
 function monthLetter(label: string): string {
@@ -131,10 +145,10 @@ function ActionGraphHeader(props: { total: number; skeleton: boolean }) {
         id="activity-actions-heading"
         class="font-semibold text-ink-muted text-xs"
       >
-        Actions{' '}
+        {t('activity.actions')}{' '}
         <Show when={!props.skeleton} fallback={<SkeletonText class="w-8" />}>
           <span class="text-ink-extra-muted tabular-nums">
-            ({props.total.toLocaleString()})
+            ({props.total.toLocaleString(formatLocale())})
           </span>
         </Show>
       </h2>
@@ -146,13 +160,13 @@ function ActionGraphHeader(props: { total: number; skeleton: boolean }) {
 function IntensityLegend() {
   return (
     <div class="ml-auto flex shrink-0 items-center gap-1 text-ink-extra-muted">
-      <span class="@max-md/u-list:hidden">Fewer</span>
+      <span class="@max-md/u-list:hidden">{t('activity.fewer')}</span>
       <For each={[0, 1, 2, 3, 4] as const}>
         {(level) => (
           <IntensitySwatch level={level} class="size-2.5 rounded-[3px]" />
         )}
       </For>
-      <span class="@max-md/u-list:hidden">More</span>
+      <span class="@max-md/u-list:hidden">{t('activity.more')}</span>
     </div>
   );
 }
@@ -238,7 +252,7 @@ function WeekdayGutter() {
   return (
     <div class="mr-1.5 flex w-3.5 shrink-0 flex-col gap-(--heatmap-gap) text-ink-extra-muted text-xs">
       <span aria-hidden class="mb-1 h-3 shrink-0" />
-      <For each={WEEKDAY_LABELS}>
+      <For each={weekdayLabels()}>
         {(label) => (
           <span class="flex h-(--heatmap-cell) items-center leading-none">
             {label}
@@ -272,7 +286,7 @@ function DaySquare(props: { day: ContributionDay | null; skeleton: boolean }) {
     return <span class="size-(--heatmap-cell) shrink-0" />;
   }
 
-  const label = actionLabel(day);
+  const label = createMemo(() => actionLabel(day));
   return (
     <Show
       when={!props.skeleton}
@@ -288,12 +302,12 @@ function DaySquare(props: { day: ContributionDay | null; skeleton: boolean }) {
         as="span"
         placement="top"
         class="block size-(--heatmap-cell) shrink-0"
-        label={label}
+        label={label()}
       >
         <IntensitySwatch
           level={day.intensity}
           class="block size-full rounded-[3px]"
-          aria-label={label}
+          aria-label={label()}
           data-activity-day
         />
       </Tooltip>
@@ -329,22 +343,22 @@ function ActionGraphStats(props: { stats: ActivityStats; skeleton: boolean }) {
   return (
     <dl class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 @max-2xl/u-list:grid @max-2xl/u-list:grid-cols-2 @max-md/u-list:gap-y-2">
       <Stat
-        label="Most active month"
+        label={t('activity.mostActiveMonth')}
         value={monthStat(props.stats.mostActiveMonth)}
         skeleton={props.skeleton}
       />
       <Stat
-        label="Most active day"
+        label={t('activity.mostActiveDay')}
         value={dayStat(props.stats.mostActiveDay)}
         skeleton={props.skeleton}
       />
       <Stat
-        label="Longest streak"
+        label={t('activity.longestStreak')}
         value={formatStreak(props.stats.longestStreak)}
         skeleton={props.skeleton}
       />
       <Stat
-        label="Current streak"
+        label={t('activity.currentStreak')}
         value={formatStreak(props.stats.currentStreak)}
         skeleton={props.skeleton}
       />

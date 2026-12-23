@@ -61,7 +61,9 @@ type ChannelTitleMenuProps = {
 
 const DEFAULT_TRIGGER_PROPS = {
   size: 'icon-sm' as const,
-  'aria-label': 'Channel actions',
+  get 'aria-label'() {
+    return t('channelView.channelActions');
+  },
 };
 
 /**

@@ -45,6 +45,11 @@ export function detach(work: unknown, label: string): void {
   });
 }
 
+type Timer = ReturnType<typeof setTimeout>;
+
+/** The scripted moments still to come. */
+const scheduled = new Set<Timer>();
+
 /**
  * Runs a scripted moment later ("a colleague just replied"). Under
  * `?demo-fast` it runs on the next task. Returns a cancel function.
@@ -54,10 +59,23 @@ export function scheduleDemoEvent(
   run: () => void | Promise<void>
 ): () => void {
   const timer = setTimeout(
-    () => detach(runScheduled(run), 'scheduled event'),
+    () => {
+      scheduled.delete(timer);
+      detach(runScheduled(run), 'scheduled event');
+    },
     DEMO_FAST ? 0 : delayMs
   );
-  return () => clearTimeout(timer);
+  scheduled.add(timer);
+  return () => {
+    scheduled.delete(timer);
+    clearTimeout(timer);
+  };
+}
+
+/** Nothing scheduled so far happens any more (a tutorial's example is over). */
+export function dropDemoEvents(): void {
+  for (const timer of scheduled) clearTimeout(timer);
+  scheduled.clear();
 }
 
 // Async so a synchronous throw becomes a rejection `detach` reports.

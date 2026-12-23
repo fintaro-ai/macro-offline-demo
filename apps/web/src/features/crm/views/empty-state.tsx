@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import EmptyStateCompaniesGraphic from '@design/empty-state-companies.svg';
 import { EmptyStatePanel } from '@ui';
 import { Match, Switch } from 'solid-js';
@@ -38,22 +39,22 @@ export function CrmEmptyState(
     <Switch>
       <Match when={teamQuery.isError && !teamResolved()}>
         <CrmListError
-          title="Couldn't load CRM settings."
+          title={t('crm.settingsLoadFailed')}
           onRetry={() => teamQuery.refetch()}
         />
       </Match>
       <Match when={!teamResolved()}>
-        <CrmListSkeleton label="Loading CRM" />
+        <CrmListSkeleton label={t('crm.loadingCrm')} />
       </Match>
       <Match when={hasNoTeam()}>
         <EmptyStatePanel
           centered
           topSpacerClass="grow-[0.5] basis-0 mobile:basis-0"
           graphic={EmptyStateCompaniesGraphic}
-          title="Join a team to enable CRM"
-          description="Create or join a team in Settings > Team."
+          title={t('crm.joinTeam')}
+          description={t('crm.joinTeamHelp')}
           primaryAction={{
-            label: 'Open team settings',
+            label: t('crm.openTeamSettings'),
             onClick: () => host.openTeamSettings(),
           }}
         />
@@ -62,10 +63,10 @@ export function CrmEmptyState(
         <CrmListSearchEmpty
           title={
             peopleVisibility.showRemoved()
-              ? 'No matching archived people'
-              : 'No matching people'
+              ? t('crm.noMatchingArchivedPeople')
+              : t('crm.noMatchingPeople')
           }
-          description="Try a different name or email address."
+          description={t('crm.peopleSearchEmptyHelp')}
           onClearSearch={props.onClearPeopleSearch}
         />
       </Match>
@@ -73,33 +74,39 @@ export function CrmEmptyState(
         <CrmListEmpty
           title={
             activeTab() === 'people'
-              ? 'No archived people'
-              : 'No archived companies'
+              ? t('crm.noArchivedPeople')
+              : t('crm.noArchivedCompanies')
           }
         />
       </Match>
       <Match when={activeTab() === 'people' && props.filtered}>
         <CrmListEmpty
           filtered
-          title="No people match these filters"
-          description="Try adjusting or clearing your filters."
+          title={t('crm.noFilteredPeople')}
+          description={t('crm.noFilteredPeopleHelp')}
           action={
             props.onClearFilters
-              ? { label: 'Clear filters', onClick: props.onClearFilters }
+              ? {
+                  label: t('viewMenus.clearFilters'),
+                  onClick: props.onClearFilters,
+                }
               : undefined
           }
         />
       </Match>
       <Match when={activeTab() === 'people'}>
         <CrmListEmpty
-          title="No people yet"
-          description="People connected to your CRM companies will appear here."
-          action={{ label: 'Add person', onClick: () => openCreateContact() }}
+          title={t('crm.noPeople')}
+          description={t('crm.noPeopleHelp')}
+          action={{
+            label: t('crm.addPerson'),
+            onClick: () => openCreateContact(),
+          }}
         />
       </Match>
       <Match when={!!searchText().trim()}>
         <CrmListSearchEmpty
-          title="No matching companies"
+          title={t('crm.noMatchingCompanies')}
           onClearSearch={() => setSearchText('')}
         />
       </Match>
@@ -112,11 +119,14 @@ export function CrmEmptyState(
       >
         <CrmListEmpty
           filtered
-          title="No companies match these filters"
-          description="Try adjusting the stage or owner filters."
+          title={t('crm.noFilteredCompanies')}
+          description={t('crm.noFilteredCompaniesHelp')}
           action={
             props.onClearFilters
-              ? { label: 'Clear filters', onClick: props.onClearFilters }
+              ? {
+                  label: t('viewMenus.clearFilters'),
+                  onClick: props.onClearFilters,
+                }
               : undefined
           }
         />
@@ -125,23 +135,23 @@ export function CrmEmptyState(
         <CrmListEmpty
           title={
             !activeTab() || activeTab() === 'active'
-              ? 'No customers yet'
+              ? t('crm.noCustomers')
               : activeTab()?.startsWith('list:')
-                ? 'No companies in this list'
-                : 'No companies in this view'
+                ? t('crm.noCompaniesInList')
+                : t('crm.noCompaniesInView')
           }
           description={
             !activeTab() || activeTab() === 'active'
-              ? 'Add a company, or opt in to discover companies from eligible emails.'
+              ? t('crm.noCustomersHelp')
               : activeTab()?.startsWith('list:')
-                ? 'Use Edit list to add companies to this collection.'
-                : 'Companies that match this view will appear here.'
+                ? t('crm.noCompaniesInListHelp')
+                : t('crm.noCompaniesInViewHelp')
           }
           action={
             !activeTab() || activeTab() === 'active'
-              ? { label: 'Add company', onClick: openCreateCompany }
+              ? { label: t('crm.addCompany'), onClick: openCreateCompany }
               : props.onEditList
-                ? { label: 'Edit list', onClick: props.onEditList }
+                ? { label: t('crm.editList'), onClick: props.onEditList }
                 : undefined
           }
         />

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { startCallRinger } from '@channel/Call/CallStartedNotifier';
 import { getMeetingPath } from '@channel/Call/call-link';
 import { createMeetingInvitationEventsEffect } from '@channel/Call/meeting-invitation-events';
@@ -60,9 +61,9 @@ function IncomingMeetingInvitationsReceiver() {
     notify: async (invitation, handlers) => {
       if (notification === 'not-supported') return;
       const handle = await notification.showNotification({
-        title: invitation.title || 'Incoming call',
+        title: invitation.title || t('meetingsUi.incoming'),
         options: {
-          body: `${invitation.callerName} is calling`,
+          body: t('meetingsUi.calling', { name: invitation.callerName }),
           requireInteraction: true,
           tag: meetingInvitationRingKey(invitation, invitation.recipientId),
         },

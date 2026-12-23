@@ -1,17 +1,34 @@
 import { cn } from '@ui/utils/classname';
 
-/** SyncLogin's mark: a ring around a dot, drawn in the current ink. */
+/** SyncLogin's own colours, the same on every brand and in both themes. */
+const TILE = '#A3E635';
+const LETTER = '#111411';
+
+/** SyncLogin's mark: a lime tile with an S of two arcs that meet in its middle. */
 export function SyncLoginMark(props: { class?: string }) {
   return (
     <svg
-      viewBox="0 0 16 16"
+      viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
       class={cn('size-4 shrink-0', props.class)}
     >
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="2" />
-      <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+      <rect width="24" height="24" rx="5.5" fill={TILE} />
+      <path
+        d="M15.2 7.44A3.4 3.4 0 1 0 12 12A3.4 3.4 0 1 1 8.8 16.56"
+        stroke={LETTER}
+        stroke-width="2.9"
+      />
     </svg>
+  );
+}
+
+/** SyncLogin's name as it writes it, beside the mark. */
+export function SyncLoginWordmark(props: { class?: string }) {
+  return (
+    <span class={cn('font-normal text-ink', props.class)}>
+      Sync<span class="font-semibold">Login</span>
+    </span>
   );
 }
 

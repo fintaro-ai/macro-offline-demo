@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Question from '@icon/system/regular/question.svg?component-solid';
 
 /**
@@ -10,10 +11,7 @@ export default function NotFound(props: { message?: string }) {
       <div class="rounded-full">
         <Question class="size-10" />
       </div>
-      <p class="text-ink-muted">
-        {props.message ??
-          "Whoops! It doesn't look like a file exists at this link."}
-      </p>
+      <p class="text-ink-muted">{props.message ?? t('coreUi.fileMissing')}</p>
       <span class="text-accent">404</span>
     </div>
   );

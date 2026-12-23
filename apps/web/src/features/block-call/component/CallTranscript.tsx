@@ -5,20 +5,35 @@ import { Message } from '@channel/Message';
 import { SenderName } from '@channel/Message/SenderName';
 import { CustomScrollbar } from '@core/component/CustomScrollbar';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { toast } from '@core/component/Toast/Toast';
 import type { MessageData } from '@core/messages/types';
+import { getDisplayName, tryMacroId } from '@core/user';
 import { formatVideoTimestamp } from '@core/util/duration';
+import { fireAndForget } from '@core/util/fireAndForget';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
+import CopyIcon from '@icon/system/regular/copy.svg';
 import CrosshairIcon from '@icon/system/regular/crosshair.svg';
-import { senderFromStorageId } from '@queries/messages/message-sender';
+import {
+  getBotDisplayName,
+  senderFromStorageId,
+} from '@queries/messages/message-sender';
 import type { CallRecordTranscriptSegment } from '@service-storage/generated/schemas/callRecordTranscriptSegment';
 import { Avatar, Button, Tooltip } from '@ui';
-import { createContext, For, type JSX, Show, useContext } from 'solid-js';
+import {
+  children,
+  createContext,
+  For,
+  type JSX,
+  Show,
+  useContext,
+} from 'solid-js';
 import { Portal } from 'solid-js/web';
 import {
   createTranscriptScroll,
   type TranscriptFollow,
 } from '../primitives/transcript-scroll';
 import { createTranscriptTimeline } from '../primitives/transcript-timeline';
+import { transcriptText } from './transcript-text';
 
 type TranscriptRootProps = {
   transcript: CallRecordTranscriptSegment[];
@@ -81,11 +96,60 @@ function TranscriptScrollArea(props: { children: JSX.Element }) {
   );
 }
 
-function TranscriptHeader() {
-  return (
+/** The transcript's heading, with an action beside it when it is given one. */
+function TranscriptHeader(props: { children?: JSX.Element }) {
+  const action = children(() => props.children);
+  const heading = () => (
     <h3 class="px-3 py-3 text-sm font-semibold">
       {t('calls.detailTranscript')}
     </h3>
+  );
+  return (
+    <Show when={action()} fallback={heading()}>
+      <div class="flex items-center justify-between gap-2 pr-2">
+        {heading()}
+        {action()}
+      </div>
+    </Show>
+  );
+}
+
+/** Copies what was said, one line each: speaker, time and text. */
+function TranscriptCopyButton() {
+  const { props, timeline } = useTranscript();
+  const speaker = (id: string) => {
+    if (isCallGuestId(props.record, id))
+      return guestDisplayName(props.record, id) || t('calls.detailGuest');
+    return getBotDisplayName(id) || getDisplayName(tryMacroId(id));
+  };
+  const copy = async () => {
+    const lines = timeline().flatMap((item) =>
+      item.kind === 'transcript'
+        ? [
+            {
+              speaker: speaker(item.segment.speakerId),
+              seconds: item.seconds,
+              content: item.segment.content,
+            },
+          ]
+        : []
+    );
+    try {
+      await navigator.clipboard.writeText(transcriptText(lines));
+      toast.success(t('demo.callTranscriptCopied'));
+    } catch {
+      toast.failure(t('demo.callTranscriptCopyFailed'));
+    }
+  };
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => fireAndForget(copy(), 'call-transcript')}
+    >
+      <CopyIcon class="size-3.5" />
+      {t('demo.callCopyTranscript')}
+    </Button>
   );
 }
 
@@ -298,6 +362,7 @@ export const CallTranscript = {
   Root: TranscriptRoot,
   ScrollArea: TranscriptScrollArea,
   Header: TranscriptHeader,
+  CopyButton: TranscriptCopyButton,
   Content: TranscriptContent,
   Scrollbar: TranscriptScrollbar,
   Sync: TranscriptSync,

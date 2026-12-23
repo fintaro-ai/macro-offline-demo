@@ -1,5 +1,9 @@
 import { DEMO_MODE } from '@app/demo/mode';
-import { demoAgentOffered, demoShows } from '@app/demo/settings/access';
+import {
+  demoAgentOffered,
+  demoLessonOffered,
+  demoShows,
+} from '@app/demo/settings/access';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { requestDemoShell } from '@app/demo/ui/visibility';
 import { requestViewTour } from '@app/features/tours/open-tour';
@@ -11,6 +15,7 @@ import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import CursorIcon from '@icon/system/regular/cursor.svg';
 import EmailIcon from '@icon/system/regular/envelope-simple.svg';
+import PlayIcon from '@icon/system/regular/play.svg';
 import TourIcon from '@icon/system/regular/presentation.svg';
 import QuestionIcon from '@icon/system/regular/question.svg';
 import { Dropdown } from '@ui';
@@ -51,6 +56,16 @@ export function HelpMenu() {
           }
         >
           <Dropdown.Group>
+            {/* The live agent's tutorial, where it has one. */}
+            <Show when={demoLessonOffered()}>
+              <Dropdown.Item
+                class="gap-2"
+                onSelect={() => requestDemoShell('lesson')}
+              >
+                <PlayIcon class="size-4 shrink-0 text-ink-muted" />
+                {t('demo.learnMenuItem')}
+              </Dropdown.Item>
+            </Show>
             <Show when={demoShows('view-tours')}>
               <Dropdown.Item
                 class="gap-2"

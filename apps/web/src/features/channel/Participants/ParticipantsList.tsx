@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ChannelParticipant } from '@queries/channel/types';
 import { Scroll } from '@ui';
 import { type Accessor, createSignal, Show } from 'solid-js';
@@ -21,7 +22,10 @@ export function ParticipantsList(props: {
   const [scrollRoot, setScrollRoot] = createSignal<HTMLDivElement>();
 
   return (
-    <Scroll aria-label="Participants list" scrollRef={setScrollRoot}>
+    <Scroll
+      aria-label={t('channelView.participantsList')}
+      scrollRef={setScrollRoot}
+    >
       <Show
         when={props.participants().length > 0}
         fallback={<ParticipantsEmptyState searchQuery={props.searchQuery()} />}

@@ -4,6 +4,7 @@
  * single live line to cycle through (`ActivityLine`).
  */
 
+import { t } from '@app/lib/i18n';
 import type {
   ActivityRow,
   ActivityStatus,
@@ -20,18 +21,18 @@ export type SectionStep = {
 };
 
 /** The tail thought is still streaming. */
-const THINKING: SectionStep = {
+const thinkingStep = (): SectionStep => ({
   id: 'thinking',
-  label: 'Thinking',
+  label: t('agentChat.thinking'),
   status: 'running',
-};
+});
 
 /** Nothing in the run names itself yet: a call's arguments are on the way. */
-const WORKING: SectionStep = {
+const workingStep = (): SectionStep => ({
   id: 'working',
-  label: 'Working',
+  label: t('agentChat.working'),
   status: 'running',
-};
+});
 
 /**
  * The run's steps in the order they were taken, ending with `Thinking` when
@@ -78,8 +79,8 @@ export function sectionSteps(options: {
         status: row.status,
       }));
   });
-  if (options.thinking) steps.push(THINKING);
-  return steps.length > 0 ? steps : [WORKING];
+  if (options.thinking) steps.push(thinkingStep());
+  return steps.length > 0 ? steps : [workingStep()];
 }
 
 /** A program's own row standing for no named step, once it failed or stopped. */

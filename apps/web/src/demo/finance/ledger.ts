@@ -1,10 +1,15 @@
 /** Synthetic statements. Store only decisions, never passwords or file contents. */
+import { DEMO_PACK } from '../seed/world';
+
 export const quarters = ['Q4 2026', 'Q3 2026', 'Q2 2026', 'Q1 2026'] as const;
 export type Quarter = (typeof quarters)[number];
 export const sources = ['mail', 'portal', 'card'] as const;
 export type Source = (typeof sources)[number];
 export const sourceName = {
-  mail: 'Alpenblick Mail',
+  /** Read when shown: the active world names the mailbox. */
+  get mail() {
+    return `${DEMO_PACK.team.shortName} Mail`;
+  },
   portal: 'Formwerk Cloud',
   card: 'Alpenkarte •• 41',
 };

@@ -101,6 +101,12 @@ export function CompanyGridLayout(props: LayoutProps) {
     if (stageDefinitionId !== SYSTEM_PROPERTY_IDS.STAGE) {
       map.delete(SYSTEM_PROPERTY_IDS.STAGE);
     }
+    // A builtin property's stored name is English; its placeholder and tooltip
+    // take the column's translated one.
+    for (const col of COMPANY_GRID_COLUMNS) {
+      const property = map.get(col.defId);
+      if (property) map.set(col.defId, { ...property, displayName: col.label });
+    }
     return map;
   });
 

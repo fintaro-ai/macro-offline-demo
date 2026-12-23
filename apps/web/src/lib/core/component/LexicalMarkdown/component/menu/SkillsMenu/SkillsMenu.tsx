@@ -1,5 +1,6 @@
 import { makeDeleteAction } from '@app/features/next-soup/actions/make-delete-action';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import type {
   ComposeSkillProps,
   ComposeSkillSuccess,
@@ -399,7 +400,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
               style={{ 'max-height': `${contentMaxHeight()}px` }}
             >
               <ItemBin
-                label="Skills"
+                label={t('coreUi.skills')}
                 binType="skills"
                 isSelected={selectedIndex() < skills().length}
               >
@@ -407,7 +408,9 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                   when={skills().length > 0}
                   fallback={
                     <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
-                      {searchTerm() ? 'No matching skills' : 'No skills yet'}
+                      {searchTerm()
+                        ? t('coreUi.noMatchingSkills')
+                        : t('coreUi.noSkills')}
                     </div>
                   }
                 >
@@ -445,7 +448,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
               </ItemBin>
               <div class="mt-2 border-t border-edge pt-2">
                 <ItemBin
-                  label="Connections"
+                  label={t('coreUi.connections')}
                   binType="connections"
                   isSelected={
                     selectedIndex() >= skills().length &&
@@ -457,12 +460,12 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                     fallback={
                       <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                         {mcpsError()
-                          ? 'Could not load connections'
+                          ? t('coreUi.connectionsFailed')
                           : mcpsLoading()
-                            ? 'Loading connections…'
+                            ? t('coreUi.loadingConnections')
                             : searchTerm()
-                              ? 'No matching connections'
-                              : 'No connections yet'}
+                              ? t('coreUi.noMatchingConnections')
+                              : t('coreUi.noConnections')}
                       </div>
                     }
                   >
@@ -486,7 +489,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
               <Show when={props.agentCommands}>
                 <div class="mt-2 border-t border-edge pt-2">
                   <ItemBin
-                    label="Pull requests"
+                    label={t('coreUi.pullRequests')}
                     binType="pull-requests"
                     isSelected={
                       selectedIndex() >= pullRequestOffset() &&
@@ -498,10 +501,10 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                       fallback={
                         <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                           {pullRequestQuery.error !== null
-                            ? 'Could not load pull requests'
+                            ? t('coreUi.pullRequestsFailed')
                             : pullRequestQuery.isPending
-                              ? 'Loading pull requests…'
-                              : 'No matching pull requests'}
+                              ? t('coreUi.loadingPullRequests')
+                              : t('coreUi.noMatchingPullRequests')}
                         </div>
                       }
                     >
@@ -526,7 +529,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                 </div>
                 <div class="mt-2 border-t border-edge pt-2">
                   <ItemBin
-                    label="Commands"
+                    label={t('coreUi.commands')}
                     binType="commands"
                     isSelected={
                       selectedIndex() >= commandOffset() &&
@@ -538,8 +541,8 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                       fallback={
                         <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                           {searchTerm()
-                            ? 'No matching commands'
-                            : 'No commands available'}
+                            ? t('coreUi.noMatchingCommands')
+                            : t('coreUi.noCommands')}
                         </div>
                       }
                     >
@@ -584,7 +587,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                   <PlusIcon class="size-4 text-ink-muted" />
                 </div>
                 <span class="text-ink text-xs sm:text-sm font-medium">
-                  New skill
+                  {t('coreUi.newSkill')}
                 </span>
               </div>
             </div>

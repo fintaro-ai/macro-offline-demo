@@ -1,5 +1,5 @@
-import { formatLocale } from '@app/lib/i18n';
-import type { DateValue } from '@core/util/date';
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
+import { type DateValue, formatTime } from '@core/util/date';
 import {
   differenceInDays,
   differenceInHours,
@@ -15,6 +15,28 @@ import {
   toDate,
 } from 'date-fns';
 
+/** `value` in the interface locale, built per call so a changed system time
+ * zone or interface language shows. */
+const localText = (value: Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(formatLocale(), options)
+    .format(value)
+    // Intl puts narrow spaces around times; plain ones read the same.
+    .replace(/[\u2009\u202f]/g, ' ');
+
+/** The day alone: "Jan 27" this year, "1/27/24" before; "27. Jan." and "27.1.24" in German. */
+function shortDay(date: DateValue, now: Date): string {
+  const sameYear = isSameYear(date, now);
+  if (interfaceLanguage() === 'en') {
+    return format(date, sameYear ? 'MMM d' : 'M/d/yy');
+  }
+  return localText(
+    toDate(date),
+    sameYear
+      ? { month: 'short', day: 'numeric' }
+      : { year: '2-digit', month: 'numeric', day: 'numeric' }
+  );
+}
+
 /**
  * Formats a timestamp into a human-readable string.
  * - Today: Shows time (e.g., "2:30 PM")
@@ -25,21 +47,19 @@ import {
 export function formatTimestamp(date: DateValue): string {
   const value = toDate(date);
   if (Number.isNaN(value.getTime())) return 'Invalid Date';
-  // Built per call so a changed system time zone or interface language shows.
-  const text = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(formatLocale(), options)
-      .format(value)
-      // Intl puts narrow spaces around times; plain ones read the same.
-      .replace(/[\u2009\u202f]/g, ' ');
   if (isToday(value)) {
-    return text({ hour: 'numeric', minute: '2-digit' });
+    return localText(value, { hour: 'numeric', minute: '2-digit' });
   }
 
   if (isSameYear(value, new Date())) {
-    return text({ month: 'short', day: 'numeric' });
+    return localText(value, { month: 'short', day: 'numeric' });
   }
 
-  return text({ year: '2-digit', month: 'numeric', day: 'numeric' });
+  return localText(value, {
+    year: '2-digit',
+    month: 'numeric',
+    day: 'numeric',
+  });
 }
 
 /**
@@ -48,6 +68,7 @@ export function formatTimestamp(date: DateValue): string {
  * - Under 24 hours: "X hours ago"
  * - Yesterday: "3:45pm yesterday"
  * - Older: Shows date (e.g., "Jan 27" or "1/27/24")
+ * Follows the interface language: "vor 5 Minuten", "gestern um 15:45".
  */
 export function formatRelativeTimestamp(
   date: DateValue,
@@ -59,30 +80,34 @@ export function formatRelativeTimestamp(
   const minutesAgo = differenceInMinutes(now, date);
 
   if (minutesAgo < 1) {
-    return 'just now';
+    return t('dateLabels.justNow');
   }
 
   if (minutesAgo < 60) {
-    const unit = condensed ? 'min' : minutesAgo === 1 ? 'minute' : 'minutes';
-    return `${minutesAgo} ${unit} ago`;
+    return t(
+      condensed ? 'dateLabels.minutesAgoShort' : 'dateLabels.minutesAgo',
+      {
+        count: minutesAgo,
+      }
+    );
   }
 
   const hoursAgo = differenceInHours(now, date);
 
   if (hoursAgo < 24) {
-    const unit = condensed ? 'hr' : hoursAgo === 1 ? 'hour' : 'hours';
-    return `${hoursAgo} ${unit} ago`;
+    return t(condensed ? 'dateLabels.hoursAgoShort' : 'dateLabels.hoursAgo', {
+      count: hoursAgo,
+    });
   }
 
   if (isYesterday(date)) {
-    return condensed ? 'yest' : `${format(date, 'h:mma')} yesterday`;
+    if (condensed) return t('dateLabels.yesterdayShort');
+    const time =
+      interfaceLanguage() === 'en' ? format(date, 'h:mma') : formatTime(date);
+    return t('dateLabels.timeYesterday', { time });
   }
 
-  if (isSameYear(date, now)) {
-    return format(date, 'MMM d');
-  }
-
-  return format(date, 'M/d/yy');
+  return shortDay(date, now);
 }
 
 /**
@@ -119,13 +144,11 @@ export function formatCompactRelativeTimestamp(value: string): string {
 /**
  * Formats a date + time in a single concise line, e.g. "Apr 15, 2:30 PM" or
  * "1/27/24, 2:30 PM". Used when a row needs both pieces (e.g. routine
- * next-run times).
+ * next-run times). "15. Apr., 14:30" in German.
  */
 export function formatDateAndTime(date: DateValue): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  const dateLabel = isSameYear(d, new Date())
-    ? format(d, 'MMM d')
-    : format(d, 'M/d/yy');
-  const timeLabel = format(d, 'h:mm a');
-  return `${dateLabel}, ${timeLabel}`;
+  const timeLabel =
+    interfaceLanguage() === 'en' ? format(d, 'h:mm a') : formatTime(d);
+  return `${shortDay(d, new Date())}, ${timeLabel}`;
 }

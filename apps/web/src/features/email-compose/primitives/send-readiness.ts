@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { $isImageNode, $isVideoNode } from '@macro-inc/lexical-core';
 import { Telemetry } from '@macro-inc/observability';
 import {
@@ -24,17 +25,16 @@ export type SendRefusal =
   | 'attachment-not-uploaded'
   | 'files-uploading';
 
-const SEND_REFUSAL_SUBTEXT: Record<SendRefusal, string> = {
-  'nothing-to-send': 'Write a message before sending.',
-  offline: "You're offline",
-  'offline-attachments': 'Reconnect to send this email.',
-  'media-not-uploaded':
-    'Wait for images and videos to finish uploading, or remove them.',
-  'draft-not-saved': 'Draft not saved',
-  'draft-not-confirmed': 'Draft still syncing, try again',
-  'attachment-not-uploaded': 'Attachment not uploaded',
-  'files-uploading': 'Files are still uploading',
-};
+const SEND_REFUSAL_SUBTEXT = {
+  'nothing-to-send': 'emailCompose.writeFirst',
+  offline: 'emailCompose.offline',
+  'offline-attachments': 'emailCompose.reconnectToSend',
+  'media-not-uploaded': 'emailCompose.waitForMedia',
+  'draft-not-saved': 'emailCompose.refusalNotSaved',
+  'draft-not-confirmed': 'emailCompose.refusalSyncing',
+  'attachment-not-uploaded': 'emailCompose.refusalAttachment',
+  'files-uploading': 'emailCompose.refusalUploading',
+} as const satisfies Record<SendRefusal, TranslationKey>;
 
 /** Refusals never reach the outbox, so this log is the only way to count them. */
 export function refuseSend(
@@ -42,8 +42,8 @@ export function refuseSend(
   reason: SendRefusal
 ) {
   Telemetry.warn('email_send.refused', { 'email_send.refusal': reason });
-  notices.feedback.failure('Failed to send email', {
-    subtext: SEND_REFUSAL_SUBTEXT[reason],
+  notices.feedback.failure(t('emailCompose.sendFailed'), {
+    subtext: t(SEND_REFUSAL_SUBTEXT[reason]),
   });
 }
 

@@ -13,12 +13,10 @@ import { useCalendarNavigation } from '@app/features/calendar/context/calendar-n
 import { useCalendarHotkeys } from '@app/features/calendar/hooks/use-calendar-hotkeys';
 import { useCalendarSearchUiFlag } from '@app/features/calendar/hooks/use-calendar-ui-flag';
 import { createLocalToday } from '@app/features/calendar/primitives/create-local-today';
-import {
-  calendarMonthLabel,
-  calendarPeriodLabel,
-} from '@app/features/calendar/utils/calendar-label';
+import type { CalendarPeriodView } from '@app/features/calendar/types';
+import { calendarMonthLabel } from '@app/features/calendar/utils/calendar-label';
 import { CalendarSchedulingActions } from '@app/features/scheduling/calendar-actions';
-import { t } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { useNavigate } from '@app/lib/split-router';
 import { beginInteraction } from '@app/observability/flow';
 import { calendarSearchRoute } from '@app/routes/routes';
@@ -68,6 +66,27 @@ import { CalendarSearch } from './CalendarSearch';
 
 /** What the period controls give up, in order, when they would not fit their row. */
 const CONTROLS_COLLAPSE_ORDER = ['todayLabel'] as const;
+
+/** What the arrows step by in each view; the agenda pages by week. */
+const PERIOD_STEP_LABELS = {
+  timeGridDay: { previous: 'calendar.previousDay', next: 'calendar.nextDay' },
+  timeGridThreeDay: {
+    previous: 'calendar.previousThreeDays',
+    next: 'calendar.nextThreeDays',
+  },
+  timeGridWeek: {
+    previous: 'calendar.previousWeek',
+    next: 'calendar.nextWeek',
+  },
+  dayGridMonth: {
+    previous: 'calendar.previousMonth',
+    next: 'calendar.nextMonth',
+  },
+  agenda: { previous: 'calendar.previousWeek', next: 'calendar.nextWeek' },
+} as const satisfies Record<
+  CalendarPeriodView,
+  Record<'previous' | 'next', TranslationKey>
+>;
 
 export function Header(props: {
   presentation: 'workspace' | 'preview';
@@ -174,12 +193,8 @@ export function Header(props: {
   const currentDate = createMemo(
     () => navigation.navigationDate() ?? initialDate
   );
-  const periodLabel = createMemo(() => {
-    const period = calendarView.displaySettings.periodView;
-    return calendarPeriodLabel(
-      period === 'agenda' ? 'timeGridWeek' : period
-    ).toLowerCase();
-  });
+  const stepLabels = () =>
+    PERIOD_STEP_LABELS[calendarView.displaySettings.periodView];
   const isNarrow = () => shell?.aside.isCollapsed() ?? true;
   const showBookingLinks = () => isMobile() || !shell?.breakpoints.narrow?.();
   const usesTouchHeader = () => isTouchDevice();
@@ -240,9 +255,9 @@ export function Header(props: {
   const previous = () => {
     return (
       <ButtonGroup.Button
-        aria-label={`Previous ${periodLabel()}`}
+        aria-label={t(stepLabels().previous)}
         tooltip={{
-          content: `Previous ${periodLabel()}`,
+          content: t(stepLabels().previous),
           hotkey: TOKENS.calendar.period.previous,
         }}
         variant="ghost"
@@ -257,9 +272,9 @@ export function Header(props: {
   const next = () => {
     return (
       <ButtonGroup.Button
-        aria-label={`Next ${periodLabel()}`}
+        aria-label={t(stepLabels().next)}
         tooltip={{
-          content: `Next ${periodLabel()}`,
+          content: t(stepLabels().next),
           hotkey: TOKENS.calendar.period.next,
         }}
         variant="ghost"
@@ -274,9 +289,9 @@ export function Header(props: {
   const todayButton = (mobile: boolean) => {
     return (
       <Button
-        aria-label="Go to today"
+        aria-label={t('calendar.goToToday')}
         tooltip={{
-          content: 'Go to today',
+          content: t('calendar.goToToday'),
           hotkey: TOKENS.calendar.period.today,
         }}
         variant={mobile ? 'ghost' : 'secondary'}
@@ -284,7 +299,7 @@ export function Header(props: {
         class={mobile ? 'rounded-full' : undefined}
         onClick={navigation.navigateToToday}
       >
-        <Show when={mobile} fallback="Today">
+        <Show when={mobile} fallback={t('calendar.today')}>
           <span
             class="relative size-5 mobile:size-6 shrink-0 pointer-events-none"
             aria-hidden="true"
@@ -358,7 +373,7 @@ export function Header(props: {
               }}
             >
               {props.leading}
-              <HeaderActionGroup label="Calendar navigation" size="md">
+              <HeaderActionGroup label={t('calendar.navigation')} size="md">
                 {previous()}
                 {next()}
               </HeaderActionGroup>
@@ -367,7 +382,7 @@ export function Header(props: {
               <Show
                 when={!isCompactHeader()}
                 fallback={
-                  <HeaderActionGroup label="Calendar view" size="md">
+                  <HeaderActionGroup label={t('calendar.viewLabel')} size="md">
                     <PeriodSelector isNarrow={isNarrow()} compact grouped />
                   </HeaderActionGroup>
                 }

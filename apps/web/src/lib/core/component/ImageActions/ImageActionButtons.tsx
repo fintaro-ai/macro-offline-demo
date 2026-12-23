@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Spinner from '@icon/system/bold/spinner-gap-bold.svg?component-solid';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
@@ -16,8 +17,8 @@ export function ImageActionButtons(props: ImageActionButtonsProps) {
   return (
     <>
       <Button
-        aria-label="Copy image"
-        tooltip="Copy image"
+        aria-label={t('coreUi.copyImage')}
+        tooltip={t('coreUi.copyImage')}
         variant="ghost"
         size="icon-md"
         onClick={() => props.actions.copyToClipboard()}
@@ -30,8 +31,8 @@ export function ImageActionButtons(props: ImageActionButtonsProps) {
         )}
       </Button>
       <Button
-        aria-label="Download image"
-        tooltip="Download image"
+        aria-label={t('coreUi.downloadImage')}
+        tooltip={t('coreUi.downloadImage')}
         variant="ghost"
         size="icon-md"
         onClick={() => props.actions.downloadImage()}

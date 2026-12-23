@@ -20,6 +20,7 @@ import {
   Show,
   Switch,
 } from 'solid-js';
+import { bootPersona } from '../agent/persona/current';
 import type { DemoStore } from '../store/store';
 import {
   type Booking,
@@ -61,6 +62,7 @@ export function Finance(props: {
   const { tr, amount, date, stamp, titles, labels, accessLabel } = presentation(
     props.store.locale
   );
+  const assistant = bootPersona().name;
   const section = createMemo(() => props.params.section);
   const q = createMemo(() => props.params.quarter);
   const [query, search] = createSignal('');
@@ -469,8 +471,8 @@ export function Finance(props: {
             <Match when={state() === 'pending'}>
               <p>
                 {tr(
-                  'Soll Fintaro die Beispielbelege dieser Quelle für ',
-                  'Allow Fintaro to read sample receipts from this source for '
+                  `Soll ${assistant} die Beispielbelege dieser Quelle für `,
+                  `Allow ${assistant} to read sample receipts from this source for `
                 )}
                 {q()}
                 {tr(' lesen?', '?')}

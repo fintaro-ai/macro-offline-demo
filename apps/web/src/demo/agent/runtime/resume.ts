@@ -23,6 +23,9 @@ const resumeSchema = z.discriminatedUnion('kind', [
     kind: z.literal('run'),
     /** Undefined runs the whole tour. */
     chapterId: z.string().optional(),
+    /** The chapter as a tutorial, and the act of a show to begin with. */
+    learn: z.boolean().optional(),
+    act: z.string().optional(),
     speed: z.number().positive().optional(),
     /** Asked for by a link, not by a page before a reload. */
     link: z.boolean().optional(),

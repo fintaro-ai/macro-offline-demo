@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
@@ -46,8 +47,8 @@ export function createEmailAttachmentOpener() {
     }
     const response = await getEmailAttachmentDocument(dbId);
     if (response.isErr()) {
-      toast.failure('Attachment unavailable', {
-        subtext: 'Please try again',
+      toast.failure(t('emailMessage.attachmentUnavailable'), {
+        subtext: t('emailMessage.tryAgainPlease'),
       });
       return Telemetry.error(
         new Error(
@@ -59,8 +60,8 @@ export function createEmailAttachmentOpener() {
 
     const maybeDocumentMetadata = await getEmailAttachmentMetadata(document_id);
     if (maybeDocumentMetadata.isErr()) {
-      toast.failure('Attachment unavailable', {
-        subtext: 'Please try again',
+      toast.failure(t('emailMessage.attachmentUnavailable'), {
+        subtext: t('emailMessage.tryAgainPlease'),
       });
       return Telemetry.error(
         new Error(

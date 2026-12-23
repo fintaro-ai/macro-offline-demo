@@ -35,7 +35,12 @@ import {
   demoDesktopTabsRequested,
   setDemoDesktopTabs,
 } from '../desktop-tabs/state';
-import { type GalleryCard, galleryBase, galleryLink } from '../gallery/cards';
+import {
+  GALLERY_BRAND_IDS,
+  type GalleryCard,
+  galleryBase,
+  galleryLink,
+} from '../gallery/cards';
 import {
   EMPTY_MANIFEST,
   type GalleryManifest,
@@ -78,8 +83,9 @@ import {
   liveTogetherAvailable,
   requestLiveTogether,
 } from '../live-together/request';
+import { meetingAiName } from '../meeting-live/ai-name';
 import { MeetingEntry } from '../meeting-live/entry';
-import { demoShows } from '../settings/access';
+import { demoKitOffered, demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
 import { type BrandStudio, useBrandStudio } from '../studio/engine';
 import { requestedUiKit } from '../variants/ui-request';
@@ -498,16 +504,21 @@ export function DemoOverview(props: OverviewProps) {
     live: liveTogetherAvailable(),
     part: demoShows,
   });
+  const brandOffered = ({ action }: OverviewCard) =>
+    action.kind !== 'look' ||
+    demoKitOffered(GALLERY_BRAND_IDS[action.card.brand]);
   const offered = createMemo(() =>
-    OVERVIEW_CARDS.filter((card) => cardOffered(card, env()))
+    OVERVIEW_CARDS.filter(
+      (card) => brandOffered(card) && cardOffered(card, env())
+    )
   );
   const cards = createMemo(() => filterOverview(offered(), filter, searchText));
   // Every switchable module, found by the same search (`module-section.tsx`).
   const modules = createModules(() => filter.query);
   const showMeeting = () =>
-    'meeting live fintaro astra voice audio'.includes(
-      filter.query.trim().toLowerCase()
-    );
+    `meeting live ${meetingAiName()} astra voice audio`
+      .toLowerCase()
+      .includes(filter.query.trim().toLowerCase());
   const layout = () => thumbLayout(prefs.size, props.compact);
   const sections = createMemo(() =>
     presentSections(OVERVIEW_SECTIONS, [

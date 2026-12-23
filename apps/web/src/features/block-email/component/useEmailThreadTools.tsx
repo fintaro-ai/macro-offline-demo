@@ -2,10 +2,7 @@ import {
   ChatWithAgentIcon,
   openChatWithAgent,
 } from '@app/features/chat/ChatWithAgentButton';
-import {
-  ThreadExclusionButton,
-  useThreadExclusionAction,
-} from '@app/features/crm/thread-exclusion-adapter';
+import { useThreadExclusionAction } from '@app/features/crm/thread-exclusion-adapter';
 import { downloadEmailMessageEml } from '@app/features/email-message/eml-download-adapter';
 import type { EmailThreadListNavigation } from '@app/features/email-thread/context/email-thread-context';
 import { useEmailThreadState } from '@app/features/email-thread/context/email-thread-state-context';
@@ -67,7 +64,6 @@ export type EmailThreadToolsOptions = {
 
 /** Read and done state for a thread header's toggles, with its reminder. */
 export type EmailThreadControlState = {
-  crmExclusion?: JSX.Element;
   reminder?: JSX.Element;
   isOwnThread: boolean;
   isDone: boolean;
@@ -211,18 +207,18 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
       );
     }
 
-    const toastId = toast.success('Moved to Trash', {
+    const toastId = toast.success(t('emailMessage.movedToTrash'), {
       dismissStyle: 'icon',
       actionLayout: 'inline',
       actions: [
         {
-          label: 'Undo',
+          label: t('emailMessage.undo'),
           icon: ArrowCounterClockwise,
           onClick: () => {
             if (toastId != null) toast.dismiss(toastId);
             handle.undo().then(
-              () => toast.success('Restored from Trash'),
-              () => toast.failure('Failed to restore from Trash')
+              () => toast.success(t('emailMessage.restoredFromTrash')),
+              () => toast.failure(t('emailMessage.restoreFailed'))
             );
           },
         },
@@ -231,7 +227,7 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     });
 
     handle.done.catch(() => {
-      toast.failure('Failed to move to Trash');
+      toast.failure(t('emailMessage.trashFailed'));
     });
   };
 
@@ -248,7 +244,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
 
   const shareTool: BlockTool = {
     group: 'share-export',
-    label: 'Share',
+    get label() {
+      return t('emailMessage.menuShare');
+    },
     icon: IconShared,
     action: openShare,
     condition: () => ENABLE_EMAIL_SHARING,
@@ -261,7 +259,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
   const actions = {
     markDone: {
       group: 'most-used',
-      label: 'Mark Done',
+      get label() {
+        return t('emailMessage.menuMarkDone');
+      },
       icon: CheckCircleIcon,
       action: toggleMarkDone,
       condition: () => isOwnThread() && !isDone(),
@@ -269,7 +269,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     markNotDone: {
       group: 'most-used',
-      label: 'Mark Not Done',
+      get label() {
+        return t('emailMessage.menuMarkNotDone');
+      },
       icon: ArrowCounterClockwise,
       action: toggleMarkDone,
       condition: () =>
@@ -278,7 +280,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     markUnread: {
       group: 'most-used',
-      label: 'Mark Unread',
+      get label() {
+        return t('emailMessage.menuMarkUnread');
+      },
       icon: EnvelopeIcon,
       action: toggleMarkUnread,
       condition: () => isOwnThread() && !emailCtx.isThreadMarkedUnread(),
@@ -286,7 +290,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     markRead: {
       group: 'most-used',
-      label: 'Mark Read',
+      get label() {
+        return t('emailMessage.menuMarkRead');
+      },
       icon: EnvelopeOpenIcon,
       action: toggleMarkUnread,
       condition: () => isOwnThread() && emailCtx.isThreadMarkedUnread(),
@@ -294,7 +300,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     askMacro: {
       group: 'modify',
-      label: 'Ask Macro',
+      get label() {
+        return t('emailMessage.menuAskMacro');
+      },
       icon: ChatWithAgentIcon,
       action: () => {
         const threadId = emailCtx.thread()?.db_id;
@@ -311,7 +319,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
       condition: () => !!emailCtx.thread()?.db_id,
     },
     createTask: {
-      label: 'Create task',
+      get label() {
+        return t('emailMessage.createTask');
+      },
       icon: TaskIcon,
       action: () => props.onCreateTask?.(),
       condition: () => !!props.onCreateTask && !!emailCtx.thread()?.db_id,
@@ -328,7 +338,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     share: shareTool,
     moveToFolder: {
       group: 'modify',
-      label: 'Move to folder',
+      get label() {
+        return t('emailMessage.menuMoveToFolder');
+      },
       icon: FolderIcon,
       action: moveToFolder,
       condition: () => {
@@ -347,7 +359,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     trash: {
       group: 'delete',
-      label: 'Delete',
+      get label() {
+        return t('emailMessage.menuDelete');
+      },
       icon: TrashIcon,
       action: trashThread,
       condition: isOwnThread,
@@ -355,7 +369,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     senderToSignal: {
       group: 'state',
-      label: 'Sender → Signal',
+      get label() {
+        return t('emailMessage.menuSenderSignal');
+      },
       icon: SignalIcon,
       action: () => emailCtx.markSenderSignal(),
       condition: () =>
@@ -365,7 +381,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     senderToNoise: {
       group: 'state',
-      label: 'Sender → Noise',
+      get label() {
+        return t('emailMessage.menuSenderNoise');
+      },
       icon: NoiseIcon,
       action: () => emailCtx.markSenderNoise(),
       condition: () =>
@@ -387,7 +405,9 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     },
     blockSender: {
       group: 'state',
-      label: 'Block Sender',
+      get label() {
+        return t('emailMessage.menuBlockSender');
+      },
       icon: ProhibitIcon,
       action: () => emailCtx.blockSender(),
       condition: () => isOwnThread() && emailCtx.canActOnSender(),
@@ -401,17 +421,6 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
     permissions: () => getPermissions(emailCtx.thread()?.access_level),
     actions,
     controls: {
-      get crmExclusion() {
-        return (
-          <ThreadExclusionButton
-            visible={crmPrivacy.visible()}
-            excluded={crmPrivacy.excluded()}
-            label={crmPrivacy.label()}
-            disabledReason={crmPrivacy.disabledReason()}
-            onClick={crmPrivacy.toggle}
-          />
-        );
-      },
       get reminder() {
         const entity = emailEntity();
         return entity && isOwnThread() ? (

@@ -20,6 +20,7 @@ import {
   linkChangedCode,
 } from '@app/features/changes/code-links';
 import { useOptionalChanges } from '@app/features/changes/context/changes-controller';
+import { t } from '@app/lib/i18n';
 import { AgentReplyLinks } from '@components/app/split-layout/split-router/agent-reply-links';
 import { useSessionActivity } from '@core/agent-session/session-activity';
 import { useUserId } from '@core/context/user';
@@ -87,8 +88,7 @@ import { ToolCallPart } from './parts/ToolCallPart';
  * leaves the session usable - the next message starts a fresh turn - so the
  * instruction is the same whatever the runtime said went wrong.
  */
-const TURN_FAILED_LABEL =
-  'An error was encountered with your session. Send another message to continue';
+const turnFailedLabel = () => t('agentChat.turnFailed');
 
 function AgentMessagePart(props: {
   part: MessagePart;
@@ -363,7 +363,9 @@ function replySentAt(message: FoldedMessage): string | undefined {
  * just working. A run of calls says what it is doing on its own line.
  */
 function workingLabel(message: FoldedMessage): string {
-  return message.parts.at(-1)?.kind === 'plan' ? 'Planning' : 'Working';
+  return message.parts.at(-1)?.kind === 'plan'
+    ? t('agentChat.planning')
+    : t('agentChat.working');
 }
 
 /**
@@ -577,7 +579,7 @@ export function Message(props: {
                   when={failed().notice}
                   fallback={
                     <ActionLine
-                      label={TURN_FAILED_LABEL}
+                      label={turnFailedLabel()}
                       detail={failed().message}
                       failed
                     />

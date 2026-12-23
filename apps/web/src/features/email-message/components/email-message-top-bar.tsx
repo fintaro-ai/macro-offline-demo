@@ -1,4 +1,5 @@
 import type { EmailMessage } from '@app/features/email-message/core/email-message';
+import { t } from '@app/lib/i18n';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import Checks from '@icon/system/regular/checks.svg';
 import { Button, cn, Tooltip } from '@ui';
@@ -100,10 +101,10 @@ function ExpandedDetails(props: {
 
   return (
     <div class="mt-2.5 py-3 border-y border-ink-muted/8 flex flex-col gap-1.5 text-xs">
-      <DetailRow label="From" recipients={fromRecipients()} />
-      <DetailRow label="To" recipients={props.message.to} />
-      <DetailRow label="Cc" recipients={props.message.cc} />
-      <DetailRow label="Bcc" recipients={props.message.bcc} />
+      <DetailRow label={t('emailMessage.from')} recipients={fromRecipients()} />
+      <DetailRow label={t('emailMessage.to')} recipients={props.message.to} />
+      <DetailRow label={t('emailMessage.cc')} recipients={props.message.cc} />
+      <DetailRow label={t('emailMessage.bcc')} recipients={props.message.bcc} />
       <Show when={props.message.internal_date_ts}>
         <div class="text-xs text-ink-extra-muted tabular-nums mt-1.5 select-text cursor-text">
           {formatFullDate(props.message.internal_date_ts!)}
@@ -188,7 +189,7 @@ function HeaderTopRow(props: {
           <span class="text-ink font-medium">{props.senderName}</span>
         </EmailUserTooltip>
         <span class="text-ink-extra-muted/60 truncate">
-          to{' '}
+          {t('emailMessage.toRecipients')}{' '}
           <CollapsedRecipientList
             recipients={allRecipients()}
             currentUserEmail={props.currentUserEmail}
@@ -203,8 +204,8 @@ function HeaderTopRow(props: {
           <Tooltip
             label={
               props.isExpanded
-                ? 'Collapse Message Header'
-                : 'Expand Message Header'
+                ? t('emailMessage.collapseHeader')
+                : t('emailMessage.expandHeader')
             }
           >
             <Button

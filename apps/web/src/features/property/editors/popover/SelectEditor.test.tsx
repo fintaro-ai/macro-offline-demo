@@ -147,7 +147,7 @@ it('offers only the three project statuses even when the shared catalog contains
   setup(projectStatus);
   expect(
     screen.getAllByRole('listitem').map((item) => item.textContent)
-  ).toEqual(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED']);
+  ).toEqual(['Not Started', 'In Progress', 'Completed']);
 });
 
 it('keeps all task statuses available', () => {
@@ -166,11 +166,11 @@ it('keeps all task statuses available', () => {
   expect(
     screen.getAllByRole('listitem').map((item) => item.textContent)
   ).toEqual([
-    'NOT_STARTED',
-    'IN_PROGRESS',
-    'IN_REVIEW',
-    'COMPLETED',
-    'CANCELED',
+    'Not Started',
+    'In Progress',
+    'In Review',
+    'Completed',
+    'Canceled',
   ]);
 });
 

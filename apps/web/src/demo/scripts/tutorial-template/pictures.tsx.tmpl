@@ -1,0 +1,28 @@
+// The pictures on the cards and tiles of "__title__" (`__id__.ts`): what an
+// act is about, at a glance, before the figure shows it in the app.
+import CheckSquareIcon from '@icon/system/regular/check-square.svg';
+import type { Localized } from '../show/define';
+import { Picture, Scribble, Sheet, SheetHead, Tick } from '../show/pictures/pieces';
+
+type Text = (choice: Localized) => string;
+
+/*#each act*/
+// Fill in: the thing it is about, not the app's screen (`kira-tag-pictures.tsx`
+// has more); `at` is a piece's place in the order in which they come in.
+export function __actName__Picture(text: Text) {
+  return (
+    <Picture>
+      <Sheet at={0} enter="left" class="w-[17em]">
+        <SheetHead icon={CheckSquareIcon}>
+          {text({ de: 'Zu tun', en: 'To do' })}
+        </SheetHead>
+        <div class="demo-pic-row">
+          <Scribble width={0.6} />
+          <Tick at={3} />
+        </div>
+      </Sheet>
+    </Picture>
+  );
+}
+
+/*#end*/

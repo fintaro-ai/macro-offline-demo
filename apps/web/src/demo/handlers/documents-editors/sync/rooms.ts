@@ -64,6 +64,9 @@ export function setRoomSeeder(next: RoomSeeder): void {
   seeder = next;
 }
 
+/** A moment in a document's history. */
+export type RoomMoment = ReturnType<LoroDoc['frontiers']>;
+
 export class SyncRoom {
   readonly doc = new LoroDoc();
   readonly awareness = new EphemeralStore(30_000);
@@ -71,6 +74,8 @@ export class SyncRoom {
   /** Connections waiting for `/initialize`. */
   readonly waiting = new Set<RoomConnection>();
   initialized = false;
+  /** The content as this page found it. */
+  readonly opened: RoomMoment;
 
   constructor(
     readonly id: string,
@@ -85,6 +90,7 @@ export class SyncRoom {
       }
       this.initialized = true;
     }
+    this.opened = this.at;
   }
 
   get kind(): SyncKind {
@@ -181,6 +187,25 @@ export class SyncRoom {
     return true;
   }
 
+  /** Where the content is now, for `goBackTo`. */
+  get at(): RoomMoment {
+    return this.doc.frontiers();
+  }
+
+  /**
+   * The content as it was then, written as the newest edit: open editors get
+   * it like a colleague's, and a copy on the device cannot bring it back.
+   */
+  goBackTo(then: RoomMoment): void {
+    const before = this.doc.oplogVersion();
+    this.doc.revertTo(then);
+    this.doc.commit();
+    const update = this.doc.export({ mode: 'update', from: before });
+    if (this.applyUpdates([update], undefined)) {
+      this.broadcastUpdates(undefined, [update]);
+    }
+  }
+
   /** Replaces the content (a restored version); every editor reconnects. */
   replaceSnapshot(snapshot: Uint8Array): void {
     this.doc.import(snapshot);
@@ -253,7 +278,10 @@ async function createRoom(store: DemoStore, id: string): Promise<SyncRoom> {
 }
 
 /** The room for a document or surface, loaded or seeded once per page. */
-export function openRoom(id: string, store = getDemoStore()): Promise<SyncRoom> {
+export function openRoom(
+  id: string,
+  store = getDemoStore()
+): Promise<SyncRoom> {
   const rooms = roomsOf(store);
   let room = rooms.get(id);
   if (!room) {
@@ -262,6 +290,11 @@ export function openRoom(id: string, store = getDemoStore()): Promise<SyncRoom> 
     room.catch(() => rooms.delete(id));
   }
   return room;
+}
+
+/** The rooms this page has open or had open. */
+export function loadedRooms(store: DemoStore): Promise<SyncRoom[]> {
+  return Promise.all(roomsOf(store).values());
 }
 
 /** A room only if it was already loaded or saved (no seeding). */

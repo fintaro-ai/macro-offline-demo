@@ -10,7 +10,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   CALL_AGENT_PROGRAM,
   callAgentDmId,
-  callAgentUserId,
   syncCallAgent,
 } from '../../handlers/channels-calls-notifications/call-agents';
 import { startCall } from '../../handlers/channels-calls-notifications/calls';
@@ -20,6 +19,7 @@ import {
   type ProgramParticipant,
 } from '../../handlers/channels-calls-notifications/livekit/program-bus';
 import {
+  callAgentUserId,
   commsTables,
   viewerId,
 } from '../../handlers/channels-calls-notifications/model';

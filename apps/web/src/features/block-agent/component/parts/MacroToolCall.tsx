@@ -11,6 +11,7 @@
  * Only registered result renderers supply disclosures; raw payloads stay hidden.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   hasToolRenderer,
   RenderTool,
@@ -160,10 +161,10 @@ function resultSummary(response: ToolResponse | undefined): string | undefined {
         ? data.additional_matches.length
         : 0;
     const count = data.results.length + additional;
-    return `${count} ${count === 1 ? 'result' : 'results'}`;
+    return t('agentChat.resultCount', { count });
   }
   if ('items' in data && Array.isArray(data.items)) {
-    return `${data.items.length} ${data.items.length === 1 ? 'item' : 'items'}`;
+    return t('agentChat.itemCount', { count: data.items.length });
   }
   return undefined;
 }
@@ -174,8 +175,8 @@ function responseError(response: ToolResponse | undefined): string | undefined {
   if (typeof data !== 'object' || data === null) return undefined;
   if ('success' in data && data.success === false) {
     return 'message' in data && typeof data.message === 'string'
-      ? data.message || 'The tool did not succeed.'
-      : 'The tool did not succeed.';
+      ? data.message || t('agentChat.toolFailed')
+      : t('agentChat.toolFailed');
   }
   return undefined;
 }

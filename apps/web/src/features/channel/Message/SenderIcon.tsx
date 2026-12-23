@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { firstPartyBotMark } from '@core/component/firstPartyBotMark';
 import {
   mcpClientMark,
@@ -58,7 +59,7 @@ export function SenderIcon(props: SenderIconProps) {
       sender().type !== 'bot' &&
       message().sender_id.startsWith('participant:')
     ) {
-      return { name: name || 'Participant', avatar_url: null };
+      return { name: name || t('channelView.participant'), avatar_url: null };
     }
     return undefined;
   };

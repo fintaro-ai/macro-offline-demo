@@ -387,8 +387,9 @@ reply is drafted, and how long it has waited; pressing its text, or **Open**
 replies on its thread, however often it is opened, and has no ✓. **Open
 draft** opens the thread with the draft in its reply composer and a footer
 under it that reads **Drafted by Macro**, links what else the suggestion
-cites, and offers **Rewrite**, which opens the agent composer with the thread
-mentioned and the request typed, unsent. ✓ strikes the row through, "Done
+cites and offers **Rewrite**, which opens the agent composer with the thread
+mentioned and the request typed, unsent. (Under a demo kit with a house AI the
+footer carries that AI's name and lists no sources.) ✓ strikes the row through, "Done
 just now · Stays here until you leave this page" (the Done list already
 holds it), with **Undo** on the row and in a **Marked done** toast. With nothing waiting in Today, the page reads
 **You’re all caught up** (the date line adds "Nothing needs you right now")

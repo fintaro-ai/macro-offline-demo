@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   ChannelInput,
   type InputHandle,
@@ -52,7 +53,7 @@ export default function CallChat(props: CallChatProps) {
       fallback={
         <CallChatBody open={props.open} composer={null}>
           <p role="status" class="text-sm text-ink-muted">
-            Loading chat…
+            {t('channelView.loadingChat')}
           </p>
         </CallChatBody>
       }
@@ -228,12 +229,15 @@ function CallChatView(props: ChatViewProps) {
               <div inert={!canSend()} classList={{ 'opacity-50': !canSend() }}>
                 <Show when={sendFailed()}>
                   <p role="alert" class="mb-2 text-xs text-failure">
-                    Message could not be sent. Try again.
+                    {t('channelView.sendRetry')}
                   </p>
                 </Show>
                 <ChannelInput
                   parent={chat.parent()}
-                  input={{ mode: 'channel', placeholder: 'Message this call…' }}
+                  input={{
+                    mode: 'channel',
+                    placeholder: t('channelView.messageCall'),
+                  }}
                   persistenceKey={props.persistenceKey}
                   features={props.guest ? guestFeatures : undefined}
                   autofocus={false}
@@ -247,7 +251,7 @@ function CallChatView(props: ChatViewProps) {
           >
             <Show when={chat.loading()}>
               <p role="status" class="text-sm text-ink-muted">
-                Loading chat…
+                {t('channelView.loadingChat')}
               </p>
             </Show>
             <Show when={chat.empty()}>
@@ -256,15 +260,15 @@ function CallChatView(props: ChatViewProps) {
             <Show when={chat.failed()}>
               <p role="alert" class="text-sm text-ink-muted">
                 {props.guest && chat.denied?.()
-                  ? 'Chat is available while you are in this call.'
-                  : 'Could not load chat.'}
+                  ? t('channelView.chatInCallOnly')
+                  : t('channelView.loadChatFailed')}
               </p>
               <button
                 type="button"
                 class="mt-2 text-sm text-accent"
                 onClick={() => fireAndForget(chat.refresh(), 'channel-call')}
               >
-                Retry
+                {t('channelView.retry')}
               </button>
             </Show>
             <Show when={chat.thread()}>

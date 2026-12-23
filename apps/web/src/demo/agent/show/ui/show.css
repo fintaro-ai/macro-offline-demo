@@ -1,0 +1,944 @@
+/* The stage of a show (`show-layer.tsx`): the page's own colours and fonts,
+   so every brand kit presents in its own look. Movement comes from the
+   steps, frame by frame; only what follows no step is animated here. */
+
+html:is([data-demo-show], [data-demo-show-column]),
+.demo-show-layer {
+  /* The figure's own light, whatever the kit's accent is. */
+  --show-light: var(--brand-accent, #ffae00);
+  --show-unit: clamp(0.72px, 0.139vh, 2.4px);
+}
+
+html:is([data-demo-show], [data-demo-show-column]) {
+  background:
+    radial-gradient(
+      58% 78% at 88% 92%,
+      color-mix(in oklab, var(--show-light) 34%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      158deg,
+      color-mix(in oklab, var(--color-surface) 97%, var(--color-ink)),
+      color-mix(in oklab, var(--color-surface) 87%, var(--color-ink))
+    );
+}
+
+html[data-demo-show] > body {
+  box-shadow:
+    0 50px 110px -30px rgb(18 26 40 / 0.5),
+    0 14px 34px -14px rgb(18 26 40 / 0.22),
+    0 0 0 1px rgb(18 26 40 / 0.08);
+}
+
+/* While visitors work, nothing lies over their page: it makes room for the
+   figure and its task (`.demo-coach[data-side="right"]`). A small window has
+   no room to give. */
+@media (min-width: 1080px) {
+  html[data-demo-show-column] > body {
+    width: calc(100dvw - 280 * var(--show-unit));
+    box-shadow: 0 0 34px -6px rgb(18 26 40 / 0.3);
+  }
+
+  html[data-demo-show-column] #root .w-dvw {
+    width: 100%;
+  }
+
+  /* A dialog opens in the middle of their page, not of the window: its button
+     would be under the coach. */
+  html[data-demo-show-column] .z-modal.inset-x-0 {
+    right: calc(280 * var(--show-unit));
+  }
+}
+
+/* An open dialog takes the column for a scroll bar and pads the page by it. */
+html[data-demo-show-column] > body {
+  padding-right: 0 !important;
+}
+
+/* The demo's own buttons have no place beside the coach. */
+html[data-demo-show-column]
+  :is([data-demo-hot-corner], [data-demo-shell-trigger]) {
+  visibility: hidden;
+}
+
+/* The figure says itself whom a request concerns; the red note beside it
+   would be the loudest thing on a screen that asks for calm. */
+html[data-demo-show] [data-approval-danger] {
+  display: none;
+}
+
+/* The page moves under the visitor's resting mouse; what it passes over does
+   not have to explain itself. */
+html[data-demo-show] [role='tooltip'] {
+  display: none;
+}
+
+/* Nor to show whose name it passed, with their address: the property is the
+   one mark every hover card carries. */
+html[data-demo-show]
+  [data-popper-positioner]
+  > [style*='--kb-hovercard-content'] {
+  display: none;
+}
+
+/* In a page that is moved closer, a blurred ground is cut off at the window's
+   edge and mirrors its text there. The dimming alone does. */
+html[data-demo-show] .scrim-glass {
+  backdrop-filter: none;
+}
+
+/* What a composer's menu lists changes with every key while a name is being
+   typed. It comes in once that is over: in opacity alone, so that the agent
+   finds and presses it as ever. The class tells these menus from the panes
+   that hold a composer. */
+html[data-demo-show] .z-modal-content[data-holds-prompts] {
+  animation: demo-show-menu 120ms ease-out 120ms backwards;
+}
+
+@keyframes demo-show-menu {
+  from {
+    opacity: 0;
+  }
+}
+
+.demo-show-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  outline: none;
+  transition: opacity 320ms ease;
+}
+
+.demo-show-leaving {
+  opacity: 0;
+}
+
+/* --- the figure --- */
+
+.demo-show-figure-shadow {
+  position: absolute;
+  bottom: 1%;
+  left: 27%;
+  width: 46%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(18 26 40 / 0.42), transparent);
+}
+
+/* --- the strip above --- */
+
+.demo-show-bar {
+  position: absolute;
+  inset: calc(7 * var(--show-unit)) calc(18 * var(--show-unit)) auto
+    calc(24 * var(--show-unit));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(22 * var(--show-unit));
+  height: calc(28 * var(--show-unit));
+  font-size: calc(13.5 * var(--show-unit));
+}
+
+/* Close by, the page reaches under the strip: it fades out there, so that no
+   line of it stands half behind the strip's own words. */
+.demo-show-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-7 * var(--show-unit)) calc(-18 * var(--show-unit)) auto
+    calc(-24 * var(--show-unit));
+  height: calc(58 * var(--show-unit));
+  background: linear-gradient(
+    var(--color-surface) 62%,
+    color-mix(in oklab, var(--color-surface) 0%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.demo-show-bar[data-over]:not([data-dark])::before {
+  opacity: 0.94;
+}
+
+/* The brand's own mark keeps this place from the first card to the last. */
+.demo-show-brand {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--color-ink);
+  font-size: calc(23 * var(--show-unit));
+  line-height: 1;
+}
+
+.demo-show-bar-act {
+  flex: 1;
+  container-type: inline-size;
+}
+
+/* A name cut to its first letter says less than none: beside the goals and
+   the controls of a tutorial there is no room for it on a small screen. */
+@container (width < 32em) {
+  .demo-show-act-title {
+    display: none;
+  }
+}
+
+.demo-show-bar-act,
+.demo-show-bar-side {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  gap: calc(10 * var(--show-unit));
+  transition: opacity 260ms ease;
+}
+
+/* The ground fades in under the strip's text. */
+.demo-show-brand::before,
+.demo-show-bar-act::before,
+.demo-show-bar-side::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--show-unit)) calc(-12 * var(--show-unit));
+  border-radius: 99px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 18px -6px rgb(18 26 40 / 0.35);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+/* On the dark card the light mark stands without one, the controls need it. */
+.demo-show-bar[data-over]:not([data-dark]) .demo-show-brand::before,
+.demo-show-bar[data-over] .demo-show-bar-act:not(.demo-show-hidden)::before,
+.demo-show-bar:is([data-over], [data-dark]) .demo-show-bar-side::before {
+  opacity: 0.96;
+}
+
+.demo-show-hidden {
+  opacity: 0;
+}
+
+.demo-show-acts {
+  display: flex;
+  gap: calc(4 * var(--show-unit));
+}
+
+.demo-show-step {
+  display: grid;
+  width: calc(21 * var(--show-unit));
+  height: calc(21 * var(--show-unit));
+  place-items: center;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  color: color-mix(in oklab, var(--color-ink) 58%, transparent);
+  font-size: calc(12.5 * var(--show-unit));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.demo-show-step[data-state="done"] {
+  background: #1f9d63;
+  color: #fff;
+}
+
+.demo-show-step[data-state="now"] {
+  background: var(--show-light);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+/* --- what the story sets out to do --- */
+
+.demo-show-goals {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: calc(16 * var(--show-unit));
+  border-radius: 99px;
+  padding: 0 calc(14 * var(--show-unit));
+  background: var(--color-surface);
+  box-shadow: 0 4px 18px -6px rgb(18 26 40 / 0.35);
+  color: var(--color-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 260ms ease;
+}
+
+.demo-show-goal {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.demo-show-goal-mark {
+  display: grid;
+  width: 1.25em;
+  height: 1.25em;
+  place-items: center;
+  border: 1.5px solid color-mix(in oklab, var(--color-ink) 34%, transparent);
+  border-radius: 99px;
+  color: transparent;
+}
+
+.demo-show-goal[data-done] .demo-show-goal-mark {
+  border-color: transparent;
+  background: #1f9d63;
+  color: #fff;
+  animation: demo-show-tick 460ms cubic-bezier(0.2, 1.6, 0.35, 1) both;
+}
+
+@keyframes demo-show-tick {
+  from {
+    transform: scale(0.3) rotate(-24deg);
+  }
+}
+
+.demo-show-sample {
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--color-ink) 62%, transparent);
+  font-size: calc(12.5 * var(--show-unit));
+}
+
+.demo-show-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: 99px;
+  padding: 0.22em 0.8em 0.22em 0.62em;
+  background: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  color: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-show-status-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 99px;
+  background: #1f9d63;
+}
+
+.demo-show-status[data-demo-show-status="demo"] .demo-show-status-dot {
+  background: var(--show-light);
+}
+
+/* --- what it says --- */
+
+.demo-show-speech {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+}
+
+.demo-show-bubble {
+  position: absolute;
+  right: calc(232 * var(--show-unit));
+  bottom: calc(18 * var(--show-unit));
+  display: flex;
+  max-width: min(calc(960 * var(--show-unit)), calc(100vw - 256 * var(--show-unit)));
+  flex-direction: column;
+  gap: calc(3 * var(--show-unit));
+  border-radius: calc(26 * var(--show-unit));
+  padding: calc(13 * var(--show-unit)) calc(28 * var(--show-unit))
+    calc(17 * var(--show-unit));
+  background: var(--color-ink);
+  color: var(--color-surface);
+  box-shadow: 0 calc(24 * var(--show-unit)) calc(56 * var(--show-unit))
+    calc(-16 * var(--show-unit)) rgb(18 26 40 / 0.6);
+  animation: demo-show-say 420ms cubic-bezier(0.2, 1.35, 0.35, 1) both;
+  transform-origin: 100% 60%;
+}
+
+/* The bubble's tail points at the figure's mouth. */
+.demo-show-bubble::after {
+  position: absolute;
+  right: calc(-21 * var(--show-unit));
+  bottom: calc(50% - 15 * var(--show-unit));
+  width: calc(24 * var(--show-unit));
+  height: calc(30 * var(--show-unit));
+  background: inherit;
+  clip-path: polygon(0 0, 100% 34%, 0 100%);
+  content: "";
+}
+
+.demo-show-bubble[data-spot="card"] {
+  right: auto;
+  bottom: calc(44 * var(--show-unit));
+  left: calc(72 * var(--show-unit));
+  max-width: 51vw;
+}
+
+.demo-show-speaker {
+  color: var(--show-light);
+  font-size: calc(14 * var(--show-unit));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.demo-show-words {
+  margin: 0;
+  font-size: calc(31 * var(--show-unit));
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  line-height: 1.24;
+  text-wrap: balance;
+}
+
+.demo-show-word {
+  opacity: 0.4;
+  transition: opacity 160ms linear;
+}
+
+.demo-show-word[data-said] {
+  opacity: 1;
+}
+
+.demo-show-word[data-strong] {
+  color: var(--show-light);
+}
+
+/* On a dark card the bubble is light. */
+[data-demo-show-layer]:has(.demo-show-card-dark) .demo-show-bubble {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+[data-demo-show-layer]:has(.demo-show-card-dark) .demo-show-speaker {
+  color: color-mix(in oklab, var(--show-light) 62%, var(--color-ink));
+}
+
+/* Gold is too light on it: the strong words stand on gold instead. */
+[data-demo-show-layer]:has(.demo-show-card-dark) .demo-show-word[data-strong] {
+  color: inherit;
+  text-decoration: underline 0.34em
+    color-mix(in oklab, var(--show-light) 70%, transparent);
+  text-decoration-skip-ink: none;
+  text-underline-offset: -0.24em;
+}
+
+@keyframes demo-show-say {
+  from {
+    opacity: 0;
+    transform: translateX(16px) scale(0.94);
+  }
+}
+
+/* --- beside the visitor's own work --- */
+
+.demo-coach {
+  position: absolute;
+  right: calc(136 * var(--show-unit));
+  display: flex;
+  width: min(calc(430 * var(--show-unit)), calc(100vw - 170 * var(--show-unit)));
+  flex-direction: column;
+  gap: calc(9 * var(--show-unit));
+  border-radius: calc(20 * var(--show-unit));
+  padding: calc(14 * var(--show-unit)) calc(18 * var(--show-unit))
+    calc(12 * var(--show-unit));
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow:
+    0 calc(20 * var(--show-unit)) calc(48 * var(--show-unit))
+      calc(-14 * var(--show-unit)) rgb(18 26 40 / 0.5),
+    0 0 0 1.5px color-mix(in oklab, var(--color-ink) 14%, transparent);
+  pointer-events: auto;
+  animation: demo-show-say 420ms cubic-bezier(0.2, 1.35, 0.35, 1) both;
+  transform-origin: 100% 60%;
+}
+
+.demo-coach[data-side="bottom"] {
+  bottom: calc(14 * var(--show-unit));
+}
+
+.demo-coach[data-side="top"] {
+  top: calc(14 * var(--show-unit));
+}
+
+/* A column of its own below the figure, beside a page with room there. */
+.demo-coach[data-side="right"] {
+  top: calc(158 * var(--show-unit));
+  right: calc(12 * var(--show-unit));
+  width: calc(256 * var(--show-unit));
+  gap: calc(11 * var(--show-unit));
+  transform-origin: 50% 0;
+}
+
+/* Its tail points at the figure. */
+.demo-coach::after {
+  position: absolute;
+  top: calc(50% - 11 * var(--show-unit));
+  right: calc(-14 * var(--show-unit));
+  width: calc(16 * var(--show-unit));
+  height: calc(22 * var(--show-unit));
+  background: inherit;
+  clip-path: polygon(0 0, 100% 42%, 0 100%);
+  content: "";
+}
+
+.demo-coach[data-side="right"]::after {
+  top: calc(-13 * var(--show-unit));
+  right: calc(50% - 11 * var(--show-unit));
+  width: calc(22 * var(--show-unit));
+  height: calc(15 * var(--show-unit));
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+.demo-coach-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--show-unit)) calc(14 * var(--show-unit));
+  font-size: calc(13.5 * var(--show-unit));
+}
+
+.demo-coach-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  color: color-mix(in oklab, var(--color-ink) 62%, transparent);
+  font-weight: 500;
+}
+
+.demo-coach-step[data-state="now"] {
+  color: inherit;
+  font-weight: 700;
+}
+
+.demo-coach-ask {
+  margin: 0;
+  font-size: calc(22 * var(--show-unit));
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  line-height: 1.26;
+  text-wrap: balance;
+}
+
+.demo-coach-beside {
+  margin: calc(4 * var(--show-unit)) 0 0;
+  color: color-mix(in oklab, var(--color-ink) 82%, transparent);
+  font-size: calc(16 * var(--show-unit));
+  line-height: 1.35;
+}
+
+/* Gold is too light to read on a light ground: it lies under the words. */
+:is(.demo-coach, .demo-board) [data-strong] {
+  text-decoration: underline 0.3em
+    color-mix(in oklab, var(--show-light) 62%, transparent);
+  text-decoration-skip-ink: none;
+  text-underline-offset: -0.2em;
+}
+
+.demo-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6 * var(--show-unit));
+}
+
+.demo-coach-note {
+  font-size: calc(14 * var(--show-unit));
+}
+
+.demo-coach-quiet {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.demo-coach-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.demo-coach-ring-line {
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--ring-before, 0px));
+  border: 3px solid var(--show-light);
+  border-radius: 12px;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--show-light) 30%, transparent);
+  animation: demo-coach-ring 900ms cubic-bezier(0.2, 1.2, 0.35, 1) 3 both;
+}
+
+@keyframes demo-coach-ring {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* --- the overview to choose from --- */
+
+.demo-board {
+  position: absolute;
+  inset: calc(54 * var(--show-unit)) calc(30 * var(--show-unit))
+    calc(22 * var(--show-unit));
+  display: flex;
+  flex-direction: column;
+  color: var(--color-ink);
+}
+
+.demo-board-heading {
+  margin: 0;
+  font-family: var(--brand-font-heading, var(--font-sans));
+  font-size: calc(38 * var(--show-unit));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.demo-board-line {
+  margin: calc(4 * var(--show-unit)) 0 calc(14 * var(--show-unit));
+  min-height: 1.3em;
+  font-size: calc(20 * var(--show-unit));
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Seven tiles; the eighth place is the figure's. */
+.demo-board-tiles {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(14 * var(--show-unit));
+}
+
+.demo-board-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: calc(4 * var(--show-unit));
+  overflow: hidden;
+  border-radius: calc(18 * var(--show-unit));
+  padding: calc(12 * var(--show-unit)) calc(15 * var(--show-unit));
+  background: var(--color-surface);
+  box-shadow:
+    0 calc(12 * var(--show-unit)) calc(30 * var(--show-unit))
+      calc(-14 * var(--show-unit)) rgb(18 26 40 / 0.4),
+    0 0 0 1px color-mix(in oklab, var(--color-ink) 10%, transparent);
+  cursor: pointer;
+  pointer-events: auto;
+  text-align: left;
+  animation: demo-board-in 460ms cubic-bezier(0.2, 1.1, 0.35, 1) both;
+  transition: translate 160ms ease;
+}
+
+.demo-board-tile:hover {
+  translate: 0 calc(-3 * var(--show-unit));
+}
+
+.demo-board-tile:focus-visible {
+  outline: 3px solid var(--show-light);
+  outline-offset: 2px;
+}
+
+@keyframes demo-board-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* A card's picture at rest, as large as its place allows (`board.tsx`). */
+.demo-board-picture {
+  position: relative;
+  display: block;
+  min-height: 0;
+  flex: 1;
+  margin-bottom: calc(6 * var(--show-unit));
+}
+
+.demo-board-picture > .demo-pic {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  font-size: calc(8 * var(--show-unit));
+  transform: translate(-50%, -50%) scale(var(--picture-scale, 1));
+}
+
+.demo-board-picture .demo-pic-piece {
+  animation-duration: 1ms;
+  animation-delay: 0ms;
+}
+
+.demo-board-picture .demo-pic-ring .demo-pic-tile {
+  animation: none;
+}
+
+.demo-board-title {
+  font-family: var(--brand-font-heading, var(--font-sans));
+  font-size: calc(20 * var(--show-unit));
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+}
+
+.demo-board-can {
+  font-size: calc(15 * var(--show-unit));
+  line-height: 1.32;
+}
+
+.demo-board-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(4 * var(--show-unit)) calc(8 * var(--show-unit));
+  margin-top: calc(4 * var(--show-unit));
+  font-size: calc(12.5 * var(--show-unit));
+}
+
+.demo-board-first {
+  border-radius: 99px;
+  padding: 0.22em 0.8em;
+  background: var(--show-light);
+  font-weight: 600;
+}
+
+.demo-board-tried {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: #17794c;
+  font-weight: 600;
+}
+
+/* --- the card between two acts --- */
+
+.demo-show-card {
+  position: absolute;
+  inset: 0;
+  color: var(--color-ink);
+}
+
+.demo-show-card-dark {
+  color: var(--color-surface);
+}
+
+.demo-show-card-text {
+  position: absolute;
+  top: 12.5%;
+  left: calc(76 * var(--show-unit));
+  display: flex;
+  max-width: 56vw;
+  flex-direction: column;
+  gap: calc(11 * var(--show-unit));
+}
+
+.demo-show-card-benefit {
+  margin: 0;
+  opacity: 0.82;
+  font-size: calc(24 * var(--show-unit));
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.demo-show-card-picture {
+  margin-top: calc(26 * var(--show-unit));
+}
+
+.demo-show-card-number {
+  color: var(--show-light);
+  font-family: var(--brand-font-heading, var(--font-sans));
+  font-size: calc(30 * var(--show-unit));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.demo-show-card-count {
+  opacity: 0.55;
+  font-size: 0.72em;
+}
+
+.demo-show-card-title {
+  font-family: var(--brand-font-heading, var(--font-sans));
+  font-size: calc(62 * var(--show-unit));
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.demo-show-card-meta {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--show-unit));
+  font-size: calc(17 * var(--show-unit));
+}
+
+.demo-show-card-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.demo-show-card-points {
+  display: flex;
+  flex-direction: column;
+  gap: calc(13 * var(--show-unit));
+  font-size: calc(19 * var(--show-unit));
+}
+
+.demo-show-card-points > li {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--show-unit));
+}
+
+.demo-show-card-note {
+  margin-top: calc(8 * var(--show-unit));
+  font-size: calc(15 * var(--show-unit));
+  opacity: 0.72;
+}
+
+/* One column for the statuses, so what they stand for lines up. */
+.demo-show-card-points .demo-show-status {
+  width: 11.4em;
+  font-size: 0.86em;
+}
+
+/* What to do next is what a last card is there for. */
+.demo-show-card-points > li[data-next] {
+  margin-top: calc(9 * var(--show-unit));
+  font-size: calc(24 * var(--show-unit));
+  font-weight: 600;
+}
+
+.demo-show-card-points > li[data-next] .demo-show-status {
+  width: auto;
+  background: var(--show-light);
+  color: #272f3c;
+}
+
+.demo-show-card-points > li[data-next] .demo-show-status-dot {
+  background: currentcolor;
+}
+
+.demo-show-card-dark .demo-show-status {
+  background: color-mix(in oklab, var(--color-surface) 17%, transparent);
+}
+
+.demo-show-flip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      70% 90% at 96% 100%,
+      color-mix(in oklab, var(--show-light) 30%, transparent),
+      transparent 72%
+    ),
+    var(--color-ink);
+  backface-visibility: hidden;
+  box-shadow: 0 50px 110px -30px rgb(18 26 40 / 0.55);
+}
+
+.demo-show-flip .demo-show-card-text {
+  top: 10%;
+  left: 6%;
+  max-width: 70%;
+}
+
+.demo-show-iris,
+.demo-show-iris-edge {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+.demo-show-iris-edge {
+  background: var(--show-light);
+  scale: 1.045;
+}
+
+.demo-show-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    70% 70% at 40% 46%,
+    color-mix(in oklab, var(--show-light) 42%, white),
+    transparent
+  );
+}
+
+/* The camera waits until the ring is gone (`MARK_LEAVES_MS`), so it does not
+   linger here as it does between the steps of a chapter. */
+[data-demo-show-layer] ~ [data-demo-fx] .demo-fx-spot:not([data-shown]) {
+  transition: opacity 140ms ease-out 40ms;
+}
+
+/* The figure says what it does: the frame needs no word on it. */
+[data-demo-show-layer] ~ [data-demo-fx] .demo-fx-verb {
+  display: none;
+}
+
+/* While a card is on, nothing of the work is marked. */
+[data-demo-show-layer][data-card] ~ [data-demo-agent-cursor],
+[data-demo-show-layer][data-card] ~ [data-demo-fx] {
+  visibility: hidden;
+}
+
+@media (max-width: 720px) {
+  .demo-show-bubble,
+  .demo-show-bubble[data-spot="card"] {
+    right: calc(112 * var(--show-unit));
+    bottom: calc(12 * var(--show-unit));
+    left: 12px;
+    max-width: none;
+  }
+
+  .demo-show-card-picture {
+    display: none;
+  }
+
+  .demo-show-card-text,
+  .demo-show-flip .demo-show-card-text {
+    top: 30%;
+    left: 24px;
+    max-width: calc(100vw - 48px);
+  }
+
+  .demo-show-card-title {
+    font-size: calc(40 * var(--show-unit));
+  }
+
+  .demo-show-bar-act {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-show-layer,
+  .demo-show-bar-act,
+  .demo-show-word {
+    transition: none;
+  }
+
+  .demo-show-bubble,
+  .demo-coach,
+  .demo-coach-ring-line,
+  .demo-board-tile {
+    animation: none;
+    transition: none;
+  }
+
+  /* Later still, but at once. */
+  html[data-demo-show] .z-modal-content[data-holds-prompts] {
+    animation-duration: 1ms;
+  }
+}

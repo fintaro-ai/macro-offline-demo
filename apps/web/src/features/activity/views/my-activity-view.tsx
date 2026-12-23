@@ -1,5 +1,6 @@
 import { useViewTabHotkeys, ViewSidebar } from '@app/components/view-shell';
 import { SoupSectionHeader } from '@app/features/next-soup/soup-view/section-header';
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { SplitHeaderLeft } from '@components/app/split-layout/components/SplitHeader';
 import {
@@ -172,7 +173,9 @@ export function MyActivityView(props: {
     <div class="@container/u-list flex size-full flex-col">
       <SplitHeaderLeft>
         <div class="flex items-center gap-3">
-          <ViewSidebar.Title caret={false}>Activity</ViewSidebar.Title>
+          <ViewSidebar.Title caret={false}>
+            {t('nav.activity')}
+          </ViewSidebar.Title>
           <Show when={!isTouchDevice()}>
             <ActivityScopeTabs
               ref={setScopeTabs}
@@ -256,18 +259,14 @@ function FeedRowView(props: {
       />
     ))
     .with({ kind: 'status', status: 'loading' }, () => (
-      <FeedStatus>Loading…</FeedStatus>
+      <FeedStatus>{t('common.loading')}</FeedStatus>
     ))
     .with({ kind: 'status', status: 'error' }, () => (
-      <FeedStatus>
-        Activity is unavailable right now. Try again in a moment.
-      </FeedStatus>
+      <FeedStatus>{t('activity.unavailable')}</FeedStatus>
     ))
     .with({ kind: 'status', status: 'empty' }, () => (
       <FeedStatus>
-        {props.scope === 'team'
-          ? 'No activity from your team yet.'
-          : 'No activity yet.'}
+        {props.scope === 'team' ? t('activity.teamEmpty') : t('activity.empty')}
       </FeedStatus>
     ))
     .with({ kind: 'tail' }, () => <FeedTail state={props.state} />)
@@ -285,15 +284,15 @@ function FeedTail(props: { state: MyActivityState }) {
       aria-live="polite"
       data-activity-feed-tail
     >
-      <Show when={ready()?.loadingMore}>Loading…</Show>
+      <Show when={ready()?.loadingMore}>{t('common.loading')}</Show>
       <Show when={!ready()?.loadingMore && ready()?.moreFailed}>
-        <span>Couldn't load more.</span>
+        <span>{t('activity.loadMoreFailed')}</span>
         <button
           type="button"
           class="text-ink underline-offset-2 hover:underline"
           onClick={() => props.state.retryMore()}
         >
-          Retry
+          {t('common.retry')}
         </button>
       </Show>
     </div>
@@ -323,7 +322,7 @@ function OverviewRow(props: {
             }
           >
             <p class="px-2 py-1 text-ink-extra-muted text-xs">
-              Activity overview is unavailable right now.
+              {t('activity.overviewUnavailable')}
             </p>
           </Show>
         </OverviewInset>
@@ -360,13 +359,16 @@ function NamedActivityRow(props: {
   onOpen: (target: OpenEntityTarget) => void;
 }) {
   const context = useActivityContext();
-  const name = createActorName(context, () => entryHead(props.entry).actorId);
+  const actorId = () => entryHead(props.entry).actorId;
+  const name = createActorName(context, actorId);
+  const isViewer = () => actorId() === context.currentUserId();
   return (
     <Suspense
       fallback={
         <ActivityTimelineRowView
           entry={props.entry}
           actorName={name()}
+          actorIsViewer={isViewer()}
           rail={props.rail}
         />
       }
@@ -374,6 +376,7 @@ function NamedActivityRow(props: {
       <ActivityTimelineRow
         entry={props.entry}
         actorName={name()}
+        actorIsViewer={isViewer()}
         rail={props.rail}
         onOpen={props.onOpen}
       />

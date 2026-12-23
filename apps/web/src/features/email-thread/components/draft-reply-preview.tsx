@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 
 /**
@@ -11,9 +12,11 @@ export function DraftReplyPreview(props: { text: string; onOpen: () => void }) {
       class="flex w-full min-h-11 items-center gap-2 py-2 text-left text-sm"
       onClick={() => props.onOpen()}
     >
-      <span class="shrink-0 font-medium text-warning">Draft</span>
+      <span class="shrink-0 font-medium text-warning">
+        {t('emailThread.savedDraft')}
+      </span>
       <span class="ph-no-capture min-w-0 flex-1 truncate text-ink-muted">
-        {props.text || 'No text yet'}
+        {props.text || t('emailThread.savedDraftEmpty')}
       </span>
       <PencilSimple class="size-4 shrink-0 text-ink-extra-muted" />
     </button>

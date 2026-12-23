@@ -16,11 +16,7 @@ import {
 import { byRole, byTour, type TargetSpec } from '../core/target';
 import { openArea } from './areas';
 
-/** The composer's send and stop buttons are not translated in the app. */
-const SEND = byRole('button', 'Send');
-const STOP = byRole('button', 'Stop');
-
-/** The button that opens "New conversation or agent"; not translated either. */
+/** The button that opens "New conversation or agent"; not translated in the app. */
 const NEW_MENU = byRole('button', 'New conversation or agent');
 
 /** How long an answer may stream before the step gives up. */
@@ -113,16 +109,17 @@ export function agentComposer(context: ScriptContext): TargetSpec {
  * and turns back into Send when it is complete. A short answer can be done
  * before Stop was ever seen.
  */
-function awaitAnswer(): AgentStep {
+function awaitAnswer(context: ScriptContext): AgentStep {
+  const stop = byRole('button', context.t('agentChat.stop'));
   return call(
     async (screen) => {
       try {
-        await screen.perform(waitFor({ target: STOP, timeoutMs: 3000 }));
+        await screen.perform(waitFor({ target: stop, timeoutMs: 3000 }));
       } catch {
         // The answer was complete before the button showed.
       }
       await screen.perform(
-        waitFor({ gone: STOP, idle: true, timeoutMs: ANSWER_TIMEOUT_MS })
+        waitFor({ gone: stop, idle: true, timeoutMs: ANSWER_TIMEOUT_MS })
       );
     },
     { label: 'the answer is complete', timeoutMs: ANSWER_TIMEOUT_MS + 10_000 }
@@ -151,9 +148,11 @@ export function sendRequestSteps(
   return [
     type(prompt, { target: agentComposer(context), clear: true }),
     ...(narrate.send ? [narrate.send] : []),
-    click(SEND, { label: 'send the request' }),
+    click(byRole('button', context.t('agentChat.send')), {
+      label: 'send the request',
+    }),
     // A new conversation gets its own address once the request is sent.
     waitFor({ route: /^\/agents\/.+/, label: 'the conversation is open' }),
-    awaitAnswer(),
+    awaitAnswer(context),
   ];
 }

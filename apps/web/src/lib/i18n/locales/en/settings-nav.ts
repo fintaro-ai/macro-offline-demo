@@ -19,7 +19,6 @@ export default {
   tabCrm: 'CRM',
   tabAccount: 'Account',
   tabSyncLogin: 'SyncLogin',
-  tabSyncLoginApprovals: 'Approvals',
   tabSyncLoginMcp: 'SyncLogin MCP',
   tabAppearance: 'Appearance',
   tabDock: 'Dock',

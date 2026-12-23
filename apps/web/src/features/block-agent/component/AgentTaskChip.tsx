@@ -4,6 +4,7 @@
  * the task, it reads "Task" and still opens it.
  */
 
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { PopupPreview } from '@core/component/DocumentPreview';
 import { EntityIcon } from '@core/component/EntityIcon';
@@ -27,13 +28,14 @@ function TaskChipButton(props: {
       { preferNewSplit: openInNewSplitForMention(event.shiftKey, true) }
     );
   });
-  const label = () => props.title?.replaceAll('\n', ' ').trim() || 'Task';
+  const label = () =>
+    props.title?.replaceAll('\n', ' ').trim() || t('agentChat.task');
 
   return (
     <button
       type="button"
       data-agent-task={props.taskId}
-      title={props.title ?? 'Open task'}
+      title={props.title ?? t('agentChat.openTask')}
       {...navHandlers}
     >
       <ChipShell>

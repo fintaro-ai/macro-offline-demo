@@ -3,18 +3,31 @@ import { plainTextToHtml } from '@app/features/email-compose/core/plain-text-to-
 import { ReplyInputView } from '@app/features/email-compose/views/reply-input';
 import type { EmailMessage } from '@app/features/email-message/core/email-message';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Layer } from '@ui';
+import { cn, Layer } from '@ui';
 import {
   type Accessor,
+  children,
   createMemo,
   createSignal,
   type Setter,
   Show,
 } from 'solid-js';
 import { isPersonalMessage } from '../../email-message/core/is-personal-message';
+import { DraftReplyInput } from '../components/draft-reply-input';
 import { useEmailThreadState } from '../context/email-thread-state-context';
 import { useEmailThreadViewContext } from '../context/email-thread-view-context';
+import { createDraftRewrite } from '../primitives/draft-rewrite';
+import {
+  createReplyEditor,
+  type ReplyEditor,
+} from '../primitives/reply-editor';
 import { revealMessageAfterLayout } from '../primitives/scroll-to-message';
+
+/** Spans the message card's padding, as the composer's own footer does. */
+const DESKTOP_FOOTER = '-mx-4 -mb-4 mt-3 border-t border-edge-muted pb-1.5';
+/** Under the full-screen composer, above the home indicator. */
+const MOBILE_FOOTER =
+  'shrink-0 border-t border-edge-muted pb-[max(6px,var(--safe-bottom,0px))]';
 
 interface ThreadReplyInputProps {
   replyingTo: Accessor<EmailMessage | undefined>;
@@ -70,10 +83,31 @@ function ThreadReplyInputSession(props: ThreadReplyInputProps) {
   // Read by id: the draft is a new object on every thread read, and the
   // host's footer must not be rebuilt under the composer each time.
   const draftId = createMemo(() => props.draft?.db_id);
+  const [replyEditor, setReplyEditor] = createSignal<ReplyEditor>();
+  const rewrite = createDraftRewrite({
+    capability: viewContext.draftReply,
+    draftId,
+    editor: replyEditor,
+    onStart: () => setEngaged(true),
+  });
+  const instruction = () => {
+    const state = rewrite.state();
+    return state.phase === 'closed' ? '' : state.instruction;
+  };
   const draftOrigin = createMemo(() => {
     const id = draftId();
-    return id ? viewContext.rendering.renderDraftOrigin?.(id) : undefined;
+    return id
+      ? viewContext.rendering.renderDraftOrigin?.(id, {
+          onRewrite: rewrite.open,
+        })
+      : undefined;
   });
+  // The full-screen composer draws no host footer.
+  const mobileOrigin = children(() =>
+    props.mobileCompose && viewContext.draftReply?.available()
+      ? draftOrigin()
+      : undefined
+  );
 
   function focusMessage(id: string) {
     ctx.messages.setFocused(id);
@@ -114,74 +148,112 @@ function ThreadReplyInputSession(props: ThreadReplyInputProps) {
       <Show when={seedKey()} keyed>
         {(seed) => (
           <Layer depth={props.mobileCompose ? 0 : 2}>
-            <ReplyInputView
-              context={viewContext.compose}
-              onReloadDraft={() => {
-                setEngaged(false);
-                fireAndForget(ctx.query.refetch(), 'thread-reply-input');
-              }}
-              host={viewContext.composeHost}
-              session={{
-                thread: ctx.thread,
-                recipientOptions: ctx.recipientOptions,
-                ownsThreadInbox: () => ctx.permissions().isOwner,
-                isPersonalReply: () => {
-                  const message = props.replyingTo();
-                  return (
-                    !!message &&
-                    isPersonalMessage(
-                      message,
-                      viewContext.thread.viewerEmail(),
-                      ctx.messages.personalSenders()
-                    )
-                  );
-                },
-                onDraftRemoved: () => {
-                  const id = props.replyingTo()?.db_id;
-                  if (id) ctx.drafts.deleteDraftForMessage(id);
-                },
-                replyRequest: {
-                  replyType: () =>
-                    ctx.replyRequest.messageId() === props.replyingTo()?.db_id
-                      ? ctx.replyRequest.replyType()
-                      : undefined,
-                  clear: ctx.replyRequest.clear,
-                },
-                exitToThread: (target) => {
-                  const id =
-                    target === 'last'
-                      ? ctx.messages.list().at(-1)?.db_id
-                      : ctx.messages.focusedId();
-                  if (!id) return false;
-                  return focusMessage(id);
-                },
-              }}
-              sourceEntityId={
-                ctx.thread()?.db_id ??
-                props.replyingTo()?.thread_db_id ??
-                props.draft?.thread_db_id ??
-                ''
+            {/* A rewrite locks its composer until the whole text is there. */}
+            <div class="contents" inert={rewrite.writing()}>
+              <ReplyInputView
+                context={viewContext.compose}
+                onReloadDraft={() => {
+                  setEngaged(false);
+                  fireAndForget(ctx.query.refetch(), 'thread-reply-input');
+                }}
+                host={viewContext.composeHost}
+                session={{
+                  thread: ctx.thread,
+                  recipientOptions: ctx.recipientOptions,
+                  ownsThreadInbox: () => ctx.permissions().isOwner,
+                  isPersonalReply: () => {
+                    const message = props.replyingTo();
+                    return (
+                      !!message &&
+                      isPersonalMessage(
+                        message,
+                        viewContext.thread.viewerEmail(),
+                        ctx.messages.personalSenders()
+                      )
+                    );
+                  },
+                  onDraftRemoved: () => {
+                    const id = props.replyingTo()?.db_id;
+                    if (id) ctx.drafts.deleteDraftForMessage(id);
+                  },
+                  replyRequest: {
+                    replyType: () =>
+                      ctx.replyRequest.messageId() === props.replyingTo()?.db_id
+                        ? ctx.replyRequest.replyType()
+                        : undefined,
+                    clear: ctx.replyRequest.clear,
+                  },
+                  exitToThread: (target) => {
+                    const id =
+                      target === 'last'
+                        ? ctx.messages.list().at(-1)?.db_id
+                        : ctx.messages.focusedId();
+                    if (!id) return false;
+                    return focusMessage(id);
+                  },
+                }}
+                sourceEntityId={
+                  ctx.thread()?.db_id ??
+                  props.replyingTo()?.thread_db_id ??
+                  props.draft?.thread_db_id ??
+                  ''
+                }
+                replyingTo={props.replyingTo}
+                draft={props.draft}
+                preloadedHtml={draftHTML()}
+                formSeed={seed}
+                onEngaged={() => setEngaged(true)}
+                sideEffectOnSend={afterSend}
+                onMarkDone={(options) =>
+                  options?.navigate
+                    ? ctx.archiveThreadAndAdvance(options)
+                    : ctx.archiveThread(options)
+                }
+                setShowReply={props.setShowReply}
+                markdownDomRef={(element) => {
+                  setReplyEditor(createReplyEditor(element));
+                  return props.markdownDomRef?.(element);
+                }}
+                unframed={props.unframed}
+                mobileCompose={props.mobileCompose}
+                isEditingExisting={
+                  props.replyingTo() == null && props.draft != null
+                }
+                footer={
+                  rewrite.state().phase === 'closed' ? draftOrigin() : undefined
+                }
+              />
+            </div>
+            <Show
+              when={rewrite.state().phase !== 'closed'}
+              fallback={
+                <Show when={mobileOrigin()}>
+                  <div class={MOBILE_FOOTER}>{mobileOrigin()}</div>
+                </Show>
               }
-              replyingTo={props.replyingTo}
-              draft={props.draft}
-              preloadedHtml={draftHTML()}
-              formSeed={seed}
-              onEngaged={() => setEngaged(true)}
-              sideEffectOnSend={afterSend}
-              onMarkDone={(options) =>
-                options?.navigate
-                  ? ctx.archiveThreadAndAdvance(options)
-                  : ctx.archiveThread(options)
-              }
-              setShowReply={props.setShowReply}
-              markdownDomRef={props.markdownDomRef}
-              unframed={props.unframed}
-              mobileCompose={props.mobileCompose}
-              isEditingExisting={
-                props.replyingTo() == null && props.draft != null
-              }
-              footer={draftOrigin()}
-            />
+            >
+              <div
+                class={cn(
+                  props.mobileCompose ? MOBILE_FOOTER : DESKTOP_FOOTER,
+                  'px-3 pt-1.5'
+                )}
+              >
+                <DraftReplyInput
+                  rewrite
+                  instruction={instruction()}
+                  writing={rewrite.writing()}
+                  error={rewrite.state().phase === 'error'}
+                  disabled={
+                    viewContext.draftReply?.offline() ||
+                    viewContext.draftReply?.writing()
+                  }
+                  onCancel={rewrite.cancel}
+                  onSubmit={(instruction) =>
+                    fireAndForget(rewrite.submit(instruction), 'email-rewrite')
+                  }
+                />
+              </div>
+            </Show>
           </Layer>
         )}
       </Show>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import {
   type DocumentPreviewContentProps,
@@ -56,10 +57,10 @@ export function AgentSessionMention(props: AgentSessionMentionDecoratorProps) {
   };
   const label = () => {
     const current = preview();
-    if (current?.access === 'no_access') return 'Private agent session';
-    if (current?.access === 'does_not_exist') return 'Deleted agent session';
-    if (query.isError) return 'Agent session unavailable';
-    return session()?.name || props.label || 'Agent session';
+    if (current?.access === 'no_access') return t('coreUi.privateSession');
+    if (current?.access === 'does_not_exist') return t('coreUi.deletedSession');
+    if (query.isError) return t('coreUi.sessionUnavailable');
+    return session()?.name || props.label || t('coreUi.sessionName');
   };
   const selected = () =>
     wrapper?.selection?.type === 'node' &&

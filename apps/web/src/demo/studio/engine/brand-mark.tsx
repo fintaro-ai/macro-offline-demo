@@ -33,6 +33,18 @@ function Monogram(props: { svg: SvgProps; brand: AppliedIdentity }) {
   );
 }
 
+/**
+ * The name a wordmark file spells, for assistive technology: `svgParts` drops
+ * the file's own `<title>`. A square mark stays unnamed, as Macro's own is:
+ * the label beside it or the button around it says the name.
+ */
+function wordmarkName(logo: BrandLogo): SvgProps {
+  const brand = appliedIdentity();
+  return brand && (logo === brand.wordmark || logo === brand.inverted)
+    ? { role: 'img', 'aria-label': brand.appName }
+    : {};
+}
+
 /** One logo file rendered into the caller's `<svg>` slot (sanitized markup or an image). */
 function LogoSvg(props: {
   svg: SvgProps;
@@ -43,6 +55,7 @@ function LogoSvg(props: {
   const parts = createMemo(() =>
     props.logo.svg ? svgParts(props.logo.svg, idPrefix) : null
   );
+  const name = () => wordmarkName(props.logo);
 
   return (
     <Switch fallback={props.fallback}>
@@ -51,6 +64,7 @@ function LogoSvg(props: {
           <svg
             viewBox={svg().viewBox}
             preserveAspectRatio="xMidYMid meet"
+            {...name()}
             {...props.svg}
           >
             <g {...svg().rootAttributes} innerHTML={svg().inner} />
@@ -59,7 +73,7 @@ function LogoSvg(props: {
       </Match>
       <Match when={props.logo.dataUrl}>
         {(url) => (
-          <svg viewBox="0 0 24 24" {...props.svg}>
+          <svg viewBox="0 0 24 24" {...name()} {...props.svg}>
             <image
               href={url()}
               width="24"
@@ -141,22 +155,26 @@ function logoFile(logo: BrandLogo | undefined): BrandLogo | undefined {
  * The applied kit's wordmark: its wordmark file (its inverted file in dark
  * mode, when it has one), else its name set in the heading font (the rule
  * for brands without verified logo files); "Macro" while no kit is applied.
- * Sized by the caller's font size.
+ * `ground="dark"` asks for the inverted file whatever the theme, for a mark on
+ * a dark surface of its own. Sized by the caller's font size.
  */
-export function BrandWordmark(props: { class?: string }) {
+export function BrandWordmark(props: { class?: string; ground?: 'dark' }) {
   return (
     <Show
       when={appliedIdentity()}
       fallback={<span class={props.class}>Macro</span>}
     >
       {(brand) => {
-        const file = () => logoFile(brand().wordmark);
+        const onDark = () => props.ground === 'dark';
+        const file = () =>
+          (onDark() ? logoFile(brand().inverted) : undefined) ??
+          logoFile(brand().wordmark);
         const text = () => <WordmarkText brand={brand()} class={props.class} />;
         return (
           <Show when={file()} fallback={text()}>
             {(logo) => (
               <Show
-                when={logoFile(brand().inverted)}
+                when={onDark() ? undefined : logoFile(brand().inverted)}
                 fallback={
                   <LogoSvg
                     svg={{ class: props.class, height: '1em' }}

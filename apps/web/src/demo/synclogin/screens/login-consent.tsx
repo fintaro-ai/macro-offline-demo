@@ -34,7 +34,7 @@ export function LoginConsentScreen(props: LoginConsentProps) {
       <div class="flex items-center justify-center gap-3" aria-hidden="true">
         <MacroMarkIcon class="h-4 w-6 text-ink" />
         <ConnectorDots />
-        <SyncLoginMark class="size-5 text-ink" />
+        <SyncLoginMark class="size-5" />
       </div>
 
       <h2 class="text-center text-lg font-medium text-ink">

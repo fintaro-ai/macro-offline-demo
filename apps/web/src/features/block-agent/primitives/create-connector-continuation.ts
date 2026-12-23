@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ConnectOutcome } from '@queries/connectors';
 import { createSignal, onCleanup } from 'solid-js';
 
@@ -41,9 +42,7 @@ export function createConnectorContinuation(deps: {
       if (outcome !== 'connected') return false;
       connected = true;
       if (deps.disabled() || deps.busy() || revision !== deps.revision()) {
-        deps.notify(
-          `${app.name} connected. Send a message when you are ready to continue.`
-        );
+        deps.notify(t('agentChat.connectedWhenReady', { app: app.name }));
         return true;
       }
       await deps.resume(app);
@@ -51,11 +50,9 @@ export function createConnectorContinuation(deps: {
     } catch {
       if (disposed) return connected;
       if (connected) {
-        deps.notify(`${app.name} connected. Send a message to continue.`);
+        deps.notify(t('agentChat.connected', { app: app.name }));
       } else {
-        deps.notify(
-          `Could not connect ${app.name} and continue. Please try again.`
-        );
+        deps.notify(t('agentChat.connectFailed', { app: app.name }));
       }
       return connected;
     } finally {

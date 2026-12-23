@@ -177,11 +177,11 @@ export function taskBoardColumns(
     addColumn(
       '',
       {
-        status: 'No status',
-        priority: 'No priority',
-        assignee: 'Unassigned',
-        project: 'No Project',
-        due_date: 'No due date',
+        status: t('docEditor.noStatus'),
+        priority: t('docEditor.noPriority'),
+        assignee: t('docEditor.unassigned'),
+        project: t('docEditor.noProject'),
+        due_date: t('docEditor.noDueDate'),
       }[grouping]
     );
   }
@@ -219,7 +219,7 @@ export function taskBoardColumns(
         : [row.groupId];
 
     for (const key of keys) {
-      const column = addColumn(key, key || 'Not set');
+      const column = addColumn(key, key || t('docEditor.notSet'));
 
       const ids = seen.get(key) ?? new Set<string>();
       seen.set(key, ids);

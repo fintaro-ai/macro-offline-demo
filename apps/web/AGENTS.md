@@ -1217,10 +1217,10 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   `browser-test/archive/contact-edit.browser.e2e.ts` covers desktop and touch flows.
   `browser-test/archive/selector-pagination.browser.e2e.ts` covers shared
   task/contact/mixed/thread/generic source pagination on desktop and touch.
-- Keep **Exclude thread from CRM** beside sharing in both thread menus and
-  immediately before the reminder bell in desktop thread headers. Disable it
-  with the same reason unless the member contributes that exact mailbox; show
-  excluded state and allow removal even after consent is withdrawn.
+- Keep **Exclude thread from CRM** beside sharing in both thread menus, never
+  as an icon in the thread header. Disable it with the same reason unless the
+  member contributes that exact mailbox; show excluded state and allow removal
+  even after consent is withdrawn.
   Render **Excluded threads** with the existing email mention component,
   including its preview and split navigation, and dismiss the phone Settings
   sheet after opening; keep **Remove** independent of the mention. Supply the

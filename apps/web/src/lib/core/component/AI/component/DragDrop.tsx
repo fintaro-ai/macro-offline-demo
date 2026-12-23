@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { SUPPORTED_ATTACHMENT_EXTENSIONS } from '@core/component/AI/constant';
 import { useChatInputContext } from '@core/component/AI/context';
 import { FileDropOverlay } from '@core/component/FileDropOverlay';
@@ -43,7 +44,7 @@ export const DragDropWrapper: Component<DragDropWrapperProps> = (props) => {
 
       <Show when={showOverlay()}>
         <FileDropOverlay>
-          {props.overlayMessage || 'Drop files to attach to your message'}
+          {props.overlayMessage || t('coreUi.dropFiles')}
         </FileDropOverlay>
       </Show>
     </div>

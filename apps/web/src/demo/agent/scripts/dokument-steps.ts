@@ -22,7 +22,7 @@ import {
 } from '../core/script';
 import { byData, byRole, byText, type TargetSpec } from '../core/target';
 
-/** The document editor's aria-label is not translated in the app. */
+/** The document editor. */
 export const EDITOR: TargetSpec = byRole(
   'textbox',
   /document content|dokumentinhalt/i
@@ -217,6 +217,53 @@ export function appendLineSteps(text: string): AgentStep[] {
     assert({
       check: (screen) => lastLineIs(screen, text),
       message: 'the new line at the end of the document',
+      retries: 2,
+    }),
+  ];
+}
+
+/** The run of text of the document on screen that holds `text`. */
+function textRun(screen: CallContext, text: string): Node | undefined {
+  const editor = screen.find(EDITOR);
+  if (!(editor instanceof HTMLElement)) return undefined;
+  const runs = [...editor.querySelectorAll('[data-lexical-text="true"]')];
+  return (
+    runs.find((run) => run.textContent?.includes(text))?.firstChild ?? undefined
+  );
+}
+
+/**
+ * Puts `to` in the place of `from`, as selecting it and typing would. A
+ * comment that marks exactly these words keeps marking them. A document that
+ * already says `to` (a second run) stays as it is.
+ */
+export function replaceTextSteps(from: string, to: string): AgentStep[] {
+  return [
+    call(
+      async (screen) => {
+        const run = textRun(screen, from);
+        if (!run) {
+          if (textRun(screen, to)) return;
+          throw new Error(`"${from}" is not in the document`);
+        }
+        const editor = screen.find(EDITOR);
+        if (editor instanceof HTMLElement) editor.focus();
+        // An editor puts its own caret in as it takes the focus.
+        await new Promise((resolve) => setTimeout(resolve, SELECTION_MS));
+        const start = run.textContent?.indexOf(from) ?? 0;
+        const selection = window.getSelection();
+        selection?.setBaseAndExtent(run, start, run, start + from.length);
+        await new Promise((resolve) => setTimeout(resolve, SELECTION_MS));
+        if (selection?.toString() !== from) {
+          throw new Error(`"${from}" could not be selected`);
+        }
+        await screen.perform(type(to, { label: 'write over it' }));
+      },
+      { label: 'write over the old words' }
+    ),
+    assert({
+      check: (screen) => Boolean(textRun(screen, to)) && !textRun(screen, from),
+      message: 'the new words in place of the old ones',
       retries: 2,
     }),
   ];

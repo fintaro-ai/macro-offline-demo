@@ -1,0 +1,27 @@
+import type { PartialDictionary } from '../../dictionary';
+
+export default {
+  email: 'E-Mail-Thread',
+  session: 'Agenten-Sitzung',
+  folder: 'Ordner',
+  project: 'Projekt',
+  pipeline: 'Pipeline',
+  company: 'Unternehmen',
+  contact: 'Kontakt',
+  event: 'Termin',
+  message: 'Nachricht',
+  thread: 'Thread',
+  item: 'Element',
+  poll: 'Umfrage',
+  machine: 'Rechner',
+  chat: 'Chat',
+  document: 'Dokument',
+  channel: 'Kanal',
+  call: 'Anruf',
+  database: 'Datenbank',
+  form: 'Formular',
+  routine: 'Routine',
+  task: 'Aufgabe',
+  skill: 'Skill',
+  snippet: 'Baustein',
+} satisfies NonNullable<PartialDictionary['itemNouns']>;

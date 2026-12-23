@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useIsAuthenticated } from '@core/auth';
 import { setPostLoginRedirect } from '@core/util/postLoginRedirect';
 import { useNavigate } from '@solidjs/router';
@@ -24,9 +25,9 @@ export function LoginButton() {
           navigate(`/login${window.location.search}`);
         }}
       >
-        Login
+        {t('coreUi.logIn')}
       </Button>
-      <span class="text-xs text-ink-muted italic">or</span>
+      <span class="text-xs text-ink-muted italic">{t('coreUi.or')}</span>
       <Button
         variant="primary"
         size="sm"
@@ -35,7 +36,7 @@ export function LoginButton() {
           navigate(`/welcome${window.location.search}`);
         }}
       >
-        Sign Up
+        {t('coreUi.signUp')}
       </Button>
     </div>
   );

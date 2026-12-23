@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   describeTrigger,
   describeTriggers,
@@ -81,5 +82,34 @@ describe('describeTrigger', () => {
     expect(describeTrigger({ ...office, on: 'leave' })).toBe('Leave Office');
     expect(describeTrigger({ ...office, name: '' })).toBe('Arrive at a place');
     expect(triggerKind(office)).toBe('location');
+  });
+
+  describe('in German', () => {
+    afterEach(() => setInterfaceLanguage('en'));
+
+    it('names triggers in the interface language, GitHub presets included', async () => {
+      setInterfaceLanguage('de');
+      await interfaceLanguageReady(10_000);
+      const github = (events: string[], actions: string[]) =>
+        describeTrigger({
+          id: 'g',
+          kind: 'event',
+          events: ['github'],
+          github: { events, actions, repositories: [], includeBots: false },
+        });
+
+      expect(
+        describeTrigger({
+          id: 'e',
+          kind: 'event',
+          events: ['email.message_received'],
+        })
+      ).toBe('Neue E-Mail eingegangen');
+      expect(github(['pull_request'], ['opened'])).toBe(
+        'Pull Request geöffnet'
+      );
+      expect(github([], [])).toBe('Beliebiges GitHub-Ereignis');
+      expect(github(['fork'], [])).toBe('GitHub fork');
+    });
   });
 });

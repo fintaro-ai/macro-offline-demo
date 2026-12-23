@@ -8,6 +8,7 @@
  * files already in the box.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   createInputAttachmentTracker,
   DEFAULT_MAX_ATTACHMENTS,
@@ -153,9 +154,7 @@ function addMissing(
   );
   const room = Math.max(0, DEFAULT_MAX_ATTACHMENTS - current.length);
   for (const attachment of missing.slice(room))
-    toast.failure(
-      `Could not attach ${attachment.name}: attachment limit reached`
-    );
+    toast.failure(t('agentChat.attachmentLimit', { name: attachment.name }));
   const added = missing.slice(0, room);
   return added.length > 0 ? [...added, ...current] : undefined;
 }

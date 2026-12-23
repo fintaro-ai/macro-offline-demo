@@ -82,7 +82,6 @@ vi.mock('../component/useEmailThreadTools', () => ({
     permissions: () => undefined,
     openShare: actions.share,
     controls: {
-      crmExclusion: <button>Exclude thread from CRM</button>,
       reminder: <button>Remind me</button>,
       isOwnThread: true,
       isDone: false,
@@ -108,10 +107,7 @@ it('keeps email actions, sharing, and details available in the desktop header', 
   render(() => <EmailThread {...props} />);
 
   expect(screen.getByRole('heading', { name: 'A shared email' })).toBeTruthy();
-  expect(
-    screen.getByRole('button', { name: 'Exclude thread from CRM' })
-      .nextElementSibling
-  ).toBe(screen.getByRole('button', { name: 'Remind me' }));
+  expect(screen.getByRole('button', { name: 'Remind me' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Mark as unread' }));
   fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Share' }));

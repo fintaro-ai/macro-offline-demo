@@ -22,6 +22,7 @@ import {
 } from '../../handlers/email/model';
 import type { DemoSeedContext } from '../registry';
 import { DEMO_COMPANIES, DEMO_PACK, type DemoText, demoPerson } from '../world';
+import { KIRA_PACK } from '../world/kira';
 
 export type T = DemoText;
 
@@ -192,6 +193,14 @@ const EXTERNAL: Record<string, { name: string; email: string; signature?: T }> =
     hotel: {
       name: 'Hotel Isarblick München',
       email: 'reservierung@hotel-isarblick.example',
+    },
+    westufer: {
+      name: 'Papierhaus Westufer',
+      email: 'rechnung@papierhaus-westufer.example',
+    },
+    talbach: {
+      name: 'Gemeindewerke Talbach',
+      email: 'office@gemeindewerke-talbach.example',
     },
     bank: { name: 'Bergland Bank', email: 'service@bergland-bank.example' },
     alpenhost: {
@@ -409,9 +418,23 @@ function paragraphsToHtml(text: string): string {
     .join('\n');
 }
 
+/**
+ * Role and company as they stand, and in most worlds the address and phone
+ * number too. The Kira world is shown to people who may take an invented one
+ * for real, so there a line ends before its address (after the first " · "),
+ * and one with a number in it is left out.
+ */
+function signatureLines(signature: T, locale: 'de' | 'en'): string[] {
+  const lines = signature[locale].split('\n');
+  if (DEMO_PACK.id !== KIRA_PACK.id) return lines;
+  return lines
+    .map((line) => line.split(' · ')[0]!)
+    .filter((line) => !/\d/.test(line));
+}
+
 function signatureHtml(found: Party, locale: 'de' | 'en'): string {
   if (!found.signature) return '';
-  const lines = found.signature[locale].split('\n').map(escapeHtml);
+  const lines = signatureLines(found.signature, locale).map(escapeHtml);
   const logo =
     found.logo && EMAIL_IMAGES[found.logo]
       ? `<br><img src="${emailImageUrl(found.logo)}" width="150" height="36" alt="${escapeHtml(found.company ?? 'Alpenblick')}">`
@@ -421,7 +444,8 @@ function signatureHtml(found: Party, locale: 'de' | 'en'): string {
 
 function signatureText(found: Party, locale: 'de' | 'en'): string {
   if (!found.signature) return '';
-  return `\n\n--\n${found.name}\n${found.signature[locale]}`;
+  const lines = signatureLines(found.signature, locale).join('\n');
+  return `\n\n--\n${found.name}\n${lines}`;
 }
 
 function quoteAttribution(previous: Party, locale: 'de' | 'en'): string {

@@ -43,6 +43,8 @@ export type UrlState = {
   logo?: string;
   desktopTabs?: boolean;
   workspaceShell?: { on: boolean; name?: string };
+  /** The show whose tutorial is open: a reload comes back to its overview. */
+  lesson?: string;
 };
 
 export const DEMO_PRESET_KEY = 'demo-preset';
@@ -91,13 +93,21 @@ export const OWNED_KEYS = [
 ] as const;
 
 /**
+ * What a link starts a tour with (`../agent/runtime/tour-link.ts`). They act
+ * once, but stay in the address while a tutorial is open, and only then.
+ */
+const TOUR_KEYS = ['demo-tour', 'demo-tour-mode', 'demo-tour-act'] as const;
+
+/**
  * State keys the address keeps readable beside the state code: the
  * presenter's tools, and the workspace shell, whose flag reads its key while
- * the startup modules load, before the installer can unpack a code.
+ * the startup modules load, before the installer can unpack a code. An open
+ * tutorial is no state to carry, so no code holds it either.
  */
 export const READABLE_KEYS: readonly string[] = [
   DEMO_TOOLS_KEY,
   WORKSPACE_SHELL_KEY,
+  ...TOUR_KEYS,
 ];
 
 /** A state key by the short name the code uses: `brand` for `demo-brand`. */
@@ -115,12 +125,15 @@ export function longKey(short: string): string | undefined {
   return key;
 }
 
-/** Actions, not state: applied once by their owners and never written back. */
+/**
+ * Actions, not state: applied once by their owners and not written back, but
+ * for an open tutorial's.
+ */
 export const ONE_SHOT_KEYS = [
   'demo-reset',
   'demo-start',
   'demo-return',
-  'demo-tour',
+  ...TOUR_KEYS,
   'demo-tour-speed',
   'demo-live',
   'demo-live-agents',
@@ -138,7 +151,7 @@ export const FRAME_KEYS = [
   'demo-frame-onboarding',
 ] as const;
 
-const OWNED: ReadonlySet<string> = new Set(OWNED_KEYS);
+const OWNED: ReadonlySet<string> = new Set([...OWNED_KEYS, ...TOUR_KEYS]);
 const STRIPPED: ReadonlySet<string> = new Set([
   ...OWNED_KEYS,
   ...ONE_SHOT_KEYS,
@@ -208,6 +221,12 @@ export const encode = {
       !shell.on ? 'off' : shell.name?.trim() ? shell.name.trim() : null,
     ],
   ],
+  lesson: (showId: string): UrlPair[] => [
+    ['demo-tour', showId],
+    ['demo-tour-mode', 'lernen'],
+    // The tiles to choose from, without the cards before them.
+    ['demo-tour-act', 'auswahl'],
+  ],
 } satisfies { [K in keyof UrlState]-?: (value: never) => UrlPair[] };
 
 const FIELD_ORDER = [
@@ -224,6 +243,7 @@ const FIELD_ORDER = [
   'logo',
   'desktopTabs',
   'workspaceShell',
+  'lesson',
 ] as const satisfies readonly (keyof UrlState)[];
 
 function same(a: unknown, b: unknown): boolean {

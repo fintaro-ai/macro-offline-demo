@@ -35,6 +35,7 @@ import {
 } from '../../handlers/calendar-contacts-crm/scheduling/model';
 import { viewerOf } from '../../handlers/calendar-contacts-crm/shared/people';
 import { detach } from '../../runtime/timing';
+import { demoKitOffered } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import type { DemoStore } from '../../store/store';
 import type { DemoLocale } from '../../store/types';
@@ -355,7 +356,10 @@ function Simulator(props: { store: DemoStore }) {
       .map((event) => ({ id: event.slug, name: event.title })),
   ];
   const kitOptions = () =>
-    studio.kits().map((kit) => ({ id: kit.id, name: kit.name }));
+    studio
+      .kits()
+      .filter((kit) => demoKitOffered(kit.id))
+      .map((kit) => ({ id: kit.id, name: kit.name }));
 
   const choosePreset = (preset: SimulatorPreset) => {
     if (preset === settings.preset) return;

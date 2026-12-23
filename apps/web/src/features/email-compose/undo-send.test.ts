@@ -19,7 +19,10 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 vi.mock('@core/component/Toast/Toast', () => ({ toast: mocks }));
-vi.mock('@macro-inc/observability', () => ({ Telemetry: mocks }));
+vi.mock('@macro-inc/observability', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@macro-inc/observability')>()),
+  Telemetry: mocks,
+}));
 vi.mock('@queries/client', () => ({ queryClient: {} }));
 vi.mock('@queries/email/integration', () => ({}));
 vi.mock('@queries/soup/cache', () => ({}));

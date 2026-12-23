@@ -5,12 +5,16 @@ import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { ActionDialogShell, Button, Dialog, RadioGroup, Tabs } from '@ui';
 import { createSignal, For } from 'solid-js';
+import { match } from 'ts-pattern';
 import { rememberAfterReload } from '../agent/runtime/resume';
+import { setOpenLesson } from '../agent/runtime/tour-link';
 import { useOfferedLiveAgent } from '../agent/ui/context';
 import { MeetingEntry } from '../meeting-live/entry';
 import { detach } from '../runtime/timing';
+import { DEMO_PACK, worldPackForKit } from '../seed/world';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoLocale } from '../store/types';
+import { useBrandStudio } from '../studio/engine';
 import {
   setDemoWorkspaceTheme,
   storeDemoWorkspaceThemeOffFor,
@@ -19,8 +23,8 @@ import { applyStartChoice, demoLocale, startNeedsReload } from './actions';
 import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
 
-/** How to start: one of the start flows, or as Lena with the live agent's tour. */
-type StartChoice = DemoStartFlow | 'agent';
+/** One of the start flows, or signed in with the live agent's tutorial or tour. */
+type StartChoice = DemoStartFlow | 'lesson' | 'agent';
 
 type StartMode = {
   value: StartChoice;
@@ -28,7 +32,13 @@ type StartMode = {
   description: () => string;
 };
 
+/** The first one offered is the one picked when the dialog opens. */
 const START_MODES: readonly StartMode[] = [
+  {
+    value: 'lesson',
+    label: () => t('demo.learnMenuItem'),
+    description: () => t('demo.learnMenuItemDescription'),
+  },
   {
     value: 'signed-in',
     label: () => t('demo.startWorkspace'),
@@ -59,29 +69,47 @@ export function StartDialog(props: {
   onStarted: () => void;
 }) {
   const shell = useDemoShell();
-  // Undefined without `?demo-tools`: the guided start is not offered then.
+  const studio = useBrandStudio();
+  // Undefined without `?demo-tools`: no guided start is offered then.
   const agent = useOfferedLiveAgent();
-  const modes = () =>
-    START_MODES.filter(
-      (option) => option.value !== 'agent' || agent !== undefined
-    );
+  /** The tutorial tells of this world: not with a brand of another one. */
+  const lesson = () =>
+    worldPackForKit(studio.activeKit().id).id === DEMO_PACK.id
+      ? agent?.lesson()
+      : undefined;
+  const offered = ({ value }: StartMode): boolean =>
+    match(value)
+      .with('lesson', () => lesson() !== undefined)
+      .with('agent', () => agent !== undefined)
+      .with('signed-in', 'onboarding', 'signed-out', () => true)
+      .exhaustive();
+  const modes = () => START_MODES.filter(offered);
+
   const [locale, setLocale] = createSignal<DemoLocale>(demoLocale());
-  const [mode, setMode] = createSignal<StartChoice>('signed-in');
+  const [picked, setPicked] = createSignal<StartChoice>();
+  const mode = (): StartChoice => {
+    const [first] = modes();
+    const stillOffered = modes().find(({ value }) => value === picked());
+    return (stillOffered ?? first)?.value ?? 'signed-in';
+  };
   const [pickedKit, setPickedKit] = createSignal<string>();
 
   const start = () =>
     shell.run(async () => {
-      const guided = agent !== undefined && mode() === 'agent';
+      const chosen = mode();
+      const chapterId = chosen === 'lesson' ? lesson() : undefined;
+      const guided = chosen === 'lesson' || chosen === 'agent';
       const choice = {
         locale: locale(),
-        mode: guided ? ('signed-in' as const) : (mode() as DemoStartFlow),
+        mode: guided ? ('signed-in' as const) : chosen,
       };
       // Original Macro leaves the workspace theme, which takes a reload.
       const kit = pickedKit();
       const leaving = kit !== undefined && storeDemoWorkspaceThemeOffFor(kit);
-      // A start that reloads the page hands the tour to the next load.
+      // A start that reloads the page hands the run to the next load.
       if (guided && (leaving || startNeedsReload(choice))) {
-        rememberAfterReload({ kind: 'run' });
+        const learn = chapterId !== undefined;
+        rememberAfterReload({ kind: 'run', chapterId, learn });
       }
 
       const reloading = await applyStartChoice(choice, {
@@ -90,11 +118,15 @@ export function StartDialog(props: {
       if (reloading) return;
       props.onStarted();
       if (leaving) {
+        setOpenLesson(undefined);
         setDemoWorkspaceTheme(false, false);
         return;
       }
-      if (guided) {
-        detach(agent.runTour(), 'the live agent tour');
+      if (agent && guided) {
+        const run = chapterId
+          ? agent.runChapter(chapterId, { learn: true })
+          : agent.runTour();
+        detach(run, 'the live agent tour');
         return;
       }
       toast.success(
@@ -157,7 +189,7 @@ export function StartDialog(props: {
             <RadioGroup
               variant="cards"
               value={mode()}
-              onChange={(value) => setMode(value as StartChoice)}
+              onChange={(value) => setPicked(value as StartChoice)}
             >
               <RadioGroup.Label class="text-[13px] font-medium text-ink">
                 {t('demo.startMode')}

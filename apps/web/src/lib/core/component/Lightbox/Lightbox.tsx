@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   createImageActions,
   ImageActionButtons,
@@ -80,14 +81,14 @@ export function Lightbox(props: LightboxProps) {
       }}
     >
       <Dialog.Content
-        aria-label="Lightbox image viewer"
+        aria-label={t('coreUi.lightbox')}
         class="flex items-center justify-center bg-surface rounded-md overflow-hidden"
       >
         <LightboxToolbar isVisible={true}>
           <ImageActionButtons actions={images} />
           <Dialog.CloseButton
-            aria-label="Close"
-            tooltip="Close"
+            aria-label={t('coreUi.close')}
+            tooltip={t('coreUi.close')}
             as={Button}
             variant="ghost"
             size="icon-md"

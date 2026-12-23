@@ -43,7 +43,7 @@ export function ParticipantsListItem(props: {
         aria-label={
           props.opensProfile
             ? t('agentDashboards.openProfileOf', { name: displayName() })
-            : `Message ${displayName()}`
+            : t('channelView.messageNamed', { name: displayName() })
         }
         class="block rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-edge"
         onKeyDown={(event) => {
@@ -69,9 +69,11 @@ export function ParticipantsListItem(props: {
           <Item.Actions>
             <Badge variant="outline" size="sm">
               {
-                { owner: 'Owner', admin: 'Admin', member: 'Member' }[
-                  props.participant.role
-                ]
+                {
+                  owner: t('channelView.owner'),
+                  admin: t('channelView.admin'),
+                  member: t('channelView.member'),
+                }[props.participant.role]
               }
             </Badge>
           </Item.Actions>
@@ -82,10 +84,14 @@ export function ParticipantsListItem(props: {
           <Button
             variant="danger"
             aria-label={
-              canRemove() ? 'Remove participant' : 'Cannot remove participant'
+              canRemove()
+                ? t('channelView.removeParticipant')
+                : t('channelView.cannotRemove')
             }
             tooltip={
-              canRemove() ? 'Remove participant' : 'Cannot remove participant'
+              canRemove()
+                ? t('channelView.removeParticipant')
+                : t('channelView.cannotRemove')
             }
             size="icon-sm"
             disabled={!canRemove()}

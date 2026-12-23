@@ -7,6 +7,7 @@
 import type { TranslationKey } from '@app/lib/i18n';
 import type { DemoStore } from '../../store/store';
 import { type DemoLocale, isDemoLocale } from '../../store/types';
+import type { TypingPace } from '../fx/human';
 import type { AgentPersona } from '../persona/persona';
 import type { Target, TargetSpec } from './target';
 
@@ -67,10 +68,11 @@ export type TypeStep = StepBase &
     clear?: boolean;
     /**
      * `calm` types slower than the usual pace, with more pauses and no wrong
-     * key, for a walkthrough the visitor reads along with (`fx/human.ts`).
-     * Both paces follow the run's speed.
+     * key, for a walkthrough the visitor reads along with; `quick` types a word
+     * that opens a menu in one go; `swift` is for a show, where nobody waits
+     * for the last word (`fx/human.ts`). All paces follow the run's speed.
      */
-    pace?: 'calm';
+    pace?: TypingPace;
   };
 
 export type PressStep = StepBase &
@@ -142,6 +144,8 @@ export type AgentScript = {
   id: string;
   title: string;
   scenes: AgentScene[];
+  /** Runs once the scenes are over, however they ended; the run waits for it. */
+  after?: () => void | Promise<void>;
 };
 
 /** What a chapter or command reads while it builds its scenes. */
@@ -192,6 +196,14 @@ export type CallContext = ScriptContext & {
   perform: (step: AgentStep) => Promise<void>;
   /** The hash route on screen, e.g. `/tasks`. */
   route: () => string;
+  /**
+   * Runs `frame` with 0 to 1 for `ms` of script time, once per painted
+   * frame: held while paused, faster at a higher speed, at its end at once
+   * while skipping ahead. Without `frame` it only waits.
+   */
+  animate: (ms: number, frame?: (p: number) => void) => Promise<void>;
+  /** The mark around what the cursor pointed at goes: the page moves away. */
+  unmark: () => void;
 };
 
 /** A chapter of the autopilot tour. */
@@ -208,7 +220,17 @@ export type AgentChapter = {
    * when it is chosen or asked for (a second pass over areas the tour shows).
    */
   inTour?: boolean;
+  /** The world pack the chapter tells of (`../../seed/world`); none: any. */
+  world?: string;
+  /** It opens and closes itself: no chapter card before and after it. */
+  ownCards?: boolean;
   build: (context: ScriptContext) => AgentScene[];
+  /** Runs once it was played, however it ended. */
+  after?: (context: ScriptContext) => void | Promise<void>;
+  /** The chapter as a tutorial, to see and then to do (`../show/practice`). */
+  lesson?: (
+    context: ScriptContext
+  ) => Pick<AgentScript, 'scenes' | 'after'> | undefined;
 };
 
 type Options<Step extends AgentStep> = Omit<Step, 'kind'>;

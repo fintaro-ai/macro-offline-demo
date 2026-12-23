@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { modelLabel } from '@core/component/AI/constant/model-label';
 import type { MagicChipStatus } from '@macro-inc/lexical-core';
 import { markdownToPlainText } from '@macro-inc/lexical-core/utils/parsers';
@@ -94,24 +95,28 @@ function toolActivity(
   return match(part.detail)
     .with({ kind: 'terminal' }, (detail) => ({
       label: failed
-        ? 'Command failed'
+        ? t('coreUi.commandFailed')
         : busy
-          ? 'Running command'
-          : 'Command finished',
+          ? t('coreUi.commandRunning')
+          : t('coreUi.commandDone'),
       detail: detail.command ?? label,
       busy,
     }))
     .with({ kind: 'edit' }, (detail) => ({
-      label: failed ? 'Edit failed' : busy ? 'Editing files' : 'Files updated',
+      label: failed
+        ? t('coreUi.editFailed')
+        : busy
+          ? t('coreUi.editing')
+          : t('coreUi.edited'),
       detail: detail.diffs.at(-1)?.path ?? label,
       busy,
     }))
     .with({ kind: 'read' }, (detail) => ({
       label: failed
-        ? 'Read failed'
+        ? t('coreUi.readFailed')
         : busy
-          ? 'Reading files'
-          : 'Finished reading',
+          ? t('coreUi.reading')
+          : t('coreUi.readDone'),
       detail: detail.paths.at(-1) ?? label,
       busy,
     }))
@@ -120,23 +125,27 @@ function toolActivity(
       { kind: 'move' },
       { kind: 'search' },
       (detail) => ({
-        label: failed ? `${label} failed` : label,
+        label: failed ? t('coreUi.toolFailed', { tool: label }) : label,
         detail: detail.paths.at(-1) ?? label,
         busy,
       })
     )
     .with({ kind: 'fetch' }, { kind: 'think' }, { kind: 'other' }, () => ({
-      label: failed ? `${label} failed` : label,
+      label: failed ? t('coreUi.toolFailed', { tool: label }) : label,
       busy,
     }))
     .with({ kind: 'macro' }, { kind: 'view' }, () => ({
-      label: failed ? `${label} failed` : busy ? `Using ${label}` : label,
+      label: failed
+        ? t('coreUi.toolFailed', { tool: label })
+        : busy
+          ? t('coreUi.toolUsing', { tool: label })
+          : label,
       busy,
     }))
     .with({ kind: 'user_tool' }, (detail) => ({
       label:
         detail.outcome.kind === 'pending'
-          ? `${label} drafted`
+          ? t('coreUi.toolDrafted', { tool: label })
           : `${label} ${detail.outcome.kind.replace('_', ' ')}`,
       busy: false,
     }))
@@ -150,10 +159,10 @@ function toolActivity(
       if (busy && child?.kind === 'tool_use') return toolActivity(child);
       return {
         label: failed
-          ? 'Subagent failed'
+          ? t('coreUi.subagentFailed')
           : busy
-            ? 'Delegating work'
-            : 'Subagent finished',
+            ? t('coreUi.delegating')
+            : t('coreUi.subagentDone'),
         detail: detail.title,
         busy,
       };
@@ -165,17 +174,17 @@ function partActivity(part: MessagePart): MagicChipActivity {
   return (
     match(part)
       .with({ kind: 'text' }, () => ({
-        label: 'Writing response',
+        label: t('coreUi.writing'),
         busy: false,
       }))
       // A user's part, never an agent's; here only so the match stays total.
       .with({ kind: 'attachment' }, ({ name }) => ({
-        label: 'File attached',
+        label: t('coreUi.fileAttached'),
         detail: name,
         busy: false,
       }))
       .with({ kind: 'thought' }, ({ text }) => ({
-        label: 'Thinking',
+        label: t('coreUi.thinking'),
         detail: text.trim() || undefined,
         busy: true,
       }))
@@ -184,33 +193,33 @@ function partActivity(part: MessagePart): MagicChipActivity {
         tone: 'tool' as const,
       }))
       .with({ kind: 'permission', outcome: { kind: 'cancelled' } }, () => ({
-        label: 'Permission cancelled',
+        label: t('coreUi.permissionCancelled'),
         busy: false,
       }))
       .with({ kind: 'permission', outcome: { kind: 'selected' } }, () => ({
-        label: 'Resuming work',
+        label: t('coreUi.resuming'),
         busy: true,
       }))
       .with({ kind: 'permission', outcome: { kind: 'pending' } }, () => ({
-        label: 'Permission needed',
+        label: t('coreUi.permissionNeeded'),
         busy: false,
         tone: 'attention' as const,
       }))
       .with({ kind: 'permission', outcome: { kind: 'errored' } }, () => ({
-        label: 'Permission failed',
+        label: t('coreUi.permissionFailed'),
         busy: false,
       }))
       .with({ kind: 'permission', outcome: { kind: 'unrecognized' } }, () => ({
-        label: 'Permission unavailable',
+        label: t('coreUi.permissionUnavailable'),
         busy: false,
       }))
       .with({ kind: 'tool_approval', status: 'pending' }, () => ({
-        label: 'Waiting for approval',
+        label: t('coreUi.waitingApproval'),
         busy: false,
         tone: 'attention' as const,
       }))
       .with({ kind: 'tool_approval', status: 'approved' }, () => ({
-        label: 'Resuming work',
+        label: t('coreUi.resuming'),
         busy: true,
       }))
       .with(
@@ -218,15 +227,15 @@ function partActivity(part: MessagePart): MagicChipActivity {
           kind: 'tool_approval',
           status: P.union('denied', 'cancelled', 'expired'),
         },
-        () => ({ label: 'Tool call not approved', busy: true })
+        () => ({ label: t('coreUi.notApproved'), busy: true })
       )
       .with({ kind: 'control', control: { kind: 'set_model' } }, (part) => ({
-        label: 'Model changed',
+        label: t('coreUi.modelChanged'),
         detail: modelLabel(part.control.model),
         busy: false,
       }))
       .with({ kind: 'control', control: { kind: 'compact' } }, () => ({
-        label: 'Context compacted',
+        label: t('coreUi.compacted'),
         busy: false,
       }))
       .with(
@@ -234,52 +243,52 @@ function partActivity(part: MessagePart): MagicChipActivity {
         ({ outcome }) => ({
           label:
             outcome.kind === 'rejected'
-              ? 'Setting rejected'
+              ? t('coreUi.settingRejected')
               : outcome.kind === 'pending'
-                ? 'Changing setting'
-                : 'Setting changed',
+                ? t('coreUi.settingChanging')
+                : t('coreUi.settingChanged'),
           busy: false,
         })
       )
       .with({ kind: 'control', control: { kind: 'stop' } }, () => ({
-        label: 'Stop requested',
+        label: t('coreUi.stopRequested'),
         busy: false,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'pending' } }, () => ({
-        label: 'Waiting for your input',
+        label: t('coreUi.waitingInput'),
         busy: false,
         tone: 'attention' as const,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'accepted' } }, () => ({
-        label: 'Resuming work',
+        label: t('coreUi.resuming'),
         busy: true,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'completed' } }, () => ({
-        label: 'Resuming work',
+        label: t('coreUi.resuming'),
         busy: true,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'declined' } }, () => ({
-        label: 'Question skipped',
+        label: t('coreUi.questionSkipped'),
         busy: true,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'cancelled' } }, () => ({
-        label: 'Question cancelled',
+        label: t('coreUi.questionCancelled'),
         busy: false,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'errored' } }, () => ({
-        label: 'Question refused',
+        label: t('coreUi.questionRefused'),
         busy: false,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'unrecognized' } }, () => ({
-        label: 'Question answered',
+        label: t('coreUi.questionAnswered'),
         busy: true,
       }))
       // The agent wakes to answer a background task's report.
       .with({ kind: 'task_notification' }, (part) => ({
         label:
           part.status === 'failed'
-            ? 'Background task failed'
-            : 'Background task update',
+            ? t('coreUi.backgroundFailed')
+            : t('coreUi.backgroundUpdate'),
         detail: part.summary || undefined,
         busy: true,
       }))
@@ -289,7 +298,10 @@ function partActivity(part: MessagePart): MagicChipActivity {
         ).length;
         const current = entries.find((entry) => entry.status === 'in_progress');
         return {
-          label: `Todos ${completed}/${entries.length}`,
+          label: t('coreUi.todos', {
+            done: completed,
+            total: entries.length,
+          }),
           detail: current?.content,
           busy: completed < entries.length,
         };
@@ -308,20 +320,23 @@ function turnEndedActivity(
     .with({ kind: 'end_turn' }, () => ({
       // A clean end with prose settles before activity is consulted, so
       // reaching this arm means the agent closed the turn empty-handed.
-      label: 'Agent finished without a response',
+      label: t('coreUi.noResponse'),
       busy: false,
     }))
-    .with({ kind: 'cancelled' }, () => ({ label: 'Stopped', busy: false }))
+    .with({ kind: 'cancelled' }, () => ({
+      label: t('coreUi.stopped'),
+      busy: false,
+    }))
     .with({ kind: 'refusal' }, () => ({
-      label: 'Request refused',
+      label: t('coreUi.refused'),
       busy: false,
     }))
     .with({ kind: 'max_tokens' }, () => ({
-      label: 'Response limit reached',
+      label: t('coreUi.responseLimit'),
       busy: false,
     }))
     .with({ kind: 'max_turn_requests' }, () => ({
-      label: 'Turn limit reached',
+      label: t('coreUi.turnLimit'),
       busy: false,
     }))
     .with({ kind: 'other' }, ({ reason }) => ({ label: reason, busy: false }))
@@ -337,7 +352,7 @@ function turnEndedActivity(
     // runtime's own message goes in the detail line, because some of these
     // are the user's to act on — a repository Cursor cannot reach, say.
     .with({ kind: 'failed' }, ({ message }) => ({
-      label: "Agent couldn't answer",
+      label: t('coreUi.couldNotAnswer'),
       detail: message,
       busy: false,
     }))
@@ -381,24 +396,30 @@ function turnInFlightActivity(
 function statusActivity(status: MagicChipStatus): MagicChipActivity {
   return match(status)
     .with('no_messages', () => ({
-      label: 'Queued',
+      label: t('coreUi.queued'),
       busy: false,
       tone: 'neutral' as const,
     }))
     .with('booting', () => ({
-      label: 'Booting agent',
-      detail: 'Preparing workspace',
+      label: t('coreUi.booting'),
+      detail: t('coreUi.preparing'),
       busy: true,
     }))
-    .with('acp_ready', () => ({ label: 'Waiting for harness', busy: true }))
-    .with('shutting_down', () => ({ label: 'Wrapping up', busy: false }))
+    .with('acp_ready', () => ({
+      label: t('coreUi.waitingHarness'),
+      busy: true,
+    }))
+    .with('shutting_down', () => ({
+      label: t('coreUi.wrappingUp'),
+      busy: false,
+    }))
     .with('disconnected', () => ({
-      label: 'Session disconnected',
+      label: t('coreUi.disconnected'),
       busy: false,
       tone: 'stopped' as const,
     }))
     .exhaustive(() => ({
-      label: 'Queued',
+      label: t('coreUi.queued'),
       busy: false,
       tone: 'neutral' as const,
     }));
@@ -479,7 +500,7 @@ export function presentationLine(
     const asked =
       request.kind === 'elicitation'
         ? request.message
-        : action || 'Open session to respond';
+        : action || t('coreUi.openToRespond');
     return asked || undefined;
   }
   if (presentation.kind === 'working') return undefined;
@@ -493,15 +514,15 @@ export function presentationStatus(
     .with({ kind: 'working' }, { kind: 'answering' }, (p) => p.activity)
     .with({ kind: 'asking' }, ({ asking }) => ({
       label: asking.answering
-        ? 'Sending answer'
+        ? t('coreUi.sendingAnswer')
         : asking.request.kind === 'tool_approval'
-          ? 'Waiting for approval'
+          ? t('coreUi.waitingApproval')
           : asking.canAnswer
-            ? 'Waiting for you'
-            : 'Waiting for an editor',
+            ? t('coreUi.waitingYou')
+            : t('coreUi.waitingEditor'),
       busy: false,
     }))
-    .with({ kind: 'settled' }, () => ({ label: 'Done', busy: false }))
+    .with({ kind: 'settled' }, () => ({ label: t('coreUi.done'), busy: false }))
     .exhaustive();
 }
 
@@ -529,7 +550,11 @@ export function deriveMagicChipPresentation(
     liveEventActivity(latestEvent, 'disconnected') ??
     turnInFlightActivity(response) ??
     (prompt
-      ? { label: 'Waiting for agent', busy: true, tone: 'neutral' as const }
+      ? {
+          label: t('coreUi.waitingAgent'),
+          busy: true,
+          tone: 'neutral' as const,
+        }
       : undefined) ??
     liveEventActivity(latestEvent, 'acp_ready') ??
     statusActivity(persistedStatus);

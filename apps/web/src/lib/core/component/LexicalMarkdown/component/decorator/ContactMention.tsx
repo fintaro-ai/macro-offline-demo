@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
@@ -130,7 +131,7 @@ export function ContactMention(props: ContactMentionDecoratorProps) {
             <span class="min-w-0 truncate">{displayName()}</span>
           </span>
         </span>
-        <MentionTooltip show={isSelectedAsNode()} text="Open" />
+        <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
       </span>
 
       <Show when={popupOpen()}>
@@ -154,7 +155,9 @@ export function ContactMention(props: ContactMentionDecoratorProps) {
               </div>
             </div>
             <div class="mt-2 text-xs text-ink-muted">
-              Click to view {props.isCompany ? 'company' : 'contact'} details
+              {props.isCompany
+                ? t('coreUi.viewCompany')
+                : t('coreUi.viewContact')}
             </div>
           </div>
         </Portal>

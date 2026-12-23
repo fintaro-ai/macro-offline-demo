@@ -135,6 +135,41 @@ describe('bundled presets', () => {
     expect(logo.match(/<path /g)).toHaveLength(2);
     expect(logo).toContain('#272F3C');
     expect(logo).toContain('#FFAE00');
+
+    // The square marks are the wordmark's own K alone: in the text colour, so
+    // it shows in both modes, and in ink on a gold tile for tabs and icons.
+    const letter = / d="(M .+?) M /.exec(logo)?.[1] ?? '';
+    expect(letter.length).toBeGreaterThan(1000);
+    const shapes = (svg = '') => Array.from(svg.matchAll(/<(path|rect) /g));
+    for (const slot of ['icon', 'mono'] as const) {
+      const svg = kira.logos[slot]?.svg;
+      expect(shapes(svg), slot).toHaveLength(1);
+      expect(svg, slot).toContain(` d="${letter}"`);
+      expect(svg, slot).toContain('fill="currentColor"');
+    }
+    for (const slot of ['favicon', 'appIcon192', 'appIcon512'] as const) {
+      const svg = kira.logos[slot]?.svg;
+      expect(shapes(svg), slot).toHaveLength(2);
+      expect(svg, slot).toMatch(/<rect [^>]*fill="#FFAE00"\/>/);
+      expect(svg, slot).toContain(` d="${letter}"`);
+      expect(svg, slot).toContain('fill="#272F3C"');
+    }
+    expect(contrastRatio('#272f3c', '#ffae00')).toBeGreaterThan(4.5);
+    for (const slot of [
+      'icon',
+      'mono',
+      'favicon',
+      'appIcon192',
+      'appIcon512',
+    ] as const) {
+      const box = /viewBox="([^"]+)"/.exec(kira.logos[slot]?.svg ?? '')?.[1];
+      const [x = 0, y = 0, width, height] = (box ?? '').split(' ').map(Number);
+      expect(width, slot).toBe(height);
+      // The K spans 391 to 718 and 342 to 718: centred, nothing cut off.
+      expect(x + (width ?? 0) / 2, slot).toBeCloseTo(554.6, 0);
+      expect(y + (height ?? 0) / 2, slot).toBeCloseTo(530, 0);
+      expect(376 / (height ?? 1), slot).toBeGreaterThan(0.65);
+    }
     const kit = JSON.stringify(kira).toLowerCase();
     for (const fintaro of ['#192a6e', '#99ceeb', '#4360b4']) {
       expect(kit).not.toContain(fintaro);

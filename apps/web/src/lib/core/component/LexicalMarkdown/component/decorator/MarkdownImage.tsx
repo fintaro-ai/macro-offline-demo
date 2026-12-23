@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { DialogClosesOnNavigation } from '@components/app/mobile/close-on-navigation';
 import { internalDrag } from '@core/directive/internalDragState';
 
@@ -55,11 +56,11 @@ import { ResizeHandle } from './ResizeHandle';
 type ImageState = 'loading' | 'ok' | 'error';
 
 const ImageErrors = {
-  UNAUTHORIZED: 'You do not have access to this image.',
-  MISSING: 'This image does not exist.',
-  GONE: 'This image has been deleted.',
-  FALLBACK: 'This image could not be found.',
-} as const;
+  UNAUTHORIZED: 'coreUi.imageNoAccess',
+  MISSING: 'coreUi.imageMissing',
+  GONE: 'coreUi.imageDeleted',
+  FALLBACK: 'coreUi.imageNotFound',
+} as const satisfies Record<string, TranslationKey>;
 type ImageError = keyof typeof ImageErrors;
 
 function Spinner() {
@@ -238,7 +239,7 @@ export function MarkdownImage(props: ImageDecoratorProps) {
           ([key]) => {
             if (key !== props.key) return false;
             setUploading(false);
-            toast.failure('Failed to upload image');
+            toast.failure(t('coreUi.imageUploadFailed'));
             return true;
           },
           COMMAND_PRIORITY_LOW
@@ -383,7 +384,7 @@ export function MarkdownImage(props: ImageDecoratorProps) {
         <Show when={state() === 'error'}>
           <div class="absolute top-0 left-0 size-full flex flex-col justify-center items-center gap-2 text-ink-extra-muted">
             <ImageIcon class="size-5" />
-            <div>{ImageErrors[imageError() ?? 'FALLBACK']}</div>
+            <div>{t(ImageErrors[imageError() ?? 'FALLBACK'])}</div>
           </div>
         </Show>
 
@@ -403,7 +404,7 @@ export function MarkdownImage(props: ImageDecoratorProps) {
         <Show when={uploading() && state() !== 'error'}>
           <div class="absolute flex gap-2 top-2 left-2 justify-center items-center p-2">
             <Spinner />
-            Saving Image...
+            {t('coreUi.savingImage')}
           </div>
         </Show>
 

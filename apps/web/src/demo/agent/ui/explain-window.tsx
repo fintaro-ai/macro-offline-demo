@@ -482,7 +482,7 @@ export function ExplainWindow() {
         size="icon-md"
         aria-label={muteLabel()}
         tooltip={muteLabel()}
-        onClick={traced('mute', () => voice.setAudible(!voice.audible()))}
+        onClick={traced('mute', voice.toggle)}
       >
         <Show
           when={voice.audible()}

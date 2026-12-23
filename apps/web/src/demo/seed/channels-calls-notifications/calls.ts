@@ -847,7 +847,7 @@ export function seedCalls(
   // The business line is connected through Dialpad ("new calls only"):
   // the phone calls made since then are imported into Calls.
   const connectedAt = resolveSeedTime(DIALPAD_CONNECTED_AT, ctx);
-  for (const spec of dialpadCallsSince(connectedAt, ctx.now)) {
+  for (const spec of dialpadCallsSince(connectedAt, ctx.now, ctx.pack)) {
     const row = dialpadCallRow(spec, {
       ids: ctx.ids,
       locale: ctx.locale,

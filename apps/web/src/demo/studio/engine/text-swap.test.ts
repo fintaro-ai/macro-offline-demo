@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { brandText, setAppliedIdentity } from './identity';
 import { setBrandTextSwap } from './text-swap';
 
 function flushObserver(): Promise<void> {
@@ -56,6 +57,23 @@ describe('setBrandTextSwap', () => {
     expect(document.body.textContent).toBe(
       'Ask KiraKira fragen@KiraKira AIKira-KIMake Kira Secure Suite your home baseMacroDB'
     );
+  });
+
+  it('names the house AI in translated text as well, where it is the one at work', () => {
+    setAppliedIdentity({
+      kitId: 'kira',
+      appName: 'Kira Secure Suite',
+      aiName: 'Kira',
+      headingFamily: 'Inter',
+    });
+    expect(brandText('Macro fragen')).toBe('Kira fragen');
+    expect(brandText('Was soll Macro ändern?')).toBe('Was soll Kira ändern?');
+    expect(brandText('How should Macro change it?')).toBe(
+      'How should Kira change it?'
+    );
+    expect(brandText('Restart Macro')).toBe('Restart Kira Secure Suite');
+    setAppliedIdentity(undefined);
+    expect(brandText('Macro fragen')).toBe('Macro fragen');
   });
 
   it('keeps the product name on the AI surfaces without a house AI', () => {

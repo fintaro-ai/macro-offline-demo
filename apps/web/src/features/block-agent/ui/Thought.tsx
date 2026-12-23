@@ -8,6 +8,7 @@
  * next part arrives, the same rule production chat uses for `ThinkingBlock`.
  */
 
+import { t } from '@app/lib/i18n';
 import { createSignal, Show } from 'solid-js';
 import { DisclosureCaret } from './DisclosureCaret';
 import { TextShimmer } from './TextShimmer';
@@ -35,7 +36,7 @@ export function Thought(props: ThoughtProps) {
           <WorkingDots />
         </Show>
         <TextShimmer
-          text={props.active ? 'Thinking' : 'Thought'}
+          text={props.active ? t('agentChat.thinking') : t('agentChat.thought')}
           active={props.active ?? false}
         />
         <DisclosureCaret open={expanded()} />

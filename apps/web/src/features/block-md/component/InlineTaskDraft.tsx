@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { registerInlineTaskDraftPlugin } from '@core/component/LexicalMarkdown/plugins/inline-task-draft/inlineTaskDraftPlugin';
 import { focusNeighborTask, isPlainArrow } from '@core/component/inlineTaskNavigation';
 import { $createDocumentMentionNode } from '@macro-inc/lexical-core';
@@ -295,7 +296,7 @@ export function InlineTaskDraft(props: {
     if (activeKey() === key && !advanceDraft(current)) {
       updateDraft(key, {
         pending: false,
-        error: 'Restore this empty draft line, then press Enter to retry.',
+        error: t('docEditor.draftRestoreLine'),
       });
       return;
     }
@@ -308,7 +309,7 @@ export function InlineTaskDraft(props: {
       let task = current.createdTask;
       if (!task) {
         const id = await props.createTask(title);
-        if (!id) throw new Error('Task creation failed. Press Enter to retry.');
+        if (!id) throw new Error(t('docEditor.draftCreateFailed'));
         task = { id, title };
         if (disposed) return;
         updateDraft(key, { createdTask: task });
@@ -319,7 +320,7 @@ export function InlineTaskDraft(props: {
       } else {
         updateDraft(key, {
           pending: false,
-          error: 'Task created. Restore edit access and its empty line, then press Enter to insert it.',
+          error: t('docEditor.draftRestoreAccess'),
         });
       }
     } catch (error) {
@@ -329,10 +330,10 @@ export function InlineTaskDraft(props: {
       updateDraft(key, {
         pending: false,
         error: latest.createdTask
-          ? 'Task created. Press Enter to retry inserting it.'
+          ? t('docEditor.draftRetryInsert')
           : error instanceof Error
             ? error.message
-            : 'Task creation failed. Press Enter to retry.',
+            : t('docEditor.draftCreateFailed'),
       });
     }
   };
@@ -347,7 +348,7 @@ export function InlineTaskDraft(props: {
               <form
                 data-inline-task-draft={key}
                 data-lexical-interactive
-                aria-label="Task draft"
+                aria-label={t('docEditor.taskDraft')}
                 aria-busy={current().pending}
                 class="absolute z-10 flex items-center bg-transparent text-base leading-6"
                 style={positions()[key] ?? DEFAULT_POSITION}
@@ -402,10 +403,10 @@ export function InlineTaskDraft(props: {
                 </span>
                 <input
                   ref={(element) => inputs.set(key, element)}
-                  aria-label="Task name"
-                  aria-description="Enter creates and continues. Empty Enter or Escape returns to normal text."
+                  aria-label={t('docEditor.taskName')}
+                  aria-description={t('docEditor.taskDraftHint')}
                   autocomplete="off"
-                  placeholder="Task name…"
+                  placeholder={t('docEditor.taskNamePlaceholder')}
                   value={current().title}
                   readOnly={current().pending || !!current().createdTask}
                   disabled={!props.canEdit()}

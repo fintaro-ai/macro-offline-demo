@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MediaGrid } from '@channel/Media/MediaGrid';
 import { MediaViewerDialog } from '@channel/Media/MediaViewerDialog';
 import type { MediaItem } from '@channel/Media/media-items';
@@ -58,7 +59,7 @@ export function MediaGallery(props: {
 
   return (
     <AttachmentSection
-      label="Photos and Videos"
+      label={t('channelView.photosVideos')}
       class={hasMedia() ? 'flex-1' : undefined}
       fillBody
     >
@@ -66,14 +67,14 @@ export function MediaGallery(props: {
         when={hasMedia()}
         fallback={
           <div class="px-6 py-3 text-sm text-ink-subtle">
-            No photos or videos in this channel yet.
+            {t('channelView.noPhotos')}
           </div>
         }
       >
         <div class="flex min-h-0 flex-1 flex-col px-6 py-2">
           <div
             ref={setContainerRef}
-            aria-label="Photos and videos gallery"
+            aria-label={t('channelView.gallery')}
             class="min-h-0 flex-1"
           >
             <VList

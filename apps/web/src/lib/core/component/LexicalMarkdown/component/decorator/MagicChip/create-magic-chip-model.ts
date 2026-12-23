@@ -16,6 +16,7 @@ import {
 } from '@app/features/block-agent/queries/issue-session-action';
 import { shownSessionModel } from '@app/features/block-agent/state/session-model';
 import { describeToolCall } from '@app/features/block-agent/state/tool-approval-wording';
+import { t } from '@app/lib/i18n';
 import { AgentSession } from '@core/agent-session/AgentSession';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
@@ -225,7 +226,7 @@ export function createMagicChipModel(props: MagicChipData): {
         ? {
             action:
               tool.detail.kind === 'terminal'
-                ? 'Run command'
+                ? t('coreUi.runCommand')
                 : toolLabel(tool.name),
             detail: toolCallDetail(tool),
           }

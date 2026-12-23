@@ -64,6 +64,8 @@ export type FxCues = {
   carried: Element | undefined;
   /** The shortcut being shown, large, while the agent presses it. */
   keys: KeysCue | undefined;
+  /** What the cursor shows now is something the viewer does, not the agent. */
+  viewersPart: boolean;
 };
 
 const [cues, setCues] = createStore<FxCues>({
@@ -73,6 +75,7 @@ const [cues, setCues] = createStore<FxCues>({
   gain: undefined,
   carried: undefined,
   keys: undefined,
+  viewersPart: false,
 });
 
 let lastId = 0;
@@ -117,6 +120,10 @@ export function hideKeys(): void {
   setCues('keys', undefined);
 }
 
+export function showViewersPart(on: boolean): void {
+  setCues('viewersPart', on);
+}
+
 export function carry(element: Element | undefined): void {
   setCues('carried', element);
 }
@@ -144,5 +151,6 @@ export function resetCues(): void {
     gain: undefined,
     carried: undefined,
     keys: undefined,
+    viewersPart: false,
   });
 }

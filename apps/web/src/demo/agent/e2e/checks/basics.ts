@@ -95,7 +95,7 @@ const commands: CommandCase[] = [
         locale === 'de' ? 'Angebot nachfassen' : 'follow up on the offer';
       const field = page
         .getByRole('dialog')
-        .getByRole('textbox', { name: 'Title', exact: true });
+        .getByRole('textbox', { name: /^(Title|Titel)$/ });
       if (!(await field.isVisible()) || (await field.textContent()) !== title) {
         return 'the draft was not left open for review';
       }

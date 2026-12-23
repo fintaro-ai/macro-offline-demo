@@ -1,4 +1,5 @@
 import { DatabaseCardSkeleton } from '@app/features/block-database/component/DatabaseCardSkeleton';
+import { t } from '@app/lib/i18n';
 import { lazy } from '@core/util/lazy';
 import {
   $convertCardToMention,
@@ -59,14 +60,16 @@ export function DatabaseCard(props: DocumentCardDecoratorProps) {
   };
   const placeholder = () => (
     <Card variant="raised" class="my-2 px-3 py-2 text-sm text-ink-muted">
-      {props.documentName || 'Database'}
+      {props.documentName || t('coreUi.database')}
     </Card>
   );
   return (
     <Show when={!wrapper?.skipPreviewFetch} fallback={placeholder()}>
       <Suspense
         fallback={
-          <DatabaseCardSkeleton name={props.documentName || 'Database'} />
+          <DatabaseCardSkeleton
+            name={props.documentName || t('coreUi.database')}
+          />
         }
       >
         <LexicalInteractiveBoundary>

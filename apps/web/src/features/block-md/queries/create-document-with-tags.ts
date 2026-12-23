@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { createMarkdownFile } from '@core/util/create';
 import { cacheSessionGeneration } from '@graphql-cache/session-generation';
@@ -28,7 +29,7 @@ export async function createDocumentWithTags(
   });
 
   if (!documentId) {
-    toast.failure('Failed to create Document');
+    toast.failure(t('docEditor.createDocumentFailed'));
     return null;
   }
 
@@ -65,9 +66,7 @@ export async function createDocumentWithTags(
         properties: tagUpdates,
       });
     } catch {
-      toast.failure(
-        'Document created, but tags could not be saved. Add them from the document.'
-      );
+      toast.failure(t('docEditor.tagsNotSaved'));
     }
   }
 

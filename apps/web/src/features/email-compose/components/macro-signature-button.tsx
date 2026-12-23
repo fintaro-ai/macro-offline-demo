@@ -1,4 +1,5 @@
 import { MACRO_EMAIL_SIGNATURE } from '@app/features/email-compose/core/constants';
+import { t } from '@app/lib/i18n';
 import { Tooltip } from '@ui';
 import { Show } from 'solid-js';
 
@@ -11,7 +12,7 @@ interface MacroSignatureButtonProps {
 export const MacroSignatureButton = (props: MacroSignatureButtonProps) => {
   return (
     <Show when={props.visible}>
-      <Tooltip label="Subscribe to remove watermark">
+      <Tooltip label={t('emailCompose.removeWatermark')}>
         <button
           type="button"
           class="hover:bg-hover pointer-events-auto"

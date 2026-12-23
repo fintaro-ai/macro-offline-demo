@@ -79,6 +79,12 @@ export function seedWorld(locale: DemoLocale, now: Date): DemoWorld {
   // cast (names, mailboxes, the organization) become the pack's.
   const rewriter = createRewriter(DEMO_PACK, locale);
   if (rewriter) {
+    // Seeds may put shared cast objects (a company's contacts) into the world;
+    // the rewrite works in place, so it gets its own copy.
+    Object.assign(
+      world,
+      structuredClone({ tables: world.tables, kv: world.kv })
+    );
     rewriteWorldData(rewriter, world);
     dedupeStandIns(
       world,

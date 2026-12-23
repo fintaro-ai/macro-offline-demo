@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
@@ -78,10 +79,10 @@ export function describeLocationTrigger(trigger: {
   name: string;
   on: PlaceTransition;
 }): string {
-  const name = trigger.name.trim() || 'a place';
+  const place = trigger.name.trim() || t('routineSchedule.somePlace');
   return match(trigger.on)
-    .with('arrive', () => `Arrive at ${name}`)
-    .with('leave', () => `Leave ${name}`)
+    .with('arrive', () => t('routineSchedule.triggerArrive', { place }))
+    .with('leave', () => t('routineSchedule.triggerLeave', { place }))
     .exhaustive();
 }
 

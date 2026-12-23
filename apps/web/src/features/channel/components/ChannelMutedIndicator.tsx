@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import AtIcon from '@icon/system/regular/at.svg';
 import BellSlashIcon from '@icon/system/regular/bell-slash.svg';
 import { cn, Tooltip } from '@ui';
@@ -16,12 +17,12 @@ export function ChannelMutedIndicator(props: {
       <Match when={props.muted}>
         <Tooltip
           as="span"
-          label="Notifications are muted"
+          label={t('channelView.mutedLabel')}
           placement="top"
           class={tooltipClass()}
         >
           <span
-            aria-label="Notifications muted"
+            aria-label={t('channelView.muted')}
             class="flex size-full items-center justify-center"
           >
             <BellSlashIcon class="size-full" />
@@ -31,12 +32,12 @@ export function ChannelMutedIndicator(props: {
       <Match when={props.mentionsOnly}>
         <Tooltip
           as="span"
-          label="Notifies you only when you are @mentioned"
+          label={t('channelView.mentionsOnlyLabel')}
           placement="top"
           class={tooltipClass()}
         >
           <span
-            aria-label="Notifications for @mentions only"
+            aria-label={t('channelView.mentionsOnly')}
             data-testid="channel-mentions-only-indicator"
             class="flex size-full items-center justify-center"
           >

@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+
 export type CrmListColumnId = 'stage' | 'owner' | 'revenue';
 
 export type CrmDisplayOptions = {
@@ -10,7 +12,13 @@ export const DEFAULT_CRM_DISPLAY_OPTIONS: CrmDisplayOptions = {
 };
 
 export const CRM_LIST_COLUMN_LABELS: Record<CrmListColumnId, string> = {
-  stage: 'Stage',
-  owner: 'Owner',
-  revenue: 'Revenue',
+  get stage() {
+    return t('crm.stage');
+  },
+  get owner() {
+    return t('crm.owner');
+  },
+  get revenue() {
+    return t('crm.revenue');
+  },
 };

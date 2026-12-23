@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowDown from '@icon/system/regular/arrow-down.svg?component-solid';
 import ArrowUp from '@icon/system/regular/arrow-up.svg?component-solid';
 import { cn, Layer } from '@ui';
@@ -14,7 +15,12 @@ export function UnreadNotificationsOverlay(props: {
       <Layer depth={3}>
         <button
           type="button"
-          aria-label={`${props.count} unread notification ${props.count === 1 ? 'stack' : 'stacks'} ${props.direction}`}
+          aria-label={t(
+            props.direction === 'above'
+              ? 'channelView.unreadAbove'
+              : 'channelView.unreadBelow',
+            { count: props.count }
+          )}
           class={cn(
             'absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs bg-surface border border-edge-muted shadow-lg not-touch:hover:overlay-hover not-touch:active:overlay-active',
             props.direction === 'above'
@@ -34,7 +40,7 @@ export function UnreadNotificationsOverlay(props: {
           >
             <ArrowUp class="size-3.5" aria-hidden="true" />
           </Show>
-          Unread notification
+          {t('channelView.unreadNotification')}
           <span class="rounded-full bg-ink/10 px-1.5 tabular-nums">
             {props.count}
           </span>

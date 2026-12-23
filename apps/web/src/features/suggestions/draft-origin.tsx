@@ -1,3 +1,5 @@
+import { bootHousePersona } from '@app/demo/agent/persona/current';
+import { DEMO_MODE } from '@app/demo/mode';
 import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -23,6 +25,8 @@ export function SuggestionDraftOrigin(props: {
 }) {
   const origin = useDraftOrigin(() => props.draftId);
   const openItem = createItemOpener(useSplitLayout());
+  // A demo kit's own AI signs its drafts by name.
+  const author = DEMO_MODE ? bootHousePersona()?.name : undefined;
   const rewrite = () =>
     fireAndForget(
       openChatWithAgent(
@@ -36,6 +40,7 @@ export function SuggestionDraftOrigin(props: {
     <Show when={origin()}>
       {(found) => (
         <DraftOriginBar
+          author={author}
           onRewrite={rewrite}
           feedback={
             <SuggestionFeedback

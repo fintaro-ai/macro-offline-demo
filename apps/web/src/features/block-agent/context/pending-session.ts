@@ -24,6 +24,7 @@
 
 import { handleAiUsageLimitError } from '@app/features/paywall/ai-usage-limit-handling';
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { AgentSession } from '@core/agent-session/AgentSession';
 import {
   type PromptSubmitSurface,
@@ -289,7 +290,7 @@ export function startPendingSession(
         {
           name: 'Error',
           code: 'NETWORK_ERROR',
-          message: 'Could not reach the agent service.',
+          message: t('agentChat.serviceUnreachable'),
         },
       ]);
     }
@@ -358,7 +359,7 @@ export function startPendingSession(
               firstPrompt.type === 'prompt' ? firstPrompt.prompt : '';
             failUnconfirmed(
               userId
-                ? 'The chat may not have been created, and your message may have been sent. Check your chats before sending it again.'
+                ? t('agentChat.createUnconfirmedWithMessage')
                 : // No one to hold it for, so nothing would show the card: the
                   // error keeps the text instead.
                   `The chat may not have been created, and your message may have been sent. Check your chats before sending it again. Your message: ${quoted}`
@@ -367,16 +368,14 @@ export function startPendingSession(
           }
           if (result.isErr() && unknown) {
             // Only the create was lost; the prompt waits to be sent after it.
-            fail(
-              'The chat may not have been created. Check your chats before starting it again.'
-            );
+            fail(t('agentChat.createUnconfirmed'));
             return;
           }
           if (result.isErr()) {
             handleAiUsageLimitError(result.error);
             fail(
               result.error.map((error) => error.message).join(' ') ||
-                'The agent session could not be created.'
+                t('agentChat.createFailed')
             );
             return;
           }
@@ -468,7 +467,7 @@ export function startPendingSession(
                 } else if (delivered.isErr()) {
                   fail(
                     delivered.error.map((error) => error.message).join(' ') ||
-                      'The first message could not be sent.'
+                      t('agentChat.firstMessageFailed')
                   );
                 } else {
                   options.onDelivered?.();
@@ -478,7 +477,7 @@ export function startPendingSession(
               fail(
                 error instanceof Error
                   ? error.message
-                  : 'The selected settings could not be applied.',
+                  : t('agentChat.settingsFailed'),
                 error
               );
             } finally {
@@ -489,10 +488,7 @@ export function startPendingSession(
           }
         })
         .catch((error: unknown) =>
-          fail(
-            'Could not reach the agent service. Check your connection and try again.',
-            error
-          )
+          fail(t('agentChat.serviceUnreachableRetry'), error)
         )
     ),
     'agent-session'

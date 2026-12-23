@@ -510,7 +510,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       return [
         {
           id: 'all',
-          label: 'All',
+          label: t('coreUi.all'),
           windowKey: peopleWindowKey,
           getData: mobileAllItems,
           // Everything below the people waits with them.
@@ -566,8 +566,8 @@ function MentionsMenuInner(props: MentionsMenuProps) {
         windowKey: peopleWindowKey,
         label:
           props.includeGroups !== false && groups().length > 0
-            ? 'People & Groups'
-            : 'People',
+            ? t('coreUi.peopleAndGroups')
+            : t('coreUi.people'),
         getData: mentionUsers,
         getFullCount: () => mentionUsers().length,
         hasMore: userMention.hasMore,
@@ -579,13 +579,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'bookingLinks',
-        label: 'Booking Links',
+        label: t('coreUi.bookingLinks'),
         getData: bookingLinks,
         getFullCount: () => bookingLinks().length,
       },
       {
         id: 'documents',
-        label: 'Documents, Agents, & Tasks',
+        label: t('coreUi.documentsAndTasks'),
         getData: () => docs() ?? [],
         getFullCount: docsMention.totalCount,
         hasMore: docsMention.hasMore,
@@ -594,7 +594,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'channels',
-        label: 'Channels',
+        label: t('coreUi.channels'),
         getData: () => channels() ?? [],
         getFullCount: channelsMention.totalCount,
         hasMore: channelsMention.hasMore,
@@ -603,19 +603,19 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'externalChats',
-        label: 'WhatsApp chats',
+        label: t('coreUi.whatsapp'),
         getData: externalChats,
         getFullCount: () => externalChats().length,
       },
       {
         id: 'routines',
-        label: 'Routines',
+        label: t('coreUi.routines'),
         getData: routines,
         getFullCount: () => routines().length,
       },
       {
         id: 'agentSessions',
-        label: 'Recent agent sessions',
+        label: t('coreUi.recentSessions'),
         getData: agentSessions,
         getFullCount: () => agentSessions().length,
       },
@@ -632,7 +632,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'emails',
-        label: 'Emails',
+        label: t('coreUi.emails'),
         getData: () => emails() ?? [],
         getFullCount: totalEmailCount,
         hasMore: hasMoreEmails,
@@ -641,13 +641,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'calendarEvents',
-        label: 'Calendar events',
+        label: t('coreUi.events'),
         getData: calendarEvents,
         getFullCount: () => calendarEvents().length,
       },
       {
         id: 'dates',
-        label: 'Dates',
+        label: t('coreUi.dates'),
         getData: () => dates() ?? [],
         getFullCount: () => dates()?.length ?? 0,
       },
@@ -656,7 +656,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
     if (props.showOpenTabs) {
       buckets.unshift({
         id: 'openTabs',
-        label: 'Open Tabs',
+        label: t('coreUi.openTabs'),
         getData: () => openTabs() ?? [],
         getFullCount: () => openTabs()?.length ?? 0,
       });
@@ -664,7 +664,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
 
     buckets.unshift({
       id: 'agents',
-      label: 'Agents',
+      label: t('coreUi.agents'),
       getData: agents,
       getFullCount: () => agents().length,
     });
@@ -899,9 +899,9 @@ function MentionsMenuInner(props: MentionsMenuProps) {
 
   const viewAllCategoryLabel = () => {
     const mode = controller.viewAllMode();
-    if (!mode) return 'Items';
+    if (!mode) return t('coreUi.items');
     const bucket = bucketConfigs().find((b) => b.id === mode);
-    if (!bucket) return 'Items';
+    if (!bucket) return t('coreUi.items');
     return `${bucket.label} (${bucket.getFullCount()})`;
   };
 
@@ -1113,7 +1113,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
                       <div class="p-0.5 px-1 -my-2 bg-surface text-ink border border-edge-muted rounded-xs text-xs">
                         ←
                       </div>
-                      Back to everything
+                      {t('coreUi.backToEverything')}
                     </button>
                   </div>
                 </div>

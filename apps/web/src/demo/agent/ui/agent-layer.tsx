@@ -3,14 +3,22 @@
 // one of the demo's tools: without `?demo-tools` (`../../tools`) the page has
 // no agent, no test hook and none of its UI.
 import {
+  createEffect,
   createMemo,
+  on,
   onCleanup,
   onMount,
   type ParentComponent,
   type ParentProps,
+  Show,
 } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { demoAgentOffered } from '../../settings/access';
+import { detach } from '../../runtime/timing';
+import {
+  demoAgentOffered,
+  demoKitOffered,
+  setDemoLessonOffered,
+} from '../../settings/access';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { DEMO_TOOLS } from '../../tools';
 import { onDemoShellRequest } from '../../ui/visibility';
@@ -28,6 +36,9 @@ import { offerPersonaHandOver } from '../persona/hand-over';
 import { personaForKit } from '../persona/persona';
 import { createLiveAgent, exposeAgentApi } from '../runtime/agent';
 import { AGENT_UI_ATTRIBUTE } from '../runtime/targets';
+import { turnState } from '../show/practice/turn';
+import { showState } from '../show/state';
+import { ShowLayer } from '../show/ui/show-layer';
 import { AgentPanel } from './agent-panel';
 import { LiveAgentContext, useLiveAgent } from './context';
 import { AgentControls } from './controls';
@@ -42,11 +53,14 @@ function OfferedLiveAgent(props: ParentProps) {
   const studio = useBrandStudio();
   const brands = (): BrandsSnapshot => ({
     activeId: studio.activeKit().id,
-    kits: studio.kits().map((kit) => ({
-      id: kit.id,
-      name: kit.name,
-      featured: kit.status === 'proposal' || isOriginalKit(kit),
-    })),
+    kits: studio
+      .kits()
+      .filter((kit) => demoKitOffered(kit.id))
+      .map((kit) => ({
+        id: kit.id,
+        name: kit.name,
+        featured: kit.status === 'proposal' || isOriginalKit(kit),
+      })),
   });
 
   // Who the agent is follows the applied brand: Fintaro unless the kit has its own.
@@ -57,12 +71,29 @@ function OfferedLiveAgent(props: ParentProps) {
   const voice = createExplainVoice();
   // What the call window shows, kept while it unmounts (`explain-session.ts`).
   const explain = createExplainSession(agent, voice);
+  // The house AI's chat hands requests it can show to this agent. In a show it
+  // answers in words: taking a request over would end the show.
+  createEffect(
+    on(
+      () => showState.on,
+      (inShow) => {
+        if (inShow) return;
+        onCleanup(offerPersonaHandOver((request) => agent.ask(request)));
+      }
+    )
+  );
+  // The app's help menu offers the tutorial while there is one.
+  createEffect(() => setDemoLessonOffered(agent.lesson() !== undefined));
+  onCleanup(() => setDemoLessonOffered(false));
+
+  const openLesson = async () => {
+    const chapterId = agent.lesson();
+    if (chapterId) await agent.runChapter(chapterId, { learn: true });
+  };
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
     onCleanup(exposeFintaroApi(agent, training, persona));
     onCleanup(exposeKeyboardApi());
-    // The house AI's chat hands requests it can show to this agent.
-    onCleanup(offerPersonaHandOver((request) => agent.ask(request)));
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     // Calling the agent from its conversation (`../call/`).
@@ -72,6 +103,7 @@ function OfferedLiveAgent(props: ParentProps) {
     onCleanup(
       onDemoShellRequest((surface) => {
         if (surface === 'agent') agent.openPanel();
+        if (surface === 'lesson') detach(openLesson(), 'the tutorial');
       })
     );
   });
@@ -111,25 +143,34 @@ export const LiveAgentProvider: ParentComponent = AGENT_OFFERED
  * Everything the agent draws, mounted on the body like the app's dialogs and
  * menus: inside the app's root it would lie under them, and the cursor would
  * vanish whenever one opens. `data-kb-top-layer` keeps an open app dialog
- * from treating a press on the controls as a press outside it.
+ * from treating a press on the controls as a press outside it. A show moves
+ * the whole body (`../show/stage.ts`): the layer then sits beside it, on the
+ * document's root, and keeps its own place on screen.
  */
 function OfferedLiveAgentLayer() {
   const agent = useLiveAgent();
+  /** While visitors work by themselves, a second pointer would confuse. */
+  const onlyTheirPointer = () =>
+    turnState.phase === 'choosing' ||
+    (showState.yours !== undefined && turnState.phase !== 'helping');
   const marker = { [AGENT_UI_ATTRIBUTE]: '' };
 
   return (
-    <Portal>
+    <Portal mount={showState.on ? document.documentElement : document.body}>
       <div
         {...marker}
         data-kb-top-layer=""
-        class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
+        class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip font-sans text-base text-ink antialiased"
       >
+        <ShowLayer />
         <AgentFx />
         <AgentControls />
         <RecorderBar />
         <KeyboardPracticeBar />
         <AgentPanel />
-        <AgentCursor stage={agent.stage.state} />
+        <Show when={!onlyTheirPointer()}>
+          <AgentCursor stage={agent.stage.state} />
+        </Show>
       </div>
     </Portal>
   );

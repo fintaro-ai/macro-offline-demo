@@ -521,11 +521,7 @@ test('owner can page through excluded threads and return to the first page', asy
 
 test('cursor page survives deletion of an earlier exclusion', async ({
   page,
-}, info) => {
-  test.skip(
-    info.project.name === 'phone',
-    'Uses the desktop header in another view.'
-  );
+}) => {
   await page.goto('/?paged&contributing&excluded');
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
@@ -540,7 +536,7 @@ test('cursor page survives deletion of an earlier exclusion', async ({
   ).toBeVisible();
   // Simulate another open view changing an earlier row while this page stays mounted.
   await page
-    .locator('button[aria-label="Remove from excluded threads"]')
+    .getByTestId('exclusion-elsewhere')
     .evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByTestId('toast')).toHaveText(
     'Thread removed from excluded threads.'
@@ -560,9 +556,6 @@ test('disabled rollout keeps the thread action and exception settings unavailabl
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
     .waitFor();
-  await expect(
-    page.getByRole('button', { name: 'Exclude thread from CRM', exact: true })
-  ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Thread actions', exact: true })
     .click();
@@ -598,17 +591,6 @@ for (const [query, reason] of [
     await page
       .getByRole('button', { name: 'Email settings', exact: true })
       .waitFor();
-    if (info.project.name === 'desktop') {
-      const button = page.getByRole('button', {
-        name: 'Exclude thread from CRM',
-        exact: true,
-      });
-      await expect(button).toHaveAttribute('aria-disabled', 'true');
-      await button.focus();
-      await expect(page.getByRole('tooltip')).toContainText(reason);
-      await button.press('Enter');
-      await expect(page.getByTestId('last-change')).toBeEmpty();
-    }
     await page
       .getByRole('button', { name: 'Thread actions', exact: true })
       .click();
@@ -642,25 +624,15 @@ test('existing exclusions remain removable after contribution is withdrawn', asy
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
     .waitFor();
-  if (info.project.name === 'desktop') {
-    const restore = page.getByRole('button', {
-      name: 'Remove from excluded threads',
-      exact: true,
-    });
-    await expect(restore).toHaveAttribute('aria-pressed', 'true');
-    await expect(restore).toHaveAttribute('aria-disabled', 'false');
-    await restore.click();
-  } else {
-    await page
-      .getByRole('button', { name: 'Thread actions', exact: true })
-      .click();
-    const restore = page.getByRole('button', {
-      name: 'Remove from excluded threads',
-      exact: true,
-    });
-    await expect(restore).toBeEnabled();
-    await restore.click();
-  }
+  await page
+    .getByRole('button', { name: 'Thread actions', exact: true })
+    .click();
+  const restore = page.getByRole(
+    info.project.name === 'phone' ? 'button' : 'menuitem',
+    { name: 'Remove from excluded threads', exact: true }
+  );
+  await expect(restore).toBeEnabled();
+  await restore.click();
   await expect(page.getByTestId('last-change')).toHaveText(
     JSON.stringify({
       action: 'set_thread_exclusion',
@@ -671,17 +643,6 @@ test('existing exclusions remain removable after contribution is withdrawn', asy
   await expect(page.getByTestId('toast')).toHaveText(
     'Thread removed from excluded threads.'
   );
-  if (info.project.name === 'desktop') {
-    const exclude = page.getByRole('button', {
-      name: 'Exclude thread from CRM',
-      exact: true,
-    });
-    await expect(exclude).toHaveAttribute('aria-disabled', 'true');
-    await exclude.focus();
-    await expect(page.getByRole('tooltip')).toContainText(
-      'Your email isn’t shared with CRM.'
-    );
-  }
 });
 
 test('failed status refresh preserves the cached exclusion and disables actions', async ({
@@ -691,40 +652,20 @@ test('failed status refresh preserves the cached exclusion and disables actions'
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
     .waitFor();
-  if (info.project.name === 'desktop') {
-    await expect(
-      page.getByRole('button', {
-        name: 'Remove from excluded threads',
-        exact: true,
-      })
-    ).toHaveAttribute('aria-pressed', 'true');
-  } else {
-    await page
-      .getByRole('button', { name: 'Thread actions', exact: true })
-      .click();
-    await expect(
-      page.getByRole('button', {
-        name: 'Remove from excluded threads',
-        exact: true,
-      })
-    ).toBeEnabled();
-    await page.getByText('Copy link', { exact: true }).click();
-  }
+  await page
+    .getByRole('button', { name: 'Thread actions', exact: true })
+    .click();
+  await expect(
+    page.getByRole(info.project.name === 'phone' ? 'button' : 'menuitem', {
+      name: 'Remove from excluded threads',
+      exact: true,
+    })
+  ).toBeEnabled();
+  await page.getByText('Copy link', { exact: true }).click();
   await page
     .getByRole('button', { name: 'Fail thread status refresh' })
     .click();
   const reason = 'Could not check CRM email sharing. Try again.';
-  if (info.project.name === 'desktop') {
-    const button = page.getByRole('button', {
-      name: 'Remove from excluded threads',
-      exact: true,
-    });
-    await expect(button).toHaveAttribute('aria-disabled', 'true');
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await button.focus();
-    await expect(page.getByRole('tooltip')).toContainText(reason);
-    await button.press('Enter');
-  }
   await page
     .getByRole('button', { name: 'Thread actions', exact: true })
     .click();
@@ -737,23 +678,29 @@ test('failed status refresh preserves the cached exclusion and disables actions'
   await expect(page.getByTestId('last-change')).toBeEmpty();
 });
 
-test('header exclusion and settings removal stay synchronized', async ({
+test('thread menu exclusion and settings removal stay synchronized', async ({
   page,
 }, info) => {
-  test.skip(
-    info.project.name === 'phone',
-    'The phone header keeps actions in its title menu.'
-  );
+  const role = info.project.name === 'phone' ? 'button' : 'menuitem';
+  const threadActions = page.getByRole('button', {
+    name: 'Thread actions',
+    exact: true,
+  });
+  const restore = page.getByRole(role, {
+    name: 'Remove from excluded threads',
+    exact: true,
+  });
+  const exclude = page.getByRole(role, {
+    name: 'Exclude thread from CRM',
+    exact: true,
+  });
   await page.goto('/?contributing&excluded');
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
     .waitFor();
-  const restore = page.getByRole('button', {
-    name: 'Remove from excluded threads',
-    exact: true,
-  });
-  await expect(restore).toHaveAttribute('aria-pressed', 'true');
-  await expect(restore).toHaveAttribute('aria-disabled', 'false');
+  await threadActions.click();
+  await expect(restore).toBeEnabled();
+  await page.getByText('Copy link', { exact: true }).click();
   await page
     .getByRole('button', { name: 'Email settings', exact: true })
     .click();
@@ -767,20 +714,16 @@ test('header exclusion and settings removal stay synchronized', async ({
     page.getByText('No excluded threads.', { exact: true })
   ).toBeVisible();
   await expect(page.getByTestId('panes').getByTestId('pane')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
-  const exclude = page.getByRole('button', {
-    name: 'Exclude thread from CRM',
-    exact: true,
-  });
-  await expect(exclude).toHaveAttribute('aria-pressed', 'false');
-  await expect(exclude).toHaveAttribute('aria-disabled', 'false');
-  await exclude.press('Enter');
-  await expect(restore).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await threadActions.click();
+  await expect(exclude).toBeEnabled();
+  await exclude.click();
   await expect(page.getByTestId('toast')).toContainText(
     'Your thread is excluded from CRM.'
   );
+  await threadActions.click();
+  await expect(restore).toBeEnabled();
   await restore.click();
-  await expect(exclude).toBeVisible();
   await expect(page.getByTestId('toast')).toHaveText(
     'Thread removed from excluded threads.'
   );

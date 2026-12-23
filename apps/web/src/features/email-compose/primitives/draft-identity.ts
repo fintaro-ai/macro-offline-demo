@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createEffect, createMemo, on, onCleanup } from 'solid-js';
 import type {
@@ -161,14 +162,13 @@ function observeAvailableDraftIdentity(
           // Durable drafts expose recovery beside the composer actions.
           if (durableRecovery) return;
           rejectionNotice = notices.feedback.failure(
-            'Draft could not be saved',
+            t('emailCompose.draftNotSaved'),
             {
-              subtext:
-                'Your edits are still in this editor. Save them as a new draft before closing.',
+              subtext: t('emailCompose.editsStillHere'),
               persistent: true,
               actions: [
                 {
-                  label: 'Save as new draft',
+                  label: t('emailCompose.saveAsNew'),
                   kind: 'save',
                   onClick: () => {
                     if (

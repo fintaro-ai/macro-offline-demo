@@ -1,3 +1,4 @@
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { deviceLooksOffline } from '@core/util/connectivity';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { cancelServerEmailSend } from '@queries/email/cancel-server-send';
@@ -58,27 +59,12 @@ type FailedSendMessage =
 
 function sendFailure(message: FailedSendMessage) {
   const reason = match(message?.operationStatus?.issue)
-    .with(
-      'DRAFT_CONFLICT',
-      () =>
-        'This draft changed in your mailbox. Cancel to recover it, then choose which version to keep.'
-    )
-    .with(
-      'SEND_REJECTED',
-      () =>
-        'Your mail provider rejected this send. Cancel to recover this draft.'
-    )
-    .with(
-      'ACCESS_REVOKED',
-      () => 'Access to this inbox has changed. Cancel to recover this draft.'
-    )
-    .with(
-      'INVALID_CONTENT',
-      () =>
-        'Your mail provider could not save this draft. Cancel to recover it and edit the message or attachments.'
-    )
-    .otherwise(() => 'Cancel to recover this draft.');
-  return `Send failed before delivery. ${reason}`;
+    .with('DRAFT_CONFLICT', () => t('emailCompose.queuedConflict'))
+    .with('SEND_REJECTED', () => t('emailCompose.queuedRejected'))
+    .with('ACCESS_REVOKED', () => t('emailCompose.queuedAccess'))
+    .with('INVALID_CONTENT', () => t('emailCompose.queuedInvalid'))
+    .otherwise(() => t('emailCompose.queuedCancel'));
+  return t('emailCompose.sendFailedReason', { reason });
 }
 
 /** App-facing persistent send status, shared by Drafts and conversation hosts. */
@@ -143,7 +129,7 @@ export function QueuedSendStatus(props: {
           restyle its parent's whole subtree. */}
       <div
         class="shrink-0 border-b border-edge-muted p-3 touch:pt-[calc(var(--mobile-content-inset-top,0px)+0.75rem)] [html[data-touch-device=true]_&~*]:[--mobile-content-inset-top:0px]"
-        aria-label="Queued email sends"
+        aria-label={t('emailCompose.queuedSends')}
       >
         <For each={visible()}>
           {(intent) => (
@@ -170,7 +156,7 @@ export function QueuedSendStatus(props: {
               fireAndForget(loadMoreServerEmailSends(), 'email-more-sends')
             }
           >
-            Load more sends
+            {t('emailCompose.loadMoreSends')}
           </Button>
         </Show>
       </div>
@@ -193,7 +179,7 @@ function ServerSendStatus(props: { row: ServerEmailSend }) {
       setError(
         error instanceof Error
           ? error.message
-          : 'Could not update delivery status'
+          : t('emailCompose.updateStatusFailed')
       );
     } finally {
       setWorking(false);
@@ -203,19 +189,21 @@ function ServerSendStatus(props: { row: ServerEmailSend }) {
     <div class="flex items-start justify-between gap-3 py-1">
       <div class="min-w-0">
         <div class="truncate text-sm text-ink">
-          {props.row.attempt.message?.subject || '(No subject)'}
+          {props.row.attempt.message?.subject || t('emailCompose.noSubject')}
         </div>
         <div class="text-xs text-ink-muted" role="status">
           {status() === 'ACCEPTED'
-            ? 'Scheduled'
+            ? t('emailCompose.statusScheduled')
             : status() === 'FAILED'
               ? sendFailure(props.row.attempt.message)
               : status() === 'DELIVERY_UNCONFIRMED'
-                ? 'Delivery unconfirmed. Check sent mail; we will not resend automatically.'
-                : 'Sending'}
+                ? t('emailCompose.unconfirmedShort')
+                : t('emailCompose.sending')}
           <Show when={props.row.attempt.sendTime}>
             {' · '}
-            {new Date(props.row.attempt.sendTime!).toLocaleString()}
+            {new Date(props.row.attempt.sendTime!).toLocaleString(
+              interfaceLanguage() === 'en' ? undefined : formatLocale()
+            )}
           </Show>
         </div>
         <Show when={error()}>
@@ -229,7 +217,9 @@ function ServerSendStatus(props: { row: ServerEmailSend }) {
         disabled={working()}
         onClick={() => fireAndForget(action(), 'email-server-send')}
       >
-        {cancellable() ? 'Cancel and restore' : 'Check status'}
+        {cancellable()
+          ? t('emailCompose.cancelAndRestore')
+          : t('emailCompose.checkStatus')}
       </Button>
     </div>
   );
@@ -243,22 +233,22 @@ function SendStatus(props: {
   const [error, setError] = createSignal<string>();
   const status = () => settledSendAttempt(props.intent)?.status;
   const label = () => {
-    if (!emailSendLocked(props.intent)) return 'Send cancelled';
+    if (!emailSendLocked(props.intent)) return t('emailCompose.sendCancelled');
     if (status() === 'DELIVERY_UNCONFIRMED')
-      return 'Delivery unconfirmed. Your email may already have been sent. Check your sent mail. We will not resend automatically.';
+      return t('emailCompose.unconfirmedLong');
     if (status() === 'FAILED')
       return sendFailure(settledSendAttempt(props.intent)?.message);
     if (props.intent.dispatch?.paused) return props.intent.dispatch.error;
     if (props.intent.phase === 'failed')
-      return 'Send needs attention. Cancel to recover this draft.';
+      return t('emailCompose.needsAttention');
     if (emailSendLocked(props.intent) && props.intent.cancellationRequested)
-      return 'Cancellation pending';
-    if (status() === 'ACCEPTED') return 'Scheduled';
+      return t('emailCompose.cancellationPending');
+    if (status() === 'ACCEPTED') return t('emailCompose.statusScheduled');
     if (status() === 'SENDING' || props.intent.phase === 'committed')
-      return 'Sending';
+      return t('emailCompose.sending');
     return props.intent.submissionStarted
-      ? 'Checking server acceptance'
-      : 'Queued on this device';
+      ? t('emailCompose.checkingAcceptance')
+      : t('emailCompose.queuedOnDevice');
   };
   const cancel = async () => {
     setWorking(true);
@@ -270,7 +260,9 @@ function SendStatus(props: {
       await props.refresh();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : 'Unable to cancel the send'
+        error instanceof Error
+          ? error.message
+          : t('emailCompose.cancelSendFailed')
       );
     } finally {
       setWorking(false);
@@ -284,7 +276,9 @@ function SendStatus(props: {
       await props.refresh();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : 'Unable to check send status'
+        error instanceof Error
+          ? error.message
+          : t('emailCompose.checkSendFailed')
       );
     } finally {
       setWorking(false);
@@ -294,12 +288,21 @@ function SendStatus(props: {
     <div class="flex items-start justify-between gap-3 py-1">
       <div class="min-w-0">
         <div class="truncate text-sm text-ink">
-          {props.intent.metadata.payload.draft.subject || '(No subject)'}
+          {props.intent.metadata.payload.draft.subject ||
+            t('emailCompose.noSubject')}
         </div>
         <div class="text-xs text-ink-muted" role="status">
           {label()}
           <Show when={props.intent.metadata.payload.input.message.sendTime}>
-            {(sendTime) => <> · {new Date(sendTime()).toLocaleString()}</>}
+            {(sendTime) => (
+              <>
+                {' '}
+                ·{' '}
+                {new Date(sendTime()).toLocaleString(
+                  interfaceLanguage() === 'en' ? undefined : formatLocale()
+                )}
+              </>
+            )}
           </Show>
         </div>
         <Show when={error()}>
@@ -309,7 +312,7 @@ function SendStatus(props: {
         </Show>
         <Show when={props.intent.phase === 'failed'}>
           <details class="text-xs text-ink-muted">
-            <summary>View saved message</summary>
+            <summary>{t('emailCompose.viewSaved')}</summary>
             <div>
               {props.intent.metadata.payload.input.message.to
                 ?.map((contact) => contact.email)
@@ -334,7 +337,9 @@ function SendStatus(props: {
           }
           onClick={() => fireAndForget(cancel(), 'email-compose-cancel-send')}
         >
-          {emailSendLocked(props.intent) ? 'Cancel' : 'Restore draft'}
+          {emailSendLocked(props.intent)
+            ? t('emailCompose.cancel')
+            : t('emailCompose.restoreDraft')}
         </Button>
       </Show>
       <Show
@@ -349,7 +354,7 @@ function SendStatus(props: {
             fireAndForget(checkStatus(), 'email-compose-check-send')
           }
         >
-          Check status
+          {t('emailCompose.checkStatus')}
         </Button>
       </Show>
     </div>

@@ -8,7 +8,6 @@ import { t } from '@app/lib/i18n';
 import { MobileHeader } from '@components/app/mobile-header/mobile-header';
 import { SplitFileMenu } from '@components/app/split-layout/components/SplitFileMenu';
 import { useSplitLayout } from '@components/app/split-layout/layout';
-import { ProviderIcon } from '@core/component/AI/component/ProviderIcon';
 import { BlockLiveIndicators } from '@core/component/LiveIndicators';
 import { toast } from '@core/component/Toast/Toast';
 import { writeClipboardData } from '@core/util/dataTransfer';
@@ -18,6 +17,7 @@ import { Show } from 'solid-js';
 import type { AgentSessionHeaderState } from '../../../component/agent-session-header';
 import { useAgentSession } from '../../../context/AgentSessionContext';
 import { sessionActionGroups } from '../../../core/session-action-groups';
+import { SessionMark } from '../../../ui/SessionMark';
 
 /** The session header shares code details and actions with phone list rows. */
 export function MobileAgentSessionHeader(props: {
@@ -95,9 +95,8 @@ export function MobileAgentSessionHeader(props: {
             <Show
               when={details()}
               fallback={
-                <ProviderIcon
+                <SessionMark
                   model={metadata()?.model ?? props.session?.model}
-                  class="size-4 shrink-0"
                 />
               }
             >

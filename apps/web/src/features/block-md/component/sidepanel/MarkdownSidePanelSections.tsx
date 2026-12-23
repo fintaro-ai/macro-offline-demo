@@ -3,6 +3,7 @@ import {
   EntityPropertiesSection,
   EntityTagsSection,
 } from '@app/features/property/side-panel/properties';
+import { t } from '@app/lib/i18n';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import {
   GithubPullRequestDetailsRows,
@@ -79,7 +80,7 @@ export function MarkdownSidePanelSections() {
       />
       <SidePanel.Section
         id="properties"
-        title="Properties"
+        title={t('docEditor.properties')}
         defaultOpen
         order={25}
         render={(renderSection) => (
@@ -143,7 +144,7 @@ function DetailsGrid(props: {
     >
       <Show when={props.folder()}>
         {(folder) => (
-          <EntityMetadataRow label="Folder">
+          <EntityMetadataRow label={t('docEditor.folder')}>
             <FolderLink projectId={folder().id} projectName={folder().name} />
           </EntityMetadataRow>
         )}
@@ -260,10 +261,10 @@ function StatsSectionContent() {
       {(stats) => (
         <Wordcount.Root stats={stats()}>
           <div class="mt-2 flex flex-col gap-2">
-            <EntityMetadataRow label="Words">
+            <EntityMetadataRow label={t('docEditor.words')}>
               <Wordcount.Words />
             </EntityMetadataRow>
-            <EntityMetadataRow label="Characters">
+            <EntityMetadataRow label={t('docEditor.characters')}>
               <Wordcount.Characters />
             </EntityMetadataRow>
           </div>
@@ -293,7 +294,10 @@ function NotificationsSectionConditional(props: { entity: Entity }) {
       <SidePanel.Section
         id="notifications"
         title={
-          <SidePanel.CountTitle label="Notifications" count={unreadCount()} />
+          <SidePanel.CountTitle
+            label={t('docEditor.notifications')}
+            count={unreadCount()}
+          />
         }
         order={40}
       >
@@ -321,7 +325,12 @@ function ReferencesSectionConditional(props: { documentId: string }) {
     <Show when={count() > 0}>
       <SidePanel.Section
         id="references"
-        title={<SidePanel.CountTitle label="References" count={count()} />}
+        title={
+          <SidePanel.CountTitle
+            label={t('docEditor.references')}
+            count={count()}
+          />
+        }
         order={33}
       >
         <div class="text-xs">
@@ -386,7 +395,7 @@ function GithubSectionConditional(props: {
                 >
                   <SidePanel.Grid class="auto-rows-[minmax(1.75rem,auto)]">
                     <span class="text-ink-muted truncate self-start pt-[0.3125rem]">
-                      PR
+                      {t('docEditor.pr')}
                     </span>
                     <div class="min-w-0 max-w-full overflow-hidden self-start py-0.5">
                       <button

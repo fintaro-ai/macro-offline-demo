@@ -1,4 +1,5 @@
 import { themeCssVars } from '@theme/utils/themeCssVars';
+import { housePersonaForKit } from '../../agent/persona/persona';
 import {
   FONT_FALLBACKS,
   findBundledFont,
@@ -395,6 +396,7 @@ export function kitIdentity(
   return {
     kitId: kit.id,
     appName: kit.appName,
+    aiName: housePersonaForKit(kit.id)?.name,
     icon: kit.logos.icon,
     favicon: kit.logos.favicon,
     wordmark: kit.logos.wordmark,

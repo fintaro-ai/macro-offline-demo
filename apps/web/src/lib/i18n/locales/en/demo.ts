@@ -304,6 +304,32 @@ export default {
   agentWindowYou: 'You',
   agentWindowMute: 'Mute the agent',
   agentWindowUnmute: 'Read the agent’s words aloud',
+  agentShowDayTitle: 'A day with {{name}}',
+  agentShowDaySummary:
+    '{{name}} shows one working day, from the first question to the last receipt.',
+  showLabel: '{{name}} is presenting',
+  showSoundOff: 'Turn the sound off',
+  showSoundOn: 'Sound on',
+  showSampleData: 'Demo with sample data',
+  showStatusToday: 'Works today',
+  showStatusDemo: 'Demo only',
+  showStatusNext: 'Your first step',
+  // A show as a tutorial: first the figure's way, then the visitor's own
+  learnLabel: 'Task, {{name}} helps',
+  learnHint: 'Hint',
+  learnDoIt: '{{name}} does it',
+  learnBothRight: 'Your decision. Both are right.',
+  learnOnlyYou: 'Only you do this. I will wait.',
+  learnBack: 'Back to the example',
+  learnNext: 'Next',
+  learnAgain: 'Show it again',
+  learnOverview: 'Overview',
+  learnWatchOnly: 'To watch',
+  learnTried: 'Tried already',
+  learnStartHere: 'Good to start with',
+  learnMenuItem: 'See examples and try them',
+  learnMenuItemDescription:
+    'Pick an example, watch it briefly, then do a similar one yourself.',
   agentWindowOpenPanel: 'Open the full panel',
   agentWindowShowMore: 'Show the transcript, steps and speed',
   agentWindowShowLess: 'Show less',
@@ -1265,6 +1291,7 @@ export default {
   fintaroPanelDescription:
     '{{name}} is an AI intern in training. Tell it what to show or do, or show it a task once below and it repeats it with its own cursor. Everything runs offline in this browser.',
   fintaroCursorTag: '{{name}} · AI',
+  agentViewersPart: '{{name}} shows: you do this',
   fintaroPhraseGreeting:
     'Hello, I am {{name}}, an AI intern. Show me a task once and I will repeat it. I only work with the demo data in this browser.',
   fintaroPhraseLearning: 'I am watching. Show me the task once, step by step.',
@@ -1286,6 +1313,15 @@ export default {
   callPersonCommand: 'Call {{name}}',
   callPersonAction: 'Call',
   callPersonDescription: 'Starts a call in the direct message',
+  // A phone call's own page in the Kira world (src/demo/seed/kira-day).
+  callSourcePhone: 'Phone',
+  callRecordAgreed: 'Written record: everyone agreed',
+  callCopyTranscript: 'Copy transcript',
+  callTranscriptCopied: 'Transcript copied',
+  callTranscriptCopyFailed: 'Could not copy the transcript',
+  // The bar under a draft the house AI wrote.
+  draftedByName: 'Drafted by {{name}}',
+  rewriteDraftWithName: 'Ask {{name}} to rewrite this draft',
   fintaroTrainTitle: 'Train {{name}}',
   fintaroTrainDescription:
     'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',

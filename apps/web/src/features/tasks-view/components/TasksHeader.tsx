@@ -128,7 +128,7 @@ export function TasksHeader(props: TasksHeaderProps) {
     scopeId: panel.splitHotkeyScope,
     enabled: () => panel.isPanelActive() && !isTouchDevice(),
     search: {
-      description: 'Search tasks',
+      description: t('docEditor.searchTasks'),
       run: () => {
         focusSearch?.();
         return true;

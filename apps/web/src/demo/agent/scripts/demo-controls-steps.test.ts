@@ -31,6 +31,8 @@ const screen: CallContext = {
   find: findTarget,
   route: () => '/',
   perform: async () => {},
+  animate: async () => {},
+  unmark: () => {},
 };
 
 /** The steps the runner would perform now: their `when` holds. */

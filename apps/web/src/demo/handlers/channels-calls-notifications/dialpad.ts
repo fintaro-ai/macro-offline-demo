@@ -16,12 +16,13 @@ import { demoAppUrl } from '../../runtime/app-url';
 import { noContent } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import {
-  DIALPAD_CALLS,
   DIALPAD_DEMO_LINE,
   dialpadCallId,
   dialpadCallRow,
+  dialpadCalls,
   dialpadCallsSince,
 } from '../../seed/channels-calls-notifications/dialpad';
+import { DEMO_PACK } from '../../seed/world';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { type CallRow, COMMS_KV, commsTables, viewerId } from './model';
@@ -115,7 +116,7 @@ export function importDialpadBackfill(
   if (!days) return 0;
   const since = new Date(now.getTime() - days * DAY_MS).toISOString();
   let imported = 0;
-  for (const spec of dialpadCallsSince(since, now)) {
+  for (const spec of dialpadCallsSince(since, now, DEMO_PACK)) {
     if (commsTables(store).calls.get(dialpadCallId(ids, spec.key))) continue;
     insertCall(
       store,
@@ -143,7 +144,9 @@ export function importLiveDialpadCall(
 ): CallRow | undefined {
   const sync = dialpadSync(store);
   if (sync.state !== 'connected') return undefined;
-  const live = DIALPAD_CALLS.filter((spec) => spec.direction === 'inbound');
+  const live = dialpadCalls(DEMO_PACK).filter(
+    (spec) => spec.direction === 'inbound' && !spec.unlisted
+  );
   const count = commsTables(store).calls.list(
     (call) => call.provider === 'dialpad'
   ).length;

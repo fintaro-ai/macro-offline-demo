@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ACTIONS } from '@core/component/LexicalMarkdown/plugins/actions/actions';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import type { HotkeyToken } from '@core/hotkey/tokens';
@@ -31,55 +32,71 @@ const INLINE_FORMATS: InlineFormatDef[] = [
   {
     token: TOKENS.md.bold,
     format: 'bold',
-    description: 'Bold',
+    get description() {
+      return t('docEditor.bold');
+    },
     icon: TextBold,
     hotkey: 'cmd+b',
   },
   {
     token: TOKENS.md.italic,
     format: 'italic',
-    description: 'Italic',
+    get description() {
+      return t('docEditor.italic');
+    },
     icon: TextItalic,
     hotkey: 'cmd+i',
   },
   {
     token: TOKENS.md.underline,
     format: 'underline',
-    description: 'Underline',
+    get description() {
+      return t('docEditor.underline');
+    },
     icon: TextUnderline,
     hotkey: 'cmd+u',
   },
   {
     token: TOKENS.md.strikethrough,
     format: 'strikethrough',
-    description: 'Strikethrough',
+    get description() {
+      return t('docEditor.strikethrough');
+    },
     icon: TextStrikethrough,
     hotkey: 'shift+cmd+x',
   },
   {
     token: TOKENS.md.highlight,
     format: 'highlight',
-    description: 'Highlight',
+    get description() {
+      return t('docEditor.highlight');
+    },
     icon: TextHighlight,
     hotkey: 'shift+cmd+h',
   },
   {
     token: TOKENS.md.inlineCode,
     format: 'code',
-    description: 'Inline code',
+    get description() {
+      return t('docEditor.inlineCode');
+    },
     icon: TextCode,
     hotkey: 'cmd+e',
   },
   {
     token: TOKENS.md.superscript,
     format: 'superscript',
-    description: 'Superscript',
+    get description() {
+      return t('docEditor.superscript');
+    },
     icon: TextSuper,
   },
   {
     token: TOKENS.md.subscript,
     format: 'subscript',
-    description: 'Subscript',
+    get description() {
+      return t('docEditor.subscript');
+    },
     icon: TextSub,
   },
 ];
@@ -118,7 +135,7 @@ function registerLexicalStateDebuggerHotkey(
     scopeId,
     runWithInputFocused: true,
     hotkeyToken: TOKENS.md.toggleStateDebugger,
-    description: 'Toggle lexical state debugger',
+    description: () => t('docEditor.debugger'),
     icon: BugIcon,
     hide: () => options.canUseStateDebugger?.() === false,
     condition: () => options.canUseStateDebugger?.() !== false,
@@ -180,7 +197,7 @@ export function registerMarkdownCommands(
     registerHotkey({
       ...shared,
       hotkeyToken: token,
-      description: action.name,
+      description: () => action.name,
       icon: action.icon,
       keyDownHandler: () => {
         const editor = getEditor();

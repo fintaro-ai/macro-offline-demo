@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { JSX } from 'solid-js';
 import { Button } from './Button';
 import { InlineCheckbox } from './Checkbox';
@@ -8,6 +9,7 @@ export function MultiSelectItemContent(props: {
   label: string;
   disabled?: boolean;
   onOnly: () => void;
+  /** Which action the button takes; its text is translated here. */
   onlyLabel?: 'Only' | 'All';
   children: JSX.Element;
 }) {
@@ -28,8 +30,8 @@ export function MultiSelectItemContent(props: {
         disabled={props.disabled}
         aria-label={
           props.onlyLabel === 'All'
-            ? 'Select all'
-            : `Select only ${props.label}`
+            ? t('channelSections.sectionConflictSelectAll')
+            : t('viewMenus.selectOnly', { name: props.label })
         }
         class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 pointer-events-none not-touch:group-hover:opacity-100 not-touch:group-hover:pointer-events-auto group-data-highlighted:opacity-100 group-data-highlighted:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto touch:opacity-100 touch:pointer-events-auto"
         onPointerDown={(event) => {
@@ -44,7 +46,7 @@ export function MultiSelectItemContent(props: {
           props.onOnly();
         }}
       >
-        {props.onlyLabel ?? 'Only'}
+        {props.onlyLabel === 'All' ? t('viewMenus.all') : t('viewMenus.only')}
       </Button>
     </>
   );

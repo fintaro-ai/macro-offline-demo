@@ -1,3 +1,4 @@
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import type { BillingInterval } from '@service-auth/generated/schemas/billingInterval';
 
 /** API tier identifiers remain stable; `premium` is displayed as Pro. */
@@ -53,16 +54,20 @@ export function isUpgrade(from: PlanTier, to: PlanTier): boolean {
  */
 export type IncludedAiCentsByTier = Partial<Record<PlanTier, number>>;
 
-/** "$20" for whole dollars, "$12.50" otherwise; undefined while unknown. */
+/** "$20" for whole dollars, "$12.50" otherwise, in the interface language. */
+export function formatDollars(dollars: number): string {
+  const digits = Number.isInteger(dollars) ? 0 : 2;
+  return t('settingsBilling.dollars', {
+    amount: dollars.toLocaleString(formatLocale(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
+  });
+}
+
+/** {@link formatDollars} for a price in cents; undefined while unknown. */
 export function formatPlanPrice(cents: number | undefined): string | undefined {
-  if (cents === undefined) return undefined;
-  const dollars = cents / 100;
-  return Number.isInteger(dollars)
-    ? `$${dollars.toLocaleString()}`
-    : `$${dollars.toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
+  return cents === undefined ? undefined : formatDollars(cents / 100);
 }
 /** Tiers that correspond to real Stripe products. Excludes 'free'. */
 export type PaidPlanTier = Exclude<PlanTier, 'free'>;
@@ -138,7 +143,11 @@ interface PlanFeature {
   aiUsageBilling?: boolean;
 }
 
-/** Product copy for included usage, relative to Pro rather than dollar allowances. */
+/**
+ * Product copy for included usage, relative to Pro rather than dollar
+ * allowances. English, for the comparison tables of onboarding and the invite
+ * offer, which are not translated; elsewhere use {@link planUsageLabel}.
+ */
 export const PLAN_USAGE_LABELS: Record<PlanTier, string> = {
   free: 'Limited usage',
   premium: 'Standard usage',
@@ -146,46 +155,78 @@ export const PLAN_USAGE_LABELS: Record<PlanTier, string> = {
   max: '10× usage',
 };
 
+const PLAN_USAGE_KEYS = {
+  free: 'settingsBilling.usageFree',
+  premium: 'settingsBilling.usagePremium',
+  business: 'settingsBilling.usageBusiness',
+  max: 'settingsBilling.usageMax',
+} as const satisfies Record<PlanTier, TranslationKey>;
+
+/** {@link PLAN_USAGE_LABELS} in the interface language. */
+export function planUsageLabel(tier: PlanTier): string {
+  return t(PLAN_USAGE_KEYS[tier]);
+}
+
 /** Routines each plan keeps active at once; mirrors `RoutineLimit::for_plan` in `crates/scheduled_action`. */
-export const PLAN_ACTIVE_ROUTINES: Record<PlanTier, string> = {
-  free: '10',
-  premium: '1,000',
-  business: '3,000',
-  max: '10,000',
+const ACTIVE_ROUTINE_LIMITS: Record<PlanTier, number> = {
+  free: 10,
+  premium: 1_000,
+  business: 3_000,
+  max: 10_000,
 };
+
+/** The active routine limits as English copy, for the comparison tables. */
+export const PLAN_ACTIVE_ROUTINES: Record<PlanTier, string> = {
+  free: ACTIVE_ROUTINE_LIMITS.free.toLocaleString('en-US'),
+  premium: ACTIVE_ROUTINE_LIMITS.premium.toLocaleString('en-US'),
+  business: ACTIVE_ROUTINE_LIMITS.business.toLocaleString('en-US'),
+  max: ACTIVE_ROUTINE_LIMITS.max.toLocaleString('en-US'),
+};
+
+function activeRoutines(tier: PlanTier): string {
+  return t('settingsBilling.benefitRoutines', {
+    count: ACTIVE_ROUTINE_LIMITS[tier],
+  });
+}
 
 const PLAN_BENEFITS: Record<PlanTier, (usage: string | undefined) => string[]> =
   {
     free: (usage) => [
-      'Access to Haiku',
+      t('settingsBilling.benefitHaiku'),
       ...(usage ? [usage] : []),
-      'MCP access',
-      `${PLAN_ACTIVE_ROUTINES.free} active routines`,
-      '2 connected email accounts',
-      '5 GB storage',
+      t('settingsBilling.benefitMcp'),
+      activeRoutines('free'),
+      t('settingsBilling.benefitEmailAccounts', { count: 2 }),
+      t('settingsBilling.benefitStorage', { size: '5 GB' }),
     ],
     premium: (usage) => [
-      'All agents',
-      'All models',
+      t('settingsBilling.benefitAllAgents'),
+      t('settingsBilling.benefitAllModels'),
       ...(usage ? [usage] : []),
-      'No email watermark',
-      `${PLAN_ACTIVE_ROUTINES.premium} active routines`,
-      'Unlimited connected email accounts',
-      '100 GB storage',
+      t('settingsBilling.benefitNoWatermark'),
+      activeRoutines('premium'),
+      t('settingsBilling.benefitUnlimitedEmailAccounts'),
+      t('settingsBilling.benefitStorage', { size: '100 GB' }),
     ],
     business: () => [
-      'Everything in Pro',
-      '3x more AI usage than Pro',
-      `${PLAN_ACTIVE_ROUTINES.business} active routines`,
-      'SSO/SAML, signed DPA, security and IT reviews',
-      'Annual contracts and invoicing',
-      'White-glove onboarding and priority support',
+      t('settingsBilling.benefitEverythingIn', { plan: PREMIUM_PLAN.name }),
+      t('settingsBilling.benefitMoreUsage', {
+        times: 3,
+        plan: PREMIUM_PLAN.name,
+      }),
+      activeRoutines('business'),
+      t('settingsBilling.benefitSecurity'),
+      t('settingsBilling.benefitContracts'),
+      t('settingsBilling.benefitSupport'),
     ],
     max: () => [
-      'Everything in Business',
-      '10x more AI usage than Pro',
-      `${PLAN_ACTIVE_ROUTINES.max} active routines`,
-      '1 TB storage',
+      t('settingsBilling.benefitEverythingIn', { plan: BUSINESS_PLAN.name }),
+      t('settingsBilling.benefitMoreUsage', {
+        times: 10,
+        plan: PREMIUM_PLAN.name,
+      }),
+      activeRoutines('max'),
+      t('settingsBilling.benefitStorage', { size: '1 TB' }),
     ],
   };
 
@@ -194,9 +235,7 @@ export function planBenefits(
   tier: PlanTier,
   aiUsageBilling: boolean
 ): string[] {
-  return PLAN_BENEFITS[tier](
-    aiUsageBilling ? PLAN_USAGE_LABELS[tier] : undefined
-  );
+  return PLAN_BENEFITS[tier](aiUsageBilling ? planUsageLabel(tier) : undefined);
 }
 
 const PLAN_FEATURE_ROWS: PlanFeature[] = [

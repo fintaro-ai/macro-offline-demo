@@ -83,7 +83,7 @@ export function EmailComposeToolbar(props: {
             <Button
               variant="ghost"
               onClick={ctx.onDelete}
-              tooltip="Delete draft"
+              tooltip={t('emailCompose.deleteDraft')}
               size="icon-md"
               disabled={ctx.deleteDisabled?.() ?? ctx.disabled()}
             >
@@ -99,7 +99,7 @@ export function EmailComposeToolbar(props: {
                   onSelect: ctx.onAddAttachments,
                 }))
               }
-              tooltip="Attach"
+              tooltip={t('emailCompose.attach')}
               size="icon-md"
               disabled={ctx.disabled()}
             >
@@ -118,8 +118,8 @@ export function EmailComposeToolbar(props: {
                     constrainedMediaDimensions: { width: 542, height: 542 },
                   })
               }
-              aria-label="Insert image"
-              tooltip="Insert image"
+              aria-label={t('emailCompose.insertImage')}
+              tooltip={t('emailCompose.insertImage')}
               size="icon-md"
               disabled={ctx.disabled()}
             >
@@ -128,8 +128,8 @@ export function EmailComposeToolbar(props: {
           </Show>
           <Button
             variant="ghost"
-            tooltip="Format"
-            aria-label="Format"
+            tooltip={t('emailCompose.format')}
+            aria-label={t('emailCompose.format')}
             size="icon-md"
             disabled={ctx.disabled()}
             onClick={() => setShowFormatRibbon(!showFormatRibbon())}

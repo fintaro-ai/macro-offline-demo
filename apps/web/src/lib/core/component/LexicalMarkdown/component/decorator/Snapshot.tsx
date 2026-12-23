@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useMaybeBlockId } from '@core/block';
 import { PopupPreview } from '@core/component/DocumentPreview';
 import {
@@ -50,7 +51,9 @@ function Spinner() {
 }
 
 function Loading() {
-  return <MentionContainer icon={<Spinner />} text="Loading" />;
+  return (
+    <MentionContainer icon={<Spinner />} text={t('coreUi.loadingShort')} />
+  );
 }
 
 export function Snapshot(props: SnapshotDecoratorProps) {
@@ -135,17 +138,21 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
               size="fill"
             />
           }
-          text={props.documentName || 'Untitled'}
+          text={props.documentName || t('coreUi.untitled')}
         />
       );
     }
 
     if (i.access === 'no_access') {
-      return <MentionContainer icon={<EyeSlashDuo />} text="No Access" />;
+      return (
+        <MentionContainer icon={<EyeSlashDuo />} text={t('coreUi.noAccess')} />
+      );
     }
 
     if (i.access === 'does_not_exist') {
-      return <MentionContainer icon={<TrashSimple />} text="Deleted" />;
+      return (
+        <MentionContainer icon={<TrashSimple />} text={t('coreUi.deleted')} />
+      );
     }
 
     return (
@@ -156,7 +163,7 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
             size="fill"
           />
         }
-        text={props.documentName || 'Untitled'}
+        text={props.documentName || t('coreUi.untitled')}
       />
     );
   };
@@ -177,7 +184,7 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
           >
             {renderContent()}
           </span>
-          <MentionTooltip show={isSelectedAsNode()} text="Open" />
+          <MentionTooltip show={isSelectedAsNode()} text={t('coreUi.open')} />
         </span>
       }
       content={

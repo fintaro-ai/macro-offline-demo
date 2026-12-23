@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type { ItemType } from '@service-storage/client';
 import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
 import type { LinkShare } from '@service-storage/generated/schemas/linkShare';
@@ -35,22 +36,22 @@ export function isTeamShareSupportedForItem(itemType: ShareItemType): boolean {
  */
 export function getShareItemNoun(itemType: ShareItemType): string {
   return match(itemType)
-    .with('email', () => 'email thread')
-    .with('agent_session', () => 'agent session')
-    .with('project', () => 'folder')
-    .with('initiative', () => 'project')
-    .with('crm_pipeline', () => 'pipeline')
-    .with('crm_company', () => 'company')
-    .with('crm_contact', () => 'contact')
-    .with('calendar_event', () => 'event')
-    .with('channel_message', () => 'message')
-    .with('channel_thread', () => 'thread')
-    .with('foreign', () => 'item')
-    .with('harness', () => 'machine')
+    .with('email', () => t('itemNouns.email'))
+    .with('agent_session', () => t('itemNouns.session'))
+    .with('project', () => t('itemNouns.folder'))
+    .with('initiative', () => t('itemNouns.project'))
+    .with('crm_pipeline', () => t('itemNouns.pipeline'))
+    .with('crm_company', () => t('itemNouns.company'))
+    .with('crm_contact', () => t('itemNouns.contact'))
+    .with('calendar_event', () => t('itemNouns.event'))
+    .with('channel_message', () => t('itemNouns.message'))
+    .with('channel_thread', () => t('itemNouns.thread'))
+    .with('foreign', () => t('itemNouns.item'))
+    .with('harness', () => t('itemNouns.machine'))
     .with('team', () => {
       throw new Error('teams do not support entity link sharing');
     })
-    .with('external_chat', () => 'chat')
+    .with('external_chat', () => t('itemNouns.chat'))
     .with(
       'document',
       'chat',
@@ -59,7 +60,7 @@ export function getShareItemNoun(itemType: ShareItemType): string {
       'database',
       'form',
       'routine',
-      (noun) => noun
+      (noun) => t(`itemNouns.${noun}`)
     )
     .exhaustive();
 }
@@ -95,49 +96,72 @@ export type ShareStatus = {
 
 const LINK_SHARE_SCOPE_COPY: Record<LinkShareScope, LinkShareScopeCopy> = {
   NONE: {
-    label: 'Only people with access',
-    title: 'Only people with access',
-    description: 'The link only works for people who already have access.',
+    get label() {
+      return t('coreUi.shareNoneTitle');
+    },
+    get title() {
+      return t('coreUi.shareNoneTitle');
+    },
+    get description() {
+      return t('coreUi.shareNoneHint');
+    },
   },
   PUBLIC: {
-    label: 'Anyone with the link',
-    title: 'Anyone with the link',
-    description: 'Anyone with the link can access this item.',
+    get label() {
+      return t('coreUi.shareLinkTitle');
+    },
+    get title() {
+      return t('coreUi.shareLinkTitle');
+    },
+    get description() {
+      return t('coreUi.shareLinkHint');
+    },
   },
   TEAM: {
-    label: 'Team members with the link',
-    title: 'Team members with the link',
-    description:
-      "Members of the owner's team can open this link. Others need to be added separately.",
+    get label() {
+      return t('coreUi.shareTeamTitle');
+    },
+    get title() {
+      return t('coreUi.shareTeamTitle');
+    },
+    get description() {
+      return t('coreUi.shareTeamHint');
+    },
   },
 };
 
-const TEAM_SHARE_COPY: Record<TeamShareScope, string> = {
-  NONE: 'No team access',
-  view: 'Can view',
-  comment: 'Can comment',
-  edit: 'Can edit',
-};
+const TEAM_SHARE_COPY = {
+  NONE: 'coreUi.noTeamAccess',
+  view: 'coreUi.canView',
+  comment: 'coreUi.canComment',
+  edit: 'coreUi.canEdit',
+} as const satisfies Record<TeamShareScope, TranslationKey>;
 
 export const LINK_SHARE_SCOPE_OPTIONS = (
   ['NONE', 'PUBLIC', 'TEAM'] as const
 ).map((scope) => ({
   value: scope,
-  label: LINK_SHARE_SCOPE_COPY[scope].label,
+  get label() {
+    return LINK_SHARE_SCOPE_COPY[scope].label;
+  },
 }));
 
 export const TEAM_SHARE_SCOPE_OPTIONS = (
   ['NONE', 'view', 'comment', 'edit'] as const
 ).map((scope) => ({
   value: scope,
-  label: TEAM_SHARE_COPY[scope],
+  get label() {
+    return t(TEAM_SHARE_COPY[scope]);
+  },
 }));
 
 export const CALL_TEAM_SHARE_SCOPE_OPTIONS = (
   ['NONE', 'view'] as const satisfies readonly CallTeamShareScope[]
 ).map((scope) => ({
   value: scope,
-  label: TEAM_SHARE_COPY[scope],
+  get label() {
+    return t(TEAM_SHARE_COPY[scope]);
+  },
 }));
 
 export function teamShareScopeOptionsForItem(itemType: ShareItemType) {
@@ -209,7 +233,7 @@ export function buildTeamSharePayload(scope: TeamShareScope): TeamSharePayload {
 }
 
 export function getTeamShareScopeCopy(scope: TeamShareScope): string {
-  return TEAM_SHARE_COPY[scope];
+  return t(TEAM_SHARE_COPY[scope]);
 }
 
 export function getShareStatus(
@@ -232,18 +256,18 @@ export function getShareStatus(
   }
 
   if (getTeamShareScope(teamShareAccessLevel) !== 'NONE') {
-    return { label: 'Team', tooltip: "Shared directly with the owner's team." };
+    return { label: 'Team', tooltip: t('coreUi.sharedWithTeam') };
   }
 
   if (hasExplicitShares) {
     return {
       label: 'Shared',
-      tooltip: 'Shared with specific people or channels.',
+      tooltip: t('coreUi.sharedWithSome'),
     };
   }
 
   return {
     label: 'Just me',
-    tooltip: 'Only you can access this item.',
+    tooltip: t('coreUi.sharedWithNobody'),
   };
 }
