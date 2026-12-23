@@ -1,0 +1,55 @@
+import re,os,glob,shutil,collections,subprocess,sys
+R='./pages/';O='out/';D=sys.argv[1] if len(sys.argv)>1 else 'macro'
+shutil.rmtree(D,ignore_errors=True);os.makedirs(D)
+ref=set();pat=re.compile(r'[`"\'(](?:\./|\.\./)?((?:assets/|sounds/|local/|demo-live/|demo-gallery/)?[\w.@~-]+\.(?:css|wasm|woff2|woff|ttf|png|jpg|jpeg|svg|webp|gif|json|js|mjs|mp3|wav|ogg|pdf|docx|xlsx|pptx|html|bin|txt))(?:\?[^`"\')]*)?[`"\')]')
+for f in glob.glob(O+'*.js'):
+    shutil.copy(f,D+'/')
+    for m in pat.findall(open(f,encoding='utf8').read()): ref.add(m)
+html=open(R+'index.html').read()
+for m in re.findall(r'(?:href|src)="\./([^"]+)"',html): ref.add(m)
+todo=set();
+for m in ref:
+    for c in (m,'assets/'+m):
+        if os.path.isfile(R+c) and not (c.endswith('.js') and not re.search(r'worker|natural_time',c)): todo.add(c)
+for c in list(todo):
+    if re.search(r'worker|\.js$',c):
+        t=open(R+c,encoding='utf8',errors='ignore').read()
+        for m in pat.findall(t):
+            for k in (m,'assets/'+m,os.path.normpath(os.path.join(os.path.dirname(c),m))):
+                if os.path.isfile(R+k) and (k.startswith('assets/') or 'worker' in k): todo.add(k)
+# CSS zieht Schriften und Bilder nach
+for c in list(todo):
+    if c.endswith('.css'):
+        for m in re.findall(r'url\(["\']?(?!data:)([^)"\'?#]+)',open(R+c,encoding='utf8').read()):
+            p=os.path.normpath(os.path.join(os.path.dirname(c),m))
+            if os.path.isfile(R+p): todo.add(p)
+by=collections.defaultdict(lambda:[0,0]);big=[]
+SKIP=re.compile(r'-poster-|demo-live|\.(?:woff|ttf)$|^assets/(?!.*(?:inter-latin|roboto-slab-variable|roboto-mono-latin-wght-normal|jetbrains-mono-latin|KaTeX)).*\.woff2$|\.mp4$|cache_wasm|fig_engine|pptx_engine|psd_engine|cache\.engine|cache\.coordinator|demo-gallery|mlc|onnx')
+for c in sorted(todo):
+    s=os.path.getsize(R+c)
+    if SKIP.search(c): big.append(('weg',c,s//1024));continue
+    e=os.path.splitext(c)[1];by[e][0]+=1;by[e][1]+=s
+    if s>400000: big.append((c,s//1024))
+    os.makedirs(os.path.dirname(D+'/'+c) or D,exist_ok=True);shutil.copy(R+c,D+'/'+c)
+print({k:(v[0],round(v[1]/1e6,2)) for k,v in by.items()});print([b for b in big if b[0]!='weg'])
+
+# eigene Startseite: ohne Vorschau-Angaben und Live-Steuerung, mit KIRA-Logo und Brücke
+h=html
+h=re.sub(r'\s*<meta (?:property="og:|name="twitter:)[^>]*>','',h)
+h=re.sub(r'\s*<link rel="modulepreload"[^>]*>','',h)
+h=re.sub(r'\s*<script data-demo-live[^>]*></script>','',h)
+h=re.sub(r'\s*<link rel="manifest"[^>]*>','',h)
+h=re.sub(r'content="default-src[^"]*"','content="default-src \'self\' data: blob:; script-src \'self\' data: blob: \'unsafe-inline\' \'wasm-unsafe-eval\'; style-src \'self\' data: blob: \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data: blob:; media-src \'self\' data: blob:; connect-src \'self\' data: blob:; worker-src \'self\' data: blob:; frame-src \'self\' data: blob: about:; object-src \'none\'; base-uri \'self\'; form-action \'self\'"',h)
+pre=sorted(os.path.basename(f) for f in glob.glob(O+'start-*.js')+glob.glob(O+'rolldown-runtime*'))
+h=h.replace('<script type="module" crossorigin src="./app-BVaicG8Q.js"></script>','<!-- Macro-Webclient (AGPL v3) aus https://github.com/fintaro-ai/macro-offline-demo, unver\u00e4ndert bis auf Paketierung, KIRA-Logo und Br\u00fccke zum Spiel -->\n    <script src="./kira/bruecke.js" data-hilft></script>\n    <script type="module" crossorigin src="./app.js"></script>\n'+'\n'.join(f'    <link rel="modulepreload" crossorigin href="./{p}">' for p in pre))
+h=h.replace('</head>','  <link rel="stylesheet" href="./kira/logo.css">\n  </head>',1) # nur das Logo, Macro bleibt sonst unverändert
+h=h.replace('<html lang="en">','<html lang="de">')
+open(D+'/index.html','w').write(h)
+os.makedirs(D+'/kira',exist_ok=True)
+import json
+kit=json.loads(subprocess.run(['git','-C','./macro-offline-demo','show','HEAD:apps/web/src/demo/studio/presets/kira.json'],capture_output=True).stdout)
+for n,k in [('wordmark','wordmark'),('wordmark-dunkel','inverted'),('icon','favicon')]: open(D+'/kira/'+n+'.svg','w').write(kit['logos'][k]['svg'])
+shutil.copy('logo.css',D+'/kira/logo.css')
+shutil.copy('./macro-offline-demo/LICENSE.txt',D+'/kira/LIZENZ-AGPL.txt')
+shutil.copy('./game/js/engine/bruecke.js',D+'/kira/bruecke.js')
+print(sum(len(f) for _,_,f in os.walk(D)),'Dateien')

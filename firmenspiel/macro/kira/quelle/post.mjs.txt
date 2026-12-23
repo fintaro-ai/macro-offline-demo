@@ -1,0 +1,14 @@
+// Löst die winzigen Durchreich-Dateien auf: import("./klein.js") zeigt danach direkt auf das große Paket.
+import fs from 'fs';const D=process.argv[2]||'./out';const files=fs.readdirSync(D).filter(f=>f.endsWith('.js'));
+const T=Object.fromEntries(files.map(f=>[f,fs.readFileSync(D+'/'+f,'utf8')])),fac={};
+for(const f of files){if(f==='app.js'||T[f].length>20000)continue;let t=T[f];const imp=[];t=t.replace(/import\s*(?:\{([^}]*)\}\s*from\s*)?"\.\/([^"]+)";/g,(_,n,s)=>{imp.push([s,(n||'').split(',').filter(Boolean).map(x=>x.trim().split(/\s+as\s+/))]);return''});
+ let exp=[];t=t.replace(/export\s*\{([^}]*)\};?/g,(_,n)=>{exp.push(...n.split(',').filter(Boolean).map(x=>x.trim().split(/\s+as\s+/)));return''});
+ if(!/^\s*(?:(?:await )?init_[\w$]+\(\);?\s*)*$/.test(t))continue;const inits=[...t.matchAll(/(init_[\w$]+)\(\)/g)].map(m=>m[1]);
+ const loc={};imp.forEach(([s,n],i)=>n.forEach(([a,b])=>loc[b||a]=[i,a]));if(!inits.every(x=>loc[x])||!exp.every(([a])=>loc[a]))continue;
+ fac[f]={aw:/await /.test(t),imp:imp.map(x=>x[0]),inits:inits.map(x=>loc[x]),exp:exp.map(([a,b])=>[b||a,loc[a]])}}
+const g=([i,a],one)=>one?`m.${a}`:`m[${i}].${a}`;
+const code=f=>{const x=fac[f],one=x.imp.length===1;const ld=one?`import("./${x.imp[0]}")`:`Promise.all([${x.imp.map(s=>`import("./${s}")`).join(',')}])`;return `${ld}.then(${x.aw?'async ':''}m=>(${[...x.inits.map(p=>(x.aw?'await ':'')+g(p,one)+'()'),`{${x.exp.map(([n,p])=>`get ${n}(){return ${g(p,one)}}`).join(',')}}`].join(',')}))`};
+let rep=0,stat=new Set();for(const f of files){if(fac[f])continue;T[f]=T[f].replace(/import\(["`']\.\/([^"`']+)["`']\)/g,(m,s)=>fac[s]?(rep++,'('+code(s)+')'):m);for(const m of T[f].matchAll(/from"\.\/([^"]+)"|import"\.\/([^"]+)"/g))stat.add(m[1]||m[2])}
+let del=0;for(const f of files){if(fac[f]&&!stat.has(f)){fs.unlinkSync(D+'/'+f);del++}else fs.writeFileSync(D+'/'+f,T[f])}
+const left=fs.readdirSync(D).filter(f=>f.endsWith('.js'));console.log('ersetzt',rep,'gelöscht',del,'bleibt',left.length,(left.reduce((a,f)=>a+fs.statSync(D+'/'+f).size,0)/1e6).toFixed(1)+' MB');
+console.log(left.filter(f=>fs.statSync(D+'/'+f).size<3000).slice(0,8).map(f=>f+': '+T[f].slice(0,260)).join('\n'));

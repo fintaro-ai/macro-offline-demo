@@ -1,0 +1,12 @@
+Macro-Webclient mit erfundenen Beispieldaten
+Quelle: https://github.com/fintaro-ai/macro-offline-demo
+Lizenz: GNU Affero General Public License, Version 3 (LICENSE.txt in diesem Ordner)
+
+Veraendert am 22. Dezember 2026 fuer dieses Spiel:
+- Pakete zusammengefasst, nicht benoetigte Schriften, Videos und Module weggelassen (quelle/pack.mjs, quelle/post.mjs, quelle/assemble.py)
+- Logo ausgetauscht (kira/logo.css, kira/*.svg)
+- Vornamen der Beispielpersonen durch erfundene ersetzt, zwei Beispieladressen auf .example gestellt
+- Verbindung zum Spiel ergaenzt (kira/bruecke.js, kira/spiel.js)
+- Eigener Speicher nur im Arbeitsspeicher, damit das Zuruecksetzen keine anderen Seiten derselben Adresse trifft (kira/idb-ersatz.js, aus fake-indexeddb, Apache-2.0)
+- Schluessel fuer die GIF-Suche entfernt, Abmeldung fuehrt zurueck zum Anfang (quelle/client.py)
+- Marke in der Oberflaeche auf KIRA umgestellt: Texte in Deutsch, Englisch und Chinesisch, Name der KI-Figur, Auswahllisten, Linkvorlagen und Name der CSV-Datei (quelle/kira.py)

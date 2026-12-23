@@ -1,0 +1,31 @@
+// Fasst den gebauten Macro-Client (gh-pages der Offline-Demo, AGPL v3) zu wenigen Dateien zusammen. Quelle bleibt unverändert.
+import { rolldown } from 'rolldown';import fs from 'fs';import path from 'path';
+const R='./pages/',OUT=process.argv[2]||'./out';
+const routes=JSON.parse(fs.readFileSync('../live/routes-x.json')),NAMES=JSON.parse(fs.readFileSync('namen.json'));
+// Was das Spiel nicht braucht: Bausteinkatalog, Tests, lokale Modelle, fremde Markenkits, Werbe- und Vorführteile, andere Sprachen
+const drop=[/\.docs-/,/\.test-/,/^web-llm-/,/^UiGallery-/,/^(auenfeld|brueckwerk|donautal|feldkirch|fichtenried|fintaro|fintaro-finance|fintaro-website|fintaro-workspace|grauwald|hangweg|hofmann|kaltenbach|kira|kira-bento|kira-editorial|kira-sculptural|macro-website|mirensee|servas|steinbauer)-[\w-]{8}\.js$/,/^(es|pl|nb|pt-PT|pt-BR|pt|ru|fr|it|nl|sv|da|fi|cs|tr|uk|ja|ko|zh|zh-CN|zh-TW|hu|ro|hr|sk|sl|bg|el|ar|he|hi|id|vi|th)-[\w-]{8}\.js$/];
+const isDrop=f=>drop.some(r=>r.test(path.basename(f)))&&!/^(it|fr)-Cg/.test(path.basename(f));
+const label={};
+for(const [k,l] of Object.entries(routes))for(const f of l)if(f.endsWith('.js')&&!label[f]&&!isDrop(f))label[f]=k==='boot'?'start':'seite-'+k.slice(1);
+const st=/(?:from|import)\s*"(\.{1,2}\/[^"]+)"/g,dy=/import\(\s*[`"'](\.{1,2}\/[^`"']+)[`"']\s*\)/g;
+const src=f=>{try{return fs.readFileSync(R+f,'utf8')}catch{return''}};
+const seen=new Set(),rest=[];{const s=['app-BVaicG8Q.js'];while(s.length){const f=s.pop();if(seen.has(f)||isDrop(f))continue;seen.add(f);const t=src(f);if(!t)continue;if(!label[f])rest.push([f,t.length]);const d=path.dirname(f),q=[];for(const r of [st,dy])for(const m of t.matchAll(r))q.push(path.normalize(path.join(d,m[1])));s.push(...q.reverse())}}
+let b=0,sum=0;for(const [f,l] of rest){if(sum>700000){b++;sum=0}label[f]='teil-'+b;sum+=l}
+// Zweite Demo-Welt mit echten Vornamen: jeden Namen durch einen erfundenen ersetzen
+const ERS=['Alma','Bodo','Carla','Dietmar','Elke','Falk','Gitta','Hagen','Insa','Jost','Karla','Lutz','Meike','Norbert','Oda','Piet','Rieke','Sven','Tilda','Uwe','Vera','Wim'];
+const map=new Map();NAMES.forEach((w,i)=>{const n=ERS[i%ERS.length]+(i>=ERS.length?'a':'');map.set(w,w===w.toLowerCase()?n.toLowerCase():n)});
+const nre=new RegExp('(?<![A-Za-zÀ-ž])('+NAMES.slice().sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.]/g,'\\.')).join('|')+')(?![A-Za-zà-ž])','g');
+const rel=id=>path.relative(R,id);const dropped=new Set();let named=0;
+const bundle=await rolldown({input:{app:R+'app-BVaicG8Q.js'},treeshake:false,shimMissingExports:true,logLevel:'silent',
+ plugins:[{name:'macro',
+  resolveId(id,imp){if(!imp||!/^\.{1,2}\//.test(id))return null;const f=path.normalize(path.join(path.dirname(imp),id));if(isDrop(f)||!fs.existsSync(f)){dropped.add(path.basename(f));return'\0leer:'+path.basename(f)}return null},
+  load(id){if(id.startsWith('\0leer:'))return'export default {};'},
+  transform(c,id){let ch=false;if(c.includes('__vite__mapDeps=')){c=c.replace(/m\.f=\[([^\]]*)\]/,(_,l)=>'m.f=['+l.split(',').map(s=>/\.js"$/.test(s.trim())?'"./app.js"':s).join(',')+']');ch=true}
+   if(/^(startup-app-1-|calendar-contacts-crm-|tasks-projects-databases-|channels-calls-notifications-|dashboard-scenes-|route-view-CwQl)/.test(path.basename(id))){c=c.replace(nre,w=>{named++;return map.get(w)});ch=true}
+   return ch?{code:c,map:null}:null}
+ }]});
+fs.rmSync(OUT,{recursive:true,force:true});
+const r=await bundle.write({dir:OUT,format:'esm',minify:{compress:false,mangle:false,codegen:{removeWhitespace:true}},comments:{legal:true},entryFileNames:'app.js',chunkFileNames:'[name]-[hash].js',strictExecutionOrder:true,
+ codeSplitting:{includeDependenciesRecursively:false,groups:[{name:id=>id.startsWith('\0')?'start':label[rel(id)]||null,maxSize:1800000}]}});
+const js=r.output.filter(o=>o.type==='chunk');console.log(js.length,'Teile',(js.reduce((a,o)=>a+o.code.length,0)/1e6).toFixed(1),'MB; weggelassen',dropped.size,'Namen ersetzt',named);
+fs.writeFileSync('chunks.json',JSON.stringify(js.map(o=>[o.fileName,o.code.length,o.imports.length,o.dynamicImports.length])));

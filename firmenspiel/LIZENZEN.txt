@@ -1,0 +1,38 @@
+Lizenzen der mitgelieferten Teile
+
+1. Macro-Client im Ordner macro/ (mit KIRA-Gestaltung)
+   GNU Affero General Public License, Version 3. Voller Text: macro/LICENSE.txt
+   Quelltext: https://github.com/fintaro-ai/macro-offline-demo
+   Geänderte Teile und Datum: macro/kira/AENDERUNGEN.txt, Quelltext der Änderungen: macro/kira/quelle/
+   Der Client enthält weitere freie Bibliotheken. Deren Hinweise stehen im Quelltext-Archiv oben.
+
+2. Three.js (vendor/)
+   MIT License
+   Copyright © 2010-2026 three.js authors
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+3a. Schrift Figtree (css/fonts/figtree-*)
+   Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+   SIL Open Font License 1.1. Voller Text: css/fonts/OFL-Figtree.txt
+
+3. Schrift Inter (css/fonts/inter-*)
+   SIL Open Font License 1.1. Voller Text: css/fonts/OFL-Inter.txt
+
+4. Datenbank im Arbeitsspeicher (macro/kira/idb-ersatz.js)
+   Gebaut aus fake-indexeddb 6.2.9, Copyright Jeremy Scheff, https://github.com/dumbmatter/fakeIndexedDB
+   Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+5. Marken und Zeichen (data/logos.js)
+   Gezeigt werden Zeichen von Diensten, die Macro laut Funktionskatalog anbindet: Gmail, Google Kalender, Outlook, WhatsApp, Slack, Notion, GitHub, Linear, Jira, DATEV.
+   Diese Namen und Zeichen sind Marken ihrer jeweiligen Inhaber. Sie stehen hier nur als Hinweis auf den Dienst, unverändert auf weißem Grund. Es besteht keine Verbindung zu den Inhabern, und sie empfehlen dieses Spiel nicht.
+   Umrisse: simple-icons (https://simpleicons.org), CC0 1.0. Fassung 16.41.0, Outlook und Slack aus Fassung 11.15.0. CC0 gilt für die Zeichnung, nicht für die Marke. Für die Marken gelten weiter die Regeln ihrer Inhaber.
+   Bei Gmail, Google Kalender und Slack sind die Teilflächen nach den Farben der Marke eingefärbt.
+   Die Zeichen für E-Mail, Kalender und Dateiarten (Word, Excel, PowerPoint, PDF, CSV, Grafik) sind eigene Zeichnungen und keine Marken. Word, Excel und PowerPoint sind Marken von Microsoft und benennen hier nur die Dateiart.
+   Die Logos der Kunden und Partner sind eigene Zeichnungen für erfundene Beispielfirmen. Stadtwerke Feldkirch hat bewusst kein Bildzeichen, nur neutrale Buchstaben, weil es ein Unternehmen mit diesem Namen gibt.
+
+6. Stimmen (stimme/)
+   Künstlich erzeugt. Modell, Lizenz und Bedingungen: stimme/LIZENZ.txt
+
+Alles Übrige (Spiel, Welt, Figuren, Klänge) ist eigener Code dieses Projekts.

@@ -1,0 +1,1 @@
+import{h as init_app_BVaicG8Q}from"./start-DSg88Iw1.js";init_app_BVaicG8Q();
