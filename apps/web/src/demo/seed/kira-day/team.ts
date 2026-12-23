@@ -96,8 +96,8 @@ export const DAY_TASKS: readonly TaskSeed[] = [
   {
     key: 'steinbauer-schulung',
     t: {
-      de: 'Rösterei Steinbauer: Schulung vorbereiten',
-      en: 'Rösterei Steinbauer: prepare the training',
+      de: 'Rösterei Steinbauer: Unterlagen für die Schulung erstellen',
+      en: 'Rösterei Steinbauer: write documents for training',
     },
     s: 'b',
     p: 'm',

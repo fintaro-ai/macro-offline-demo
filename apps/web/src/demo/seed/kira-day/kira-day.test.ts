@@ -156,6 +156,14 @@ describe('the example day', () => {
     expect(kiraDay(ALPENBLICK_PACK)).toBeUndefined();
   });
 
+  it('has no task the app calls a duplicate of another', async () => {
+    const taskId = ids.uuid('tpd:task:steinbauer-start');
+    const response = await handleDemoRequest(
+      new Request(`https://demo.invalid/dss/documents/${taskId}/duplicates`)
+    );
+    expect(await response.json()).toEqual({ duplicates: [] });
+  });
+
   it('replaces a seeded row of the same key instead of doubling it', () => {
     const merged = mergeByKey(
       [
