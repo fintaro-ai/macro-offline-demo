@@ -30,7 +30,7 @@
 /* Solange die Tafel offen ist, gibt es nur ihre Taste, auch neben dem Mikrofon eines Gesprächsblatts */
 body[data-redeoffen] :is(.rk:not(#rede .rk),.say2 .mic:not(.listen),.sh-mic:not(:has(.listen))){visibility:hidden}
 /* Hat das Blatt schon ein eigenes Feld, braucht es im Streifen kein zweites „Schreiben“ */
-body:has(#sheet:not([hidden]) #talk-in) .rd[data-form=streifen][data-ort=oben] .rd-schr{display:none!important}
+body:not(.staged):has(#sheet:not([hidden]) #talk-in) .rd[data-form=streifen][data-ort=oben] .rd-schr{display:none!important}
 
 /* ---------- Die Tafel ---------- */
 .rd{position:fixed;z-index:74;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-height:calc(100dvh - 40px - var(--top));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;padding:18px 18px 0;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-width:1px 0 0;border-radius:30px 30px 0 0;box-shadow:0 -18px 50px -20px light-dark(rgb(20 25 45/.4),#000);font:400 var(--t-text)/1.4 var(--f);text-align:center;scrollbar-width:none}.rd[data-neu]{animation:rdAuf .24s cubic-bezier(.2,.8,.3,1)}

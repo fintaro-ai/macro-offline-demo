@@ -37,6 +37,7 @@
   const R1 = sechs(48, 48, 45), R2 = sechs(48, 48, 37.500), RAND = sechs(48, 48, 42.500);
   // Abzeichen: geschafft in Farbe, sonst blass. Der gelbe Rand füllt sich mit dem Fortschritt, so sieht man ohne Zahl, wie weit es ist
   const marke = (b, da, teil = 0) => { const f = DAT.gruppen.find(g => g.id === b.gruppe)?.farbe || '#4757b8'; return svg(`<path class="r0" d="${R1}"/>${da ? '' : `<path class="r1" d="${RAND}" pathLength="100" stroke-dasharray="${Math.round(teil * 100)} 100"/>`}<path class="r2" d="${R2}" fill="${f}"/><path class="r3" d="M48 11 80 29 48 48 16 29z"/><path class="r4" d="M80 29v38L48 85V48z"/><g class="r5">${DAT.zeichen[b.zeichen]}</g>`, 'sp-bild' + (da ? ' da' : '')); };
+  const haken = cls => svg('<circle cx="48" cy="48" r="44"/><path d="M29 50l13 13 26-29"/>', cls);
   // Zelle, die sich mit Honig füllt
   const zelle = (zeichen, voll) => { const n = 'sph' + ++nr, z = svg(`<defs><clipPath id="${n}"><path d="${R2}"/></clipPath></defs><path class="z0" d="${R1}"/><path class="z1" d="${R2}"/><g clip-path="url(#${n})"><g class="z2"><path d="M-10 20q14-9 29 0t29 0 29 0 29 0V110H-10z"/></g></g><g class="z3">${DAT.zeichen[zeichen]}</g><g class="z4"><circle cx="77" cy="19" r="13"/><path d="M71 19.500l4.300 4.500 7.700-9"/></g>`, 'sp-zelle'); z.toggleAttribute('data-voll', !!voll); return z; };
 
@@ -54,7 +55,8 @@
     melde(x) { for (const f of [...on]) try { f(x); } catch (e) { console.error(e); } },
     // Etwas Nützliches zählen. Namen, die ein Tagesziel erfüllen, stehen in data/spiel.js (ziele[].zaehlt), andere zählen nur mit. Rückgabe: wie oft schon
     zaehl(was, n = 1, haus = '') {
-      if (!P.an || !D || !(n > 0)) return D ? Z(was) : 0; neuerTag(); if (was === 'frage' || was === 'nein' || was === 'budget') P.ruhe(); // Wer gerade entschieden hat, will lesen, was daraus wird D.zahl[was] = Z(was) + n;
+      if (!P.an || !D || !(n > 0)) return D ? Z(was) : 0; neuerTag(); if (was === 'frage' || was === 'nein' || was === 'budget') P.ruhe(); // Wer gerade entschieden hat, will lesen, was daraus wird
+      D.zahl[was] = Z(was) + n;
       const z = DAT.ziele.find(z => z.zaehlt.includes(was)); if (z) { arbeitstag(); if (!D.ziel[z.id]) { D.ziel[z.id] = 1; const alle = DAT.ziele.every(x => D.ziel[x.id]); P.gib(alle ? 10 : 5, z.fertig, { art: 'ziel', id: z.id, ziel: true, still: alle }); if (alle && !D.voll) { D.voll = 1; tagVoll(); } } }
       if (z || was === 'fertig') zellen(haus, was === 'auftrag' ? 0 : 1); sichern(); pruefe(); return D.zahl[was];
     },
@@ -71,8 +73,8 @@
     wabeBild: () => wabenbild(), bild: id => { const b = DAT.abzeichen.find(b => b.id === id); return b ? marke(b, true) : null; },
     // Der nächste sinnvolle Schritt: { art, kopf, text, knopf, tu() }. Auch für Ansichten, die ihn selbst zeigen wollen
     naechster() { const s = schritt(); return { art: s.art, wer: s.wer || '', kopf: s.kopf, text: s.text, knopf: s.ja?.[0] || '', tu: () => s.ja?.[1](), nein: s.nein || null }; },
-    // Kurze Feier, nur für ein Ende: { titel, satz, punkte, bild }. bild: Kennung eines Abzeichens, ein Element oder eine Bildadresse. Höchstens 1,5 Sekunden, jeder Tipp beendet sie. Rückgabe false, wenn alles aus ist
-    feier(o) { if (!P.an || !D) return false; neu(o.titel, o.satz); if (!belegt()) { warten.unshift({ art: 'feier', o }); zeig(); } return true; },
+    // Kurze Feier, nur für ein Ende: { titel, satz, punkte, bild }. bild: Kennung eines Abzeichens, ein Element oder eine Bildadresse. Zweieinhalb Sekunden, jeder Tipp beendet sie. Rückgabe false, wenn alles aus ist
+    feier(o) { if (!P.an || !D) return false; neu(o.titel, o.satz); warten.unshift({ art: 'feier', o, seit: Date.now() }); zeig(); return true; },
     blatt: ziel => blatt(ziel),
   };
 
@@ -100,39 +102,42 @@
   const tagVoll = () => { const r = P.serie(), satz = r.n > 1 && !r.frei ? `${r.n} Arbeitstage in Folge. Der Rest ist Zugabe.` : 'Für heute genug. Der Rest ist Zugabe.'; neu('Alle drei Ziele geschafft', satz, 'heute'); korb({ n: 10, grund: 'Alle drei Ziele geschafft', rang: 8, ziel: true, feier: { titel: 'Drei von drei', satz, tag: true } }); };
 
   // ---------- Meldungen: selten, klein, nie im Weg ----------
-  // Warum so still: Wer gerade eine Frage beantwortet oder ein Ergebnis bekommen hat, will genau das lesen. Solange eine Frage oder ein Ergebnis dasteht, kommt deshalb gar nichts.
-  // Verloren geht dabei nichts: Alles Besondere steht mit den Punkten unter „Neu“ in „Mein Weg“, bis man es dort gesehen hat.
+  // Warum so still: Wer gerade eine Frage beantwortet oder ein Ergebnis bekommen hat, will genau das lesen. Solange eine Frage oder ein Ergebnis dasteht, warten Meldungen, höchstens drei.
+  // Nach neunzig Sekunden ist der Augenblick vorbei, dann wandern sie still in „Mein Weg“. Verloren geht nichts: Alles Besondere steht mit den Punkten unter „Neu“ in „Mein Weg“, bis man es dort gesehen hat.
   let sammel = null, zeigt = null, schluss = null, uhr = 0, letzteFeier = 0, getippt = 0, ruheBis = 0; const warten = [], leser = document.createRange();
   const neu = (t, s = '', a = '') => { if (!D || !P.an) return; D.neu = [...D.neu.filter(x => x.t !== t), { t: sagt(t), s: sagt(s || ''), a }].slice(-12); sichern(); };
   const belegt = () => Date.now() < ruheBis || A.alle().some(l => l.vonDir && (l.phase === 'fragt' || l.phase === 'fertig') || A.kannZurueck(l.wer)) || [...document.querySelectorAll('.fk[data-art]:not([data-art=""]),.tg-karte.folge,.bo-frage')].some(e => e.checkVisibility());
   // Was im selben Augenblick geschieht, wird eine Meldung. Groß gefeiert wird nur ein neuer Rang oder ein Ende: der Tag, die Wabe, ein Auftrag. Abzeichen bleiben klein
-  const korb = x => { if (!sammel) { sammel = []; setTimeout(() => { const l = sammel; sammel = null; if (belegt()) return; const n = l.reduce((s, y) => s + y.n, 0), b = [...l].sort((a, b) => b.rang - a.rang)[0]; b.feier ? warten.unshift({ art: 'feier', o: { ...b.feier, punkte: n } }) : warten.push({ art: 'rand', n, grund: b.grund, bild: b.bild, ziel: l.some(y => y.ziel) }); zeig(); }, 30); } sammel.push(x); };
+  const korb = x => { if (!sammel) { sammel = []; setTimeout(() => {
+    const l = sammel; sammel = null; if (!P.an) return; const n = l.reduce((s, y) => s + y.n, 0), b = [...l].sort((a, b) => b.rang - a.rang)[0], seit = Date.now(); if (b.feier) { warten.unshift({ art: 'feier', o: { ...b.feier, punkte: n }, seit }); return zeig(); }
+    const gleich = warten.find(y => y.art === 'rand' && y.grund === b.grund); if (gleich) gleich.n += n; else warten.push({ art: 'rand', n, grund: b.grund, seit }); zeig(); }, 30); } sammel.push(x); };
+  const still = x => { if (x.art === 'rand') neu(x.grund, x.n ? `${x.n} Punkte dazu` : ''); }; // eine Feier steht schon unter „Neu“
   // Gewartet wird, solange Macro groß offen ist, ein Level läuft, jemand tippt oder spricht. So stört eine Feier nie bei der Arbeit
   const darf = art => bereit && !document.hidden && !['staged', 'title', 'lv-offen'].some(c => body.classList.contains(c)) && !V.weg?.film && !V.rede?.offen && (art === 'rand' || !V.rede?.an && V.voice?.state !== 'listen' && Date.now() - getippt > 1200);
   const zeig = () => {
-    clearTimeout(uhr); if (zeigt || !warten.length) return; if (!P.an || belegt()) return void (warten.length = 0); if (!darf(warten[0].art)) return void (uhr = setTimeout(zeig, 350)); const x = warten.shift();
-    if (x.art === 'feier') return Date.now() - letzteFeier < 7000 ? zeig() : grosse(x.o); // zwei Feiern kurz hintereinander wären Lärm
-    const r = [x, ...warten.splice(0).filter(y => y.art === 'rand' || void warten.push(y))]; rand(r.length < 2 ? x : { n: r.reduce((s, y) => s + y.n, 0), grund: `${r.length} Sachen geschafft`, ziel: r.some(y => y.ziel) });
+    clearTimeout(uhr); if (!P.an) return void (warten.length = 0); for (let i = warten.length; i--;) if (Date.now() - warten[i].seit > 9e4) still(warten.splice(i, 1)[0]); while (warten.length > 3) still(warten.splice(warten.findIndex(y => y.art === 'rand') < 0 ? 2 : warten.findIndex(y => y.art === 'rand'), 1)[0]);
+    if (zeigt || !warten.length) return; const x = warten[0]; if (belegt() || !darf(x.art)) return spaeter();
+    if (x.art === 'feier') { warten.shift(); return Date.now() - letzteFeier < 7000 ? zeig() : grosse(x.o); } // zwei Feiern kurz hintereinander wären Lärm
+    const l = warten.filter(y => y.art === 'rand'); if (rand(l.length < 2 ? x : { n: l.reduce((s, y) => s + y.n, 0), grund: `${l.length} Sachen geschafft` })) for (const y of l) warten.splice(warten.indexOf(y), 1); else spaeter();
   };
-  // Platz der kleinen Meldung: am Handy schmal in der Kopfzeile links neben „Ansicht“, am Computer unter den Knöpfen oben rechts. Steht dort schon etwas zum Lesen oder Antippen, bleibt sie weg
+  const spaeter = () => { clearTimeout(uhr); uhr = setTimeout(zeig, 500); };
+  // Platz der kleinen Meldung: am Handy schmal in der Kopfzeile links neben den Tasten, am Computer unter den Knöpfen oben rechts. Steht dort schon etwas zum Lesen oder Antippen, wartet sie
   const klein = () => innerWidth < 761 || innerHeight < 521, DING = 'button,a,input,textarea,select,[role=button],video,.ks,.fk,.wortlaut';
-  const legen = h => { const r = $('tat')?.getBoundingClientRect(), k = klein(); if (!r?.width || k && U.view || $('toasts')?.childElementCount) return false; h.classList.toggle('schmal', k); h.style.right = innerWidth - (k ? r.left - 8 : r.right) + 'px'; h.style.top = (k ? r.top + r.height / 2 - 22 : r.bottom + 10) + 'px'; return luft(h.getBoundingClientRect()); };
+  const legen = h => { const r = $('tat')?.getBoundingClientRect(), k = klein(); if (!r?.width || k && U.view || $('toasts')?.childElementCount) return false; h.classList.toggle('schmal', k); h.style.right = innerWidth - (k ? r.left - 8 : r.right) + 'px'; h.style.top = (k ? r.top + Math.max(0, (r.height - h.offsetHeight) / 2) : r.bottom + 10) + 'px'; return luft(h.getBoundingClientRect()); };
   const luft = q => { if (q.left < 0) return false; for (let i = 0; i < 7; i++) for (const t of [.12, .5, .88]) { const e = document.elementsFromPoint(q.left + 2 + (q.width - 4) * i / 6, q.top + q.height * t).find(e => !e.closest('.sp-ort')); if (e?.closest(DING)) return false; for (const z of e?.childNodes || []) if (z.nodeType === 3 && z.data.trim()) { leser.selectNodeContents(z); if ([...leser.getClientRects()].some(r => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top)) return false; } } return true; };
   // Warum klein: Wer zum ersten Mal klickt, fragt sich „War das richtig?“. Die Meldung sagt ja, im selben Augenblick und mit Grund, ohne die Arbeit zu unterbrechen. Ein Tipp öffnet „Mein Weg“
   const rand = x => {
-    let h = $('sp-meldung'); if (!h) { h = el('div', 'sp-ort'); h.id = 'sp-meldung'; h.setAttribute('role', 'status'); body.append(h); } const e = btn('', 'sp-m', () => { weg(); P.blatt(); }); e.tabIndex = -1; e.append(x.bild ? P.bild(x.bild) : svg(`<path class="z1" d="${R2}"/>${DAT.zeichen.stufe}`, 'sp-jz')); if (x.n) e.append(el('b', 'sp-mp', `+${x.n} Punkte`)); e.append(el('span', 'sp-mt', x.grund));
-    if (x.ziel) { const z = el('span', 'sp-mz'); z.setAttribute('aria-label', `${DAT.ziele.filter(z => D.ziel[z.id]).length} von 3 Zielen`); z.append(...DAT.ziele.map(z => el('i', D.ziel[z.id] ? 'da' : ''))); e.append(z); } h.replaceChildren(e); if (!legen(h)) { h.replaceChildren(); return zeig(); } zeigt = e;
-    const mit = new MutationObserver(() => { if (body.classList.contains('staged') || !legen(h)) weg(); }), weg = () => { mit.disconnect(); clearTimeout(ende); if (zeigt === e) zeigt = schluss = null; e.remove(); zeig(); }, ende = setTimeout(() => { e.classList.add('geht'); setTimeout(weg, 200); }, klein() ? 1600 : 2500); mit.observe(body, { attributes: true, attributeFilter: ['class'] }); schluss = weg;
+    let h = $('sp-meldung'); if (!h) { h = el('div', 'sp-ort'); h.id = 'sp-meldung'; h.setAttribute('role', 'status'); body.append(h); } const e = btn('', 'sp-m', () => { weg(); P.blatt(); }), t = el('span', 'sp-mx'); e.tabIndex = -1; if (x.n) t.append(el('b', '', `${x.n} Punkte dazu`)); t.append(el('span', '', x.grund)); e.append(haken('sp-mh'), t);
+    h.replaceChildren(e); if (!legen(h)) { h.replaceChildren(); return false; } zeigt = e;
+    const mit = new MutationObserver(() => { if (body.classList.contains('staged') || !legen(h)) weg(); }), weg = () => { mit.disconnect(); clearTimeout(ende); if (zeigt === e) zeigt = schluss = null; e.remove(); zeig(); }, ende = setTimeout(() => { e.classList.add('geht'); setTimeout(weg, 240); }, 2500); mit.observe(body, { attributes: true, attributeFilter: ['class'] }); schluss = weg; return true;
   };
   // Warum gefeiert wird: Nur am Ende und bei einem neuen Rang, also genau dort, wo jemand etwas geschafft hat. Der Schirm dahinter bleibt bedienbar: Jeder Tipp daneben tut, was er soll, und beendet die Feier
   const grosse = o => {
-    letzteFeier = Date.now(); const w = el('div', 'sp-f'), k = el('div', 'sp-fk'), b = o.bild instanceof Node ? o.bild : o.stufe ? stufenbild(o.stufe, 100) : o.tag ? trio(true) : P.bild(o.bild) || (typeof o.bild === 'string' && /\.(webp|png|jpe?g|gif)$/i.test(o.bild) ? Object.assign(el('img'), { src: o.bild, alt: '' }) : marke({ gruppe: 'alle', zeichen: 'glas' }, true)), t = el('div', 'sp-ft'); b.classList.add('sp-fb');
-    t.append(el('b', '', o.titel)); if (o.satz) t.append(el('span', '', o.satz)); if (o.punkte) t.append(el('em', '', `+${o.punkte} Punkte`)); k.append(b, t); w.append(k); if (!ruhig.matches) k.before(konfetti()); w.setAttribute('role', 'status'); body.append(w); zeigt = w; V.sfx.win(3);
-    const ab = [], weg = () => { if (zeigt !== w) return; zeigt = schluss = null; clearTimeout(ende); for (const f of ab) f(); w.remove(); zeig(); }, ende = setTimeout(weg, 1400), hoer = (n, f) => { addEventListener(n, f, true); ab.push(() => removeEventListener(n, f, true)); };
+    letzteFeier = Date.now(); const hier = V.sicht?.bild?.(V.sicht.an, '') || V.sicht?.def?.bild, src = typeof o.bild === 'string' && /\.(webp|png|jpe?g|gif)$/i.test(o.bild) ? o.bild : hier?.src || hier, w = el('div', 'sp-f'), k = el('div', 'sp-fk'), t = el('div', 'sp-ft'), b = o.bild instanceof Node ? o.bild : o.stufe ? stufenbild(o.stufe, 100) : o.tag ? trio(true) : P.bild(o.bild) || (src ? Object.assign(el('img'), { src, alt: '' }) : haken('sp-mh')); b.classList.add('sp-fb');
+    t.append(el('b', '', o.titel)); if (o.satz) t.append(el('span', '', o.satz)); if (o.punkte) t.append(el('em', '', `${o.punkte} Punkte dazu`)); k.append(b, t); w.append(k); w.setAttribute('role', 'status'); body.append(w); zeigt = w; V.gefuehl('geschafft');
+    const ab = [], weg = () => { if (zeigt !== w) return; zeigt = schluss = null; clearTimeout(ende); for (const f of ab) f(); w.classList.add('geht'); setTimeout(() => { w.remove(); zeig(); }, 240); }, ende = setTimeout(weg, 2600), hoer = (n, f) => { addEventListener(n, f, true); ab.push(() => removeEventListener(n, f, true)); };
     setTimeout(() => { if (zeigt !== w) return; hoer('pointerdown', e => { if (!k.contains(e.target)) weg(); }); hoer('keydown', weg); }, 60); w.onclick = weg; schluss = weg;
   };
-  // Konfetti in KIRA-Gelb: kleine Waben und Streifen. Nur Verschieben, Drehen und Durchsicht, auf schwachen Geräten die Hälfte
-  const konfetti = () => { const w = el('div', 'sp-ko'), n = body.classList.contains('plain') ? 14 : 30, f = ['#ffae00', '#ffc648', '#ffd873', '#ff8f00', '#fff3d1']; for (let i = 0; i < n; i++) { const o = el('i'), k = el('b'), a = i / n * Math.PI * 2 + Math.random() * .5, r = 90 + Math.random() * 130; o.style.setProperty('--x', `${Math.cos(a) * r * 1.25 | 0}px`); k.style.cssText = `--y:${-60 - Math.random() * 120 | 0}px;--z:${90 + Math.random() * 160 | 0}px;--d:${Math.random() * 720 - 360 | 0}deg;background:${f[i % f.length]};${i % 3 ? '' : 'clip-path:none;width:6px;height:15px;border-radius:3px'}`; o.append(k); w.append(o); } return w; };
 
   // ---------- Zuhören ----------
   const laufend = x => x.vonDir && x.phase !== 'fertig';
@@ -234,7 +239,7 @@
     if (/^abz-/.test(ziel || '')) zeigAbz(ziel.slice(4)); else if (ziel === 'wabe') B.wb.scrollIntoView({ block: 'center' });
   };
 
-  // ---------- Türen: Punkte oben, Blatt „Ansicht“ ----------
+  // ---------- Türen: Punkte oben, Blatt „Mein Weg“ ----------
   const tueren = () => {
     const p = $('p-punkte'); if (p) { p.setAttribute('role', 'button'); p.tabIndex = 0; p.setAttribute('aria-label', 'Punkte. Mein Weg öffnen'); p.classList.add('sp-tuer'); const auf = () => { V.sfx.start(); V.sfx.tap(); U.view === 'weg' ? U.close() : P.blatt(); }; p.addEventListener('click', auf); p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } }); }
     const alt = U.menu; if (alt) U.menu = (...x) => { const r = alt(...x), b = U.body, heim = b?.querySelector('#menu-start'); if (heim && !b.querySelector('.sp-tuer')) { const n = DAT.ziele.filter(z => D.ziel[z.id]).length, k = btn('', 'sp-n sp-tuer', () => { V.sfx.tap(); P.blatt(); }), t = el('span'), s = P.stufe(); t.append(el('b', '', 'Mein Weg'), el('span', '', !P.an ? 'Punkte und Ziele sind aus' : D.neu.length ? `Neu: ${D.neu.at(-1).t}` : n === 3 ? 'Für heute ist alles geschafft' : `Heute ${n} von 3 geschafft`)); k.append(stufenbild(s.n, s.prozent), t, U.ic('pfeil')); heim.after(k); } return r; };

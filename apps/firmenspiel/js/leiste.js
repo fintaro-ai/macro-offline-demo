@@ -9,18 +9,20 @@
   const start = () => { V.sfx.start(); V.sfx.tap(); if (V.weg.film) V.weg.frei(); U.close(); V.w ? V.w.overview() : V.start(); L.neu(); };
   // Ansichten ohne Firma dahinter und schmale Fenster zeigen links nur wenige Wege, dafür immer mit Wort. Die Bereiche stehen dort hinter „Alle Bereiche“
   const ohne = () => { const d = V.sicht?.def; return !!d?.gruppe && d.gruppe !== 'welt' || V.sicht?.an === 'bruecke'; }, breit = () => { const o = ohne(); body.classList.toggle('welt', !o); body.classList.toggle('kurz', o || body.classList.contains('rail')); };
-  // Was wartet, einmal für alle Ansichten: { key, art, w: wie eilig, wer, von, haus, was, titel, text, heikel } und je nach Art e (Morgenrunde), o (Bitte), a (Rückfrage), ki (KI-Kollege), z (Meldung)
+  // Was wartet, einmal für alle Ansichten: { key, art, w: wie eilig, wer, von, haus, was, titel, text, heikel, uebung } und je nach Art e (Morgenrunde), o (Bitte), a (Rückfrage), ki (KI-Kollege), z (Meldung)
+  // uebung: gehört zum Lernen und eilt nicht. Es steht im Blatt unter „Zum Üben“ und zählt nicht mit, sonst nennt die Glocke andere Zahlen als die Welten
   const kopf = id => G.house(id)?.head, posten = () => {
     const l = [], a = V.weg.an && V.weg.schritt, A = V.arbeit, p = x => l.push({ ...x, wer: x.wer || (V.people[x.von] ? vor(x.von) : 'KIRA') });
-    if (a) p({ key: `s-${S.kap}-${S.weg}`, art: 'auftrag', w: 55, von: kopf(a.haus), haus: a.haus, was: `Dein Auftrag, ${S.weg + 1} von ${V.auftrag.length}`, titel: a.titel, text: a.sagt });
-    for (const id in V.game.orders) if (id !== a?.haus) { const o = V.game.orders[id]; p({ key: 'b-' + id, art: 'bitte', w: 40, o, von: kopf(id), haus: id, was: G.house(id).app, titel: o.f?.name || 'Eine Bitte an dich', text: o.text }); }
+    if (a) p({ key: `s-${S.kap}-${S.weg}`, art: 'auftrag', uebung: true, w: 55, von: kopf(a.haus), haus: a.haus, was: `Dein Auftrag, ${S.weg + 1} von ${V.auftrag.length}`, titel: a.titel, text: a.sagt });
+    for (const id in V.game.orders) if (id !== a?.haus) { const o = V.game.orders[id]; p({ key: 'b-' + id, art: 'bitte', uebung: true, w: 40, o, von: kopf(id), haus: id, was: G.house(id).app, titel: o.f?.name || 'Eine Bitte an dich', text: o.text }); }
     for (const e of V.runde.offen) p({ key: 'e-' + e.id, art: 'runde', w: [30, 30, 60, 100][e.risiko], e, von: e.von, haus: e.haus, was: e.risiko === 3 ? 'Bitte genau ansehen' : V.arten[e.art] || '', titel: e.titel, text: e.text, heikel: e.risiko === 3 });
     for (const k of S.agents) { const r = V.game.run(k); if (r.st === 'block' && r.ask) p({ key: 'a-' + k.id, art: 'frage', w: 80, a: k, ask: r.ask, haus: k.house, wer: k.name, was: 'KI-Kollege', titel: r.ask.t, text: r.ask.d }); }
     for (const f of A?.fragen() || []) p({ key: 'k-' + f.wer, art: 'ki', w: f.vonDir ? 120 : 45, ki: f.wer, wer: A.von(f.wer).name, farbe: A.von(f.wer).farbe, was: A.kurz(f.r), titel: f.r.frag.text });
-    for (const z of V.alarm.offen()) p({ key: 't-' + z.nr, art: 'meldung', w: 50, z, von: z.live ? null : kopf(z.haus), haus: z.haus, wer: z.live ? z.name : undefined, was: `Meldung ${z.nr}`, titel: V.alarm.satz(z) + '.', text: z.art === 'stumm' ? 'Ein kurzes Wort genügt, dann ist das Mikrofon wieder an.' : 'Ein kurzes Wort genügt, dann sehen wieder alle dasselbe.' });
+    for (const z of V.alarm.offen()) p({ key: 't-' + z.nr, art: 'meldung', uebung: !z.live, w: 50, z, von: z.live ? null : kopf(z.haus), haus: z.haus, wer: z.live ? z.name : undefined, was: `Meldung ${z.nr}`, titel: V.alarm.satz(z) + '.', text: z.art === 'stumm' ? 'Ein kurzes Wort genügt, dann ist das Mikrofon wieder an.' : 'Ein kurzes Wort genügt, dann sehen wieder alle dasselbe.' });
     return l.sort((x, y) => y.w - x.w);
   };
-  const ruf = {}, zahl = id => (V.game.orders[id] ? 1 : 0) + V.alarm.offen().filter(z => !z.live && z.haus === id).length, alle = () => posten().length;
+  const wartet = () => posten().filter(x => !x.uebung);
+  const ruf = {}, zahl = id => (V.game.orders[id] ? 1 : 0) + V.alarm.offen().filter(z => !z.live && z.haus === id).length, alle = () => wartet().length;
 
   // Das Zielschild bleibt im freien Feld: unter dem Kopf, über dem, was unten steht. Der Pfeil zeigt, wohin es weitergeht
   const rand = (b, q, W) => {
@@ -32,7 +34,7 @@
     init() {
       const z = (id, i, name, sub, f) => { const b = btn('', 'lz', f), n = el('i', 'nr'); n.hidden = true; b.id = 'l-' + id; b.append(ic(i), el('b', '', name)); if (sub) b.append(el('small', '', sub)); b.append(n); b.setAttribute('aria-label', name + (sub ? ', ' + sub : '')); b.title = name + (sub ? ' · ' + sub : ''); return { b, n, text: name + (sub ? ', ' + sub : '') }; };
       const w = $('l-liste'), such = z('suche', 'suche', 'Suche', '', () => { V.sfx.start(); U.view === 'katalog' ? U.close() : U.katalog(); }), home = z('uebersicht', 'home', 'Start', '', start), meld = z('meldungen', 'bell', 'Wartet auf dich', '', () => { V.sfx.start(); U.view === 'melden' ? U.close() : L.melden(); });
-      knopf.suche = such; knopf.start = home; knopf.melden = meld; const auf = (v, f) => () => { V.sfx.start(); U.view === v ? U.close() : f(); }; knopf.alle = z('alle', 'hoch', 'Alle Bereiche', '', auf('mehr', () => L.mehr())); knopf.sicht = z('sicht', 'sicht', 'Ansicht wechseln', '', auf('sicht', () => V.sicht.blatt())); w.append(such.b, home.b, meld.b, knopf.alle.b, knopf.sicht.b, el('i', 'strich'));
+      knopf.suche = such; knopf.start = home; knopf.melden = meld; const auf = (v, f) => () => { V.sfx.start(); U.view === v ? U.close() : f(); }; knopf.alle = z('alle', 'hoch', 'Alle Bereiche', '', auf('mehr', () => L.mehr())); knopf.sicht = z('sicht', 'sicht', 'Welten', '', auf('sicht', () => V.sicht.blatt())); w.append(such.b, home.b, meld.b, knopf.alle.b, knopf.sicht.b, el('i', 'strich'));
       for (const id of V.reihe) { const h = G.house(id), k = knopf[id] = z(id, id, h.app, h.kurz, () => geh(id)); k.b.style.setProperty('--h', h.color); k.b.classList.add('ber'); w.append(k.b); } $('l-start').onclick = start;
       // Handy: vier Wege, jeder mit Zeichen und Wort, und in der Mitte KIRA. Reden ist der Hauptweg
       const u = $('unten'), pille = el('div', 'up'), r = (id, i, wort, name, f) => { const b = btn('', '', f), n = el('i', 'nr'), t = el('span', '', wort); n.hidden = true; b.id = 'u-' + id; b.append(ic(i), t, n); b.setAttribute('aria-label', name); unten[id] = { b, n, t, text: name }; return b; }, e = G.house(V.reihe[0]);
@@ -55,7 +57,7 @@
 
     // ---------- Was wartet: ein Blatt für alle Ansichten ----------
     // Eine Ansicht mit eigenem Platz für eine Sache nimmt sie sich selbst: waehle(p) in ihrer Anmeldung, Rückgabe true. Sonst geht das passende Blatt auf
-    posten, nimm(p) { if (V.sicht.def?.waehle?.(p)) return; ({ auftrag: () => V.weg.hin(), bitte: () => T.open(p.haus), runde: () => L.entscheide(p.e), frage: () => U.desk(), ki: () => V.arbeit.blatt(p.ki), meldung: () => V.alarm.zettel(p.z) })[p.art](); },
+    posten, wartet, nimm(p) { if (V.sicht.def?.waehle?.(p)) return; ({ auftrag: () => V.weg.hin(), bitte: () => T.open(p.haus), runde: () => L.entscheide(p.e), frage: () => U.desk(), ki: () => V.arbeit.blatt(p.ki), meldung: () => V.alarm.zettel(p.z) })[p.art](); },
     frage: id => V.arbeit.blatt(id), zeichen(p) { if (p.von) return U.face(p.von); const h = el('span', 'hi'); h.style.setProperty('--c', p.farbe || G.house(p.haus)?.color || '#4d4d52'); h.append(ic(p.art === 'meldung' ? 'alarm' : 'bot')); return h; },
     // Heute fertig geworden: Aufträge an KI-Kollegen, das Neueste zuerst. Sie zählen nicht mit, es ist nichts mehr zu tun
     fertig() { const h = new Date().setHours(0, 0, 0, 0); return V.arbeit.ergebnisse().filter(x => x.t >= h); },
@@ -63,11 +65,13 @@
       U.open('melden', '#3b7fd0', b => {
         // Höchstens drei auf einmal, das Wichtigste zuerst
         const drei = (l, mach) => { const w = el('div', 'list'); w.append(...l.slice(0, 3).map(mach)); b.append(w); if (l.length > 3) { const m = btn(`Alle ${l.length} zeigen`, 'btn alt', () => { w.append(...l.slice(3).map(mach)); m.remove(); w.children[3].focus({ preventScroll: true }); }); b.append(m); } };
-        const p = posten(), da = L.fertig(), los = V.runde.liste.filter(V.runde.los).length;
-        if (p.length) drei(p, x => U.zeile(L.zeichen(x), x.art === 'bitte' ? x.text : x.titel, `${x.wer} · ${x.was}`, () => { U.close(); L.nimm(x); })); else b.append(el('p', 'quote', 'Alles erledigt. Sobald jemand etwas von dir braucht, steht es hier.'));
+        const p = wartet(), ueb = posten().filter(x => x.uebung), da = L.fertig(), los = V.runde.liste.filter(V.runde.los).length;
+        const z1 = x => U.zeile(L.zeichen(x), x.art === 'bitte' ? x.text : x.titel, `${x.wer} · ${x.was}`, () => { U.close(); L.nimm(x); });
+        if (p.length) drei(p, z1); else b.append(el('p', 'quote', 'Gerade wartet nichts auf dich.'), btn('Auftrag geben', 'btn', () => { V.sfx.tap(); U.team(); }));
+        if (ueb.length) { b.append(el('h3', '', 'Zum Üben')); drei(ueb, z1); }
         if (da.length || los) { b.append(el('h3', '', 'Heute fertig')); if (da.length) drei(da, x => U.zeile('check', V.arbeit.kurz(x.r), `${V.arbeit.von(x.wer).name}, um ${new Date(x.t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr`, () => V.arbeit.ergebnis(x), '#2c7d45')); if (los) { const w = el('div', 'list'); w.append(U.zeile('check', los === 1 ? 'Eine Entscheidung' : `${los} Entscheidungen`, 'Ansehen oder zurücknehmen', () => L.heute(), '#2c7d45')); b.append(w); } }
         b.append(btn('Dein Status und alle Meldungen', 'btn alt', () => V.alarm.oeffne()));
-      }, { title: 'Wartet auf dich', sub: 'Tipp an, was du zuerst klären willst' }); L.neu();
+      }, { title: 'Wartet auf dich', sub: wartet().length ? 'Tipp an, was du zuerst klären willst' : 'Sobald jemand dich braucht, steht es hier' }); L.neu();
     },
     // Was du heute in der Morgenrunde entschieden hast. Alles lässt sich noch einmal ansehen und zurücknehmen
     heute() {
@@ -103,7 +107,7 @@
       U.open('mehr', '#3b7fd0', b => {
         const g = el('div', 'kacheln'), k = (i, c, t, s, f, n, ziel) => { const x = btn('', 'kachel' + (ziel ? ' ziel' : ''), () => { V.sfx.tap(); f(); }), h = el('span', 'hi'), m = el('span'); h.style.setProperty('--c', c); h.append(ic(i)); m.append(el('b', '', t), el('small', '', s)); x.append(h, m); if (n) x.append(el('i', 'nr', String(n))); return x; }, ziel = V.weg.an ? V.weg.schritt.haus : null;
         g.append(...V.reihe.map(id => { const h = G.house(id); return k(id, h.color, h.app, h.kurz, () => T.open(id), id === ziel ? 1 : zahl(id), id === ziel); }), k('kira', '#ff9f0a', 'KIRA fragen', 'KI-Server', () => T.open('server')));
-        const a = el('div', 'kacheln'), zu = f => () => { U.close(); f(); }; a.append(k('sicht', '#3b7fd0', 'Ansicht', V.sicht.def?.name || '', () => V.sicht.blatt()), k('firma', '#b3541e', 'Firma', V.firmen.jetzt.name, () => V.firmen.blatt()), k('home', '#4d4d52', V.w ? 'Übersicht' : 'Startseite', V.w ? 'Ganze Firma' : 'Dein Stand bleibt', start), k('suche', '#3b7fd0', 'Suche', 'Alle Funktionen', () => U.katalog()), k('bot', '#4757b8', 'KI-Kollegen', S.agents.length ? `${S.agents.length} im Team` : 'Was sie gerade tun', () => U.team()), k('duell', '#b3541e', 'Duell', 'Gegen andere', zu(() => $('b-duell').click())), ...(V.w ? [k('flug', '#2f72c4', 'Fliegen', 'Selbst steuern', zu(() => $('b-flug').click()))] : []), k('stand', '#1f7a35', 'Dein Stand', `${G.count()} von ${V.fns.length}`, () => U.report()), k('menu', '#4d4d52', 'Menü', 'Ton, Grafik, Hilfe', () => U.menu())); b.append(g, el('h3', '', 'Im Spiel'), a);
+        const a = el('div', 'kacheln'), zu = f => () => { U.close(); f(); }; a.append(k('sicht', '#3b7fd0', 'Welten', V.sicht.def?.name || '', () => V.sicht.blatt()), k('firma', '#b3541e', 'Firma', V.firmen.jetzt.name, () => V.firmen.blatt()), k('home', '#4d4d52', V.w ? 'Übersicht' : 'Startseite', V.w ? 'Ganze Firma' : 'Dein Stand bleibt', start), k('suche', '#3b7fd0', 'Suche', 'Alle Funktionen', () => U.katalog()), k('bot', '#4757b8', 'KI-Kollegen', 'Was sie gerade tun', () => U.team()), k('duell', '#b3541e', 'Duell', 'Gegen andere', zu(() => $('b-duell').click())), ...(V.w ? [k('flug', '#2f72c4', 'Fliegen', 'Selbst steuern', zu(() => $('b-flug').click()))] : []), k('stand', '#1f7a35', 'Dein Stand', `${G.count()} von ${V.fns.length}`, () => U.report()), k('menu', '#4d4d52', 'Menü', 'Ton, Grafik, Hilfe', () => U.menu())); b.append(g, el('h3', '', 'Im Spiel'), a);
       }, { title: 'Alle Bereiche', sub: 'Jeder Bereich von Macro ist hier eine Abteilung' }); L.neu();
     },
 

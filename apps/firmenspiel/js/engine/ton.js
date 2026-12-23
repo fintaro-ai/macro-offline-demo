@@ -9,6 +9,11 @@ window.V ||= {};
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const note = i => 50 + 12 * Math.floor(i / 5) + PENTA[(i % 5 + 5) % 5]; // Stufe der D-Pentatonik als MIDI-Zahl, 0 = D3. Alles klingt dadurch zusammen.
 
+  // Rückmeldung je Anlass: [Stufen, Abstand ms, Stärke, Länge s, Klang]. Wann was klingt, steht in js/gefuehl.js
+  const GEFUEHL = { tipp: [[3], 0, .035, .09, 'holz'], hinein: [[0, 3], 90, .085, .36], heraus: [[3, 0], 90, .075, .3], auftrag: [[0, 1], 70, .1, .3], frage: [[3, 3], 120, .12, .11, 'holz'], ja: [[2, 3], 80, .12, .36], nein: [[0], 0, .07, .26], fertig: [[0, 2, 3], 80, .09, .36] };
+  // Was im selben Augenblick zusammenkommt, wird ein Klang: Das Wichtigste gewinnt. Zahl = Rang
+  const RANG = { hover: 0, tap: 1, pop: 2, coin: 3, ok: 4, hinein: 5, heraus: 5, auftrag: 6, ja: 6, nein: 6, frage: 7, fertig: 7, win: 8 }, HAPTIK = { hinein: 8, heraus: 8, auftrag: 10, ok: 18, ja: 18, nein: 8, frage: [14, 90, 14] };
+
   // ---------- Sprechweise: aus dem Text werden Silben mit Zeit, Vokal und Mundöffnung ----------
   const VOW = { a: [760, 1250, 2500, 1], e: [430, 1950, 2600, .6], i: [300, 2200, 2950, .35], o: [430, 880, 2400, .7], u: [320, 800, 2250, .32], ä: [560, 1750, 2550, .75], ö: [410, 1450, 2250, .5], ü: [300, 1650, 2150, .3], m: [260, 1050, 2200, .04] };
   const TWO = { ei: 'ai', ai: 'ai', ey: 'ai', ay: 'ai', au: 'au', eu: 'oi', äu: 'oi', oi: 'oi', ie: 'i', ee: 'e', aa: 'a', oo: 'o', ou: 'u' };
@@ -86,9 +91,11 @@ window.V ||= {};
       hm: (id, t, q = {}) => speak(id, { syl: [{ t: 0, d: .2, v: ['m'], open: .04, hiss: 0 }, { t: .2, d: .34, v: ['m'], open: .04, hiss: 0, up: q.up ?? 1 }], dur: .54 }, t, q),
       // ---------- Einzelklänge ----------
       step(t, p = {}) { if (!ready('step', t, .06)) return; const v = p.v ?? 1, f = { holz: 1, stein: 1.5, glas: 2.1 }[p.ground || 'holz'], j = .9 + R() * .25; tone(bus.room, 128 * j * (1 + (f - 1) * .3), t, .055, .05 * v, { to: 66, pan: p.pan, a: .003 }); hiss(bus.room, 1150 * f * j, t, .026, .034 * v, { q: 1.1, pan: p.pan, rev: .12 }); },
-      tap(t) { if (ready('tap', t, .04)) { tone(bus.fx, 520, t, .05, .05, { to: 400, a: .003 }); hiss(bus.fx, 2600, t, .012, .03, { q: 1 }); } },
+      // Anlässe der Oberfläche, nur aus der D-Fünftonleiter: Stufen und Abstand stehen in GEFUEHL. Kleine Lautsprecher bekommen eine Oktave mehr, unter 200 Hz geben sie nichts wieder
+      gefuehl(t, art) { const g = GEFUEHL[art], h = o.hoch ? 12 : 0; if (!g || !ready('g-' + art, t, .12)) return; const [st, ab, v, d, klang] = g; st.forEach((i, n) => { const m = note(i) + h, z = t + n * ab / 1000; if (klang === 'holz') { tone(bus.fx, hz(m), z, d, v, { type: 'triangle', a: .003, lp: 1500 }); hiss(bus.fx, 1700, z, .016, v * .4, { q: 1.1 }); } else bell(bus.fx, m, z, n === st.length - 1 ? d * 1.5 : d, v, { rev: .22, a: .008 }); }); },
+      tap(t) { X.gefuehl(t, 'tipp'); },
       hover(t) { if (ready('hover', t, .07)) tone(bus.fx, 1174, t, .035, .014, { a: .004 }); },
-      ok(t) { if (!ready('ok', t, .08)) return; bell(bus.fx, 69, t, .22, .1, { rev: .2 }); bell(bus.fx, 74, t + .085, .5, .12, { rev: .3 }); },
+      ok(t) { X.gefuehl(t, 'ja'); },
       no(t) { if (!ready('no', t, .15)) return; tone(bus.fx, 247, t, .15, .11, { type: 'triangle', lp: 900, a: .008 }); tone(bus.fx, 208, t + .13, .26, .11, { type: 'triangle', lp: 800, a: .008, rev: .1 }); },
       pop(t) { if (ready('pop', t, .05)) tone(bus.fx, 380 + R() * 120, t, .085, .09, { to: 900, a: .004 }); },
       coin(t) { bell(bus.fx, 81, t, .12, .05); bell(bus.fx, 86, t + .06, .3, .06, { rev: .2 }); },
@@ -98,7 +105,7 @@ window.V ||= {};
       call(t, p = {}) { bell(bus.fx, 74, t, .2, .06, { pan: p.pan, rev: .3 }); bell(bus.fx, 78, t + .11, .2, .05, { pan: p.pan, rev: .3 }); bell(bus.fx, 74, t + .22, .4, .05, { pan: p.pan, rev: .4 }); }, // jemand braucht dich
       mic(t, on) { bell(bus.fx, on ? 69 : 76, t, .1, .07); bell(bus.fx, on ? 76 : 69, t + .07, .16, .07); },
       spark(t, p = {}) { tone(bus.fx, 587, t, 1.15, .035, { to: 1175, a: .3, rev: .4, pan: p.pan }); bell(bus.fx, 86, t + 1.12, .5, .05, { rev: .5 }); },
-      win(t, s = 3) { [69, 74, 78, 81].slice(0, 1 + s).forEach((m, i) => bell(bus.fx, m, t + i * .1, .55, .09, { rev: .35 })); },
+      win(t, s = 3) { if (!ready('win', t, .3)) return; const l = [0, 2, 3, 5].slice(0, 1 + s), h = o.hoch ? 12 : 0; l.forEach((i, n) => bell(bus.fx, note(i) + h, t + n * .11, n === l.length - 1 ? 1.4 : .6, .11, { rev: .35, a: .008 })); },
       big(t) { [50, 57, 62, 66, 69, 74, 78].forEach((m, i) => bell(bus.fx, m, t + i * .13, 2.2, .085, { rev: .5, pan: (i % 2 ? .3 : -.3) })); tone(bus.fx, 73.4, t + .8, 1.8, .16, { a: .05 }); hiss(bus.fx, 900, t + .7, 1.2, .03, { to: 6000, a: .5, q: .6, rev: .4 }); },
       // Umstellung einer Abteilung, passt auf die Bewegung in world.js build(): 0 bis 0,35 s Papier fort, 0,35 bis 0,95 s Wände, 0,75 s Möbel, 1,2 s Bildschirm
       build(t, i = 0, p = {}) { const r = note(i % 13), q = { pan: (p.pan || 0) * .6 }; for (let j = 0; j < 5; j++) hiss(bus.fx, 2600 + R() * 2600, t + j * .06, .07 + R() * .05, .05, { q: .6, a: .008, ...q }); // Papier
@@ -115,7 +122,12 @@ window.V ||= {};
   const level = (k = .04) => { if (!E) return; const g = E.out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(mute ? 0 : vol, t, k); };
   const wake = () => { if (ask) return; const ev = ['click', 'pointerup', 'touchend', 'keydown']; ask = () => { V.Sound.start(); }; const off = () => { ev.forEach(n => removeEventListener(n, ask, true)); ask = null; }; ev.forEach(n => addEventListener(n, ask, true)); wake.off = off; };
   const play = (name, ...a) => { if (live()) E[name](now(), ...a); };
+  // Ein Knopf meldet „tap“, und gleich darauf sagt der KI-Kollege „ja“: Gespielt wird nur eines. Auch wer 160 ms später mit etwas Kleinerem kommt, bleibt still
+  let dran = null, laut = { r: -1, t: 0 };
+  const eins = (name, los, bebt) => { const r = RANG[name]; if (dran) { if (r > dran.r) dran = { r, los, bebt }; return; } dran = { r, los, bebt }; queueMicrotask(() => { const d = dran, j = performance.now(); dran = null; if (j - laut.t < 160 && d.r <= laut.r && laut.r > 1) return; laut = { r: d.r, t: j }; d.los(); if (d.bebt) buzz(d.bebt); }); };
   V.Sound = {
+    // Rückmeldung zu einem Anlass: tipp, hinein, heraus, auftrag, frage, ja, nein, fertig. Ton und auf Android ein kurzes Beben, stumm ist beides aus
+    gefuehl(art) { if (art === 'tipp') return V.Sound.tap(); if (art === 'geschafft') return V.Sound.win(3); if (GEFUEHL[art]) eins(art, () => play('gefuehl', art), HAPTIK[art]); },
     haptik: true, get ready() { return !!E && ac.state === 'running'; }, get muted() { return mute; }, get volume() { return vol; }, get context() { return ac; },
     arm() { wake(); }, // wartet auf die erste Handlung der Person
     async start(o = {}) { // nur aus einem Klick oder Tastendruck heraus rufen
@@ -132,8 +144,8 @@ window.V ||= {};
     speech(on) { E && E.duck(on ? -11 : 0, now(), on ? .06 : .4); }, // echte Stimme spricht: Umgebung leiser
     listen(on) { if (!E || listen === !!on) return; listen = !!on; clearTimeout(thinkT); if (on) { E.hush(now()); play('mic', true); E.still(true, now() + .24); } else { E.still(false, now()); play('mic', false); } }, // Mikrofon offen: alles still, sonst hört das Mikrofon den eigenen Ton (Chrome löscht WebAudio nicht heraus)
     think(on) { clearTimeout(thinkT); thinkN = 0; if (!on) return; const go = () => { if (thinkN++ > 12) return; play('think'); thinkT = setTimeout(go, 1500); }; thinkT = setTimeout(go, 1500); }, // leiser Warteklang nur für KIRA. Bei Menschen stört er: dort überbrücken Geste und hm()
-    step: p => { if (live() && !listen) E.step(now(), p); }, tap: () => play('tap'), hover: () => play('hover'), pop: () => play('pop'), coin: () => play('coin'), open: () => play('open'), close: () => play('close'), whoosh: p => play('whoosh', p), spark: p => play('spark', p),
-    ok() { play('ok'); buzz(12); }, no() { play('no'); buzz([14, 60, 14]); }, win(s) { play('win', s); buzz([12, 50, 24]); say('win', 'Erfolgston'); }, big() { play('big'); say('big', 'Festliche Klänge'); }, call(p) { play('call', p); say('call', 'Jemand ruft dich'); },
+    step: p => { if (live() && !listen) E.step(now(), p); }, tap: () => eins('tap', () => play('tap')), hover: () => play('hover'), pop: () => eins('pop', () => play('pop')), coin: () => eins('coin', () => play('coin')), open: () => play('open'), close: () => play('close'), whoosh: p => play('whoosh', p), spark: p => play('spark', p),
+    ok() { eins('ok', () => play('ok'), HAPTIK.ok); }, no() { play('no'); buzz([14, 60, 14]); }, win(s = 3) { eins('win', () => { play('win', s); say('win', 'Erfolgston'); }, s > 2 ? [12, 60, 12, 60, 30] : [12, 60, 30]); }, big() { play('big'); say('big', 'Festliche Klänge'); }, call(p) { play('call', p); say('call', 'Jemand ruft dich'); },
     build(i, p) { play('build', i, p); buzz([20, 280, 14, 160, 14, 380, 34]); say('build', 'Papier raschelt, Wände rasten ein, ein Bildschirm geht an'); },
     // Murmeln für den stummen Modus: gibt { dur, open(sek), stop() } zurück, auch wenn der Ton aus ist, damit Mund und Text gleich laufen
     murmur(id, text, o = {}) { if (live() && !listen) return E.speak(id, text, now(), o); const p = plan(text, (V.people?.[id]?.rate || 1) * (o.rate || 1), o.max ?? 3.2); return { dur: p.dur, id, open: mouth(p), stop() { } }; },

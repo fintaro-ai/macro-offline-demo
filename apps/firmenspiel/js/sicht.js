@@ -37,17 +37,21 @@
     // Umschalten ohne Neuladen. Der Spielstand bleibt, nur die Oberfläche wechselt.
     // Alles, was die Oberfläche oder die Welt umbaut, läuft nacheinander. So gewinnt immer der letzte Klick
     nacheinander(f) { return reihe = reihe.then(f).catch(e => { console.error(e); return false; }); },
-    wechsle: (id, still) => R.nacheinander(() => R.tausche(id, still)),
+    // von: das angetippte Bild. Darüber liegt die Tür (js/gefuehl.js). Die Zusage hängt nie an ihr, sie gibt der Tür nur zwei Bilder Vorsprung
+    wechsle(id, still, von) {
+      let tor = null; if (R.kann(id)) try { tor = V.tor?.auf(id, von, still); } catch (e) { console.error(e); }
+      const p = R.nacheinander(async () => { if (tor) await tor.vorsprung; return R.tausche(id, still); }); tor?.wenn(p); return p;
+    },
     // Hinweise und Alarme bleiben still, wo man zuschaut oder die Ansicht es wünscht
     get ruhig() { const d = defs[an], r = d?.ruhig; return !!d?.gruppe && d.gruppe !== 'welt' || !!(typeof r === 'function' ? r() : r); },
     async tausche(id, still) {
       if (!R.kann(id)) return false; if (id === an) return true;
-      if (!await R.hole(id)) { U.toast('Diese Ansicht lädt gerade nicht. Prüf die Verbindung und versuch es noch einmal.'); return an || id === 'luft' ? false : R.tausche('luft', still); }
+      if (!await R.hole(id)) { const r = an || id === 'luft' ? false : await R.tausche('luft', still); U.toast('Diese Welt lädt gerade nicht. Prüf die Verbindung und versuch es noch einmal.'); return r; }
       const d = defs[id], vorher = defs[an];
       try {
-        V.stage?.close(); U.close(); if (V.flug?.an) V.flug.schalte(false, true); if (vorher) { try { vorher.stopp?.(); } catch (e) { console.error(e); } } host.replaceChildren(); host.hidden = !!d.welt && !d.host; an = id; S.set.sicht = id; body.dataset.sicht = id; body.dataset.welt = d.welt || ''; body.classList.add('wechselt'); G.save();
-        if (d.welt) { if (!await V.game.weltAuf(d.welt)) { an = ''; const n = ['bruecke', 'tag'].find(x => defs[x]); if (n) { U.toast('Dein Gerät zeigt gerade kein 3D. Hier geht dasselbe ohne.'); return R.tausche(n, still); } return false; } } else V.game.weltZu();
-        d.start?.(host); $('b-sicht')?.setAttribute('aria-label', `Ansicht: ${d.name}. Wechseln`); U.fit(); U.hud(); if (!still) U.toast(d.satz, d.name);
+        V.stage?.close(); U.close(); if (V.flug?.an) V.flug.schalte(false, true); if (vorher) { try { vorher.stopp?.(); } catch (e) { console.error(e); } } host.replaceChildren(); $('toasts')?.replaceChildren(); /* Hinweise der alten Welt gelten hier nicht mehr */ host.hidden = !!d.welt && !d.host; an = id; S.set.sicht = id; body.dataset.sicht = id; body.dataset.welt = d.welt || ''; body.classList.add('wechselt'); G.save();
+        if (d.welt) { if (!await V.game.weltAuf(d.welt)) { an = ''; const n = ['bruecke', 'tag'].find(x => defs[x]); if (n) { const r = await R.tausche(n, still); U.toast('Dein Gerät zeigt gerade kein 3D. Hier geht dasselbe ohne.'); return r; } return false; } } else V.game.weltZu();
+        d.start?.(host); $('b-sicht')?.setAttribute('aria-label', `Welten. Du bist in: ${d.name}`); U.fit(); U.hud();
       } catch (e) { console.error(e); } finally { body.classList.remove('wechselt'); }
       if (!still && new URLSearchParams(location.search).has('sicht')) try { const u = new URL(location.href); u.searchParams.delete('sicht'); history.replaceState(null, '', u); } catch (e) { /* im Rahmen nicht erlaubt */ }
       return true;
@@ -59,7 +63,7 @@
   };
   // Ohne diesen Zuhörer zeigt Safari auf dem iPhone beim Drücken keinen Druckzustand (:active)
   document.addEventListener('touchstart', () => {}, { passive: true });
-  // Die Luftfirma ist die Welt selbst (js/world.js), sie braucht keine eigene Oberfläche
+  // „Firma von oben“ ist die Welt selbst (js/world.js), sie braucht keine eigene Oberfläche
   $('b-sicht').onclick = () => { V.sfx.start(); U.view === 'sicht' ? U.close() : R.blatt(); };
-  R.reg({ id: 'luft', name: 'Luftfirma', satz: 'Flieg durch deine Firma. Jede Abteilung schwebt über den Wolken.', bild: 'img/sicht/luft.webp', welt: 'luft' });
+  R.reg({ id: 'luft', name: 'Firma von oben', satz: 'Flieg durch deine Firma über den Wolken.', bild: 'img/sicht/luft.webp', welt: 'luft' });
 }

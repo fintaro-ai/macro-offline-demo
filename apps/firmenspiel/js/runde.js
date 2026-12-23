@@ -13,6 +13,8 @@
     urteil(e, was) { const klug = was === e.klug; return { kopf: klug ? 'Gut entschieden' : e.risiko > 2 && was === 'passt' ? 'Das war heikel' : e.risiko < 2 && e.klug === 'passt' ? 'Auch gut' : 'Entschieden', satz: klug ? e.grund : `Für „${R.wort(e, e.klug)}“ spricht: ${e.grund}` }; },
     // Was wirklich hinausging, holt niemand zurück. Dann heißt der Knopf ehrlich „Noch einmal üben“
     zurueckWort: (e, was = R.los(e)) => e.raus && was === 'passt' ? 'Noch einmal üben' : 'Rückgängig',
+    // Was das Ja einer KI erlaubt: { konto, satz, danach } oder null. Es gilt nur für diesen einen Punkt
+    darf: e => e?.art === 'ki' && e.darf ? { konto: e.konto || '', satz: e.darf, danach: e.gilt || 'Erlaubt, nur dieses eine Mal.' } : null,
     // Entscheiden. Rückgabe: { klug, folge, grund, kopf, satz, punkte }
     entscheide(e, was) {
       if (S.runde.los[e.id]) return null; const klug = was === e.klug, punkte = lohn(e, was); S.runde.los[e.id] = was; S.stat[gut(e, was) ? 'yes' : 'wrong']++; G.earn(punkte); G.log(`${e.titel} (${R.wort(e, was)})`);

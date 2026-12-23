@@ -279,7 +279,7 @@
     if (!los()) return { satz: `Das musst du selbst drücken. ${was === 'passt' && f.heikel ? `Halte „${wort}“ kurz fest.` : `Tipp auf „${wort}“.`}` }; return { satz: e[was] || (was === 'passt' ? 'Erledigt.' : 'Gut, dann nicht so.'), gut: true };
   };
   // Wer auf eine Terminfrage einen anderen Tag nennt, meint diese Frage. Das gilt auch kurz nach einem Nein: „Wann passt es dir besser?“
-  const gegenan = text => { const f = offeneFrage(), l = f ? f.art === 'ki' ? [A.lauf(f.wer), ...A.fragen()] : [] : A.alle().filter(l => A.nachNein(l) && l.phase === 'fertig' && l.statt === undefined && Date.now() - l.wann < 12e4); return l.find(l => A.gegen(l.wer, text, true))?.wer || ''; };
+  const gegenan = text => { const f = offeneFrage(), l = f ? f.art === 'ki' ? [A.lauf(f.wer), ...A.fragen()] : [] : A.alle().filter(l => A.nachNein(l) && l.phase === 'fertig' && l.statt === undefined && Date.now() - l.wann < 12e4); return l.find(l => A.gegen(l.wer, text, true))?.wer || (f?.art === 'ki' && /^(ja,? |bitte )*(verschieb|änder|schreib|mach)\w* (es|das|ihn|sie)( bitte| noch| lieber| doch| anders| um)*[.!]?$/i.test(text) && !/^(ja,? |bitte )*mach\w* (es|das)( bitte| doch)*[.!]?$/i.test(text) ? f.wer : ''); }; // „Verschieb es“ gilt der offenen Frage und ist kein neuer Auftrag
   const gilt = f => f && (f.art === 'eigen' || f.art === 'ki' && A.lauf(f.wer)?.nr === f.nr && A.stand(f.wer) === 'fragt' || f.art === 'bild' && bildFrage()?.nr === f.nr);
   const offeneFrage = () => { if (gilt(frage)) return frage; frage = null; const b = typeof document.getElementById === 'function' ? bildFrage() : null; if (b) return b; const l = A.fragen?.() || []; if (!l.length) return null; const hier = blickAuf(); return kiFrage(l.find(x => x.wer === hier) || l.find(x => meine.has(x.nr)) || l[0]); };
   // Auf wen schaut die Person gerade?
@@ -305,15 +305,17 @@
       if (f.art === 'eigen') return await f.tun(L) || { satz: '' }; if (f.art === 'bild') return rundeSagt(f, 'eJa', 'passt', L);
       const e = knopfFuer(f.ja, { min: .93 }); let gut = e && await zeig(() => sieht(e) ? e : knopfFuer(f.ja, { min: .93 }), { L, satz: `Du sagst Ja: ${f.ja}` }); if (A.stand(f.wer) === 'fragt' && A.lauf(f.wer)?.nr === f.nr) gut = A.antworte(f.wer, true); meine.add(f.nr); wacht(); const n = A.fragen().find(x => x.nr !== f.nr); if (n) { const x = vorlesen(kiFrage(n)); return { ...x, satz: `Danke, ${name(f.wer)} macht es. ${x.satz}` }; } return { satz: gut ? `Danke. ${name(f.wer)} macht es jetzt.` : 'Das hat sich gerade schon erledigt.', nach: true };
     },
+    // „Kürzer schreiben“, „Morgen fragen“: dieselben Vorschläge wie auf der Karte. Kommt dabei ein neuer Text heraus, wird noch einmal gefragt
+    statt(a) { const l = A.lauf(a.wer); if (!l || !A.statt(a.wer, a.i)) return { satz: sagt('nichtsda') }; return l.phase === 'fragt' ? { ...vorlesen(kiFrage(l)), satz: `${l.hinweis} ${l.r.frag.text}` } : { satz: l.satz }; },
     // „Lieber Freitag“: Der Kollege wiederholt den neuen Termin und fragt noch einmal. Eingetragen wird dabei nichts
-    gegen(a) { const s = A.gegen(a.wer, a.text), l = A.lauf(a.wer); return l?.phase === 'fragt' ? { ...vorlesen(kiFrage(l)), satz: `${name(a.wer)} sagt: ${s}` } : { satz: s }; },
+    async gegen(a) { const s = A.gegen(a.wer, a.text) || (await A.sag(a.wer, a.text)).text, l = A.lauf(a.wer); return l?.phase === 'fragt' ? { ...vorlesen(kiFrage(l)), satz: `${name(a.wer)} sagt: ${s}` } : { satz: s }; },
     // „Was steht da drin?“ Erst der Inhalt, dann dieselbe Frage noch einmal
     async inhalt() {
       const f = offeneFrage(); if (!f) return { satz: sagt('nichtsoffen'), vor: true }; const w = f.wortlaut || ''; return { ...(f.art === 'eigen' ? { satz: f.text, frage: true } : vorlesen(f)), satz: w ? `Darum geht es: ${w.replace(/\s*\n+\s*/g, '. ').replace(/([.,:;!?])\./g, '$1')} ${f.text}` : f.text };
     },
     async nein(a, L) {
       const f = offeneFrage(); if (!f) { const e = knopfFuer(a.text || 'So nicht', { min: .9 }); if (e) return H.knopf({ e, name: namen(e)[0] }, L); return { satz: sagt('gelassen') }; } if (f.art === 'ki' && gelesen.get(f.nr) === undefined && !knopfFuer(f.nein, { min: .93 })) return vorlesen(f); frage = null; gelesen.delete(f.nr); if (f.art === 'eigen') return await f.sonst?.(L) || { satz: sagt('gelassen') }; if (f.art === 'bild') return rundeSagt(f, 'eNein', 'aendern', L);
-      const e = knopfFuer(f.nein, { min: .93 }), l = A.lauf(f.wer); if (e) await zeig(e, { L, satz: `Du sagst: ${f.nein}` }); if (A.stand(f.wer) === 'fragt' && A.lauf(f.wer)?.nr === f.nr) A.antworte(f.wer, false); anbieten([...A.vorschlaege(f.wer, 3).filter(r => r !== l?.r).slice(0, 2).map(r => ({ text: r.bitte, tun: { art: 'auftrag', id: r.id, p: 1 } }))]); return { satz: sagt('sonicht') };
+      const e = knopfFuer(f.nein, { min: .93 }), l = A.lauf(f.wer); if (e) await zeig(e, { L, satz: `Du sagst: ${f.nein}` }); if (A.stand(f.wer) === 'fragt' && A.lauf(f.wer)?.nr === f.nr) A.antworte(f.wer, false); anbieten(l?.r.frag?.statt?.length ? l.r.frag.statt.map((s, i) => ({ s, i })).filter(x => !x.s.wort || x.s.wort !== l.wort).map(({ s, i }) => ({ text: s.t, tun: { art: 'statt', wer: f.wer, i, p: 1 } })) : [...A.vorschlaege(f.wer, 3).filter(r => r !== l?.r).slice(0, 2).map(r => ({ text: r.bitte, tun: { art: 'auftrag', id: r.id, p: 1 } }))]); return { satz: sagt('sonicht') };
     },
 
     // Wohin

@@ -382,7 +382,7 @@
   const abm = [];
 
   V.sicht.reg({
-    id: 'briefing-a', gruppe: 'morgen', name: 'Vor der Abfahrt', satz: 'Hör zu, sag ein Wort, und wer auf dich wartet, kann los.', kennt: 'Autoradio', bild: 'img/sicht/briefing-a.webp', welt: false,
+    id: 'briefing-a', gruppe: 'morgen', name: 'Kurz anhören', satz: 'Hör kurz zu und entscheide mit einem Wort.', kennt: 'Autoradio', bild: 'img/sicht/briefing-a.webp', welt: false,
     start(h) {
       hole(); if (Z.stelle === 'lage') Z.stelle = 'start'; const w = el('div', 'ba'), innen = el('div', 'ba-innen'); D = { w, innen, nr: 0, red: 0, phase: '', leute: {}, zeilen: [], ohr: false, stumm: 0, sperre: 0, t: performance.now(), zu: body.classList.contains('title') };
       D.scheibe = el('div', 'ba-scheibe'); D.bild = el('div', 'ba-hof'); D.bild.setAttribute('role', 'img'); const tag = el('div', 'ba-tag'), reihe = el('div', 'ba-tag ba-fenster'); tag.innerHTML = HOF.replace('@@', lichter('')); reihe.innerHTML = `<svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#ffd27a">${lichter('ba-fe')}</g></svg>`; D.fenster = [...reihe.querySelectorAll('.ba-fe')]; D.hof = el('div', 'ba-leute'); D.bild.append(tag, el('i', 'ba-rot'), el('i', 'ba-nacht'), reihe, D.hof); D.klebt = el('div', 'ba-klebt'); D.klebt.hidden = true; D.klebt.tabIndex = 0; D.klebt.setAttribute('aria-label', 'Zettel an der Scheibe');

@@ -2,7 +2,7 @@
 // Geführt (V.live.weg): die Person sagt, was zu tun ist, geklickt wird im echten Macro. Frei (V.live.frei): einfach benutzen.
 {
   const S = V.S, G = V.G, U = V.ui, el = V.el, wait = ms => new Promise(r => setTimeout(r, ms)), T3 = window.THREE;
-  const ROUTE = { halle: '#/channels', post: '#/mail', markt: '#/companies', uhr: '#/calendar', werk: '#/tasks', geld: '#/finance', funk: '#/calls', schreib: '#/drive', wurzel: '#/home', halla: '#/agents', tor: '#/passwords', werft: '#/reviews', kraft: '#/activity', empfang: '#/home', server: '#/home' };
+  const ROUTE = { halle: '#/channels', post: '#/mail', markt: '#/companies', uhr: '#/calendar', werk: '#/tasks', geld: '#/finance', funk: '#/calls', schreib: '#/drive', wurzel: '#/home', halla: '#/agents', tor: '#/passwords', werft: '#/reviews', kraft: '#/activity', empfang: '#/home', server: '#/home', synclogin: '#/settings/synclogin-approvals' };
   const klein = () => Math.min(innerWidth, innerHeight) < 600, schwach = () => (navigator.deviceMemory || 8) < 4 || !!navigator.connection?.saveData, dunkel = () => document.documentElement.dataset.theme === 'dark' || !document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches;
   const eigen = () => { const u = new URLSearchParams(location.search).get('macro') || S.set.macro || ''; return /^https:\/\/[^\s]+$/.test(u) ? u : ''; };
   let putz = 0, fertig = false, platz = null, warten = [], lauf = 0, vorlage = '', gefuehrt = false, kaputt = false, maus = false; const da = m => { const l = warten; warten = []; l.forEach(f => f(m)); }; const hoert = new Set();
@@ -18,7 +18,10 @@
   // Auf eine bestimmte Meldung der Brücke warten, höchstens ms
   const meldung = (p, ms) => new Promise(ja => { const f = m => { if (p(m)) ende(m); }, ende = m => { hoert.delete(f); clearTimeout(u); ja(m); }, u = setTimeout(() => ende(null), ms); hoert.add(f); });
   let frage = 0;
-  const adresse = () => eigen() || `macro/index.html?demo-reset&demo-locale=de&demo-theme=${dunkel() ? 'dark' : 'light'}&demo-fast&demo-clean&workspace-shell=off#/home`;
+  // Die Seite „Freigaben“ von SyncLogin gibt es im Paket nur mit dem Schalter demo-tools. Er ändert auch Macros Leiste und bleibt im Speicher des Browsers liegen.
+  // Darum läuft Macro dafür als eigener Start, der Merker ist sofort wieder weg, und beim Schließen wird alles entladen. So sehen die anderen Wege aus wie immer
+  let tor = false, torWeg = null; const merkerWeg = () => { try { localStorage.removeItem('macro-demo-tools'); } catch (e) { /* ohne Speicher bleibt auch nichts liegen */ } };
+  const adresse = () => eigen() || `macro/index.html?demo-reset&demo-locale=de&demo-theme=${dunkel() ? 'dark' : 'light'}&demo-fast&demo-clean&workspace-shell=off${tor ? `&demo-tools${ROUTE.synclogin}` : '#/home'}`;
   // Dateien lädt Macro erst sicher, wenn die Beispieldaten fertig angelegt sind: zuerst zum Drive, von dort zur Datei
   const erst = r => /^#\/(drive|write|artifact|code|canvas|pdf|spreadsheet|md)\/\w/.test(r || '') ? '#/drive' : r;
   // Ohne 3D fährt nichts, der Rahmen liegt sofort in der Bedienlage
@@ -53,9 +56,9 @@
     // Geführte Aufgaben laufen am Computer im laufenden Macro, am Handy zuerst in Bildern, weil zwei große Programme dort zu viel Speicher brauchen
     darf: () => M.da && !M.fremd && S.set.live !== 'bild' && (S.set.live === 'live' || !klein() && !schwach()),
     einrichten() {
-      if (fertig && vorlage === adresse()) return; if (V.Live.geladen && V.Live.phase === 'zu') V.Live.entladen(); vorlage = adresse();
+      if (fertig && vorlage === adresse()) return; if (!tor) merkerWeg(); if (V.Live.geladen && V.Live.phase === 'zu') V.Live.entladen(); vorlage = adresse();
       V.Live.einrichten({ url: vorlage, sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads', titel: 'Macro', ladezeit: 45, dauer: .8, ecke: 12, ruhe: 600, ziel: () => platz && platz.isConnected ? platz.getBoundingClientRect() : { left: 8, top: 60, width: innerWidth - 16, height: innerHeight - 160 },
-        beiMeldung: m => { if (m.art === 'gerueckt') { if (klein() && !imBild(m.lage)) V.Live.lupe(m.lage); m = { ...m, art: 'gefunden' }; } M.letzte = m; for (const f of [...hoert]) f(m); if (m.art === 'bereit' || m.art === 'ohne' && M.fremd) { M.oben = true; kaputt = M.tot = false; V.Live.rahmen.classList.remove('wartet'); V.Live.senden({ art: 'geraet', maus }); /* auch nach neuem Laden: geführt wie am Computer, frei wie am eigenen Gerät */ da(m); }
+        beiMeldung: m => { if (m.art === 'gerueckt') { if (klein() && !imBild(m.lage)) V.Live.lupe(m.lage); m = { ...m, art: 'gefunden' }; } M.letzte = m; for (const f of [...hoert]) f(m); if (m.art === 'bereit' || m.art === 'ohne' && M.fremd) { if (tor) merkerWeg(); M.oben = true; kaputt = M.tot = false; V.Live.rahmen.classList.remove('wartet'); V.Live.senden({ art: 'geraet', maus }); /* auch nach neuem Laden: geführt wie am Computer, frei wie am eigenen Gerät */ da(m); }
           // Geladen, aber ohne Lebenszeichen, oder nach langer Zeit gar nichts: Das Standbild bleibt stehen, sonst sähe man eine weiße Fläche
           else if (/^(aus|ohne)$/.test(m.art)) { kaputt = M.tot = true; setTimeout(() => { if (kaputt) V.Live.rahmen.classList.add('laedt'); }); da(null); } M.an && M.an(m); }, beiDecke: () => V.Quality?.pause?.(), escSchliesst: false }); fertig = true;
     },
@@ -63,9 +66,9 @@
     // Kommt Macro nicht in Gang, geht es nach ms ohne weiter. Meldet es sich später doch noch, steht es in laeuft
     bereit: (ms = 20000) => M.laeuft ? Promise.resolve(true) : new Promise(r => { warten.push(r); setTimeout(() => r(null), ms); }),
     // Noch einmal laden, ohne die Bühne zu schließen
-    nochmal() { const f = V.Live?.rahmen?.querySelector('iframe'); if (!f) return false; kaputt = M.tot = false; V.Live.rahmen.classList.add('laedt'); try { const w = f.contentWindow; if (w.location.href === 'about:blank') throw 0; w.location.reload(); } catch (e) { f.src = f.src; } return true; },
+    nochmal() { const f = V.Live?.rahmen?.querySelector('iframe'); if (!f) return false; kaputt = M.tot = false; V.Live.rahmen.classList.add('laedt'); try { const w = f.contentWindow; if (tor || w.location.href === 'about:blank') throw 0; w.location.reload(); } catch (e) { f.src = tor ? vorlage : f.src; } return true; },
     async oeffnen(haus, route, slot, bild, hand) {
-      clearTimeout(putz); if (!V.Live.geladen) { M.spur = M.frisch = M.oben = kaputt = false; M.sauber = true; } /* neu geladen heißt auch frische Daten */ M.einrichten(); platz = slot; maus = !!hand; const W = V.w, m = W?.h[haus]?.scr?.m, c = document.createElement('div'); void c; if (cam0) { cam0.aspect = innerWidth / innerHeight; cam0.updateProjectionMatrix(); cam0.updateMatrixWorld(); }
+      if (torWeg) { const n = lauf; await torWeg; if (n !== lauf) return false; } clearTimeout(putz); tor = route === ROUTE.synclogin && !eigen(); if (V.Live.geladen && V.Live.phase === 'zu' && vorlage && vorlage !== adresse()) V.Live.entladen(); if (!V.Live.geladen) { M.spur = M.frisch = M.oben = kaputt = false; M.sauber = true; } /* neu geladen heißt auch frische Daten */ M.einrichten(); platz = slot; maus = !!hand; const W = V.w, m = W?.h[haus]?.scr?.m, c = document.createElement('div'); void c; if (cam0) { cam0.aspect = innerWidth / innerHeight; cam0.updateProjectionMatrix(); cam0.updateMatrixWorld(); }
       gefuehrt = !!hand; V.Live.einrichten({ layout: mass(), dauer: m ? .8 : .01 });
       const nr = lauf, vorschau = bild && await Promise.race([V.bild(bild), wait(800)]); if (nr !== lauf) return false; /* inzwischen geschlossen: dann nicht doch noch aufgehen */ if (bild && !vorschau) V.bild(bild).then(u => { const i = V.Live.rahmen?.querySelector('img'); if (u && nr === lauf && i && !i.getAttribute('src')) i.src = u; });
       const p = V.Live.oeffnen({ kamera: m ? W.cam : cam0, leinwand: m ? W.canvas : document.documentElement, ecken: m ? () => V.Live.eckenVon(m) : () => flach, route, bild: vorschau, fahren: !!m, lupe: hand && klein() ? false : undefined }); M.fest(V.Live.rahmen); V.Live.rahmen.style.setProperty('--live-c', haus && G.house(haus)?.color || '#5fa3e6'); V.Live.rahmen.style.setProperty('--live-grund', dunkel() ? '#121212' : '#fcfcfc'); p.catch(() => { }); if (kaputt) M.nochmal(); /* solange nichts läuft, zeigt die Bühne ihr Standbild (Z.stand) */ V.Live.rahmen.classList.toggle('wartet', !M.laeuft && !!slot.querySelector?.('.anlauf')); const da2 = await M.bereit(); V.Live.senden({ art: 'geraet', maus }); return da2;
@@ -87,7 +90,13 @@
     async sicht(at, nth, ms, auchVersteckt) { const ab = performance.now(); for (;;) { const l = await Promise.race([V.Live.lage(at, nth), wait(1500).then(() => null)]); if (l && (l.da || auchVersteckt && l.gibt)) return l; if (performance.now() - ab > ms) return null; await wait(120); } },
     // Jeder geführte Weg hinterlässt Spuren (Filter, neue Aufgaben). Nach dem Schließen legt das Spiel im Hintergrund frische Beispieldaten hin.
     putzen() { clearTimeout(putz); if (M.spur) putz = setTimeout(() => { if (V.Live.phase !== 'zu' || !M.fenster || document.hidden) return; M.spur = false; M.wird = M.neu('#/home').finally(() => { M.wird = null; }); }, 1200); },
-    schliessen() { lauf++; M.an = null; platz = null; if (M.da) M.putzen(); return M.da && V.Live.phase !== 'zu' ? V.Live.schliessen() : Promise.resolve(); },
+    // Die Freigaben von SyncLogin, frei zum Ansehen. Nur im mitgelieferten Beispiel, ein eigenes Macro kennt die Seite nicht
+    get kannFreigaben() { return M.da && !M.fremd; },
+    freigaben() { if (!M.kannFreigaben) return; V.stage.frei('synclogin'); const b = document.getElementById('stage-t'), s = b?.closest('.bar')?.querySelector('.src'); if (b) b.textContent = 'Freigaben in SyncLogin, als Beispiel'; if (s) s.textContent = 'Alles nur gespielt'; },
+    schliessen() {
+      lauf++; M.an = null; platz = null; if (tor) { tor = false; merkerWeg(); const p = V.Live.phase !== 'zu' ? V.Live.schliessen() : Promise.resolve(); return torWeg = p.then(async () => { for (let i = 0; i < 60 && V.Live.phase !== 'zu'; i++) await wait(50); V.Live.entladen(); M.oben = false; merkerWeg(); torWeg = null; }); }
+      if (M.da) M.putzen(); return M.da && V.Live.phase !== 'zu' ? V.Live.schliessen() : Promise.resolve();
+    },
 
     // Kleine Handgriffe zwischen den Schritten, die in der Aufnahme unsichtbar waren
     taste(key) {
@@ -185,9 +194,9 @@
     menu(b, { pick }) {
       if (!M.da) return; b.append(el('h3', '', 'Macro auf den Bildschirmen'), pick('m-live', 'Geführte Aufgaben', [['auto', 'Automatisch'], ['live', 'Immer im laufenden Macro'], ['bild', 'In Bildern (sparsam)']], S.set.live || 'auto', v => { S.set.live = v; }));
       const r = el('div', 'row'); r.append(U.btn('Beispieldaten zurücksetzen', 'btn alt', async () => { try { for (const d of await indexedDB.databases?.() || []) if (/macro|demo/i.test(d.name)) indexedDB.deleteDatabase(d.name); } catch (e) { /* dann beim nächsten Öffnen */ } M.oben = false; M.frisch = true; V.Live.entladen(); U.toast('Beim nächsten Öffnen liegen frische Beispieldaten da.'); })); b.append(r);
-      if (window.claude) return b.append(el('p', 'small', 'Hier läuft Macro mit erfundenen Daten und einem Backend im Browser, genau wie in der Macro-Offline-Demo. Deine echten Daten zeigen dir die Leute im Gespräch, wenn in deinem Claude ein Macro-Connector verbunden ist.'));
+      if (window.claude) return b.append(el('p', 'small', 'Hier läuft Macro mit erfundenen Daten. Nichts davon verlässt dieses Gerät. Deine echten Daten zeigen dir die Leute im Gespräch, wenn dein Claude mit Macro verbunden ist.'));
       const f = el('form', 'say2'), i = el('input'), g = U.btn('', 'send', () => { }); i.type = 'url'; i.value = S.set.macro || ''; i.placeholder = 'https://macro.deine-firma.at/app'; i.setAttribute('aria-label', 'Adresse deines eigenen Macro'); g.type = 'submit'; g.setAttribute('aria-label', 'Übernehmen'); g.append(U.ic('send')); f.append(i, g); f.onsubmit = e => { e.preventDefault(); const u = i.value.trim(); if (u && !/^https:\/\//.test(u)) return U.toast('Die Adresse muss mit https:// beginnen.'); S.set.macro = u; G.save(); M.oben = false; V.Live.entladen(); U.toast(u ? 'Die Bildschirme öffnen jetzt dein eigenes Macro.' : 'Die Bildschirme zeigen wieder die Demo-Firma.'); };
-      b.append(el('p', 'small', 'Eigenes Macro anschließen: Adresse eintragen, dann öffnen die Bildschirme dein echtes System mit deiner Anmeldung. Es muss die Einbettung von dieser Seite erlauben.'), f);
+      b.append(el('p', 'small', 'Hier läuft Macro mit erfundenen Daten. Nichts davon verlässt dieses Gerät, solange du kein eigenes Macro einträgst.'), el('p', 'small', 'Trag die Adresse deines Macro ein. Du meldest dich dort an wie immer. Es muss diese Seite erlauben. SyncLogin ist in diesem Spiel noch nicht angeschlossen.'), f);
     },
   };
 }

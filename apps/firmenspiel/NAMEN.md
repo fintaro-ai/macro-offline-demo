@@ -25,7 +25,8 @@ Höchstens zehn Wörter Erklärung. Steht ein Wort zum ersten Mal da, darf die E
 | **Budget für heute** | So viele Aufträge schafft die KI heute noch. | KI-Guthaben, KI-Budget, Guthaben, Quota | Karte beim KI-Kollegen, Blatt „Budget für heute“ | Nur mit der Zahl: „noch 6 Aufträge“ |
 | **Rückblick** | Den Tag zurückspulen und noch einmal ansehen. | Zeitkapsel | Leiste unter jedem Bildschirm | Ja |
 | **Handgriff** | Eine Sache, die man in Macro tun kann. | Funktion, Klickweg | Lernweg, Suche, Dein Stand | Ja |
-| **Ansicht** | Ein anderer Blick auf dieselbe Firma. | Modus, Stil, Oberfläche | Knopf „Ansicht“ | Ja |
+| **Welt** | Ein anderer Blick auf dieselbe Firma. | Ansicht, Modus, Stil, Oberfläche | Knopf „Welten“, Auswahl der Welten | Ja |
+| **Etappe** | Ein Abschnitt im Levelspiel. | Welt, wenn das Levelspiel gemeint ist | Levelkarte | Ja |
 | **Morgenrunde** | Deine Entscheidungen am Morgen, in fünf Minuten. | Runde bei KIRA, Briefing | Dein Tag, Büro | Ja, aber es gibt sie zweimal, siehe 3 |
 
 ### Drei Regeln dazu
@@ -34,7 +35,9 @@ Höchstens zehn Wörter Erklärung. Steht ein Wort zum ersten Mal da, darf die E
 2. **KI-Kollegen beim ersten Mal immer mit Aufgabe.** Nicht „Luma“, sondern „Luma, E-Mail“. Die Aufgabe steht in `V.kollegen` unter `macht`: Nova, Überblick. Luma, E-Mail. Echo, Gespräche. Kiwi, Termine und Aufgaben. Byte, Dokumente und Wissen. Beim ersten Mal heißt: je Ansicht und je Blatt.
 3. **Ein Knopf sagt, was passiert.** Auf Ja und Nein steht die Handlung: „Abschicken“ und „Noch nicht“, „Freischalten“ und „Sperren“. Bei der Morgenrunde kommen beide aus `data/runde.js` (`ja`, `nein`) über `V.runde.wort(e, was)`, bei KI-Kollegen aus `V.arbeit.jaNein(text)`. „Passt“ und „So nicht“ stehen nur da, wo eine Firma keine eigenen Wörter mitbringt. Was wirklich hinausgeht, steht vorher im Wortlaut da. Selbst weitermachen heißt überall „Selbst machen“, anhalten heißt „Anhalten“, danach steht dort „Weiter“.
 
-## 2. Die Ansichten
+## 2. Die Welten
+
+**Erledigt am 23. Dezember 2026:** Alles auf einen Blick, Alle Bildschirme, Näher heran, Kurz anhören, Karte für Karte, Firma von oben und Wer entscheidet was. Die alten Namen findet weiter die Suche in den Welten, und KIRA versteht sie auch.
 
 Die Kennung im Programm bleibt. Es ändert sich nur `name`. KIRA hört auf die alten Namen weiter, denn sie stehen in `data/rede.js`.
 
@@ -50,26 +53,26 @@ Die Kennung im Programm bleibt. Es ändert sich nur `name`. KIRA hört auf die a
 | `js/sicht/fern.js:93` | „Fernbedienung“ | Halb | Computer am Handy | Klingt nach Fernseher |
 | `js/sicht/einrichten.js:225` | „Einziehen“ | Nein | Macro einrichten | Ohne das Bild mit den Kartons versteht es niemand |
 | `js/sicht/rundflug.js:282` | „Rundflug“ | Nein | Ein Auftrag von A bis Z | Man lernt den Weg eines Auftrags, nicht das Fliegen |
-| `js/sicht/bruecke.js:199` | „Kommandobrücke“ | Nein | Alles auf einen Blick | Kommt vom Schiff. Hier liegt Macro in der Mitte und das Team darum |
-| `js/sicht.js:64` | „Luftfirma“ | Nein | Firma von oben | Ein erfundenes Wort. „Luftschloss“ klingt mit |
+| `js/sicht/bruecke.js:199` | „Kommandobrücke“ | Nein | Alles auf einen Blick (erledigt) | Kommt vom Schiff. Hier liegt Macro in der Mitte und das Team darum |
+| `js/sicht.js:64` | „Luftfirma“ | Nein | Firma von oben (erledigt) | Ein erfundenes Wort. „Luftschloss“ klingt mit |
 
 **Seither dazugekommen.** Nachrichten, Schreibtisch, Morgenblatt, Unterschriftenmappe, Landkarte, Comicbüro, Klötzchenstadt, Miniaturwelt, Brettspiel, Modellbahn und „Antwort mit Beleg“ versteht man beim ersten Lesen. Schwierig sind:
 
 | Wo | Heißt jetzt | Verständlich? | Vorschlag | Warum |
 |---|---|---|---|---|
-| `js/sicht/fensterraum.js:241` | „Fensterraum“ | Nein | Alle Bildschirme | Klingt nach Schaufenster. Man sieht, wer an welchem Bildschirm woran arbeitet |
-| `js/sicht/briefing-a.js:353` | „Vor der Abfahrt“ | Nein | Kurz anhören | Welche Abfahrt? Man hört zu und sagt ein Wort |
-| `js/sicht/briefing-c.js:344` | „Schlüsselbrett“ | Halb | Wer entscheidet was | Sonst sucht man dort Schlüssel |
-| `js/sicht/eintauchen.js:178` | „Eintauchen“ | Nein | Näher heran | Sagt nicht, wo hinein |
+| `js/sicht/fensterraum.js:241` | „Fensterraum“ | Nein | Alle Bildschirme (erledigt) | Klingt nach Schaufenster. Man sieht, wer an welchem Bildschirm woran arbeitet |
+| `js/sicht/briefing-a.js:353` | „Vor der Abfahrt“ | Nein | Kurz anhören (erledigt) | Welche Abfahrt? Man hört zu und sagt ein Wort |
+| `js/sicht/briefing-c.js:344` | „Schlüsselbrett“ | Halb | Wer entscheidet was (erledigt) | Sonst sucht man dort Schlüssel |
+| `js/sicht/eintauchen.js:178` | „Eintauchen“ | Nein | Näher heran (erledigt) | Sagt nicht, wo hinein |
 | `js/sicht/leinwand.js:251` | „Große Fläche“ | Halb | Alles auf einem Tisch | Eine Fläche ist noch kein Ort |
 | `js/sicht/zeittunnel.js:262` | „Zeittunnel“ | Halb | Was heute war | Man sieht den Tag, keine Zeitreise |
-| `js/sicht/stories.js:237` | „Kurz gezeigt“ | Halb | Karte für Karte | Was wird gezeigt, und von wem? |
+| `js/sicht/stories.js:237` | „Kurz gezeigt“ | Halb | Karte für Karte (erledigt) | Was wird gezeigt, und von wem? |
 | `js/sicht/level.js:182` | „Level“ | Halb | Üben mit Aufgaben | Kennt, wer Spiele spielt. Die anderen nicht |
 | `js/sicht/abteilungen.js:212` | „Abteilungen“ | Ja | Unsere Abteilungen | Nur, damit es wärmer klingt |
 
 ### Die fünf schwächsten Namen
 
-Laut vorgelesen, ohne Bild und ohne Erklärung. Bei diesen fünf weiß niemand, was kommt. Sie zuerst ändern:
+Laut vorgelesen, ohne Bild und ohne Erklärung. Bei diesen fünf wusste niemand, was kommt. Alle fünf sind geändert:
 
 1. **Luftfirma.** Neu: Firma von oben.
 2. **Fensterraum.** Neu: Alle Bildschirme.

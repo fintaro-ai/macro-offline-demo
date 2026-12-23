@@ -248,7 +248,7 @@
   };
 
   V.sicht.reg({
-    id: 'stories', gruppe: 'ki', name: 'Kurz gezeigt', satz: 'Eine Karte nach der anderen: ansehen, entscheiden, weiter. In einer Minute bist du auf dem Stand.', kennt: 'Kurzvideos', bild: 'img/sicht/stories.webp', welt: false,
+    id: 'stories', gruppe: 'ki', name: 'Karte für Karte', satz: 'Ansehen, entscheiden, weiter.', kennt: 'Kurzvideos', bild: 'img/sicht/stories.webp', welt: false,
     start(h) {
       if (!A.alle().length) { A.gib('antwort', 0, false); A.gib('freiezeit', 0, false); A.gib('zusage', 0, false); mittendrin('luma'); } try { gesehen = new Set(JSON.parse(localStorage.getItem(KEY())) || []); } catch (e) { gesehen = new Set(); }
       const da = vorhin && Date.now() - vorhin.t < 6e5 && vorhin.runde.firma === KEY() ? vorhin : null; vorhin = null; runde = da ? { ...da.runde, gesehen: new Set() } : { firma: KEY(), gesehen: new Set(), entschieden: new Set(), weiter: 0, gegeben: 0, punkte: 0 }; halte = new Map(); danach = new Map(); form = ''; const w = el('div', 'kg'), dock = el('nav', 'kg-dock'), tasten = el('div', 'fuss-kira kg-tasten'), buehne = el('section', 'kg-buehne'); D = { w, dock, tasten, roll: el('div', 'kg-roll'), kreise: el('div', 'kg-kreise'), rechts: el('aside', 'kg-rechts'), blatt: el('section', 'kg-blatt'), ansage: el('p', 'kg-ansage') };

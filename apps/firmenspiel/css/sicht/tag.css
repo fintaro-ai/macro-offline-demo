@@ -162,3 +162,5 @@ body[data-sicht=tag]{--gut:light-dark(#1f7a35,#6fd699);--gutbg:light-dark(#dff3e
 
 /* Weniger Bewegung: gar keine Übergänge. Sonst liefe jede Größe ein Bild lang noch mit dem alten Wert, und die Vermessung des Wegs ginge daneben */
 @media(prefers-reduced-motion:reduce){.tg,.tg *{transition:none!important}}
+/* „Zurückgenommen.“ ist ein einziges langes Wort und liefe bei sehr großer Schrift am schmalen Handy unter „Ansicht“ */
+@media(max-width:380px){.tg-reihe .tg-hinweis{font-size:min(var(--t-text),19px)}}

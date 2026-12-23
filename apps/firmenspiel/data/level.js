@@ -426,7 +426,7 @@ V.levelwelten = [
           { fn: 'werft-bots-webhooks', satz: 'Das Team rechtzeitig warnen lassen' },
           { fn: 'kraft-neu-guthaben', satz: 'Guthaben für die KI aufladen' }],
         nutzen: 'Du musst nicht programmieren können. Du musst nur wissen, wo du hinschaust.' },
-      { id: 'firma-p', pruefung: true, titel: 'Dein Tag als Chefin oder Chef', wer: 'kira', lage: 'Vier Leute stehen vor deiner Tür. Aus jeder Welt kommt etwas zurück. Du kannst das alles.', ziel: 'Führ die Firma durch diesen Vormittag.',
+      { id: 'firma-p', pruefung: true, titel: 'Dein Tag als Chefin oder Chef', wer: 'kira', lage: 'Vier Leute stehen vor deiner Tür. Aus jeder Etappe kommt etwas zurück. Du kannst das alles.', ziel: 'Führ die Firma durch diesen Vormittag.',
         tun: [
           { wer: 'anna', bitte: 'Reicht das Geld im Januar, wenn Donautal erst spät zahlt?', fn: 'geld-neu-liquiditaet', statt: ['geld-neu-beleg', 'kraft-neu-guthaben'], satz: 'Anna: vorausrechnen' },
           { wer: 'tobias', bitte: 'Frau Aigner fragt nach ihrer Rechnung über 52 Lizenzen. Kannst du ihr antworten?', fn: 'post-mail-drafts-ai', statt: ['post-mail-forward', 'halle-polls'], satz: 'Tobias: der Kundin antworten', ki: { bei: 2, beleg: ['An: Thomas Praxmarer', 'Text: Die Rechnung kommt heute neu, mit 52 Lizenzen.'], frage: 'Darf die Antwort hinaus?', ja: 'Ja, abschicken', nein: 'Nein, ändern', gut: false, warum: 'Die Rechnung gehört Frau Aigner. Bei Herrn Praxmarer hat sie nichts verloren.', neu: 'Gerettet. Die Antwort ging an Theresa Aigner.' } },

@@ -97,8 +97,8 @@
   };
   // Steht eine Frage da, gilt ihr ein klares kurzes Ja oder Nein. Im Zweifel nie Ja: „Schick Jan die Liste“ ist ein neuer Wunsch und geht an KIRA
   const antwort = t => {
-    const id = D.ki.fk?.art === 'fragt' ? D.ki.id : '', p = !id && !D.folge && !D.ki.fk?.art && posten()[0]; if (!id && !(p && (p.art === 'runde' || p.art === 'frage')) || t.split(/\s+/).length > 6) return false;
-    if (!/^(ja|passt|okay|ok|nein|nö|nee|((noch|lieber|so|bitte) )?nicht|stopp|abschicken|eintragen|freigeben)(?![a-zäöüß])|^(schick|mach|trag|sende?|gib|lass)\s.*\snicht(?![a-zäöüß])/i.test(t)) return false; const j = A.jaNein(t);
+    const id = D.ki.fk?.art === 'fragt' ? D.ki.id : '', neu = id && A.gegen(id, t); if (neu) { kiraSagt(neu, true); return true; } /* „lieber Freitag“ */ const p = !id && !D.folge && !D.ki.fk?.art && posten()[0]; if (!id && !(p && (p.art === 'runde' || p.art === 'frage')) || t.split(/\s+/).length > 6) return false;
+    if (!/^(ja|passt|okay|ok|nein|nö|nee|((noch|lieber|so|bitte) )?nicht|stopp|abschicken|eintragen|freigeben)(?![a-zäöüß])|^(schick|mach|trag|sende?|gib|lass)\s.*\snicht(?![a-zäöüß])/i.test(t)) return false; const j = A.jaNein(t, id ? A.lauf(id) : undefined);
     if (j === null || j && p?.heikel) kiraSagt(j ? `Halte dafür „${p.e ? V.runde.wort(p.e, 'passt') : 'Ja'}“ gedrückt.` : 'Tipp bitte auf eine der beiden Antworten.', true); else if (id) A.antworte(id, j); else entscheide(p, j ? 'passt' : 'aendern'); return true;
   };
   const frag = t => { t = t.trim(); if (!t) return D.ein.focus(); D.ein.value = ''; if (antwort(t) || befehl(t)) return; T.open('server', { quiet: true }); T.ask(t); };
@@ -139,7 +139,7 @@
   const baue = host => {
     const ab = new AbortController(), sig = { signal: ab.signal }, root = el('div', 'bk'), start = V.weg.an ? V.weg.schritt.haus : V.reihe[0]; D = { root, ab, h: start, at: T.at, kap: S.kap, uhren: new Set(), beob: [], sig: {}, scheibe: {}, schwebt: new Map(), offen: '', folge: null, ki: {}, takt: 0, dreh: 0, phase: 'zu' };
     // Kopf: wo du bist, darunter der Tag
-    const kp = el('header', 'bk-kopf'); D.woche = knopf(' ', 'bk-woche', woche); kp.append(el('h1', '', 'Kommandobrücke'), D.woche);
+    const kp = el('header', 'bk-kopf'); D.woche = knopf(' ', 'bk-woche', woche); kp.append(el('h1', '', 'Alles auf einen Blick'), D.woche);
     // Mitte: Bogen aus Scheiben, darunter die Person dazu
     const mi = el('section', 'bk-mitte'), ring = D.ring = el('div', 'bk-ring'), wand = el('div', 'bk-wand'); mi.setAttribute('aria-label', 'Bereiche von Macro'); for (const id of V.reihe) { const h = haus(id), b = el('div', 'bk-s'), im = el('img'), k = el('span', 'bk-sn'), bi = el('span', 'bk-bi'); im.alt = ''; im.draggable = false; k.append(ic(id), el('b', '', h.app)); bi.append(im); b.append(k, bi); b.dataset.k = 0; b.style.setProperty('--c', h.color); b.setAttribute('aria-hidden', 'true'); ring.append(b); D.scheibe[id] = { b, im }; }
     D.start = knopf('Hier arbeiten', 'btn alt bk-start', () => arbeite()); D.sag = el('div', 'bk-sag'); D.pf = [-1, 1].map(k => knopf(' ', 'bk-pf ' + (k < 0 ? 'l' : 'r'), () => bereich(nachbar(k)), 'hoch')); wand.append(ring); mi.append(D.pf[0], wand, D.start, D.pf[1], D.sag);
@@ -174,7 +174,7 @@
   G.on('entschieden', () => D && neu()).on('punkte', () => D && neu());
 
   V.sicht.reg({
-    id: ID, name: 'Kommandobrücke', satz: 'Macro groß in der Mitte, daneben immer die nächste Sache für dich.', bild: 'img/sicht/bruecke.webp', welt: false,
+    id: ID, name: 'Alles auf einen Blick', satz: 'Macro groß im Bild, dazu deine nächste Frage.', bild: 'img/sicht/bruecke.webp', welt: false,
     start(host) { baue(host); if (!body.classList.contains('title')) spaeter(2500, () => V.live?.vor()); },
     stopp() { if (!D) return; for (const k of [...D.schwebt.keys()]) lande(k); const d = D; D = null; d.ki.ab?.(); d.ki.seh?.disconnect(); d.ab.abort(); cancelAnimationFrame(d.soll); for (const t of d.uhren) clearTimeout(t); for (const b of d.beob) b.disconnect(); body.classList.remove('bk-blatt', 'bk-seite'); body.style.removeProperty('--bk-bild'); $('stage').setAttribute('aria-modal', 'true'); },
     neu, zeige: id => bereich(id), waehle,

@@ -1,67 +1,42 @@
-/* Auswahl der Ansicht: auf der Startseite und im Blatt „Ansicht wechseln“ */
+/* Weltenauswahl: füllt den ganzen Schirm. Fünf Regale, je Kachel ein Bild, darunter Name und Alltagswort. Das Titelbild steht in css/titel.css */
 #sicht{position:fixed;inset:0;left:var(--l);overflow:hidden}.title #sicht{visibility:hidden}
-#wahl{width:100%;display:grid;gap:12px}
-
-/* Karte: Bild mit Alltagswort, Name, ein kurzer Satz. Gewählt heißt Rand und Wort */
-.sichten{display:grid;gap:12px;width:100%;min-width:0}.skl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sk{position:relative;display:grid;grid-template-rows:auto 1fr;border-radius:20px;background:var(--paper);border:1px solid var(--line);overflow:hidden;cursor:pointer;text-align:left}
-.sk input{position:absolute;opacity:0;inset:0;margin:0}.sk .sb{position:relative;display:block;width:100%;aspect-ratio:2/1;min-height:calc(76px*var(--lupe));background:color-mix(in srgb,var(--z,#3b7fd0) 20%,var(--paper));overflow:hidden}.sk .sb img{position:relative;width:100%;height:100%;object-fit:cover;display:block}
-/* Unter dem Vorschaubild liegt das Zeichen der Ansicht. Fehlt das Bild, bleibt eine ruhige Fläche in der Farbe der Art stehen */
-.sk .sb>.ic{position:absolute;left:10px;top:12px;width:26px;height:26px;stroke-width:1.8;color:color-mix(in srgb,var(--z,#3b7fd0) 75%,var(--ink))}.sb[data-art=morgen]{--z:#c07a12}.sb[data-art=flaeche]{--z:#2f8a63}.sb[data-art="3d"]{--z:#7a55c4}.sb[data-art=welt]{--z:#17808f}
-@media(min-width:1000px){#intro .sb>.ic{inset:0;margin:auto;width:44px;height:44px;stroke-width:1.5}}:is(#sheet,:root[data-schrift=riesig] #intro) .sk:has(input:checked) .sb>.ic{display:none}
-.sk .st2{display:grid;gap:4px;padding:8px 12px 12px;align-content:start}.sk b{font:500 var(--t-text)/1.3 var(--f);color:var(--ink);hyphens:auto;overflow-wrap:anywhere}.sk .st2>span{font-size:var(--t-klein);line-height:1.4;color:var(--mute);text-wrap:pretty}
-.sk:has(input:checked){border-color:#5fa3e6;box-shadow:0 0 0 2px #5fa3e6}.sk:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}.sk:has(input:disabled){opacity:.55;cursor:default}
-.swie,.sda{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:4px 12px;border-radius:16px;background:#fffffff0;color:#111;font:500 var(--t-klein)/1.3 var(--f);box-shadow:0 1px 5px #0003;overflow-wrap:anywhere}
-.sda{display:none;left:auto;bottom:auto;right:8px;top:8px;align-items:center;gap:4px;padding-left:8px;background:#111;color:#fff}.sda .ic{width:17px;height:17px;stroke-width:2.6}.sk:has(input:checked) .sda{display:inline-flex}
-.skm{width:100%}
-/* Geht es unter dem Rand weiter, läuft die Reihe weich aus, und darunter steht, dass noch mehr kommt */
-.skw{position:sticky;bottom:var(--wb,0px);z-index:1;height:0;margin-top:-12px;pointer-events:none;opacity:0;transition:opacity .2s}.skw[data-an]{opacity:1}.skw>span{position:absolute;inset:auto -4px 0;display:flex;justify-content:center;align-items:center;gap:8px;padding:44px 0 6px;background:linear-gradient(transparent,var(--panel) 52%);font:500 var(--t-klein)/1.4 var(--f);color:var(--ink)}.skw>span::after{content:"";position:absolute;inset:100% 0 auto;height:40px;background:var(--panel)}.skw .ic{width:18px;height:18px;rotate:180deg}
-/* Art der Ansicht: eine Zeile, die man wischt. Am Computer bricht sie um */
-.skf{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:8px -4px 0;padding:4px;scroll-snap-type:x proximity}.skf::-webkit-scrollbar{display:none}.skf .chip{flex:none;min-height:48px;font-size:var(--t-text);font-weight:500;scroll-snap-align:center}.skf .chip[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:var(--ink);font-weight:600}@media(min-width:1000px){.skf{flex-wrap:wrap}}
-.sks{font-size:var(--t-klein);line-height:1.4;color:var(--mute)}
-
-/* Startseite: oben steht klein, was das ist, dann groß die eine Frage mit der Wahl, unten beim Daumen der Startknopf */
-.title #intro h1{font-size:var(--t-titel)}
-.title .card0{width:min(620px,100%);max-height:calc(100dvh - 32px - var(--top) - var(--bot));overflow:auto;overscroll-behavior:contain;padding-bottom:0}
-.title .card0>.gohin{font-size:var(--t-klein);line-height:1.4}
-.title .go{position:sticky;bottom:0;z-index:2;background:var(--panel);box-shadow:0 -12px 16px -4px var(--panel);margin:0 -32px;padding:8px 32px 20px;width:calc(100% + 64px)}.title .go .btn{flex:1 1 auto;min-height:56px;font-weight:600}.title .go .btn.alt{font-weight:500}
-/* Die Frage ist der größte Text der Seite. „Schrift größer“ steht daneben, am Handy oben neben dem Logo */
-.wkopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.wkopf h2{flex:1 1 calc(300px*var(--lupe));font:600 var(--t-kopf)/1.25 var(--f);color:var(--ink)}
-.wkopf .gr{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:24px;background:var(--paper);color:var(--ink);font:500 var(--t-klein)/1.2 var(--f);cursor:pointer}.wkopf .gr i{font:600 var(--t-gross)/1 var(--f)}
-/* Am Computer ohne 3D dahinter: Worte links, Ansichten rechts, die Mitte des Bildschirms gehört der Auswahl */
-@media(min-width:1000px){
-.title[data-welt=""] #intro{justify-items:center;background:radial-gradient(60% 60% at 85% 0,light-dark(#ffe9c4,#2c2010),transparent 70%),radial-gradient(50% 60% at 0 100%,light-dark(#dfeafc,#0f1c33),transparent 70%)}
-.title[data-welt=""] .card0{width:min(1120px,100%);grid-template-columns:minmax(0,4fr) minmax(0,7fr);grid-template-rows:auto auto auto auto 1fr;column-gap:44px;padding:36px}.title[data-welt=""] #wahl{grid-area:1/2/6/3}.title[data-welt=""] .wkopf h2{font-size:var(--t-riesig)}
-.title[data-welt=""] .go{position:static;margin:4px 0 0;padding:0;width:100%;flex-direction:column;align-self:start;background:none;box-shadow:none}.title[data-welt=""] .card0:has(.skf) .go{position:sticky;top:0}.title[data-welt=""] .card0:has(.skf)>.gohin{position:sticky;top:138px;align-self:start}.title[data-welt=""] .go .btn{flex:none;width:100%}.title[data-welt=""] .card0>.gohin{order:2}
+#sheet[data-view=sicht]{--wt-k:156px;--wt-rand:20px;inset:0;width:auto;height:auto;max-height:none;border:0;border-radius:0;box-shadow:none;z-index:6;background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;animation:wt-da var(--z-mittel,240ms) var(--k-raus,ease-out)}@keyframes wt-da{from{opacity:0}}
+.app #sheet[data-view=sicht]{margin:0}:root[data-schrift=riesig] #sheet[data-view=sicht]{--wt-k:184px}
+#sheet[data-view=sicht] .ap-teil,#sheet[data-view=sicht] #sh-close,.title #sheet[data-view=sicht] .sh-fuss .rechts{display:none}
+#sheet[data-view=sicht] header{display:block;padding:calc(16px + var(--top)) var(--wt-rand) 0}#sheet[data-view=sicht] .ht{flex:none;padding:0}#sheet[data-view=sicht] h2{font-size:var(--t-kopf)}#sheet[data-view=sicht] header p{font-size:var(--t-text);line-height:1.4}
+#sheet[data-view=sicht] .body{display:block;flex:1;min-height:0;padding:0 0 20px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#sheet[data-view=sicht] .body::-webkit-scrollbar,.wt-q::-webkit-scrollbar{display:none}
+#sheet[data-view=sicht] .sh-fuss{display:grid;width:min(560px,100%);margin:0 auto;border:0;padding:6px 14px calc(6px + var(--bot));background:none}
+.wt-such{position:relative;margin:16px var(--wt-rand) 12px}.wt-such .ic{position:absolute;left:18px;top:50%;translate:0 -50%;color:var(--mute);pointer-events:none}.wt-such input{width:100%;height:56px;border:1px solid var(--line);border-radius:28px;background:var(--paper);color:var(--ink);padding:0 18px 0 50px;font-size:var(--t-text);-webkit-appearance:none;appearance:none}.wt-such input::placeholder{color:var(--mute);opacity:1}
+.wt-r{margin-bottom:20px}.wt-rk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 var(--wt-rand)}#sheet .wt-rk h3{margin:0;font:600 var(--t-gross)/1.25 var(--f)}
+.wt-alle{flex:none;min-width:48px;min-height:48px;padding:0 4px;border:0;background:none;color:var(--mute);font:500 var(--t-klein)/1.2 var(--f);white-space:nowrap}
+.wt-q{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 var(--wt-rand);padding:6px var(--wt-rand)}
+.wt-r[data-auf] .wt-q,.wt-treffer{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--wt-k),calc(50% - 7px)),1fr));gap:20px 14px;padding:6px var(--wt-rand)}
+.wt-k{position:relative;flex:none;width:var(--wt-k);display:grid;align-content:start;gap:2px;scroll-snap-align:start;scroll-margin:12px var(--wt-rand);cursor:pointer;color:var(--ink)}.wt-r[data-auf] .wt-k,.wt-treffer .wt-k{width:auto}
+.wt-k input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wt-b{position:relative;display:block;aspect-ratio:1;margin-bottom:8px;border-radius:var(--r-kachel,20px);overflow:hidden;background:var(--soft);transition:scale var(--z-los,160ms) var(--k-raus,ease-out)}.wt-b .ic{position:absolute;inset:0;margin:auto;width:44px;height:44px;stroke-width:1.5;color:var(--mute)}.wt-b img{position:relative;display:block;width:100%;height:100%;object-fit:cover}
+.wt-k:active .wt-b{scale:.96;transition-duration:var(--z-druck,60ms)}
+.wt-k b{font:500 var(--t-text)/1.25 var(--f);overflow-wrap:break-word;hyphens:auto}.wt-k small{font-size:var(--t-klein);line-height:1.35;color:var(--mute);hyphens:manual}
+/* Hier bist du: Ring in Schriftfarbe, mit Luft zum Bild */
+.wt-k[data-hier] .wt-b{box-shadow:0 0 0 3px var(--page),0 0 0 6px var(--ink)}.wt-k[data-hier] small{color:var(--ink);font-weight:500}.wt-k:has(:focus-visible) .wt-b{outline:3px solid var(--ring);outline-offset:6px}.wt-k:has(:disabled){opacity:.55}.wt-k:has(:disabled),.wt-k input:disabled{cursor:default}
+.wt-leer{padding:12px var(--wt-rand);max-width:34em;font-size:var(--t-gross);line-height:1.4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.wt-b,.wt-schau) img{filter:brightness(.88)}}:root[data-theme=dark] :is(.wt-b,.wt-schau) img{filter:brightness(.88)}
+/* Was die Auswahl ganz verdeckt, ist auch für Tastatur und Vorleseprogramm weg */
+body:has(#sheet[data-view=sicht]:not([hidden])) :is(#sicht,#hud,#leiste,#dock,#pins,#unten,#intro,#flat){visibility:hidden;transition:visibility 0s 240ms}
+/* Handy quer: Kopf und Suche in einer Zeile, dann bleibt ein Regal ganz im Bild */
+@media(max-height:480px) and (min-width:600px){#sheet[data-view=sicht] header{padding-top:calc(8px + var(--top));padding-bottom:0;float:left;width:46%}.body>.wt-such{margin:8px var(--wt-rand) 4px 48%}.wt-regale,.wt-treffer,.wt-leer{clear:both}.wt-such input{height:48px}.wt-r{margin-bottom:8px}#sheet[data-view=sicht]{--wt-k:132px;--wt-rand:max(20px,env(safe-area-inset-left,0px))}#sheet[data-view=sicht] .sh-fuss{padding-block:2px calc(2px + var(--bot))}}
+/* Computer: oben groß, worauf man zeigt, darunter die Regale */
+@media(min-width:1000px) and (min-height:600px){
+#sheet[data-view=sicht]{--wt-k:152px;--wt-rand:64px;--wt-hoch:clamp(calc(212px + 40px*var(--lupe)),38dvh,480px)}
+#sheet[data-view=sicht] header{position:relative;z-index:1;display:flex;align-items:flex-start;gap:40px;height:var(--wt-hoch);padding:calc(24px + var(--top)) var(--wt-rand) 0;flex:none}.wt-schau+header .wt-such{margin:0;width:320px;flex:none}
+#sheet[data-view=sicht] .body{-webkit-mask:linear-gradient(transparent,#000 14px);mask:linear-gradient(transparent,#000 14px);padding-top:10px}
+.wt-schau{position:absolute;inset:0 0 auto;height:var(--wt-hoch);overflow:hidden}.wt-schau img{position:absolute;top:0;right:0;width:66%;height:100%;object-fit:cover;opacity:0;transition:opacity var(--z-mittel,240ms);-webkit-mask:linear-gradient(90deg,transparent,#000 38%);mask:linear-gradient(90deg,transparent,#000 38%)}.wt-schau img[data-an]{opacity:1}
+.wt-schau::after{content:"";position:absolute;inset:auto 0 0;height:72px;background:linear-gradient(transparent,var(--page))}.wt-text{z-index:1}
+.wt-text{position:absolute;left:var(--wt-rand);bottom:20px;width:min(38vw,520px);display:grid;gap:6px}.wt-name{font:600 var(--t-riesig)/1.1 var(--f);letter-spacing:-.02em}.wt-satz{font-size:var(--t-gross);line-height:1.35;text-wrap:pretty}.wt-gut{font-size:var(--t-text);line-height:1.4;color:var(--mute)}
+@media(hover:hover){.wt-k:hover .wt-b{scale:1.03}.wt-k:active .wt-b{scale:.98}}
 }
-@media(max-width:759px){
-.title .card0{position:relative;padding:16px 16px 0;gap:12px}.title .card0>.word{width:78px;height:25px;margin:12px 0 7px}.wkopf .gr{position:absolute;top:16px;right:16px}.title #intro h1{font-size:var(--t-gross)}.title .card0>p>span:first-child{display:none}.sichten,.skl{gap:10px}
-.title .go{flex-direction:column;gap:8px;margin:0 -16px;padding:4px 16px 14px;width:calc(100% + 32px)}.title .go .btn{flex:none;width:100%}.title .go .btn.alt{min-height:48px}
-}
-/* Quer gehaltenes Handy: links Überschrift und Knöpfe, rechts die Karten, die für sich rollen */
-@media(min-width:600px) and (max-width:999px) and (max-height:480px){
-.title #intro{padding-block:calc(8px + var(--top)) calc(8px + var(--bot))}
-.title .card0{position:relative;width:100%;height:calc(100dvh - 16px - var(--top) - var(--bot));max-height:none;overflow:hidden;grid-template-columns:minmax(260px,38%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px 20px;padding:12px 16px}.title .card0>*{grid-column:1}
-.title .card0>.word{width:78px;height:25px;margin:12px 0 7px}.wkopf .gr{position:absolute;top:12px;right:auto;left:calc(16px + max(260px,38% - 12px) - 160px)}.title #intro h1{font-size:var(--t-gross)}.title .card0>p>span:first-child{display:none}.title .card0>p:not(.gohin,.ap-fuss){min-height:0;overflow:auto;align-self:stretch;line-height:1.4}
-.title .card0>#wahl{grid-area:1/2/-1/3;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;margin:-4px;padding:4px}
-.title .go{position:static;grid-row:4;flex-direction:column;gap:8px;margin:0;padding:0;width:100%;box-shadow:none}.title .go .btn{flex:none;width:100%;min-height:48px}.title .card0>.gohin{grid-row:5}
-.title .card0:has(>.ap-fuss)>#wahl{grid-row:1/5}.title .card0>.ap-fuss{grid-area:5/2;margin:0;justify-content:flex-start}
-:root[data-schrift=riesig] .title .card0>.word{width:62px;height:20px;margin:14px 0 18px}:root[data-schrift=riesig] .wkopf .gr{left:calc(16px + max(260px,38% - 12px) - 180px);padding:0 12px 0 10px}:root[data-schrift=riesig] .title .card0>p>span{display:none}:root[data-schrift=riesig] .title .card0>#wahl{grid-row:1/5}:root[data-schrift=riesig] .title .card0>.gohin{grid-column:2}:root[data-schrift=riesig] .title .go{grid-row:4/6}
-}
-/* Wird es eng, bleibt der Satz stehen, der beruhigt */
-@media(min-width:600px) and (max-width:759px) and (max-height:480px),(min-width:600px) and (max-width:999px) and (max-height:380px){.title .card0>p>span{display:none}}
-@media(max-height:360px) and (min-width:600px){.title .card0>.word{display:none}}
-/* Kleines Handy: Die Frage und die ersten Karten passen zusammen auf den Schirm */
-@media(max-width:599px) and (max-height:700px){.title .card0{gap:8px}.title .card0>p>span{display:none}:root[data-schrift=riesig] .title #intro h1{font-size:var(--t-text)}}
-/* Sehr große Schrift: eine Spalte, Bild links, Worte rechts */
-@media(max-width:999px){:root[data-schrift=riesig] #intro .skl{grid-template-columns:1fr}:root[data-schrift=riesig] #intro .sk{grid-template-columns:140px 1fr;grid-template-rows:none}:root[data-schrift=riesig] #intro .sk .sb{aspect-ratio:auto;min-height:96px}:root[data-schrift=riesig] #intro .swie{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.wt-k:is(:hover,:active) .wt-b{scale:none}}
 
-/* Blatt „Ansicht wechseln“ */
-#sheet .skl{grid-template-columns:1fr}#sheet .sk{grid-template-columns:132px 1fr;grid-template-rows:none}#sheet .sk .sb{aspect-ratio:auto;min-height:96px}#sheet :is(.swie,.sda){padding-inline:10px}#sheet .swie{left:6px;bottom:6px;max-width:calc(100% - 12px)}#sheet .sda{right:6px;top:6px;padding-left:7px}:root[data-schrift=riesig] #sheet .sk{grid-template-columns:140px 1fr}:root[data-schrift=riesig] #sheet .swie{padding-inline:8px}
 .skh{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;min-height:64px;padding:8px 16px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);text-align:left}.skh>span{display:grid}.skh b{font:500 var(--t-text)/1.3 var(--f)}.skh span span{font-size:var(--t-klein);line-height:1.4;color:var(--mute)}
-.skr{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--line)}.skr button{flex:1;min-height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 var(--t-text)/1.2 var(--f);cursor:pointer}.skr button[aria-selected=true]{background:light-dark(#fff,#4a4a4a);box-shadow:0 1px 4px #0002;font-weight:600}.ski{display:grid;gap:16px;min-width:0}
-@media(min-width:600px) and (max-width:999px) and (max-height:480px){#sheet[data-view=sicht] .body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-content:start;gap:12px}#sheet[data-view=sicht] .body>:not(.skh,.skr){grid-column:1/-1}#sheet[data-view=sicht] .skh{min-height:56px;padding-block:4px}#sheet .skl{grid-template-columns:1fr 1fr}:root[data-schrift=riesig] #sheet .skl{grid-template-columns:1fr}}
-
 body.wechselt #world,body.laedt #world{opacity:.4;transition:opacity .2s}
 /* Eine Entscheidung treffen */
 .ent{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center}.ent .face{width:56px;height:56px}.ent b{display:block;font:650 18px/1.3 var(--f);text-wrap:balance}.entk{display:grid;gap:10px}.entk .btn{position:relative;overflow:hidden}.entk>.btn{min-height:50px}

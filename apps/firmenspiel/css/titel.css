@@ -1,0 +1,50 @@
+/* Titelbild: Deine Firma als Modell auf dem Tisch. Das Bild füllt den Schirm, die Wörter stehen auf dem Holz, unten derselbe Fuß wie überall */
+#intro#intro{display:block;padding:0;overflow:hidden;background:var(--holz);color:var(--holz-tinte);z-index:4}body:not(.title) #intro#intro{translate:none}
+.ti-bild{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity var(--z-mittel,240ms)}.ti-bild[data-da]{opacity:1}.ti-bild img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+.title .ti-bild[data-da]{animation:ti-auf .7s var(--k-raus,ease-out) backwards}.title .ti-bild[data-da] img{animation:ti-atem 26s 1s ease-in-out infinite alternate}@keyframes ti-auf{from{transform:scale(1.05)}}@keyframes ti-atem{to{transform:scale(1.03)}}
+/* Reihen: Kopf, freier Platz fürs Modell, Satz, Start, Hinweis, Verweise, Fuß. .card0 ist nur noch die durchsichtige Hülle */
+#intro .card0{--ti-u:24px;position:absolute;inset:0;isolation:isolate;width:auto;max-height:none;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto minmax(48px,auto) auto;justify-items:center;align-content:stretch;gap:0;padding:calc(56px + var(--top)) max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px));border:0;border-radius:0;background:none;box-shadow:none;text-align:center}#intro .card0::-webkit-scrollbar{display:none}
+/* Unter Text liegt immer Holz, damit er lesbar bleibt */
+#intro .card0::before{content:"";grid-area:3/1/-1/2;justify-self:stretch;z-index:-1;margin:-56px -24px 0;background:linear-gradient(transparent,var(--holz) 56px)}
+#intro .card0::after{content:"";grid-area:1/1;justify-self:stretch;z-index:-1;margin:calc(-56px - var(--top)) -24px -44px;background:linear-gradient(var(--holz) calc(100% - 52px),transparent)}
+#intro :is(h1,p,.word,small){color:var(--holz-tinte)}
+.ti-kopf{grid-area:1/1;display:grid;justify-items:center;gap:6px}.ti-kopf .word{--wort-ra:currentColor;/* einfarbig wie eingebrannt, Gelb auf Holz wäre schlecht zu lesen */width:176px;height:57px;margin-bottom:4px}#intro h1{font:600 min(var(--t-riesig),9.2vw)/1.15 var(--f);letter-spacing:-.02em;white-space:nowrap}#intro p{font-size:var(--t-text);line-height:1.4;text-wrap:balance}
+#intro .ti-satz{grid-area:3/1;font-weight:600;padding:8px 0 12px}
+#intro .go{grid-area:4/1;display:grid;gap:4px;width:100%;max-width:440px;margin:0;padding:0;background:none;box-shadow:none}
+#intro .go .btn{width:100%;min-height:64px;border-radius:32px;font-weight:600;font-size:var(--t-gross)}#go-voice{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;align-items:center;column-gap:12px;line-height:1.2;text-align:left}#go-voice .ic{grid-row:1/3}#go-voice :is(span,small){grid-column:2}#go-voice>span:only-of-type:last-child{grid-row:1/3}#intro #go-voice small{font-size:var(--t-klein);font-weight:400;color:inherit}#go-voice[aria-busy]{grid-template-columns:auto}
+#intro .go .btn.alt{min-height:48px;border:0;background:none;box-shadow:none;color:var(--holz-tinte);font-weight:500;font-size:var(--t-text)}
+#intro .ti-ton{grid-area:5/1;font-size:var(--t-klein);max-width:26em;padding:2px 0}
+#intro .ap-fuss{grid-area:6/1;display:flex;justify-content:center;gap:0 18px;margin:0;width:100%;font-size:var(--t-klein)}#intro .ap-fuss>*{min-height:48px;color:var(--holz-tinte)}
+/* Fuß: links Welten, Mitte KIRA, rechts Schrift größer. #wahl füllt js/main.js, darum zählen nur seine Kinder */
+#intro .ti-fuss{grid-area:7/1;width:min(560px,100% + 24px);min-height:calc(98px + var(--bot));padding-bottom:calc(8px + var(--bot));margin:0 -12px}.ti-fuss :is(#wahl,.wkopf){display:contents}.ti-fuss .wkopf h2{display:none}.ti-fuss #start-schrift{cursor:pointer}.ti-fuss #start-schrift i{font:600 var(--t-text)/1 var(--f)}
+.title #sheet:not([hidden]):not([data-view=sicht]){z-index:6}
+/* Auftritt: erst das Bild, dann die Wörter. Die Knöpfe stehen sofort da */
+.title :is(.ti-kopf,.ti-satz,.ti-ton){animation:ti-hoch var(--z-mittel,240ms) var(--k-raus,ease-out) backwards}.title .ti-satz{animation-delay:80ms}.title .ti-ton{animation-delay:.16s}@keyframes ti-hoch{from{opacity:0;transform:translateY(10px)}}
+/* Wenig Höhe: Der Text rollt, Start und Fuß bleiben stehen. Hinweis und Verweise stehen dann über dem Start */
+@media(max-height:760px){
+#intro .card0{grid-template-rows:auto minmax(16px,1fr) auto auto minmax(48px,auto) auto auto;padding-top:calc(24px + var(--top))}#intro .card0::after{margin-top:calc(-24px - var(--top))}.ti-kopf .word{width:132px;height:43px}
+#intro .ti-satz{padding-bottom:4px}#intro .ti-ton{grid-area:4/1}#intro .ap-fuss{grid-area:5/1}#intro .go{grid-area:6/1;position:sticky;bottom:calc(98px + var(--bot));z-index:1;max-width:none;width:calc(100% + 48px);padding:4px 24px 0;background:var(--holz)}#intro .go .btn{min-height:56px;max-width:440px;justify-self:center}
+#intro .ti-fuss{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 100vmax var(--holz);clip-path:inset(0 -100vmax);background:var(--holz)}
+}
+/* Große Schrift am Handy */
+:root[data-schrift=riesig] #intro .ti-kopf p{max-width:18em}
+/* Kleines Handy, sehr große Schrift: Das Modell behält seinen Platz, der Rest rollt */
+@media(max-height:760px) and (max-width:599px){:root[data-schrift=riesig] #intro .card0{grid-template-rows:auto minmax(92px,1fr) auto auto minmax(48px,auto) auto auto}:root[data-schrift=riesig] #intro .card0::after{margin-bottom:-24px;background:linear-gradient(var(--holz) calc(100% - 28px),transparent)}:root[data-schrift=riesig] #intro .card0::before{margin-top:-32px;background:linear-gradient(transparent,var(--holz) 32px)}}
+/* Quer gehaltenes Handy: Wörter links, Modell rechts, beide Startknöpfe nebeneinander */
+@media(max-height:560px) and (min-width:600px){
+#intro .card0{justify-items:start;text-align:left;padding-top:calc(14px + var(--top))}#intro .card0>:is(.ti-kopf,.ti-satz,.ti-ton,.ap-fuss){max-width:52%}.ti-kopf{justify-items:start}.ti-kopf .word{width:96px;height:31px}#intro h1{font-size:var(--t-kopf)}#intro .ap-fuss{justify-content:flex-start}
+#intro .card0::before{display:none}#intro .card0::after{position:fixed;inset:0;margin:0;background:linear-gradient(90deg,var(--holz) 44%,transparent 66%)}.ti-bild img{object-position:0 40%;transform-origin:100% 40%}
+#intro .go{bottom:calc(70px + var(--bot));grid-template-columns:1fr 1fr;gap:12px;margin:0 -24px;padding:4px max(24px,env(safe-area-inset-right,0px)) 6px max(24px,env(safe-area-inset-left,0px))}/* weiche Kante über den Knöpfen, sonst endet das Modell wie abgeschnitten */#intro .go::before{content:"";position:absolute;inset:auto 0 100%;height:36px;background:linear-gradient(transparent,var(--holz));pointer-events:none}#intro .go .btn,#intro .go .btn.alt{min-height:48px;font-size:var(--t-text)}
+#intro .ti-fuss{justify-self:center;min-height:calc(70px + var(--bot));padding-bottom:var(--bot)}
+}
+/* Computer: Modell rechts, Wörter links */
+@media(min-width:1000px) and (min-height:561px){
+.ti-bild img{object-position:15% 50%}
+#intro .card0{grid-template-rows:minmax(24px,1fr) auto auto auto auto minmax(48px,auto) minmax(110px,1fr);justify-items:start;text-align:left;padding:0 64px}
+#intro .card0::before{display:none}#intro .card0::after{position:fixed;inset:0;margin:0;background:linear-gradient(90deg,var(--holz) 28%,transparent 52%)}
+#intro .card0>:is(.ti-kopf,.ti-satz,.go,.ti-ton,.ap-fuss){max-width:460px}.ti-kopf{grid-row:2;justify-items:start;gap:10px}.ti-kopf .word{width:232px;height:75px;margin-bottom:8px}#intro h1{font-size:var(--t-bild)}#intro .ti-kopf p{text-wrap:pretty}
+#intro .ti-satz{grid-area:3/1;padding:28px 0 16px}#intro .go{grid-area:4/1;position:static;width:280px;padding:0;background:none}#intro .go .btn{min-height:64px}#intro .go .btn.alt{min-height:48px}#intro .ti-ton{grid-area:5/1;padding-top:6px;text-wrap:pretty}#intro .ap-fuss{grid-area:6/1;justify-content:flex-start}
+#intro .ti-fuss{position:fixed;bottom:0;left:50%;translate:-50%;width:560px;margin:0;grid-area:auto;background:none;box-shadow:none;clip-path:none}
+:root[data-schrift=riesig] #intro .card0>*{max-width:520px}
+}
+@media(prefers-reduced-motion:reduce){.title .ti-bild[data-da] img{animation:none!important}}

@@ -80,4 +80,4 @@ body[data-sicht=landkarte] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,
 /* Ja und Nein wie überall: Nein links und hell, Ja rechts und dunkel, gleich breit */
 .ldk .fl-ding footer:has(.ruf){gap:20px;reading-flow:flex-visual}.ldk .fl-ding footer:has(.ruf) .btn{flex:1 1 0;min-width:0;min-height:72px;padding:8px;border-radius:24px;font-weight:500}.ldk .fl-ding footer .btn.ruf{order:9;font-weight:600!important}@media(max-height:700px){.ldk .fl-ding footer:has(.ruf) .btn{min-height:60px}}.ldk .fl-ding .wortlaut{white-space:pre-line}
 @media(prefers-reduced-motion:reduce){.ldk *{transition:none!important}}
-@media(max-width:400px){:root[data-schrift=riesig] .ldk .fl-ding footer:has(.ruf){gap:8px}:root[data-schrift=riesig] .ldk .fl-ding footer:has(.ruf) .btn{flex:1 1 auto;min-width:min-content;padding:8px 6px}}
+@media(max-width:480px){.ldk .fl-ding footer:has(.ruf){gap:10px}.ldk .fl-ding footer:has(.ruf) .btn{flex:1 1 auto;min-width:min-content;padding:8px 10px}:root[data-schrift=riesig] .ldk .fl-ding footer:has(.ruf) .btn{padding-inline:6px}}

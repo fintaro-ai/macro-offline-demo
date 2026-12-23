@@ -1,3 +1,15 @@
+# Die Welten
+
+Auf dem Bildschirm heißt es „Welt“, im Programm bleibt „sicht“. Zwei Tipps: Welten, Kachel. Fünf Regale, zusammen 34 (`REGALE` in `js/wahl.js`):
+
+1. **Zusehen und reden:** Zuschauen, Nachrichten, Im Gespräch, Ein Satz genügt, Schreibtisch, Pinnwand, Firmengedächtnis, Fernbedienung
+2. **Der Morgen in fünf Minuten:** Dein Tag, Morgenblatt, Karte für Karte, Kurz anhören, Unterschriftenmappe, Wer entscheidet was
+3. **Deine Firma als kleine Welt:** Blick ins Haus, Miniaturwelt, Modellbahn, Klötzchenstadt, Brettspiel, Das Büro, Firma von oben, Comicbüro, Alle Bildschirme
+4. **Der große Überblick:** Alles auf einen Blick, Abteilungen, Landkarte, Große Fläche, Näher heran, Antwort mit Beleg, Zeittunnel
+5. **Lernen und einrichten:** Lernweg, Level, Rundflug, Einziehen
+
+Neue Welten bekommen einen Platz in `REGALE` und eine Zeile in `KARTE` (Zeichen, Alltagswort, Satz, „Gut, wenn …“, Suchwörter). Bilder: `V.sicht.bild(id, '' | 'hoch' | 'quer')`.
+
 # Sechs einfache Ansichten auf die KI-Kollegen
 
 Alle sechs zeigen dieselben fünf KI-Kollegen (`V.kollegen`), dieselben laufenden Aufträge (`V.arbeit`) und dasselbe Macro. Wechselt man die Ansicht, läuft alles weiter.
@@ -13,7 +25,7 @@ Alle sechs zeigen dieselben fünf KI-Kollegen (`V.kollegen`), dieselben laufende
 | `tafel` | Pinnwand | Eine Pinnwand mit vier Spalten. Bienen tragen die Zettel weiter | wer Ordnung und Überblick mag | KIRA-Biene |
 | `wissen` | Firmengedächtnis | Das Wissen der Firma als leuchtendes Netz. Du fragst, und siehst, woher die Antwort kommt | wer sich fragt, woher die KI das weiß | Lichtkugel |
 
-Die Avatar-Art ist nur ein Vorschlag (`{ vor: '…' }`), die Person kann sie im Blatt „Ansicht“ für alle ändern.
+Die Avatar-Art ist nur ein Vorschlag (`{ vor: '…' }`), die Person kann sie im Menü unter „Aussehen“ für alle ändern.
 
 ## Was der Kern liefert (`js/arbeit.js`, `js/avatar.js`, `css/arbeit.css`, `data/kollegen.js`)
 
@@ -67,7 +79,7 @@ Jede Ansicht geht von etwas aus, das die Leute schon kennen. Die Auswahl fragt: 
 | `nachrichten` | Nachrichten | Handy-Messenger | mit KI-Kollegen und Abteilungen schreiben wie mit Freunden | wer nur Chat nutzt |
 | `schreibtisch` | Schreibtisch | Computer mit Fenstern, Ordnern, Papierkorb | alles dort finden, wo es immer lag | wer mit dem Computer groß geworden ist |
 | `morgenblatt` | Morgenblatt | Zeitung am Frühstückstisch | in drei Minuten lesen oder hören, was war und was zu entscheiden ist | wer gern liest und wenig klickt |
-| `stories` | Kurz gezeigt | Kurzvideos | Ergebnisse durchwischen, mit einem Tipp freigeben | wer schnell und jung unterwegs ist |
+| `stories` | Karte für Karte | Kurzvideos | Ergebnisse durchwischen, mit einem Tipp freigeben | wer schnell und jung unterwegs ist |
 
 Regeln wie oben, dazu `QUALITAET.md`. Finanzen und Zahlentafeln bleiben im Hintergrund. In der ersten Runde galt „keine Punkte“ in den Ansichten, das gilt für `zuschauen` bis `wissen` weiter; Punkte erscheinen dort nur als kurze Meldung.
 
@@ -104,7 +116,7 @@ V.freigabe.schirm(id)        // { an, wer: 'niemand'|'abteilung'|'alle', bis } �
 // Klickweg-Bilder: V.tours[fn].steps[i] = { say, img, box:[x,y,w,h], do, text } und .end, await V.bild(img)
 ```
 
-Neue Ansichten melden sich mit `gruppe: 'ki'` an (ruhig, ohne Pins und Alarme), `kennt: 'Handy-Messenger'` (Text für die Auswahl) und stehen in `tools/seite.py` schon in der Liste. Eine Datei `js/sicht/<kennung>.js`, eine `css/sicht/<kennung>.css` (alle Klassen mit eigenem Kürzel), ein Bild `img/sicht/<kennung>.webp` (640 × 360).
+Neue Ansichten melden sich mit `gruppe: 'ki'` an (ruhig, ohne Pins und Alarme), `kennt: 'Handy-Messenger'` (Text für die Auswahl) und stehen in `tools/seite.py` schon in der Liste. Eine Datei `js/sicht/<kennung>.js`, eine `css/sicht/<kennung>.css` (alle Klassen mit eigenem Kürzel), drei Bilder in `img/sicht/`: `<kennung>.webp` (520 × 520, höchstens 60 KB), `<kennung>-hoch.webp` (600 × 1300) und `<kennung>-quer.webp` (1280 × 800, je höchstens 90 KB). Ohne lesbare Schrift und ohne Tasten im Bild. `tools/bilder/vorschau.js` dafür nicht starten, es schreibt 640 × 360.
 
 ## Echte Abteilungen (`js/abteilungen.js`, `data/abteilungen.js`)
 `V.houses` sind die **Bereiche in Macro** (E-Mail, Chat, Kalender …). Leute denken aber in **Abteilungen** ihrer Firma (Vertrieb, Buchhaltung, Werkstatt …). Neue Ansichten zeigen deshalb Abteilungen und führen von dort in die Bereiche.

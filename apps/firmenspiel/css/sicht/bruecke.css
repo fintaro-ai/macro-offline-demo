@@ -84,7 +84,7 @@ body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sic
 /* Wenig Höhe: Wer den Wortlaut ganz liest, bekommt dafür den Platz der Beschreibung */
 @media(max-height:760px){.bk-k:has(>.wl:not(.kurz))>p:not(.bk-h){display:none}:root[data-schrift=riesig] .bk-k:has(>.wl:not(.kurz))>.bk-kz{display:none}}
 /* Ganz wenig Höhe (quer, oder klein mit sehr großer Schrift): Die Beschreibung bekommt zwei Zeilen, damit der Wortlaut und beide Antworten zu sehen sind */
-@media(max-height:480px){.bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+@media(max-height:480px){.bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bk-k>.wl.kurz>.wortlaut{-webkit-line-clamp:2}}
 @media(max-width:760px) and (max-height:760px){:root[data-schrift=riesig] .bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
 @media(max-width:760px) and (max-height:760px){.bk-k{gap:10px;padding:14px}.bk-folge .bk-kz small{display:none}:root[data-schrift=riesig] .bk-mitte{display:none}:root[data-schrift=riesig] .bk{grid-template-rows:var(--bk-oben) 0 minmax(0,1fr) auto}:root[data-schrift=riesig] .bk-platz{max-height:100%}}
 /* Wenig Platz über der Karte: Vom Bereich bleibt eine Zeile, gewechselt wird mit dem Finger oder über „Bereiche“ */
