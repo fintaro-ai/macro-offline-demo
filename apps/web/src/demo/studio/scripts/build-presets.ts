@@ -6,7 +6,8 @@
 // - Builds the official Kira Secure Suite and Fintaro kits from their brand sources, read
 //   from git at a pinned commit (`KIRA_SOURCE`, `FINTARO_SOURCE`): tokens,
 //   logo files and fonts as the brand defines them. Without a checkout the
-//   kits already in `presets/` are kept as they are.
+//   kits already in `presets/` are kept as they are, except Kira's marks,
+//   which come from its own wordmark (`kiraLogos`) and are rebuilt.
 // - Designs the outdated Kira drafts, the fictional DACH companies of the
 //   demo world and the example brands by industry, and lets the engine
 //   derive their colour scales and light/dark themes (`completeKit`).
@@ -70,6 +71,8 @@ const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
 // Never later than the change itself: an edit made before a future
 // revision date would count as outdated (`isOutdatedPreset`).
 const KIRA_RENAMED_AT = '2026-12-07T13:00:00.000Z';
+// The Kira kit's square marks became the wordmark's K (`kiraLogos`).
+const KIRA_MARKS_AT = '2026-12-22T22:00:00.000Z';
 
 // The example brands by industry were added.
 const EXAMPLES_ADDED_AT = '2026-12-07T15:00:00.000Z';
@@ -303,8 +306,9 @@ const KIRA_BENTO: Design = {
 // rebuild gives the same files whatever the checkout's branch. Logo files go
 // in unchanged; the only derived files swap the brand's dark ink for
 // `currentColor` (the in-app square mark, which must also show on dark
-// surfaces) or for white (an inverted logo the source lacks), and each is
-// named in the kit's `source.notes`.
+// surfaces) or for white (an inverted logo the source lacks), or cut the
+// square mark out of the wordmark where the source has none (KIRA), and each
+// is named in the kit's `source.notes`.
 
 type BrandSource = {
   id: string;
@@ -373,11 +377,15 @@ function readPreset(id: string): BrandKit | undefined {
   return readKit(JSON.parse(readFileSync(path, 'utf8')));
 }
 
-/** The brand's kit from its repository, or the bundled one without a checkout. */
+/**
+ * The brand's kit from its repository, or the bundled one without a checkout,
+ * where `refresh` rebuilds what the bundled kit's own files give.
+ */
 function officialBrand(
   source: BrandSource,
   repo: string | undefined,
-  build: (read: SourceReader) => BrandKit
+  build: (read: SourceReader) => BrandKit,
+  refresh: (kit: BrandKit) => BrandKit = (kit) => kit
 ): BrandKit {
   if (repo) return build(sourceReader(source, repo));
   // As written, not as the schema reorders it, so the file stays unchanged.
@@ -393,7 +401,7 @@ function officialBrand(
   console.warn(
     `no ${source.repository} checkout given; keeping presets/${source.id}.json`
   );
-  return previous;
+  return refresh(previous);
 }
 
 function sourceNote(source: BrandSource, paths: string): string {
@@ -418,6 +426,79 @@ function brandKit(
 // one on KIRA's own colours: ink deepened for the page, ink itself for raised
 // surfaces, slate lines, paper text, gold leading with ink on it, and link
 // blue lightened until it reads on ink.
+
+const KIRA_INK_FILL = 'fill="#272F3C"';
+const KIRA_GOLD_FILL = 'fill="#FFAE00"';
+
+// The wordmark's K is 327 by 376 units around (554.6, 530). In the mark's
+// square it stands 77% tall, as the app's icons fill theirs and so that the
+// 28px mark on the collapsed rail has the size of the K in the 22px wordmark.
+const KIRA_MARK_VIEW_BOX = '310.6 286 488 488';
+const KIRA_TILE = { x: 284.6, y: 260, side: 540, radius: 120 };
+
+/** The K of the wordmark: the first of the two letterforms (K, I) in its ink path. */
+function kiraLetter(wordmark: string): string {
+  const path = wordmark.split('<path ').find((p) => p.includes(KIRA_INK_FILL));
+  const letters = / d="([^"]+)"/.exec(path ?? '')?.[1]?.split(/(?=M )/) ?? [];
+  const [letter] = letters;
+  if (!letter || letters.length !== 2)
+    throw new Error('the KIRA wordmark no longer draws K and I in one path');
+  return letter.trim();
+}
+
+/**
+ * KIRA's logo slots, all from its wordmark file. The brand has no square
+ * mark (its favicon is the whole lettering in a square, unreadable in a
+ * 28px slot), so the marks are the wordmark's own K: in the text colour, and
+ * in ink on a gold tile where the ground is not the app's (browser tab, home
+ * screen).
+ */
+function kiraLogos(wordmark: string): BrandKit['logos'] {
+  const letter = kiraLetter(wordmark);
+  const paint = (fill: string) =>
+    `<path ${fill} fill-rule="evenodd" d="${letter}"/>`;
+  const svg = (viewBox: string, inner: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${inner}</svg>`;
+
+  const mark = svg(KIRA_MARK_VIEW_BOX, paint('fill="currentColor"'));
+  const { x, y, side, radius } = KIRA_TILE;
+  const tile = svg(
+    `${x} ${y} ${side} ${side}`,
+    `<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="${radius}" ${KIRA_GOLD_FILL}/>${paint(KIRA_INK_FILL)}`
+  );
+  return {
+    wordmark: { svg: wordmark },
+    icon: { svg: mark },
+    mono: { svg: mark },
+    inverted: { svg: wordmark.replaceAll(KIRA_INK_FILL, 'fill="#FFFFFF"') },
+    favicon: { svg: tile },
+    appIcon192: { svg: tile, width: 192, height: 192 },
+    appIcon512: { svg: tile, width: 512, height: 512 },
+  };
+}
+
+const KIRA_NOTES = [
+  sourceNote(
+    KIRA_SOURCE,
+    'config/brand.tokens.json (colours, button radius, type weights), config/site.json (origin), public/brand/kira-logo.svg (wordmark).'
+  ),
+  "Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app's Roboto Mono stands in.",
+  "Derived: the square marks are the K of kira-logo.svg, its own letterform cut out unchanged, because KIRA's favicon.svg is the whole lettering in a square and unreadable at icon size; the in-app and one-colour mark in currentColor (ink in light mode, light text in dark mode), the favicon and app icons in ink on a tile in KIRA gold. inverted is kira-logo.svg with ink as white.",
+  'Light: muted text is --kira-muted-text composited on paper; borders are slate at 18% on white; status colours are chosen for 4.5:1 on paper (warning from the gold scale).',
+  'Dark (KIRA defines none): ink deepened toward black for the page, ink for raised surfaces, slate lines, paper text, paper at 72% on ink as muted text, gold leading with ink on it, link blue lightened to 4.5:1 on ink, --kira-gold-soft as warning.',
+];
+
+/** The bundled Kira kit with its marks rebuilt from its own wordmark. */
+function kiraRefreshed(kit: BrandKit): BrandKit {
+  const wordmark = kit.logos.wordmark?.svg;
+  if (!wordmark) throw new Error('presets/kira.json has no wordmark file');
+  return {
+    ...kit,
+    source: { kind: 'preset', ...kit.source, notes: KIRA_NOTES },
+    logos: kiraLogos(wordmark),
+    updatedAt: KIRA_MARKS_AT,
+  };
+}
 
 function kiraOfficial(read: SourceReader): BrandKit {
   const tokens = JSON.parse(read.text('config/brand.tokens.json')) as {
@@ -444,20 +525,6 @@ function kiraOfficial(read: SourceReader): BrandKit {
     composite(rgbaOf(withAlpha(ink, 0.72)), rgbaOf(paper))
   );
 
-  const logo = read.svg('public/brand/kira-logo.svg');
-  const favicon = read.svg('public/brand/favicon.svg');
-  const inkFill = 'fill="#272F3C"';
-  const mark = read.svg('public/brand/favicon.svg', {
-    [inkFill]: 'fill="currentColor"',
-  });
-  const inverted = read.svg('public/brand/kira-logo.svg', {
-    [inkFill]: 'fill="#FFFFFF"',
-  });
-  const mono = read.svg('public/brand/kira-logo.svg', {
-    [inkFill]: 'fill="currentColor"',
-    'fill="#FFAE00"': 'fill="currentColor"',
-  });
-
   const colors: Design['colors'] = {
     primary: ink,
     secondary: slate,
@@ -482,7 +549,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
     name: KIRA_NAME,
     appName: KIRA_NAME,
     status: 'approved',
-    updatedAt: KIRA_RENAMED_AT,
+    updatedAt: KIRA_MARKS_AT,
     colors,
     fonts: {
       heading: 'wix-madefor-display',
@@ -498,15 +565,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
       controls: 'rounded',
       primaryButton: 'accent',
     },
-    logos: {
-      wordmark: { svg: logo },
-      icon: { svg: mark },
-      mono: { svg: mono },
-      inverted: { svg: inverted },
-      favicon: { svg: favicon },
-      appIcon192: { svg: favicon, width: 192, height: 192 },
-      appIcon512: { svg: favicon, width: 512, height: 512 },
-    },
+    logos: kiraLogos(read.svg('public/brand/kira-logo.svg')),
     themes: {
       light: {
         background: paper,
@@ -556,16 +615,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
     source: {
       kind: 'preset',
       url: site.origin,
-      notes: [
-        sourceNote(
-          KIRA_SOURCE,
-          'config/brand.tokens.json (colours, button radius, type weights), config/site.json (origin), public/brand/kira-logo.svg (wordmark), public/brand/favicon.svg (favicon, app icons).'
-        ),
-        "Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app's Roboto Mono stands in.",
-        'Derived: the in-app mark is favicon.svg with ink as currentColor (ink in light mode, light text in dark mode); inverted is kira-logo.svg with ink as white; mono is kira-logo.svg in currentColor.',
-        'Light: muted text is --kira-muted-text composited on paper; borders are slate at 18% on white; status colours are chosen for 4.5:1 on paper (warning from the gold scale).',
-        'Dark (KIRA defines none): ink deepened toward black for the page, ink for raised surfaces, slate lines, paper text, paper at 72% on ink as muted text, gold leading with ink on it, link blue lightened to 4.5:1 on ink, --kira-gold-soft as warning.',
-      ],
+      notes: KIRA_NOTES,
     },
   });
 }
@@ -1410,7 +1460,12 @@ function main(): void {
     fintaroOfficial
   );
   const brands = [
-    officialBrand(KIRA_SOURCE, values['kira-repo'], kiraOfficial),
+    officialBrand(
+      KIRA_SOURCE,
+      values['kira-repo'],
+      kiraOfficial,
+      kiraRefreshed
+    ),
     fintaro,
     fintaroFinance(fintaro),
   ];

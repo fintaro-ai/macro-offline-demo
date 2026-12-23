@@ -8,6 +8,7 @@ import { setThemeMode, themeMode } from '@theme/signals/themeSignals';
 import { applyTheme, resolveActiveThemeId } from '@theme/utils/themeUtils';
 import { Button, Dropdown, Tabs } from '@ui';
 import { For, Show } from 'solid-js';
+import { demoKitOffered } from '../../../settings/access';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS } from '../../presets';
@@ -25,6 +26,7 @@ export function KitSwitcher() {
     const presetIds = new Set(Object.values(PRESET_GROUPS).flat());
     const byIds = (ids: readonly string[]) =>
       ids
+        .filter(demoKitOffered)
         .map((id) => ui.studio.kit(id))
         .filter((kit): kit is BrandKit => kit !== undefined);
     return [

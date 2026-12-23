@@ -16,7 +16,7 @@ export const PRESET_REVISIONS: Readonly<Record<string, string>> = {
   hangweg: '2026-12-07T15:00:00.000Z',
   hofmann: '2026-11-29T00:00:00.000Z',
   kaltenbach: '2026-11-29T00:00:00.000Z',
-  kira: '2026-12-07T13:00:00.000Z',
+  kira: '2026-12-22T22:00:00.000Z',
   'kira-bento': '2026-12-07T13:00:00.000Z',
   'kira-editorial': '2026-12-07T13:00:00.000Z',
   'kira-sculptural': '2026-12-07T13:00:00.000Z',

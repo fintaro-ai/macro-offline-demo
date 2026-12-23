@@ -13,6 +13,8 @@ import type { BrandLogo } from './types';
 export type AppliedIdentity = {
   kitId: string;
   appName: string;
+  /** The kit's house AI, where the app names Macro as the one who acts. */
+  aiName?: string;
   /** Square mark (24×24 slots across the app); `undefined` falls back to a monogram. */
   icon?: BrandLogo;
   favicon?: BrandLogo;
@@ -36,6 +38,23 @@ export function setAppliedIdentity(next: AppliedIdentity | undefined): void {
 }
 
 const PRODUCT_NAME = /\bMacro\b/g;
+/**
+ * Where Macro is the one asked or at work: "Ask Macro", "@Macro", "Macro
+ * fragen", "Macro AI", "Macro-KI", "How should Macro change it?", "Was soll
+ * Macro ändern?", "entscheidet Macro selbst".
+ */
+const AI_NAME =
+  /(?<=Ask |@|\b[Ss]hould |\b[Ss]oll |\bentscheidet )Macro\b|\bMacro(?= (AI|fragen|KI)\b)|\bMacro(?=-KI)/g;
+
+/** `value` with the AI's name where the AI is meant, then the product's name. */
+export function withBrandNames(
+  value: string,
+  name: string,
+  aiName: string | undefined
+): string {
+  const asAi = aiName ? value.replace(AI_NAME, () => aiName) : value;
+  return asAi.replace(PRODUCT_NAME, () => name);
+}
 
 /** The app's name: the applied brand's, `undefined` for Macro. Reactive. */
 export function brandAppName(): string | undefined {
@@ -53,7 +72,7 @@ export function brandText(text: string): string {
   const name = brandAppName();
   const swapped =
     name && text.includes('Macro')
-      ? text.replace(PRODUCT_NAME, () => name)
+      ? withBrandNames(text, name, identity()?.aiName)
       : text;
   return runtimeWorldText(swapped);
 }

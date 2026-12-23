@@ -24,6 +24,7 @@ import {
   writeViewPrefs,
 } from '../../../gallery/view-state';
 import { ViewTabs } from '../../../gallery/view-toolbar';
+import { demoKitOffered } from '../../../settings/access';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS, type PresetGroup } from '../../presets';
@@ -235,6 +236,7 @@ export function GallerySection() {
 
   const presetGroup = (group: PresetGroup) =>
     PRESET_GROUPS[group]
+      .filter(demoKitOffered)
       .map((id) => ui.studio.kit(id))
       .filter((kit): kit is BrandKit => kit !== undefined);
   const original = createMemo(() => ui.studio.kits().find(isOriginalKit));

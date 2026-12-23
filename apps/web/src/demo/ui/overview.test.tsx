@@ -80,7 +80,11 @@ vi.mock('../agent/ui/context', () => ({
     openPanel: state.openAgentPanel,
   }),
 }));
-vi.mock('../settings/access', () => ({ demoShows: () => true }));
+vi.mock('../settings/access', async (original) => ({
+  ...(await original<object>()),
+  demoShows: () => true,
+}));
+vi.mock('../finance/enabled', () => ({ financeEnabled: true }));
 vi.mock('../settings/section', () => ({
   DemoSettingsSection: () => <div data-testid="demo-settings" />,
 }));
@@ -128,6 +132,8 @@ vi.mock('./live-events', () => ({
   slotEvents: () => [],
 }));
 
+import { KIRA_PACK } from '../seed/world/kira';
+import { setDemoWorldOmissions } from '../settings/access';
 import { resetDemoChoice, setDemoPartShown } from '../settings/state';
 import { type DemoShellApi, DemoShellContext } from './context';
 import { DemoPanel } from './panel';
@@ -272,6 +278,7 @@ beforeEach(() => {
   state.reopen = false;
   state.reopenTab = 'options';
   resetDemoChoice();
+  setDemoWorldOmissions();
   vi.stubGlobal('innerWidth', 1440);
   vi.stubGlobal(
     'fetch',
@@ -321,6 +328,20 @@ describe('the Demo button', () => {
         '[data-overview-card="variant-warmthunder-original"]'
       )
     ).toBeNull();
+  });
+
+  it('leaves out Fintaro’s looks and finance page in the Kira brand’s world', () => {
+    const shell = mount();
+    shell.openPanel();
+    expect(card('kits-macro-fintaro-light')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Finance' })).toBeTruthy();
+
+    setDemoWorldOmissions(KIRA_PACK.omits);
+    expect(
+      document.querySelector('[data-overview-card*="fintaro"]')
+    ).toBeNull();
+    expect(card('kits-macro-kira-light')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Finance' })).toBeNull();
   });
 
   it('keeps the earlier controls on the Options tab', () => {

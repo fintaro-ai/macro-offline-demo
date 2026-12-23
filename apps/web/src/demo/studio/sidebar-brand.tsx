@@ -2,9 +2,10 @@
 // in a Branding Studio kit. Under Original Macro it renders the app's own
 // header (`children`), so the plain demo's sidebar stays Macro's. With a kit
 // applied, the logo variant (`engine/logo-request.ts`) picks the treatment:
-// `workspace` (default) a 56px workspace header, the wordmark at the nav icon
-// column and on the pane titles' line, the collapse button shown on hover or
-// focus; `classic` the wordmark beside the collapse button.
+// `workspace` (default) a 56px workspace header, the wordmark's left edge at
+// the left edge of the nav icons and on the pane titles' line, the collapse
+// button shown on hover or focus; `classic` the wordmark beside the collapse
+// button.
 
 import { t } from '@app/lib/i18n';
 import { navigateToSidebarView } from '@components/app/app-sidebar/sidebar';
@@ -88,9 +89,12 @@ function WorkspaceHeader(props: {
       data-logo-variant="workspace"
       class="flex h-14 shrink-0 items-center px-(--sidebar-gutter) pt-1.5"
     >
+      {/* The rows below centre a 16px icon in a 20px slot, and the icons'
+          strokes start 1 to 3px inside it: this padding puts the lettering
+          at 19.5px, among them. */}
       <BrandButton
         brand={props.brand}
-        class="ml-px min-w-0"
+        class="min-w-0 px-[10.5px]"
         markClass="h-[22px] w-auto max-w-[140px] shrink-0 text-lg leading-none"
       />
       {/* Hidden until the sidebar is hovered or the button has keyboard

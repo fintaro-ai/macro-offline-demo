@@ -47,6 +47,7 @@ import {
 import { createStore } from 'solid-js/store';
 import { INTERFACE_LANGUAGE_KEY } from '../lifecycle';
 import { DEMO_MODE } from '../mode';
+import { demoKitOffered } from '../settings/access';
 import { DEMO_TOOLS } from '../tools';
 import { resetDemoData } from '../ui/actions';
 import {
@@ -59,12 +60,14 @@ import {
   cardText,
   DEVICE_LABELS,
   filterCards,
+  GALLERY_BRAND_IDS,
   GALLERY_BRANDS,
   GALLERY_CARDS,
   GALLERY_DEVICES,
   GALLERY_SECTIONS,
   GALLERY_THEMES,
   GALLERY_UIS,
+  type GalleryBrand,
   type GalleryCard,
   type GalleryDevice,
   type GalleryFilter,
@@ -350,9 +353,12 @@ function GalleryPage() {
       t(THEME_LABELS[card.theme]),
       t(uiLabel(card.ui).label),
     ].join(' ');
+  const brandOffered = (brand: GalleryBrand) =>
+    demoKitOffered(GALLERY_BRAND_IDS[brand]);
   const cards = createMemo(() =>
-    filterCards(GALLERY_CARDS, filter).filter((card) =>
-      matchesQuery(searchText(card), query())
+    filterCards(GALLERY_CARDS, filter).filter(
+      (card) =>
+        brandOffered(card.brand) && matchesQuery(searchText(card), query())
     )
   );
   const devices = () => shownDevices(filter);
@@ -420,7 +426,7 @@ function GalleryPage() {
   ];
   const brandOptions = () => [
     allOption<(typeof GALLERY_BRANDS)[number]>('demoGallery.filterAll'),
-    ...GALLERY_BRANDS.map((brand) => ({
+    ...GALLERY_BRANDS.filter(brandOffered).map((brand) => ({
       value: brand,
       label: t(BRAND_LABELS[brand]),
     })),

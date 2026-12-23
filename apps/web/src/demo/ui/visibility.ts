@@ -53,7 +53,9 @@ export type DemoShellSurface =
   | 'about'
   | 'start'
   /** The Live-Agent panel (`agent/ui`). */
-  | 'agent';
+  | 'agent'
+  /** The live agent's tutorial, at its overview. */
+  | 'lesson';
 
 const OPEN_EVENT = 'macro-demo:shell-open';
 
@@ -88,6 +90,7 @@ const SURFACES: readonly DemoShellSurface[] = [
   'about',
   'start',
   'agent',
+  'lesson',
 ];
 
 function isSurface(value: unknown): value is DemoShellSurface {

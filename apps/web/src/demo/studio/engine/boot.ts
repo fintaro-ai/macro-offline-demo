@@ -1,5 +1,6 @@
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { housePersonaForKit } from '../../agent/persona/persona';
+import { readSidebarCollapsed } from '../../url-state/carry';
 import { ensureKitFontFaces } from '../fonts/font-faces';
 import { PRESET_REVISIONS } from '../presets/revisions';
 import {
@@ -100,6 +101,18 @@ function paintBootShell(kit: BrandKit, mode: ThemeMode): void {
 }
 
 /**
+ * Holds the width of the sidebar the app is about to open. index.html chose it
+ * from storage before the link's parameters ran, which may fold the sidebar
+ * (`?s=`) or bring the wide one back (`?demo-reset`); a page it marked with
+ * neither draws no sidebar of this kind and stays as painted.
+ */
+function settleBootSidebar(): void {
+  const shell = document.getElementById('boot-shell');
+  if (shell?.dataset.sidebar === undefined) return;
+  shell.dataset.sidebar = readSidebarCollapsed() ? 'folded' : 'wide';
+}
+
+/**
  * Applies the active kit before the app's modules run: seeds the theme
  * feature's stored themes and per-mode ids, sets fonts and shape, the app
  * name and mark, and repaints the boot shell, so the first frame the app
@@ -108,10 +121,12 @@ function paintBootShell(kit: BrandKit, mode: ThemeMode): void {
  * throws: a failure leaves the app as Macro, and the studio applies the kit
  * once it loads. A snapshot of an outdated preset is not painted either: the
  * app starts as Macro and the studio applies the preset's current revision
- * once the presets load, instead of the old colours and name.
+ * once the presets load, instead of the old colours and name. With or without
+ * a kit it settles the boot shell's sidebar width.
  */
 export function bootBrand(): void {
   try {
+    settleBootSidebar();
     const snapshot = readBootSnapshot();
     const kit = snapshot?.kind === 'kit' ? snapshot.kit : undefined;
 

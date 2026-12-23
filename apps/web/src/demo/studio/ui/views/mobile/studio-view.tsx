@@ -4,6 +4,7 @@ import { SplitPanel } from '@components/app/split-panel';
 import { toast } from '@core/component/Toast/Toast';
 import { Badge, Button, Tabs } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { demoKitOffered } from '../../../../settings/access';
 import { contrastMatrix, fixAllPairs, isOriginalKit } from '../../../engine';
 import type { BrandKit, ThemeMode } from '../../../engine/types';
 import { PRESET_GROUPS } from '../../../presets';
@@ -87,6 +88,7 @@ export function StudioPhoneView() {
       ...PRESET_GROUPS.examples,
     ];
     const listed = order
+      .filter(demoKitOffered)
       .map((id) => ui.studio.kit(id))
       .filter((kit): kit is BrandKit => kit !== undefined);
     const custom = ui.studio.kits().filter((kit) => !order.includes(kit.id));

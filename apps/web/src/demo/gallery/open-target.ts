@@ -8,10 +8,8 @@
  */
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { users } from '../handlers/auth/model';
-import {
-  CALL_AGENT_DOMAIN,
-  callAgentDmId,
-} from '../handlers/channels-calls-notifications/call-agents';
+import { callAgentDmId } from '../handlers/channels-calls-notifications/call-agents';
+import { CALL_AGENT_DOMAIN } from '../handlers/channels-calls-notifications/model';
 import { favoriteEntityId } from '../seed/storage-drive-projects';
 import { DRIVE_ITEMS } from '../seed/storage-drive-projects/catalog';
 import {

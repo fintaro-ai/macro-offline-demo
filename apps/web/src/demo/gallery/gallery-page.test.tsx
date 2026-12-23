@@ -31,6 +31,8 @@ vi.mock('../variants/page-language', () => ({
   followStoredInterfaceLanguage: () => () => undefined,
 }));
 
+import { KIRA_PACK } from '../seed/world/kira';
+import { setDemoWorldOmissions } from '../settings/access';
 import { GALLERY_CARDS, galleryLink } from './cards';
 import { GalleryRouteView } from './gallery-page';
 
@@ -69,6 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setDemoWorldOmissions();
   state.mobile = false;
   vi.unstubAllGlobals();
   state.redirects.length = 0;
@@ -114,6 +117,21 @@ describe('GalleryRouteView', () => {
     expect(open.href).toBe(galleryLink(location.href, entry, 'en'));
     expect(open.target).toBe('_blank');
     expect(open.href).not.toContain('demo-gallery');
+  });
+
+  it('leaves the Fintaro brand out in the Kira brand’s world', () => {
+    setDemoWorldOmissions(KIRA_PACK.omits);
+    history.replaceState(null, '', '/app/?demo-gallery#/demo-gallery');
+    render(() => <GalleryRouteView />);
+    const brand = screen.getByRole('radiogroup', { name: 'Brand' });
+    expect(brand.querySelector('[value="fintaro"]')).toBeNull();
+    expect(brand.querySelector('[value="kira"]')).not.toBeNull();
+    expect(cards().map((card) => card.dataset.galleryBrand)).not.toContain(
+      'fintaro'
+    );
+    expect(cards()).toHaveLength(
+      GALLERY_CARDS.filter((card) => card.brand !== 'fintaro').length
+    );
   });
 
   it('narrows the cards with the filters', () => {

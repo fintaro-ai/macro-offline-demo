@@ -52,6 +52,15 @@ describe('svgParts', () => {
     expect(parts?.inner).not.toContain('xmlns=');
   });
 
+  it("leaves out the file's own title and description, wherever they are", () => {
+    const parts = svgParts(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>KIRA</title><desc>Logo</desc><g><title>K</title><path d="M0 0h10"/></g></svg>',
+      'k1-'
+    );
+    expect(parts?.inner).toContain('<path d="M0 0h10"');
+    expect(parts?.inner).not.toMatch(/title|desc|KIRA|Logo/);
+  });
+
   it('falls back to width and height without a view box', () => {
     expect(
       svgParts(

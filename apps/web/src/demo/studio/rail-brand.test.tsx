@@ -1,3 +1,4 @@
+import { setDockPosition, setDockSize } from '@components/app/dock-prefs';
 import { render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setAppliedIdentity } from './engine/identity';
@@ -23,6 +24,8 @@ describe('RailBrandGlyph', () => {
   afterEach(() => {
     setAppliedIdentity(undefined);
     setDemoLogoVariant('workspace');
+    setDockPosition('left');
+    setDockSize('large');
     localStorage.clear();
   });
 
@@ -62,6 +65,22 @@ describe('RailBrandGlyph', () => {
     expect(
       screen.getByTestId('sidebar-icon').parentElement?.className
     ).toContain('touch:contents');
+  });
+
+  it('stands on the line of the wide wordmark on the large side rail only', () => {
+    setAppliedIdentity({
+      kitId: 'kira',
+      appName: 'Kira Secure Suite',
+      icon: { svg: ICON },
+      headingFamily: 'Inter',
+    });
+    renderGlyph();
+    expect(mark()?.getAttribute('class')).toContain('translate-y-[3px]');
+    setDockSize('small');
+    expect(mark()?.getAttribute('class')).not.toContain('translate-y');
+    setDockSize('large');
+    setDockPosition('top');
+    expect(mark()?.getAttribute('class')).not.toContain('translate-y');
   });
 
   it("shows a kit's monogram when it has no icon file", () => {

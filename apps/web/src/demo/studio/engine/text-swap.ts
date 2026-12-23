@@ -13,10 +13,8 @@
  * that must keep saying Macro (the "Original Macro" kit).
  */
 
-const PRODUCT_NAME = /\bMacro\b/g;
-// The AI surfaces: "Ask Macro", "@Macro", "Macro fragen", "Macro AI", "Macro-KI".
-const AI_NAME =
-  /(?<=Ask |@)Macro\b|\bMacro(?= (AI|fragen|KI)\b)|\bMacro(?=-KI)/g;
+import { withBrandNames } from './identity';
+
 const SKIP =
   '[contenteditable]:not([contenteditable="false"]), script, style, code, pre, textarea, [data-brand-keep]';
 const TEXT_ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'alt'] as const;
@@ -45,22 +43,12 @@ function skipped(element: Element | null): boolean {
   return element === null || element.closest(SKIP) !== null;
 }
 
-/** `value` with the AI's name on the AI surfaces, then the product's name. */
-function renamed(
-  value: string,
-  name: string,
-  aiName: string | undefined
-): string {
-  const asAi = aiName ? value.replace(AI_NAME, () => aiName) : value;
-  return asAi.replace(PRODUCT_NAME, () => name);
-}
-
 function swapText(node: Text, name: string, aiName: string | undefined): void {
   const value = node.data;
   if (!value.includes('Macro') || skipped(node.parentElement)) return;
   const known = textSwaps.get(node);
   const original = known && known.shown === value ? known.original : value;
-  const shown = renamed(original, name, aiName);
+  const shown = withBrandNames(original, name, aiName);
   if (shown === value) return;
   textSwaps.set(node, { original, shown });
   if (!known) {
@@ -81,7 +69,7 @@ function swapAttribute(
   const swaps = attributeSwaps.get(element) ?? new Map<string, Swap>();
   const known = swaps.get(attribute);
   const original = known && known.shown === value ? known.original : value;
-  const shown = renamed(original, name, aiName);
+  const shown = withBrandNames(original, name, aiName);
   if (shown === value) return;
   swaps.set(attribute, { original, shown });
   if (!attributeSwaps.has(element)) {

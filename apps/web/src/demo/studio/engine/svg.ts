@@ -254,7 +254,7 @@ export function sanitizeSvg(markup: string): string | null {
 
 export type SvgParts = {
   viewBox: string;
-  /** Children of the root, sanitized, with ids prefixed to stay unique in the page. */
+  /** Children of the root, sanitized, without the file's own name, ids prefixed to stay unique in the page. */
   inner: string;
   /** Presentation attributes of the root that its children inherit. */
   rootAttributes: Record<string, string>;
@@ -274,13 +274,18 @@ const INHERITED_ROOT_ATTRIBUTES = [
 /**
  * The sanitized root's view box, inner markup and inheritable attributes, for
  * rendering a logo inside another `<svg>`. Ids (and their `url(#…)`/`#…`
- * references) get `idPrefix` so two copies on one page don't share masks.
+ * references) get `idPrefix` so two copies on one page don't share masks. The
+ * file's `<title>` and `<desc>` stay out: a browser shows them as a tooltip of
+ * its own beside the app's, so the element around the logo names it instead.
  */
 export function svgParts(markup: string, idPrefix: string): SvgParts | null {
   const clean = sanitizeSvg(markup);
   if (!clean) return null;
   const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
   const root = doc.documentElement;
+  for (const name of Array.from(root.querySelectorAll('title, desc'))) {
+    name.remove();
+  }
 
   const width = Number.parseFloat(root.getAttribute('width') ?? '');
   const height = Number.parseFloat(root.getAttribute('height') ?? '');
