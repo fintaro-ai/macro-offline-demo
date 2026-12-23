@@ -2,7 +2,8 @@ Lizenzen der mitgelieferten Teile
 
 1. Macro-Client im Ordner macro/ (mit KIRA-Gestaltung)
    GNU Affero General Public License, Version 3. Voller Text: macro/LICENSE.txt
-   Quelltext: https://github.com/fintaro-ai/macro-offline-demo
+   Vollständiger Quelltext dieser Fassung: https://github.com/fintaro-ai/macro-offline-demo/tree/f9350e14f1b250be46939c6eeed2a8e5d87d1f74/apps/firmenspiel
+   Projekt, aus dem der Client stammt: https://github.com/fintaro-ai/macro-offline-demo
    Geänderte Teile und Datum: macro/kira/AENDERUNGEN.txt, Quelltext der Änderungen: macro/kira/quelle/
    Der Client enthält weitere freie Bibliotheken. Deren Hinweise stehen im Quelltext-Archiv oben.
 
@@ -26,9 +27,9 @@ Lizenzen der mitgelieferten Teile
 
 5. Marken und Zeichen (data/logos.js)
    Gezeigt werden Zeichen von Diensten, die Macro laut Funktionskatalog anbindet: Gmail, Google Kalender, Outlook, WhatsApp, Slack, Notion, GitHub, Linear, Jira, DATEV.
-   Diese Namen und Zeichen sind Marken ihrer jeweiligen Inhaber. Sie stehen hier nur als Hinweis auf den Dienst, unverändert auf weißem Grund. Es besteht keine Verbindung zu den Inhabern, und sie empfehlen dieses Spiel nicht.
+   Diese Namen und Zeichen sind Marken ihrer jeweiligen Inhaber. Sie stehen hier nur als Hinweis auf den Dienst, in Form und Farbe der Marke auf weißem Grund, ohne Verzierung. Es besteht keine Verbindung zu den Inhabern, und sie empfehlen dieses Spiel nicht.
    Umrisse: simple-icons (https://simpleicons.org), CC0 1.0. Fassung 16.41.0, Outlook und Slack aus Fassung 11.15.0. CC0 gilt für die Zeichnung, nicht für die Marke. Für die Marken gelten weiter die Regeln ihrer Inhaber.
-   Bei Gmail, Google Kalender und Slack sind die Teilflächen nach den Farben der Marke eingefärbt.
+   Bei Google Kalender und Slack sind die Teilflächen nach den Farben der Marke eingefärbt. Bei Gmail ist der einfarbige Umriss entlang derselben Form in die Farbflächen der Marke geteilt.
    Die Zeichen für E-Mail, Kalender und Dateiarten (Word, Excel, PowerPoint, PDF, CSV, Grafik) sind eigene Zeichnungen und keine Marken. Word, Excel und PowerPoint sind Marken von Microsoft und benennen hier nur die Dateiart.
    Die Logos der Kunden und Partner sind eigene Zeichnungen für erfundene Beispielfirmen. Stadtwerke Feldkirch hat bewusst kein Bildzeichen, nur neutrale Buchstaben, weil es ein Unternehmen mit diesem Namen gibt.
 
