@@ -202,6 +202,7 @@ const WHO_WAITS: ShowAct = {
       }),
       ...point(customer),
       waitFor({ target: waitingFor, idle: true, timeoutMs: ANSWER_MS }),
+      closer(waitingFor),
       say({
         de: 'Hier wartest du, *seit sechs Tagen*. Die Nachfrage liegt bereit.',
         en: 'Here you have waited *six days*. The follow-up is ready.',
