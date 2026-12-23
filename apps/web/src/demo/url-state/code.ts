@@ -16,6 +16,9 @@
  */
 import { inflateSync } from 'fflate';
 import {
+  DEMO_BRAND_KEY,
+  DEMO_DARK_THEME_KEY,
+  DEMO_LIGHT_THEME_KEY,
   formatPair,
   longKey,
   READABLE_KEYS,
@@ -309,10 +312,49 @@ export function addressParam(key: string): string | null {
 }
 
 /**
- * `search` with its state code's readable state in place of the same keys
- * (the code wins) and the code itself kept; an unreadable code is removed.
- * Pure: a module that reads its parameter before the installer expands the
- * address (a boot choice cached by a feature flag) reads it through this.
+ * `payload` under the readable state pairs `typed` beside it. A readable key
+ * wins over the code: the address the sync writes names no key twice, so one
+ * that does was typed or appended later. A replaced value takes with it what
+ * only the code carried for it: the custom kit of the coded brand, and the
+ * custom theme of a mode whose theme is named.
+ */
+function underTyped(
+  payload: StatePayload,
+  typed: ReadonlyMap<string, string | null>
+): StatePayload {
+  const coded = new Map(payloadPairs(payload));
+  const replaced = (key: string) =>
+    typed.has(key) && typed.get(key) !== coded.get(key);
+  const next: StatePayload = { ...payload };
+  if (replaced(DEMO_BRAND_KEY)) delete next.kit;
+  if (next.themes) {
+    const themes = { ...next.themes };
+    if (replaced(DEMO_LIGHT_THEME_KEY)) delete themes.light;
+    if (replaced(DEMO_DARK_THEME_KEY)) delete themes.dark;
+    next.themes = themes;
+  }
+  return next;
+}
+
+/** The readable state pairs of a query's segments; the first of a key counts. */
+function readablePairs(
+  segments: readonly string[]
+): Map<string, string | null> {
+  const pairs = new Map<string, string | null>();
+  for (const segment of segments) {
+    const key = segmentKey(segment);
+    if (longKey(shortKey(key)) !== key || pairs.has(key)) continue;
+    pairs.set(key, segmentValue(segment));
+  }
+  return pairs;
+}
+
+/**
+ * `search` with its state code's state added as readable keys where the
+ * address does not name them itself (a readable key wins), and the code kept;
+ * an unreadable code is removed. Pure: a module that reads its parameter
+ * before the installer expands the address (a boot choice cached by a feature
+ * flag) reads it through this.
  */
 export function expandSearch(search: string): {
   search: string;
@@ -334,12 +376,11 @@ export function expandSearch(search: string): {
     );
     return { search: join(kept), payload: undefined, unreadable: true };
   }
-  const pairs = payloadPairs(payload);
-  const carried = new Set(pairs.map(([key]) => key));
-  const kept = segments.filter((segment) => !carried.has(segmentKey(segment)));
+  const typed = readablePairs(segments);
+  const added = payloadPairs(payload).filter(([key]) => !typed.has(key));
   return {
-    search: join([...kept, ...pairs.map(formatPair)]),
-    payload,
+    search: join([...segments, ...added.map(formatPair)]),
+    payload: underTyped(payload, typed),
     unreadable: false,
   };
 }
@@ -364,8 +405,8 @@ function segmentValue(segment: string): string | null {
 }
 
 /**
- * The payload `url` stands for: its code, and over it the state keys it
- * still writes readably (a link built from readable pairs), then `extras`.
+ * The payload `url` stands for: its code, under the state keys it still
+ * writes readably (`underTyped`), then `extras`.
  * Returns the payload (undefined when there is nothing) and the segments
  * that stay as they are (actions, foreign keys, `READABLE_KEYS`).
  */
@@ -377,21 +418,16 @@ function splitUrl(
     .replace(/^\?/, '')
     .split('&')
     .filter((segment) => segment !== '');
-  const existing = decodeStateCode(url.searchParams.get(STATE_CODE_KEY));
-  const pairs: UrlPair[] = existing ? payloadPairs(existing) : [];
-  const kept: string[] = [];
-  for (const segment of segments) {
+  const coded = decodeStateCode(url.searchParams.get(STATE_CODE_KEY));
+  const typed = readablePairs(segments);
+  const existing = coded && underTyped(coded, typed);
+  const pairs: UrlPair[] = [
+    ...new Map([...(coded ? payloadPairs(coded) : []), ...typed]),
+  ];
+  const kept = segments.filter((segment) => {
     const key = segmentKey(segment);
-    if (key === STATE_CODE_KEY) continue;
-    if (longKey(shortKey(key)) === key) {
-      // The code wins over a readable copy of the same key.
-      if (!pairs.some(([known]) => known === key)) {
-        pairs.push([key, segmentValue(segment)]);
-      }
-      continue;
-    }
-    kept.push(segment);
-  }
+    return key !== STATE_CODE_KEY && longKey(shortKey(key)) !== key;
+  });
   const merged: CarriedExtras = {
     ...(existing && {
       kit: existing.kit,

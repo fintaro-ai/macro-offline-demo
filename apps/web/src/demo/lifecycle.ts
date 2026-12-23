@@ -4,6 +4,10 @@
  * page only records what the next boot clears (`pendingWipe`) and reloads.
  */
 
+import {
+  WORKSPACE_SHELL_PARAM,
+  writeWorkspaceShellChoice,
+} from '@app/features/workspace-shell/request';
 import { isLanguage } from '@app/lib/i18n/languages';
 import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
 import { DESKTOP_TABS_STORAGE_KEY } from './desktop-tabs/request';
@@ -129,6 +133,8 @@ export function applyBootParams(): void {
   if (params.reset) {
     next.session = undefined;
     if (!params.locale) next.language = undefined;
+    // The plain app comes back, unless the link names the workspace theme.
+    if (!search.has(WORKSPACE_SHELL_PARAM)) writeWorkspaceShellChoice(false);
   }
   const start = params.start ?? (params.reset ? 'signed-in' : undefined);
   if (start) next.pendingStart = start;
@@ -322,6 +328,8 @@ async function reloadWith(
   // the new state (the language, `url-state/`). Where no sync runs, a stale
   // locale goes so it cannot switch back.
   const reset = wipe.scope === 'all' && !wipe.keepWorlds;
+  // The workspace theme is read before the next boot's wipe runs.
+  if (reset) writeWorkspaceShellChoice(false);
   if (reset && stopUrlState()) {
     const plain = stripUrlState(new URL(location.href));
     history.replaceState(history.state, '', plain.href);

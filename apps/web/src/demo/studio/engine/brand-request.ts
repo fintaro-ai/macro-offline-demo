@@ -9,6 +9,7 @@
  */
 import { DEMO_STORAGE_PREFIX } from '../../store/meta';
 import { notifyUrlState } from '../../url-state/notify';
+import { ORIGINAL_BRAND_WORDS } from '../../url-state/params';
 import { ORIGINAL_KIT_ID } from './original';
 import { readBootSnapshot, writeBootSnapshot } from './persistence';
 
@@ -17,7 +18,7 @@ export const DEMO_BRAND_PARAM = 'demo-brand';
 const REQUEST_KEY = `${DEMO_STORAGE_PREFIX}brand-request`;
 
 /** Short names a link may use for Original Macro. */
-const ORIGINAL_ALIASES = new Set(['macro', 'original', ORIGINAL_KIT_ID]);
+const ORIGINAL_ALIASES = new Set(ORIGINAL_BRAND_WORDS);
 
 /** The kit id a link's value names, or undefined for an unusable value. */
 export function brandRequestId(value: string | null): string | undefined {

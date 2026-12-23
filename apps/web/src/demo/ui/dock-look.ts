@@ -17,6 +17,7 @@ import { activeWorldPackId } from '../store/world-pack';
 import { type BrandStudio, ORIGINAL_KIT_ID } from '../studio/engine';
 import { readLogoVariant } from '../studio/engine/logo-request';
 import { requestedUiKit } from '../variants/ui-request';
+import { demoWorkspaceThemeRequested } from '../workspace-theme/state';
 import type { LookState } from './dock';
 
 /** The kit id a gallery brand stands for in the Branding Studio. */
@@ -52,6 +53,7 @@ export function readLookState(activeKitId: string | undefined): LookState {
     logo: readLogoVariant(),
     focus: readFocusMode(),
     world: activeWorldPackId(),
+    shell: demoWorkspaceThemeRequested(),
   };
 }
 
