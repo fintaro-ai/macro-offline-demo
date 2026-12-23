@@ -66,7 +66,10 @@ export function createApprovalRequestClient(
   };
 }
 
-/** An approval's live state; any failure rejects, and the card reads it as unavailable. */
+/**
+ * An approval's live state. Any failure rejects; the card reads as unavailable
+ * only when the first read fails, and keeps a state it already has.
+ */
 export function approvalRequestQueryOptions(
   scopeKey: string,
   client: Pick<ApprovalRequestClient, 'state'>,

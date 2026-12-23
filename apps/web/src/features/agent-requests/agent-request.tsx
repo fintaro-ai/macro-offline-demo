@@ -41,13 +41,9 @@ function displayName(userId: string): string {
   );
 }
 
-function read<T>(query: {
-  isPending: boolean;
-  isError: boolean;
-  data: T | undefined;
-}): Read<T> {
+function read<T>(query: { isPending: boolean; data: T | undefined }): Read<T> {
   if (query.isPending) return { t: 'loading' };
-  if (query.isError || query.data === undefined) return { t: 'failed' };
+  if (query.data === undefined) return { t: 'failed' };
   return { t: 'ready', value: query.data };
 }
 
