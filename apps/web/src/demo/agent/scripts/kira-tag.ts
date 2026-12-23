@@ -65,6 +65,7 @@ import {
   shows,
   TYPING_MS,
   taskOfMessage,
+  transcriptSteps,
 } from './kira-tag-steps';
 
 const QUESTIONS = {
@@ -406,7 +407,7 @@ const YOUR_YES: ShowAct = {
   goals: true,
   opening: [
     {
-      de: 'Bei Frage drei brauche ich *dich*.',
+      de: 'Für Frage drei brauche ich jetzt *deine Entscheidung*.',
       en: 'Now I need *you*, for question three.',
       gesture: 'point',
     },
@@ -597,6 +598,7 @@ const THE_CALL: ShowAct = {
         en: '*Two sentences* say what was agreed.',
       }),
       ...point(summary),
+      ...transcriptSteps(tools, aside),
       closer(aside),
       say({
         de: 'Nebenbei sagt sie: Die Mühle wird *jeden Abend* gereinigt.',

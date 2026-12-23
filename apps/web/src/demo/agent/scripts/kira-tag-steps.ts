@@ -49,6 +49,22 @@ export function shows(tools: ActTools, choice: Localized): TargetSpec {
   return byText(tools.text(choice), { contains: true });
 }
 
+/**
+ * Opens what was said in a call. A wide window shows it beside the summary; a
+ * narrower one keeps it in a tab, and then `said` is not on the page yet.
+ */
+export function transcriptSteps(
+  tools: ActTools,
+  said: TargetSpec
+): AgentStep[] {
+  const tab = byText(tools.text({ de: 'Transkript', en: 'Transcript' }));
+  const inATab = (screen: CallContext) => !screen.find(said);
+  return [
+    { ...tools.wide(), when: inATab },
+    click(tab, { label: 'open the transcript', when: inATab }),
+  ];
+}
+
 /** Opens a screen and waits until `ready` is on it. */
 export function open(route: string, ready: TargetSpec): AgentStep {
   return call(
