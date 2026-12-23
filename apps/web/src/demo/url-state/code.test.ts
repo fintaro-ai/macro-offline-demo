@@ -177,7 +177,7 @@ describe('packing a link', () => {
     });
   });
 
-  it('lets the code win over a readable copy and adds a carried kit', () => {
+  it('lets a readable key win over the code and adds a carried kit', () => {
     const code = encodeStateCodeSync({ v: 1, p: { theme: 'dark' } });
     const kit = compactKit(customKit()) as unknown as Record<string, unknown>;
     const url = packUrlSync(
@@ -185,8 +185,19 @@ describe('packing a link', () => {
       { kit }
     );
     const payload = decodeStateCode(url.searchParams.get('s'));
-    expect(payload?.p).toEqual({ theme: 'dark', mono: '1' });
+    expect(payload?.p).toEqual({ theme: 'light', mono: '1' });
     expect(payload?.kit).toEqual(kit);
+  });
+
+  it('drops the coded kit when a readable brand replaces it', () => {
+    const kit = compactKit(customKit()) as unknown as Record<string, unknown>;
+    const code = encodeStateCodeSync({ v: 1, p: { brand: 'eigene' }, kit });
+    const url = packUrlSync(
+      new URL(`https://example.test/?s=${code}&demo-brand=macro`)
+    );
+    const payload = decodeStateCode(url.searchParams.get('s'));
+    expect(payload?.p).toEqual({ brand: 'macro' });
+    expect(payload?.kit).toBeUndefined();
   });
 
   it('leaves a plain link plain', () => {
@@ -271,7 +282,7 @@ describe('hostile codes', () => {
 });
 
 describe('expandSearch', () => {
-  it('puts the code’s state in place of readable keys and keeps the code', () => {
+  it('adds the code’s state beside readable keys, which win', () => {
     const code = encodeStateCodeSync({
       v: 1,
       p: { hide: 'crm,mail', brand: 'kira' },
@@ -279,10 +290,30 @@ describe('expandSearch', () => {
     const result = expandSearch(`?s=${code}&demo-brand=fintaro&demo-tools`);
     const params = new URLSearchParams(result.search);
     expect(params.get('s')).toBe(code);
-    expect(params.getAll('demo-brand')).toEqual(['kira']);
+    expect(params.getAll('demo-brand')).toEqual(['fintaro']);
     expect(params.get('demo-hide')).toBe('crm,mail');
     expect(params.has('demo-tools')).toBe(true);
     expect(result.unreadable).toBe(false);
+  });
+
+  it('keeps what only the code carries until a readable key replaces it', () => {
+    const kit = compactKit(customKit()) as unknown as Record<string, unknown>;
+    const themes = { light: { id: 'mine' }, dark: { id: 'ours' } };
+    const code = encodeStateCodeSync({
+      v: 1,
+      p: { brand: 'eigene' },
+      kit,
+      themes,
+    });
+    // As a reload finds it: the coded keys written out readably, unchanged.
+    const same = expandSearch(`?s=${code}&demo-brand=eigene`).payload;
+    expect(same?.kit).toEqual(kit);
+    expect(same?.themes).toEqual(themes);
+    const typed = expandSearch(
+      `?s=${code}&demo-brand=macro&demo-light-theme=macro-light`
+    ).payload;
+    expect(typed?.kit).toBeUndefined();
+    expect(typed?.themes).toEqual({ dark: themes.dark });
   });
 
   it('drops an unreadable code and keeps the rest', () => {

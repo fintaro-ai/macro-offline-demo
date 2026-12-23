@@ -143,3 +143,30 @@ describe('setDemoWorkspaceThemeName', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 });
+
+describe('picking a brand by hand', () => {
+  it('leaves the theme for Original Macro, and keeps it for another brand', async () => {
+    const state = await load({ stored: 'Kira', url: '/app/#/home' });
+
+    state.leaveDemoWorkspaceThemeFor('kira', false);
+    expect(state.demoWorkspaceThemeRequested()).toBe(true);
+    expect(state.demoWorkspaceThemeCovers('macro-original')).toBe(true);
+
+    state.leaveDemoWorkspaceThemeFor('macro-original', false);
+    vi.advanceTimersByTime(RELOAD_DELAY_MS);
+    expect(state.demoWorkspaceThemeCovers('macro-original')).toBe(false);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(reload).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('stores the pick without a reload for a caller that starts the demo', async () => {
+    const state = await load({ stored: '1', url: '/app/' });
+
+    expect(state.storeDemoWorkspaceThemeOffFor('kira')).toBe(false);
+    expect(state.storeDemoWorkspaceThemeOffFor('macro-original')).toBe(true);
+    vi.advanceTimersByTime(RELOAD_DELAY_MS * 2);
+
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+});

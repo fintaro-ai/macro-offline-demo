@@ -65,6 +65,13 @@ export const WORKSPACE_SHELL_KEY = 'workspace-shell';
 /** The state code (`code.ts`): the whole state packed into one value. */
 export const STATE_CODE_KEY = 's';
 
+/** The `?demo-brand` values that name Original Macro (`brand-request.ts`). */
+export const ORIGINAL_BRAND_WORDS: readonly string[] = [
+  'macro',
+  'original',
+  'macro-original',
+];
+
 /** The keys the sync owns and rewrites, in the order it writes them. */
 export const OWNED_KEYS = [
   DEMO_PRESET_KEY,
