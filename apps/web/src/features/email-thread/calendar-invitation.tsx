@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useAddInboxFlow } from '@core/email-link';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -117,7 +118,7 @@ function ConnectedInvitation(
   // A forwarded event the viewer does not hold yet is added as a snapshot,
   // like a channel-shared one; once it lands the card resolves to it.
   const copy = useCopyCalendarInvitationMutation({
-    onSuccess: () => toast.success('Added to your calendar'),
+    onSuccess: () => toast.success(t('emailMessage.addedToCalendar')),
     onError: toastAddToCalendarFailure,
   });
   const mayAdd = () =>
@@ -169,8 +170,8 @@ function ConnectedInvitation(
           get notice() {
             return query.isError
               ? resolved()
-                ? 'Calendar unavailable. Showing last-known details and response.'
-                : 'Calendar unavailable. Showing saved invitation details.'
+                ? t('emailMessage.refreshFailedKnown')
+                : t('emailMessage.refreshFailedSaved')
               : undefined;
           },
           retryCalendar: () => {
@@ -213,7 +214,9 @@ function ConnectedInvitation(
       />
       <Show when={showDay() && resolved()}>
         {(current) => (
-          <Suspense fallback={<p role="status">Loading your day…</p>}>
+          <Suspense
+            fallback={<p role="status">{t('emailMessage.loadingDay')}</p>}
+          >
             <CalendarInvitationDay
               invitation={displayedInvitation(props.invitation, current())}
               eventId={current().eventId}

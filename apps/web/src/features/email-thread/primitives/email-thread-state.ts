@@ -128,7 +128,9 @@ export type EmailThreadState = {
 
 export function createEmailThreadState(
   threadContext: EmailThreadContext,
-  host: EmailThreadHost = {}
+  host: EmailThreadHost = {},
+  /** Reply drafts to show although their message's earlier one was discarded. */
+  keptDrafts: Accessor<readonly string[]> = () => []
 ): EmailThreadState {
   const threadSnapshot = createThreadSnapshot(threadContext.source);
   const selected = createMemo(() => {
@@ -199,7 +201,7 @@ export function createEmailThreadState(
       : navigationTarget().messageId;
   const hasHandledTarget = () => handledTarget() === navigationTarget();
 
-  const drafts = createThreadDrafts(selected);
+  const drafts = createThreadDrafts(selected, keptDrafts);
 
   const recipients = createThreadRecipients(
     threadContext.recipients,

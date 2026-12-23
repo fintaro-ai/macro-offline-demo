@@ -17,9 +17,13 @@ import CheckIcon from '@icon/system/regular/check.svg';
 import { createCallback } from '@solid-primitives/rootless';
 import { Button, cn, Hotkey } from '@ui';
 import { type Component, createSignal, Show } from 'solid-js';
+import { DraftReplyButton } from '../components/draft-reply-button';
 import type { EmailThreadListNavigation } from '../context/email-thread-context';
 import { useEmailThreadState } from '../context/email-thread-state-context';
-import { useEmailThreadViewContext } from '../context/email-thread-view-context';
+import {
+  draftReplyActive,
+  useEmailThreadViewContext,
+} from '../context/email-thread-view-context';
 import {
   offersReplyAll,
   openEmailReplyComposerForMessage,
@@ -113,6 +117,14 @@ export function BottomReplyButtons(props: {
 
   const showForward = () => ctx.permissions().isOwner;
 
+  const draftReply = () =>
+    viewContext.draftReply?.available() ? viewContext.draftReply : undefined;
+  // The instruction row takes the whole bar.
+  const instructing = () => {
+    const capability = draftReply();
+    return !!capability && draftReplyActive(capability);
+  };
+
   // A narrow phone row drops these labels one at a time, in this order.
   const [actionRow, setActionRow] = createSignal<HTMLElement>();
   const labelCollapsed = createLabelCollapse(actionRow, () => [
@@ -147,28 +159,35 @@ export function BottomReplyButtons(props: {
       when={viewContext.thread.isTouch()}
       fallback={
         <div class="flex w-full flex-wrap items-center gap-2 pt-4">
-          <ReplyShortcutButton
-            icon={ArrowBendUpLeft}
-            label={t('emailThread.reply')}
-            hotkey={TOKENS.email.reply}
-            variant="secondary"
-            onClick={open('reply')}
-          />
-          <Show when={showReplyAll()}>
+          <Show when={!instructing()}>
             <ReplyShortcutButton
-              icon={ArrowBendDoubleUpLeft}
-              label={t('emailThread.replyAll')}
-              hotkey={TOKENS.email.replyAll}
-              onClick={open('reply-all')}
+              icon={ArrowBendUpLeft}
+              label={t('emailThread.reply')}
+              hotkey={TOKENS.email.reply}
+              variant="secondary"
+              onClick={open('reply')}
             />
+            <Show when={showReplyAll()}>
+              <ReplyShortcutButton
+                icon={ArrowBendDoubleUpLeft}
+                label={t('emailThread.replyAll')}
+                hotkey={TOKENS.email.replyAll}
+                onClick={open('reply-all')}
+              />
+            </Show>
+            <Show when={showForward()}>
+              <ReplyShortcutButton
+                icon={ArrowRight}
+                label={t('emailThread.forward')}
+                hotkey={TOKENS.email.forward}
+                onClick={open('forward')}
+              />
+            </Show>
           </Show>
-          <Show when={showForward()}>
-            <ReplyShortcutButton
-              icon={ArrowRight}
-              label={t('emailThread.forward')}
-              hotkey={TOKENS.email.forward}
-              onClick={open('forward')}
-            />
+          <Show when={draftReply()}>
+            {(capability) => (
+              <DraftReplyButton draftReply={capability()} class="ml-auto" />
+            )}
           </Show>
         </div>
       }

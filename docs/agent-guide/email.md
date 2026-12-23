@@ -1140,6 +1140,29 @@ The reply composer reopens with the saved text.
 On desktop, a saved reply that reappears with its thread (opening it, stepping
 to it with j/k, the reading pane following the list) stays unfocused, so the
 next j moves on instead of typing into it; `r` or a click continues it.
+
+**Draft reply** (`enable-email-draft-reply`: follows PostHog, so off without
+it; the offline demo turns it on with `?demo-tools`) asks Macro to write a
+reply draft to the latest message of a thread in one of the viewer's own
+inboxes (where Forward shows). Desktop: the ghost button at the right of the
+Reply, Reply all and Forward row. Touch: the same button at the end of the last
+message; the floating reply row has none. Pressing it opens an inline,
+auto-growing instruction field in the row's place. Enter submits (including an
+empty instruction), Shift+Enter adds a line, and Escape cancels and returns
+focus to the button. While it writes, the row reads **Writing a reply…** with a
+spinner and the instruction in muted quotes; the draft then opens like any
+other saved reply, with the **Drafted by Macro** footer and Rewrite. Rewrite
+opens the same instruction row under the composer, sends its current text
+including unsaved edits, and makes the composer inert until the whole
+replacement arrives, which the composer saves as an ordinary edit: recipients,
+attachments and the quoted thread stay. An answer for text that changed
+meanwhile is dropped. Errors keep the original text and instruction for **Try
+again**. No chat or split opens. A draft a suggestion's session wrote keeps its
+own footer, whose Rewrite opens the agent composer. The button is hidden while
+the latest message has a reply draft or a reply is open, and disabled offline.
+A draft saved meanwhile wins: the toast **This thread already has a draft** and
+that draft shows.
+
 Desktop draft bodies and app-controlled message text use 15px, matching channels.
 HTML messages with preserved sender typography retain their explicit sizes.
 Desktop reply actions sit together at the bottom right: discard, attach, schedule,

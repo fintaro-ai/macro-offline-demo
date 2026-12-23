@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { markEmailReadOnOpen } from '@app/preferences/email-read-on-open';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -47,7 +48,7 @@ export function createThreadReadAdapter(
   );
 
   const showUnreadSuccess = () => {
-    toast.success('Marked as unread', {
+    toast.success(t('entityActions.toastMarkedUnread'), {
       duration: 3_000,
       stack: true,
       hideOnMobile: true,
@@ -57,7 +58,7 @@ export function createThreadReadAdapter(
     if (threadId() === unreadThreadId && readToggleVersion === version) {
       setUnreadToggle(false);
     }
-    toast.failure('Failed to mark as unread');
+    toast.failure(t('entityActions.toastMarkUnreadFailed'));
     fireAndForget(
       refetchSoupEntity(unreadThreadId, 'emailThread'),
       'email-thread'
@@ -127,7 +128,7 @@ export function createThreadReadAdapter(
       { threadId: readThreadId },
       {
         onSuccess: () => {
-          toast.success('Marked as read', {
+          toast.success(t('entityActions.toastMarkedRead'), {
             duration: 3_000,
             stack: true,
             hideOnMobile: true,
@@ -138,7 +139,7 @@ export function createThreadReadAdapter(
             setUnreadToggle(true);
             setThreadMarkedRead(false);
           }
-          toast.failure('Failed to mark as read');
+          toast.failure(t('entityActions.toastMarkReadFailed'));
           fireAndForget(
             refetchSoupEntity(readThreadId, 'emailThread'),
             'email-thread'

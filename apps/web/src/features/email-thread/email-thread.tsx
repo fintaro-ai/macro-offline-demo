@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import {
   enableServerEmailPreparation,
@@ -40,6 +41,7 @@ import type {
   EmailThreadSource,
 } from './context/email-thread-context';
 import type { EmailThreadOrganizationStatus } from './context/email-thread-view-context';
+import { createDraftReplyAdapter } from './draft-reply-adapter';
 import { EmailThreadOperations } from './email-thread-operations';
 import { createOptimisticThreadSend } from './primitives/optimistic-send';
 import {
@@ -81,13 +83,19 @@ export function EmailThread(props: EmailThreadProps) {
     createCommands: (snapshot) =>
       createThreadActionAdapter(source.id, snapshot),
   };
+  const draftReply = createDraftReplyAdapter({
+    threadId: source.id,
+    owned: () => source.thread()?.access_level === 'owner',
+    refresh: source.refresh,
+  });
   const viewContext = {
+    draftReply: draftReply.capability,
     copySubject: async (subject: string) => {
       try {
         await navigator.clipboard.writeText(subject);
         return true;
       } catch {
-        compose.notices.feedback.failure('Unable to copy subject');
+        compose.notices.feedback.failure(t('emailThread.copySubjectFailed'));
         return false;
       }
     },
@@ -106,12 +114,18 @@ export function EmailThread(props: EmailThreadProps) {
         message.operation && !operationSettled(message.operation) ? (
           <EmailMessageOperation message={message} />
         ) : undefined,
-      renderDraftOrigin: (draftId: string) => (
-        <SuggestionDraftOrigin
-          draftId={draftId}
-          thread={{ id: props.threadId(), name: props.title }}
-        />
-      ),
+      renderDraftOrigin: (
+        draftId: string,
+        actions: { onRewrite: () => void }
+      ) =>
+        draftReply.renderOrigin(
+          draftId,
+          actions,
+          <SuggestionDraftOrigin
+            draftId={draftId}
+            thread={{ id: props.threadId(), name: props.title }}
+          />
+        ),
       renderTags: () => (
         <Suspense
           fallback={

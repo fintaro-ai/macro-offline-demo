@@ -1,9 +1,11 @@
 import type { EmailMessage } from '@app/features/email-message/core/email-message';
+import { t } from '@app/lib/i18n';
 import { FloatingInputLoader } from '@core/component/FloatingInputLoader';
 import { createMemo, createSignal, Match, Show, Switch } from 'solid-js';
 import type { EmailMessageAction } from '../../email-message/components/message-actions';
 import { isPersonalMessage } from '../../email-message/core/is-personal-message';
 import { EmailMessageView } from '../../email-message/views/email-message';
+import { DraftReplyButton } from '../components/draft-reply-button';
 import { DraftReplyPreview } from '../components/draft-reply-preview';
 import { useEmailThreadState } from '../context/email-thread-state-context';
 import { useEmailThreadViewContext } from '../context/email-thread-view-context';
@@ -34,6 +36,7 @@ export function MessageContainer(props: MessageContainerProps) {
     thread: threadContext,
     rendering,
     compose,
+    draftReply,
   } = useEmailThreadViewContext();
   const isTouchDevice = threadContext.isTouch;
   const context = useEmailThreadState();
@@ -70,6 +73,15 @@ export function MessageContainer(props: MessageContainerProps) {
     isTouchDevice() && context.permissions().canReply
       ? draftChild()
       : undefined;
+
+  // Without one, Draft reply takes that place on the last message, as it ends
+  // the desktop reply bar there.
+  const touchDraftReply = () => {
+    if (!isTouchDevice() || !props.isLastMessage || touchDraft()) return;
+    if (!context.permissions().canReply) return;
+    if (!context.drafts.initialDraftsSettled()) return;
+    return draftReply?.available() ? draftReply : undefined;
+  };
 
   const showInlineReplyArea = createMemo(
     () =>
@@ -186,12 +198,19 @@ export function MessageContainer(props: MessageContainerProps) {
           </div>
         )}
       </Show>
+      <Show when={touchDraftReply()}>
+        {(capability) => (
+          <div class="-mx-4 mt-3 flex min-h-11 items-center border-t border-edge-muted px-1.5 py-1">
+            <DraftReplyButton draftReply={capability()} />
+          </div>
+        )}
+      </Show>
       <Show when={showInlineReplyArea()}>
         <div class="relative -mx-4 mb-0 border-t border-edge-frame mt-4">
           <Show when={props.isLastMessage && !isTouchDevice()}>
             <FloatingInputLoader
               isLoading={context.query.isFetching}
-              loadingText="Loading messages"
+              loadingText={t('emailThread.loadingMessages')}
             />
           </Show>
           <div class="px-4">
