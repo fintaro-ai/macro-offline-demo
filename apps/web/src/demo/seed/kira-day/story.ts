@@ -38,6 +38,7 @@ import {
   dialpadCallRow,
   dialpadCalls,
 } from '../channels-calls-notifications/dialpad';
+import type { DemoDocMessage, DemoDocThread } from '../documents-editors/rows';
 import { DEMO_PACK, type DemoText, demoPerson } from '../world';
 import {
   DAY_ACTIVITY,
@@ -312,8 +313,8 @@ export function assistantComments(store: DemoStore): void {
   const written = { created_at: at, updated_at: at };
   for (const comment of guide?.comments ?? []) {
     const id = ids.uuid(`doc-comment:${guide?.key}:${comment.key}`);
-    store.table(DOCS_TABLES.messages).update(id, written);
-    store.table(DOCS_TABLES.threads).update(id, written);
+    store.table<DemoDocMessage>(DOCS_TABLES.messages).update(id, written);
+    store.table<DemoDocThread>(DOCS_TABLES.threads).update(id, written);
   }
 }
 
