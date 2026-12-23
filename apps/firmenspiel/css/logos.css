@@ -8,7 +8,7 @@ span.logo{display:inline-flex;align-items:center;gap:10px;vertical-align:middle;
 .logo-z.mono::before{content:attr(data-t);color:#fff;font:700 calc(var(--lg,28px)*.42)/1 var(--f);letter-spacing:-.02em}
 .logo-n{font:600 15px/1.3 var(--f);min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:12 4 4}.logo-n small{display:block;font:450 14px/1.35 var(--f);color:var(--mute)}
 /* im Satz: so groß wie die Schrift, Logo und Wort bleiben zusammen. Sehr lange Wörter (.lang) trennen sich neben ihrem Logo */
-.logo-w{white-space:nowrap}.logo-w.lang{display:inline-flex;max-width:100%;white-space:normal}.logo-w.lang>.logo{flex:none;align-self:center}.logo-w.lang>span:last-child{align-self:baseline;min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:12 4 4}.logo-satz .logo{margin-right:.28em;vertical-align:middle;translate:0 -.07em;--lg:1.28em}
+.logo-w{white-space:nowrap}.logo-w.lang{display:inline-flex;max-width:100%;white-space:normal}.logo-w.lang>span:last-child{align-self:baseline;min-width:0;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:12 4 4}.logo-satz .logo{margin-right:.28em;vertical-align:middle;translate:0 -.07em;--lg:1.28em}.logo-satz .logo-w.lang>.logo{flex:none;align-self:flex-start;translate:0 .06em}
 
 /* E-Mail: Umschlag aus Papier, Siegel = Absender. Offen heißt gelesen, blauer Punkt heißt neu, Streifen heißt unterwegs, gestrichelt heißt Entwurf */
 .logo-mail{position:relative;display:inline-block;flex:none;height:var(--lg,28px);width:calc(var(--lg,28px)*1.333);vertical-align:middle}.logo-mail>svg{width:100%;height:100%;display:block;overflow:visible}

@@ -18,6 +18,8 @@ def sichern(i, name): (i if i.mode == 'RGBA' else i.quantize(256, method=Image.Q
 for n in (192, 512): sichern(app(n, .22, .78), f'zeichen-{n}'); sichern(app(n, 0, .6).convert('RGB'), f'maske-{n}')  # Maske: alles Wichtige in den inneren 80 %
 sichern(app(180, 0, .78).convert('RGB'), 'apfel-180')
 sichern(app(1024, 0, .74).convert('RGB'), 'laden-1024')  # nur für mobil/, kommt nicht in die Web-Fassung
+for farbe, grund, wort in (('hell', (245, 245, 245), hell), ('dunkel', (14, 14, 14), dunkel)):  # Startbild der echten App (mobil/), sonst sieht man beim Öffnen das Zeichen des Werkzeugs. Quadratisch, am Handy bleibt davon gut die mittlere Hälfte
+    mitte(Image.new('RGBA', (2732, 2732), grund + (255,)), wort, 2732 * .22).convert('RGB').quantize(16, method=Image.Quantize.MEDIANCUT, dither=0).save(f'laden-start-{farbe}.png', optimize=True); wort.resize((480, round(480 * wort.height / wort.width)), Image.LANCZOS).save(f'laden-wort-{farbe}.png', optimize=True)
 k = dunkel.crop((0, 0, round(dunkel.width * .272), dunkel.height)); i = flaeche(128, .24); k = k.resize((round(76 * k.width / k.height), 76), Image.LANCZOS); i.alpha_composite(k, ((128 - k.width) // 2, 20)); balken(i, 72, 104, 9); i.resize((32, 32), Image.LANCZOS).save('zeichen-32.png', optimize=True)
 w = dunkel.resize((400, round(400 * dunkel.height / dunkel.width)), Image.LANCZOS); i = Image.new('RGBA', (512, 512), (255, 255, 255, 0)); weiss = Image.new('RGBA', w.size, (255, 255, 255, 255)); weiss.putalpha(w.getchannel('A')); i.alpha_composite(weiss, (56, (512 - w.height) // 2)); i.save('einfarbig-512.png', optimize=True)
 for n in ('fern', 'zuschauen', 'nachrichten'): sichern(mitte(flaeche(96, .5), lade(n), 54), f'kurz-{n}')

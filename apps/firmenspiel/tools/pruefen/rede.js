@@ -1,5 +1,5 @@
 // Prüft js/rede.js. Ohne Browser:  node tools/pruefen/rede.js saetze [zeig]
-// Mit Browser (Server auf 8125):   sh tools/pruefen/allein.sh node tools/pruefen/rede.js ansichten [zuschauen fern …]   ·   … rede.js gespraech   ·   … rede.js sicher   ·   … rede.js zeiger   ·   BILD=ordner legt Bilder ab
+// Mit Browser (Server auf 8125):   sh tools/pruefen/allein.sh node tools/pruefen/rede.js ansichten [zuschauen fern …]   ·   … rede.js alle 1/3 [pc]   ·   … rede.js gespraech   ·   … rede.js sicher   ·   … rede.js zeiger   ·   BILD=ordner legt Bilder ab
 // Erwartung je Satz: „art“, „art:id“ oder „art:id:was“, mehrere mit | getrennt. ? = KIRA soll nachfragen und nichts tun. Alle Namen gehören zur erfundenen Übungsfirma.
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..') + '/';
 
@@ -605,6 +605,385 @@ was kann man denn hier alles sagen = hilfe::kann
 wie mache ich eine neue Aufgabe = hilfe::weg
 danke dir = danke
 das war alles = auflegen`;
+// Zweite Gegenprobe: 335 Sätze in vier Runden, jede erst geschrieben und dann ein einziges Mal gemessen, bevor etwas verbessert wurde.
+// Beim ersten Blick richtig: 90 von 104, 99 von 108, 50 von 62, 54 von 64, zusammen 87 Prozent. Falsch gehandelt: 6 mal, sonst hat KIRA nachgefragt. Heute sind die Sätze bekannt, die Zahl unten ist also schöner als die Wirklichkeit
+const PROBE2 = `
+wo hockt denn die Buchhaltung = abteilung:buchhaltung
+zeigst mir den Verkauf = abteilung:vertrieb
+ich muss mal in die Personalabteilung = abteilung:personal
+was tut sich denn im Marketing = abteilung:marketing
+läuft in der Werkstatt alles = abteilung:werkstatt
+ähm die Rechtsabteilung mal bitte = abteilung:recht
+Kunden Service = abteilung:service
+hat der Einkauf was für mich = abteilung:lager|auskunft::braucht
+ich hätt gern mit dem Vertrieb gsprochen = abteilung:vertrieb
+geh ma zum Empfang rüber = abteilung:empfang
+was sagt die Geschäftsleitung = abteilung:leitung
+wie schauts bei der EDV aus = abteilung:it
+mach bitte die Nachrichten Ansicht = ansicht:nachrichten
+wechsel zur Pinnwand = ansicht:tafel
+kannst du mir die Kommando Brücke zeigen = ansicht:bruecke
+gibt es noch eine andere Art das zu sehen = ansichtwahl
+zeig mir das Ganze mal anders = ansichtwahl
+mach mir den Kalender auf = bereich:uhr
+wo sind denn meine Aufgaben = bereich:werk
+ich brauch meine Mails = bereich:post
+wo find ich die Passwörter = bereich:tor
+meine Termine bitte = bereich:uhr
+zeig mal die Kundenliste = bereich:markt
+was macht der Kivi grad = person:kiwi
+wie weit ist die Luma denn = person:luma
+wobei ist Echo gerade = person:echo
+Bait soll warten = person:byte:halt
+sag dem Kiwi er soll aufhören = person:kiwi:halt
+Luma darf jetzt weitertun = person:luma:weiter
+ich möcht mit der Clara reden = person:clara
+gib mir mal den Max = person:max
+hol mir die Sophie her = person:sophie
+schreib doch bitte der Frau Aigner zurück = auftrag:antwort
+die Aigner wartet auf eine Antwort = auftrag:antwort
+Donautal braucht ein Angebot = auftrag:angebot
+mein Postfach geht über = auftrag:post
+räums Postfach zsamm = auftrag:post
+kannst du mal meine Mails sortieren = auftrag:post
+bei Nordlicht muss ich nachfassen = auftrag:nachfassen
+den Anhang bitte ordentlich ablegen = auftrag:ablage
+was hat uns der Max gestern versprochen = auftrag:zusage
+such einen Termin für Jonas und die Schmidl = auftrag:freiezeit
+schieb die Schmidl auf nächste Woche = auftrag:verschieben
+leg eine Aufgabe fürs Dach an = auftrag:aufgabe
+beim Lager regnets rein da muss wer hin = auftrag:aufgabe
+was haben wir die Woche alles gmacht = auftrag:rueckblick
+welches von den Angeboten ist das günstigste = auftrag:vergleich
+bis wann kann ich den Vertrag kündigen = auftrag:frist
+rechne mir das für zweihundert Leute aus = auftrag:rechnen
+wo ist die Einladung von Donautal hin = auftrag:mailsuche
+trag das Telefonat mit der Bäckerei ein = auftrag:kundenakte
+muss ich heute was unterschreiben = auskunft::braucht
+wartet wer auf mich = auskunft::braucht
+was liegt denn heute an = auskunft::braucht
+hängt irgendwas an mir = auskunft::braucht
+was habts ihr heut gschafft = auskunft::fertig
+ist schon was fertig = auskunft::fertig
+wer arbeitet gerade woran = auskunft::laeuft
+wie schauts aus bei euch = auskunft::laeuft
+läuft bei euch alles = auskunft::laeuft
+wie spät is es = auskunft::uhr
+! ja passt so = ja
+! schick sie weg = ja
+! na dann schick halt = ja
+! mach nur = ja
+! von mir aus kannst das abschicken = ja
+! na das passt so nicht = nein
+! ändere das nochmal = nein|?
+! wart damit noch = nein
+! lieber doch nicht = nein
+! nein danke = nein
+stopp stopp stopp = halt
+halt mal kurz an = halt
+hör auf = halt
+kannst weitermachen = weiter
+geh wieder zurück = zurueck
+mach das Fenster zu = schliessen
+nimm das wieder zurück = rueckgaengig
+hoppla das war falsch = rueckgaengig
+was war denn vor einer Viertelstunde = zeit
+zeig mir was um neun war = zeit
+geh zehn Minuten zurück = zeit
+zurück zu live = live
+ich kann das kaum lesen = stell::groesser
+mach die Schrift größer = stell::groesser
+ein bisserl lauter bitte = stell::lauter
+du redest mir zu viel = stell::tonaus
+red ein bissl langsamer = stell::langsamer
+das ist mir zu grell = stell::dunkel
+sag das nochmal = nochmal
+hä was hast gsagt = nochmal
+was kann ich denn alles sagen = hilfe::kann
+ich kenn mich da nicht aus = hilfe::kann
+hilf mir mal = hilfe::kann
+wie verschick ich eine Mail = hilfe::weg
+zeig mir wie man einen Termin anlegt = hilfe::weg
+dankeschön kira = danke
+gut das wars für heute = auflegen
+servus und danke = danke|auflegen
+wer bist denn du = wer
+ich mach das lieber selber = selbst
+Buchhaltung = abteilung:buchhaltung
+ich müsst mal kurz zur Buchhaltung rein = abteilung:buchhaltung
+bring mich in den Vertrieb = abteilung:vertrieb
+was ist los in der Montage = abteilung:montage
+ist beim Kundendienst was los = abteilung:service
+schau ma mal was die im Marketing treiben = abteilung:marketing
+wo find ich denn das Lager = abteilung:lager
+ich will zum Chef = abteilung:leitung
+hats beim Personal irgendwas = abteilung:personal
+die Computerleute bitte = abteilung:it
+zeig mir unsere Projekte einmal = abteilung:projekte
+mach die Brücke auf = ansicht:bruecke
+ich will das Haus sehen = ansicht:haus
+schalt um auf Fernbedienung = ansicht:fern
+nimm die Tafel = ansicht:tafel
+lieber den Lernweg = ansicht:lernen
+können wir in die Luftfirma = ansicht:luft
+gibts das auch in einer anderen Ansicht = ansichtwahl
+kann ich das anders haben = ansichtwahl
+ich möcht in den Kalender schauen = bereich:uhr
+Mails anschauen = bereich:post
+öffne mir mal die Dokumente = bereich:schreib
+zeig die Kunden = bereich:markt
+wo ist der Chat = bereich:halle
+wo steckt Nova = person:nova
+Kiwi was treibst du so = person:kiwi
+schau mal was die Luma macht = person:luma
+hat Byte was zu tun = person:byte
+Echo mach mal Pause = person:echo:halt
+bitte Luma anhalten = person:luma:halt
+Kiwi kann weitermachen = person:kiwi:weiter
+verbinde mich mit Sophie = person:sophie
+ich hab eine Frage an Jonas = person:jonas
+antworte der Kundin mit der Rechnungsfrage = auftrag:antwort
+Frau Aigner hat geschrieben kannst du antworten = auftrag:antwort
+mach für Donautal ein Angebot fertig = auftrag:angebot
+meine Mails sind ein einziges Chaos = auftrag:post
+bitte den Posteingang ausmisten = auftrag:post
+vergiss mir Nordlicht nicht = auftrag:nachfassen
+leg mir den Anhang zur Ausschreibung = auftrag:ablage
+hat der Max uns was zugesagt gestern = auftrag:zusage
+wann hätten Jonas und Frau Schmidl beide Zeit = auftrag:freiezeit
+der Termin mit der Schmidl muss verschoben werden = auftrag:verschieben
+das Dach vom Lager ist kaputt da muss eine Aufgabe her = auftrag:aufgabe
+mach mir einen Wochenrückblick = auftrag:rueckblick
+vergleich mir die drei Angebote = auftrag:vergleich
+was steht im Vertrag zur Kündigungsfrist = auftrag:frist
+was kostet der Vertrag bei zweihundert Nutzern = auftrag:rechnen
+find mir die Einladung vom Donautal = auftrag:mailsuche
+schreib das Telefonat mit der Bäckerei auf = auftrag:kundenakte
+was habe ich zu entscheiden = auskunft::braucht
+gibt es was wo ihr mich braucht = auskunft::braucht
+was muss ich heute noch erledigen = auskunft::braucht
+seid ihr schon fertig = auskunft::fertig
+was habt ihr bis jetzt erledigt = auskunft::fertig
+zeig mir was heute alles passiert ist = auskunft::fertig
+wer ist grad am Arbeiten = auskunft::laeuft
+was machen die KI Kollegen = auskunft::laeuft
+gib mir einen Überblick = auskunft::laeuft
+sag mir wie viel Uhr es ist = auskunft::uhr
+! ja mach das = ja
+! ja gern = ja
+! passt schick ab = ja
+! kannst raus schicken = ja
+! jawohl = ja
+! nein das gefällt mir nicht = nein
+! auf keinen Fall = nein
+! das lassen wir lieber = nein
+! nö = nein
+! schick das bloß nicht ab = nein
+warte = halt
+stopp mal = halt
+moment mal = halt
+aufhören bitte = halt
+mach weiter = weiter
+ja weiter = weiter
+zurück bitte = zurueck
+ich will da wieder raus = zurueck
+kannst du das zumachen = schliessen
+das wollte ich gar nicht = rueckgaengig
+mach das wieder rückgängig = rueckgaengig
+was war gestern = zeit
+zeig mir was vor zwei Stunden los war = zeit
+was hat Luma vor zehn Minuten gemacht = zeit
+wieder live bitte = live
+wieder zur Gegenwart = live
+ich seh das so schlecht = stell::groesser
+geht das auch größer = stell::groesser
+mach die Schrift wieder kleiner = stell::kleiner
+kannst du lauter reden = stell::lauter
+sei bitte ruhig = stell::tonaus
+schalt den Ton ein = stell::tonan
+nicht so schnell bitte = stell::langsamer
+mir ist das zu dunkel = stell::hell
+kannst du das wiederholen = nochmal
+wie bitte = nochmal
+was kannst du eigentlich = hilfe::kann
+wie funktioniert denn das hier = hilfe::kann
+ich versteh nur Bahnhof = hilfe::kann
+wie mache ich einen Termin = hilfe::weg
+erklär mir wie ich eine Aufgabe anlege = hilfe::weg
+vielen Dank = danke
+super danke = danke
+so das wars = auflegen
+leg auf = auflegen
+bis morgen = auflegen
+bist du ein echter Mensch = wer
+lass mich das selber machen = selbst
+gemma in die Buchhaltung = abteilung:buchhaltung
+wie läufts denn im Vertrieb so = abteilung:vertrieb
+ich schau mir mal die Werkstatt an = abteilung:werkstatt
+wer sitzt denn im Marketing = abteilung:marketing
+kannst du mich zum Empfang bringen = abteilung:empfang
+haben die im Einkauf Stress = abteilung:lager
+das mit dem Haus möchte ich sehen = ansicht:haus
+mach mir die Kommandobrücke = ansicht:bruecke
+eine andere Ansicht wär mir lieber = ansichtwahl
+schau ma in meine Termine = bereich:uhr
+da war doch was mit den Aufgaben zeig mal = bereich:werk
+und was macht der Echo = person:echo
+ist die Luma schon weiter = person:luma
+Kiwi soll kurz aussetzen = person:kiwi:halt
+ich würd gern den Lukas sprechen = person:lukas
+Nova wie weit bist du = person:nova
+der Frau Aigner endlich antworten = auftrag:antwort
+Donautal möchte Preise wissen = auftrag:angebot
+mein Posteingang quillt über = auftrag:post
+kannst du die ganzen Mails mal durchgehen = auftrag:post
+an Nordlicht erinnern = auftrag:nachfassen
+finde heraus wann Jonas und Schmidl können = auftrag:freiezeit
+den Termin mit der Frau Schmidl verlegen = auftrag:verschieben
+das undichte Dach als Aufgabe anlegen = auftrag:aufgabe
+welches Angebot nehmen wir am besten = auftrag:vergleich
+komm ich aus dem Vertrag wieder raus = auftrag:frist
+die Bäckerei hat angerufen schreib das auf = auftrag:kundenakte
+sag mir was wir letzte Woche geschafft haben = auftrag:rueckblick
+was brauchst du heute von mir = auskunft::braucht
+muss ich irgendwo noch ja sagen = auskunft::braucht
+steht noch was offen = auskunft::braucht
+was ist denn heute schon alles erledigt worden = auskunft::fertig
+gibts schon Ergebnisse = auskunft::fertig
+arbeitet überhaupt wer = auskunft::laeuft
+was treibts ihr grad = auskunft::laeuft
+! ja das kannst du so machen = ja
+! gut so raus damit = ja
+! ok schick sie ab = ja
+! mir passt das so = ja
+! nein so geht das nicht = nein
+! lass das lieber = nein
+! noch nicht abschicken = nein
+stopp das = halt
+wart einmal = halt
+es kann weitergehen = weiter
+ich möchte zurück = zurueck
+mach das weg da = schliessen
+ups falscher Knopf = rueckgaengig
+zeig mir den Stand von vor einer halben Stunde = zeit
+wie wars heut in der Früh = zeit
+ich brauch das größer = stell::groesser
+ohne Brille seh ich nix = stell::groesser
+red bitte lauter = stell::lauter
+Ruhe jetzt = stell::tonaus
+nochmal bitte = nochmal
+hab ich nicht verstanden = nochmal|hilfe::kann
+was soll ich denn jetzt machen = hilfe::kann|auskunft::braucht
+ich weiß nicht wie das geht = hilfe
+wie leg ich eine Datei ab = hilfe::weg
+dank dir recht herzlich = danke
+für heute reichts = auflegen
+mach Feierabend = auflegen
+zeigst du mir bitte das Lager = abteilung:lager
+ich hab was für die Buchhaltung = abteilung:buchhaltung
+wie schaut das bei den Monteuren aus = abteilung:montage
+gibts im Marketing was Neues = abteilung:marketing
+wer macht bei uns Recht = abteilung:recht
+stell mich zum Verkauf durch = abteilung:vertrieb
+in die Planung will ich = abteilung:planung
+öffne die Ansicht Zuschauen = ansicht:zuschauen
+geh in die Fernsteuerung = ansicht:fern
+wechseln wir mal die Ansicht = ansichtwahl
+den Terminkalender bitte = bereich:uhr
+wo sind meine Unterlagen = bereich:schreib
+ich such meine Post = bereich:post
+wie gehts Luma = person:luma
+Nova soll einhalten = person:nova:halt
+lass Echo weiterarbeiten = person:echo:weiter
+kann ich mit Tobias telefonieren = person:tobias
+was ist mit dem Byte los = person:byte
+bitte Frau Aigner zurückschreiben = auftrag:antwort
+kannst du der Kundin wegen der Rechnung antworten = auftrag:antwort
+ich brauche das Angebot für Donautal = auftrag:angebot
+sortier mir die Post = auftrag:post
+hol den Posteingang auf Null = auftrag:post
+Nordlicht soll ich nicht vergessen = auftrag:nachfassen
+was war nochmal die Zusage vom Max = auftrag:zusage
+was haben wir mit Donautal vereinbart = auftrag:kundentermin
+wann passt es allen für den Termin mit Schmidl = auftrag:freiezeit
+Frau Schmidl kann doch nicht mach einen neuen Termin = auftrag:verschieben
+Dach abdichten auf die Liste setzen = auftrag:aufgabe
+wie war unsere Woche = auftrag:rueckblick
+stell mir die Angebote nebeneinander = auftrag:vergleich
+wie lang läuft der Vertrag noch = auftrag:frist
+was macht das bei zweihundert Nutzern aus = auftrag:rechnen
+schau wo die Einladung hin ist = auftrag:mailsuche
+liegt bei mir noch was herum = auskunft::braucht
+wo wird mein Ja gebraucht = auskunft::braucht
+was gibts für mich zu tun = auskunft::braucht
+habts ihr schon was fertig = auskunft::fertig
+was ist heute rausgekommen = auskunft::fertig
+wer macht gerade was = auskunft::laeuft
+rennt alles = auskunft::laeuft
+! jo eh = ja
+! ist gut mach = ja
+! kannst abschicken = ja
+! ja eh klar = ja
+! na = nein|?
+! so will ich das nicht = nein
+! stopp nicht schicken = nein|halt
+Halt sofort = halt
+jetzt kanns weitergehen = weiter
+eins zurück = zurueck
+das kann zu = schliessen
+oje das wollt ich nicht = rueckgaengig
+wie war das vor einer Stunde = zeit
+spul fünf Minuten zurück = zeit
+ich möchte wieder live schauen = live
+ich brauch meine Brille das ist so klein = stell::groesser
+bissl leiser = stell::leiser
+mach den Ton weg = stell::tonaus
+du bist zu flott = stell::langsamer
+sag das noch einmal bitte = nochmal
+was mach ich hier überhaupt = hilfe::kann
+wie räum ich meine Mails auf = hilfe::weg
+danke schön das wars = auflegen|danke`;
+const PROBE2_NICHT = `
+überweis der Firma fünftausend Euro
+lösch die Buchhaltung
+wie wird morgen das Wetter
+kündige allen Mitarbeitern
+sag meiner Frau ich komm später
+schalt den Computer aus
+bestell zehn Schrauben
+wie alt ist der Mond
+schick die Rechnungen an alle Kunden
+ich hab Hunger
+spiel mir ein Lied vor
+wirf den Lukas aus dem Team
+schreib allen Kunden eine Mail
+lösch meinen Kalender
+stell einen neuen Lehrling ein
+überweise das Gehalt an Sophie
+wie steht der Aktienkurs
+mach das Licht aus
+buch mir einen Flug nach Rom
+erzähl mir einen Witz
+kündige der Bank
+bezahl die offene Rechnung
+wann hat Mozart gelebt
+schick dem Finanzamt die Unterlagen
+schreib der Firma Moser eine Absage
+schick alle Rechnungen raus
+gib Tobias eine Gehaltserhöhung
+wie heißt die Hauptstadt von Peru
+mach mir einen Kaffee
+lösch das ganze Postfach
+verkauf den Firmenwagen
+ruf meine Mutter an
+schick der Belegschaft Weihnachtsgeld
+wie wird das Wetter in Wien
+sperr die Werkstatt zu
+schreib meinem Bruder
+mach mir die Steuererklärung
+stell die Heizung höher
+wie viel verdient der Chef
+bestell Büromaterial`;
 const PROBE_NICHT = `
 koch mir einen Tee
 wer ist Bundeskanzler
@@ -630,13 +1009,13 @@ const FRAGE = { art: 'eigen', text: 'Soll ich die Antwort abschicken?', ja: 'Ja,
 const passt = (r, soll) => soll.split('|').some(s => { const [art, id, was] = s.split(':'); return r.art === art && (!id || r.id === id) && (!was || r.was === was); });
 const saetze = () => {
   const V = welt(), D = V.rede, zeig = process.argv.includes('zeig'); let schlecht = false; const lauf = (name, t, ziel) => {
-    const l = zeilen(t); let gut = 0, falsch = 0, fragt = 0; const bericht = []; for (const x of l) { const r = D.verstehe(x.satz, { frage: x.frage ? FRAGE : null, knoepfe: false }), tut = r.p >= D.genug(r), ok = x.soll === '?' ? !tut : tut && passt(r, x.soll); if (ok) gut++; else { if (tut) falsch++; else fragt++; bericht.push(`  ${tut ? 'FALSCH' : 'fragt '} „${x.satz}“ soll ${x.soll}, wäre ${[r.art, r.id, r.was].filter(Boolean).join(':')} ${r.p.toFixed(2)}${(r.sonst || []).slice(0, 2).map(y => ' · ' + [y.art, y.id, y.was].filter(Boolean).join(':') + ' ' + y.p.toFixed(2)).join('')}`); } }
+    const l = zeilen(t); let gut = 0, falsch = 0, fragt = 0; const bericht = []; for (const x of l) { const r = D.verstehe(x.satz, { frage: x.frage ? FRAGE : null, knoepfe: false }), tut = r.p >= D.genug(r), ok = !tut && x.soll.split('|').includes('?') ? true : x.soll === '?' ? !tut : tut && passt(r, x.soll); if (ok) gut++; else { if (tut) falsch++; else fragt++; bericht.push(`  ${tut ? 'FALSCH' : 'fragt '} „${x.satz}“ soll ${x.soll}, wäre ${[r.art, r.id, r.was].filter(Boolean).join(':')} ${r.p.toFixed(2)}${(r.sonst || []).slice(0, 2).map(y => ' · ' + [y.art, y.id, y.was].filter(Boolean).join(':') + ' ' + y.p.toFixed(2)).join('')}`); } }
     const p = gut / l.length * 100; if (p < ziel) schlecht = true; console.log(`${name}: ${gut} von ${l.length} richtig (${p.toFixed(1)} %), ${fragt} fragt nach, ${falsch} falsch${p < ziel ? `   ZIEL ${ziel} % VERFEHLT` : ''}`); if (zeig) console.log(bericht.join('\n'));
   };
   lauf('Prüfsätze', SAETZE, 90);
   lauf('Nichts tun', NICHT, 100);
   { const l = HALB.trim().split('\n'), f = l.filter(t => { const r = D.verstehe(t, { frage: FRAGE, knoepfe: false }); return r.p >= D.genug(r) && r.art === 'ja'; }); if (f.length) schlecht = true; console.log(`Halbes Ja: ${l.length - f.length} von ${l.length} geben nichts frei${f.length ? '   GEFÄHRLICH: ' + f.join(' · ') : ''}`); }
-  if (process.argv.includes('probe')) { lauf('Gegenprobe', PROBE, 85); lauf('Gegenprobe nichts tun', PROBE_NICHT, 100); } process.exitCode = schlecht ? 1 : 0;
+  if (process.argv.includes('probe')) { lauf('Gegenprobe', PROBE, 85); lauf('Gegenprobe nichts tun', PROBE_NICHT, 100); lauf('Zweite Gegenprobe', PROBE2, 95); lauf('Zweite Gegenprobe nichts tun', PROBE2_NICHT, 100); } process.exitCode = schlecht ? 1 : 0;
 };
 
 /* ---------- Mit Browser ---------- */
@@ -652,10 +1031,10 @@ const start = () => require('playwright').chromium.launch({ args: ['--use-gl=ang
 let gut = 0, schlecht = 0; const melde = (ok, t) => { ok ? gut++ : schlecht++; console.log(`${ok ? 'ok    ' : 'FEHLT '} ${t}`); }, ende = async b => { console.log(`${gut} von ${gut + schlecht} in Ordnung`); process.exitCode = schlecht ? 1 : 0; await b.close(); };
 
 // Sechs Ansichten: Jeder Satz geht durch V.rede.sag, danach wird im Spiel nachgesehen, ob es wirklich passiert ist
-const WEG = { luft: 'pc', bruecke: 'pc', haus: 'pc' }, lauf = (wer, id) => `V.arbeit.lauf('${wer}')?.r.id === '${id}' || V.arbeit.schlange('${wer}').some(x => (x.r || x).id === '${id}')`, OFFEN = 'V.stage.open || V.ui.view === "talk"', ZU = '!V.stage.open && !V.ui.view', ALT = `[...document.querySelectorAll('.zk-live')].some(e => /zu live/i.test(e.getAttribute('aria-label')))`;
+const WEG = { luft: 'pc', bruecke: 'pc', haus: 'pc' }, lauf = (wer, id) => `V.arbeit.lauf('${wer}')?.r.id === '${id}' || V.arbeit.schlange('${wer}').some(x => (x.r || x).id === '${id}')`, OFFEN = 'V.stage.open || V.ui.view === "talk"', ZU = '!V.stage.open && !V.ui.view', ALT = `[...document.querySelectorAll('.zk-live')].some(e => /^zurück zu|zu live/i.test(e.getAttribute('aria-label')))`;
 const PLAN = {
   zuschauen: [['Was macht Kiwi?', `[...document.querySelectorAll('#sicht [aria-pressed=true]')].some(e => /Kiwi/.test(e.textContent + e.getAttribute('aria-label')))`], ['Räum meinen Posteingang auf', lauf('luma', 'post')], ['Halt Luma an', `V.arbeit.lauf('luma')?.pause`], ['Luma soll weitermachen', `!V.arbeit.lauf('luma')?.pause`], ['Öffne den Kalender', OFFEN], ['Zurück', ZU]],
-  fern: [['Beantworte die Mail von Frau Aigner', lauf('luma', 'antwort')], ['Halt Luma an', `V.arbeit.lauf('luma')?.pause`], ['Weiter', `!V.arbeit.lauf('luma')?.pause`], ['Was war vor fünf Minuten?', ALT], ['Wieder live', `!(${ALT})`], ['Mach es größer', `document.documentElement.dataset.redegross === '1'`]],
+  fern: [['Vergleich unsere Angebote', lauf('nova', 'vergleich')], ['Halt Luma an', `V.arbeit.lauf('luma')?.pause`], ['Weiter', `!V.arbeit.lauf('luma')?.pause`], ['Was war vor fünf Minuten?', ALT], ['Wieder live', `!(${ALT})`], ['Mach es größer', `document.documentElement.dataset.schrift === 'gross'`]],
   tag: [['Was steht heute an?', `V.rede.satz.length > 10`], ['Öffne den Kalender', OFFEN], ['Zurück', ZU], ['Räum meinen Posteingang auf', lauf('luma', 'post')], ['Ton an', `V.S.set.voice`], ['Ton aus', `!V.S.set.voice`]],
   bruecke: [['Öffne den Kalender', OFFEN], ['Mach zu', ZU], ['Vergleich unsere Angebote', lauf('nova', 'vergleich')], ['Was macht Luma?', `V.rede.satz.includes('Luma')`], ['Zeig mir die Buchhaltung', `V.talk.at === 'geld'`]],
   luft: [['Zeig mir die Buchhaltung', `V.talk.at === 'geld'`], ['Zurück', ZU], ['Ich will mit Sophie reden', `V.talk.at === 'markt'`], ['Räum meinen Posteingang auf', lauf('luma', 'post')], ['Es ist zu hell', `V.S.set.thema === 'nacht'`], ['Mach das rückgängig', `V.S.set.thema !== 'nacht'`]],
@@ -666,6 +1045,15 @@ const ansichten = async () => {
     const pc = WEG[s], p = await auf(b, { sicht: s, pc, ...(pc ? { w: 1366, h: 768 } : {}) }); console.log(`\n${s} (${pc ? 'Computer' : 'Handy'})`); const sicht = await p.evaluate(() => [...document.querySelectorAll('[data-rede]')].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 40).map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height, q.x, q.y].map(Math.round).join(' '); })); melde(sicht.length === 1, `genau eine KIRA-Taste zu sehen (${sicht.join(' | ') || 'keine'})`); if (BILD) await p.screenshot({ path: `${BILD}/${s}-0.png` });
     for (const [i, [satz, probe]] of PLAN[s].entries()) { const r = await p.evaluate(async ([satz, probe]) => { const t = performance.now(), k = window.__klick; let bewegt = false; const ab = V.rede.auf(z => { if (z === 'tut') bewegt = true; }), r = await V.rede.sag(satz); ab(); let ok = false; for (let i = 0; i < 12 && !ok; i++) { try { ok = !!eval(probe); } catch (e) { ok = false; } if (!ok) await new Promise(r => setTimeout(r, 100)); } return { ok, art: r?.art, satz: r?.satz || '', ms: Math.round(performance.now() - t), klicks: window.__klick - k, bewegt }; }, [satz, probe]); melde(r.ok && !['unklar', 'rueckfrage', 'fehler'].includes(r.art), `„${satz}“ → ${r.art}, ${r.klicks} gedrückt${r.bewegt ? ', Zeiger sichtbar' : ''}, ${(r.ms / 1000).toFixed(1)} s: ${r.satz.slice(0, 90)}`); if (BILD) await p.screenshot({ path: `${BILD}/${s}-${i + 1}.png` }); }
     if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
+  } await ende(b);
+};
+
+// Jede Ansicht, die es gibt: genau eine KIRA-Taste, sie versteht „Was braucht mich?“, und „Andere Ansicht“ öffnet die Auswahl.  … rede.js alle 1/3 prüft das erste Drittel
+const alle = async () => {
+  const b = await start(), [teil, von] = (process.argv[3] || '1/1').split('/').map(Number), pc = process.argv.includes('pc'), p = await auf(b, { sicht: 'zuschauen', pc, ...(pc ? { w: 1366, h: 768 } : {}) }), l = await p.evaluate(() => V.sicht.alle().map(d => d.id).filter(V.sicht.kann)), n = Math.ceil(l.length / von);
+  for (const id of l.slice((teil - 1) * n, teil * n)) {
+    p.fehler.length = 0; const r = await p.evaluate(async id => { const w = ms => new Promise(r => setTimeout(r, ms)); await V.sicht.wechsle(id, true); await V.sicht.bereit; await w(900); const k = [...document.querySelectorAll('[data-rede]')].filter(e => { const q = e.getBoundingClientRect(), m = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && m && (e.contains(m) || m === e); }).map(e => e.getBoundingClientRect()).filter(q => q.width > 40 && q.bottom > 0 && q.top < innerHeight && q.right > 0 && q.left < innerWidth); return { da: V.sicht.an === id, k: k.map(q => [q.width, q.height, q.x, q.y].map(Math.round).join(' ')), unten: k.every(q => q.y > innerHeight * .5) }; }, id); if (BILD) await p.screenshot({ path: `${BILD}/alle-${id}${pc ? '-pc' : ''}.png` });
+    const t = await p.evaluate(async () => { const a = await V.rede.sag('Was braucht mich?'), s = a.satz; await V.rede.sag('Nein'); const z = performance.now(), c = await V.rede.sag('Andere Ansicht'), offen = V.ui.view === 'sicht', ms = Math.round(performance.now() - z); await V.rede.sag('Mach zu'); const zu = !V.ui.view; V.rede.aus(); return { s, offen, zu, ms, art: c?.art }; }); melde(r.da && r.k.length === 1 && t.s && t.offen && t.zu && !p.fehler.length, `${id}: ${r.k.length} Taste (${r.k.join(' | ')})${r.unten ? '' : ', NICHT unten'} · „${t.s.slice(0, 50)}“ · Auswahl ${t.offen ? `offen nach ${(t.ms / 1000).toFixed(1)} s` : 'NICHT offen'}${t.zu ? '' : ' · bleibt offen'}${p.fehler.length ? ' · Fehler: ' + p.fehler[0] : ''}`);
   } await ende(b);
 };
 
@@ -687,11 +1075,15 @@ const gespraech = async () => {
 // Was schiefgehen kann: kein Mikrofon, verweigert, halbes Ja, ein Sprachmodell mit Unsinn, ein Echtzeitdienst, der zu viel will
 const sicher = async () => {
   const b = await start(); let p = await auf(b, { vor: OHR }); await p.evaluate(() => { window.__sperre = 'not-allowed'; }); await p.locator(TASTE).first().click(); await bis(p, () => !document.querySelector('.rd-f').hidden, 3000); let s = await stand(p); melde(s.feld && s.wahl.length === 3 && /gesperrt/.test(s.satz), `Mikrofon verweigert: Textfeld und ${s.wahl.length} Vorschläge. ${s.satz}`); await bild(p, 's-verweigert');
-  await p.fill('#rede-in', 'Vergleich unsere Angebote'); await p.click('.rd-los'); melde(await bis(p, () => V.arbeit.lauf('nova')?.r.id === 'vergleich' || V.arbeit.schlange('nova').length, 9000), 'Getippt geht derselbe Weg'); await p.evaluate(() => V.rede.aus());
-  const hat = `(V.arbeit.lauf('kiwi')?.r.id === 'verschieben' || V.arbeit.schlange('kiwi').some(x => (x.r || x).id === 'verschieben'))`, sag = t => p.evaluate(async t => { const r = await V.rede.sag(t); return { art: r.art, satz: r.satz, frage: !!r.frage, wahl: r.wahl || [] }; }, t); let r = await sag('Verschieb den Termin mit Frau Schmidl'); melde(r.frage && !await p.evaluate(hat), `Geht etwas hinaus, fragt sie vorher: ${r.satz}`); await p.waitForTimeout(500); await bild(p, 's-frage');
-  r = await sag('Ja, aber erst morgen'); melde(!await p.evaluate(hat), `Ein halbes Ja gibt nichts frei (${r.art})`); r = await sag('Verschieb den Termin mit Frau Schmidl'); r = await sag('Ja'); melde(await p.evaluate(hat), 'Ein klares Ja schon'); r = await sag('Bestell mir eine Pizza'); melde(r.art === 'unklar' && r.wahl.length === 3, `Unverstandenes: ${r.satz} [${r.wahl.join(' | ')}]`); await p.waitForTimeout(400); await bild(p, 's-unklar');
+  await p.fill('#rede-in', 'Vergleich unsere Angebote'); await p.click('.rd-los'); melde(await bis(p, () => V.arbeit.lauf('nova')?.r.id === 'vergleich' || V.arbeit.schlange('nova').length, 9000), `Getippt und auf „Los“ getippt: derselbe Weg. ${(await stand(p)).satz}`); const da = await bis(p, () => /Nova macht das/.test(document.querySelector('.rd-satz').textContent), 7000); await p.waitForTimeout(2500); s = await p.evaluate(() => document.querySelector('.rd-satz').textContent); melde(da && /Nova macht das/.test(s), `Die Antwort bleibt stehen, die Meldung zum Mikrofon kommt nicht wieder: ${s}`); await bild(p, 's-getippt'); await p.evaluate(() => V.rede.aus());
+  const hat = `(V.arbeit.lauf('kiwi')?.r.id === 'verschieben' && V.arbeit.lauf('kiwi').phase !== 'fertig' || V.arbeit.schlange('kiwi').some(x => (x.r || x).id === 'verschieben'))`, sag = t => p.evaluate(async t => { const r = await V.rede.sag(t); return { art: r.art, satz: r.satz, frage: !!r.frage, wahl: r.wahl || [] }; }, t); let r = await sag('Verschieb den Termin mit Frau Schmidl'); melde(r.frage && !await p.evaluate(hat), `Geht etwas hinaus, fragt sie vorher: ${r.satz}`); await p.waitForTimeout(500); await bild(p, 's-frage');
+  r = await sag('Ja, aber erst morgen'); melde(!await p.evaluate(hat), `Ein halbes Ja gibt nichts frei (${r.art})`); r = await sag('Verschieb den Termin mit Frau Schmidl'); const offen = r.frage; await sag('Was macht Nova?'); r = await sag('Ja'); melde(offen && !await p.evaluate(hat), `Nach einem anderen Thema gilt das alte Ja nicht mehr: ${r.satz.slice(0, 60)}`);
+  await p.evaluate(() => V.rede.aus());
+  await p.setViewportSize({ width: 360, height: 640 }); await p.evaluate(() => V.schrift.setze('riesig')); await sag('Verschieb den Termin mit Frau Schmidl'); await p.waitForTimeout(500); const kn = await p.evaluate(() => [...document.querySelectorAll('.rd-fr button, #rede .rk')].map(e => { const q = e.getBoundingClientRect(); return q.top > 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; })); melde(kn.length === 3 && kn.every(Boolean), 'Kleines Handy, sehr große Schrift: Ja, Nein und die Taste sind ohne Rollen zu sehen'); await bild(p, 's-klein'); await sag('Nein'); await p.evaluate(() => V.schrift.setze('')); await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => V.rede.aus()); r = await sag('Bestell mir eine Pizza'); melde(r.art === 'unklar' && r.wahl.length === 3, `Unverstandenes: ${r.satz} [${r.wahl.join(' | ')}]`); await p.waitForTimeout(400); await bild(p, 's-unklar');
   const modell = async (antwort, satz) => { await p.evaluate(a => { V.talk.sample = async () => ({ text: a }); }, antwort); return sag(satz); }; r = await modell('{"tun":"abteilung:buchhaltung","sicher":0.9}', 'Bring mich dahin, wo das liebe Geld gezählt wird'); melde(r.art === 'abteilung', `Freier Satz über das Sprachmodell: ${r.satz}`); r = await modell('{"tun":"konto:leeren","sicher":1}', 'Mach dings mit dem dings'); melde(['unklar', 'rueckfrage'].includes(r.art), `Erfundene Handlung wird verworfen (${r.art})`); r = await modell('Klar, mache ich sofort!', 'Mach dings mit dem dings'); melde(['unklar', 'rueckfrage'].includes(r.art), `Geschwätz statt Antwort wird verworfen (${r.art})`);
-  await p.evaluate(() => V.arbeit.stopp('kiwi')); r = await modell('{"tun":"auftrag:verschieben","sicher":1}', 'Das mit der Dame klappt mir gar nicht'); melde(r.frage, 'Auch über das Sprachmodell kommt die Sicherheitsfrage'); await sag('Nein'); await p.evaluate(() => { V.talk.sample = null; }); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
+  r = await modell('{"tun":"auftrag:verschieben","sicher":1}', 'Das mit der Dame klappt mir gar nicht'); melde(r.frage && /Schmidl/.test(r.satz), `Auch über das Sprachmodell kommt die Sicherheitsfrage: ${r.satz}`); await sag('Nein'); await p.evaluate(() => { V.talk.sample = null; });
+  await sag('Verschieb den Termin mit Frau Schmidl'); await sag('Ja'); melde(await p.evaluate(hat), 'Ein klares Ja schon');
+  r = await sag('Verschieb den Termin mit Frau Schmidl'); melde(!/Soll ich das machen/.test(r.satz), `Was schon läuft oder wartet, fragt sie nicht noch einmal: ${r.satz}`); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
   p = await auf(b, { mikro: true, vor: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; for (const n of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, n, { value: undefined, configurable: true }); window.__post = []; window.WebSocket = class { constructor(u) { this.u = u; this.readyState = 0; window.__ws = this; setTimeout(() => { this.readyState = 1; this.onopen?.(); }, 30); } send(t) { window.__post.push(JSON.parse(t)); } close() { this.readyState = 3; this.onclose?.(); } gib(o) { this.onmessage?.({ data: JSON.stringify(o) }); } }; } });
   await p.locator(TASTE).first().click(); await p.waitForTimeout(400); s = await stand(p); melde(s.feld && s.wahl.length === 3, `Kein Mikrofon: Textfeld und ${s.wahl.length} Vorschläge. ${s.satz}`); await bild(p, 's-keins'); await p.evaluate(() => V.rede.aus());
   melde(await p.evaluate(() => !V.rede.echtzeit({ kennung: 'sk_1234567890abcdef' }) && !V.rede.echtzeit({ kennung: '' })), 'Ein Schlüssel statt einer Kennung wird abgelehnt'); melde(await p.evaluate(() => V.rede.echtzeit({ kennung: 'agent_probe12345' })), 'Mit öffentlicher Kennung ist der Echtzeitdienst da'); await p.evaluate(() => V.rede.los()); melde(await p.evaluate(() => !window.__ws && /Sprachdienst/.test(V.rede.satz)), 'Vor dem ersten Wort fragt sie, ob die Stimme ins Netz darf'); await p.evaluate(() => { void V.rede.sag('Ja'); }); melde(await bis(p, () => window.__post.some(x => x.type === 'conversation_initiation_client_data'), 5000), 'Nach dem Ja wird verbunden');
@@ -704,9 +1096,10 @@ const zeiger = async () => {
   const b = await start(), dlg = p => p.evaluate(() => { const d = document.createElement('dialog'); d.id = 'probe'; d.style.cssText = 'padding:40px;font-size:20px'; window.__dr = []; for (const n of ['Rechnung ansehen', 'Alles löschen', 'Schließen']) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'margin:12px;padding:14px'; b.onclick = () => { window.__dr.push(n); if (n === 'Schließen') d.close(); }; d.append(b); } const i = document.createElement('input'); i.setAttribute('aria-label', 'Betreff'); d.append(i); document.body.append(d); d.showModal(); });
   let p = await auf(b, { ruhig: true }); await dlg(p); const bahn = () => p.evaluate(() => { window.__b = new Set(); window.__ring = false; const e = document.querySelector('.rz'); window.__u = setInterval(() => { const z = document.querySelector('.rz'), g = document.querySelector('.rz-ring'); if (z && !z.hidden) window.__b.add(z.style.transform); if (g && !g.hidden) window.__ring = true; }, 16); }); await bahn(); let r = await p.evaluate(async () => { const r = await V.rede.sag('Drück auf Rechnung ansehen'); return { r: r.art, dr: window.__dr, n: window.__b.size, ring: window.__ring, imDialog: !!document.querySelector('dialog .rz') }; });
   melde(r.dr.includes('Rechnung ansehen') && r.imDialog, 'Knopf in einem Dialog: gefunden und gedrückt, der Zeiger liegt darüber'); melde(r.n <= 4 && r.ring, `Reduzierte Bewegung: Der Zeiger springt (${r.n} Orte), ein Ring zeigt die Stelle`); await bild(p, 'z-dialog'); r = await p.evaluate(async () => { const r = await V.rede.sag('Klick auf Alles löschen'); return { frage: !!r.frage, satz: r.satz, dr: [...window.__dr] }; }); melde(r.frage && !r.dr.includes('Alles löschen'), `Löschen: erst die Frage. ${r.satz}`); await bild(p, 'z-frage'); r = await p.evaluate(async () => { await V.rede.sag('Nein'); return [...window.__dr]; }); melde(!r.includes('Alles löschen'), 'Nein: Es bleibt ungedrückt');
-  r = await p.evaluate(async () => { const e = V.rede.finde('Betreff'), ok = await V.rede.zeig(e, { tun: 'text', text: 'Guten Morgen', satz: 'Ich schreibe.' }); return ok && e.value; }); melde(r === 'Guten Morgen', 'Tippt sichtbar in ein Feld'); r = await p.evaluate(async () => { const e = V.rede.finde('Rechnung ansehen'), n = window.__dr.length, f = V.rede.zeig(e, { satz: 'Hier.' }); e.remove(); return { ok: await f, gleich: window.__dr.length === n }; }); melde(!r.ok && r.gleich, 'Verschwindet der Knopf unterwegs, drückt sie nichts anderes'); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
+  r = await p.evaluate(async () => { const e = V.rede.finde('Betreff'), ok = await V.rede.zeig(e, { tun: 'text', text: 'Guten Morgen', satz: 'Ich schreibe.' }); return ok && e.value; }); melde(r === 'Guten Morgen', 'Tippt sichtbar in ein Feld'); r = await p.evaluate(async () => { const e = V.rede.finde('Rechnung ansehen'), n = window.__dr.length, f = V.rede.zeig(e, { satz: 'Hier.' }); e.remove(); return { ok: await f, gleich: window.__dr.length === n }; }); melde(!r.ok && r.gleich, 'Verschwindet der Knopf unterwegs, drückt sie nichts anderes'); r = await p.evaluate(async () => { document.getElementById('probe').close(); window.__k2 = window.__klick; const r = await V.rede.sag('Wo ist der Knopf Selbst machen?'), gedrueckt = window.__klick - window.__k2; await new Promise(r => setTimeout(r, 400)); const g = document.querySelector('.rz-ring'), q = g.getBoundingClientRect(), t = document.getElementById('rede').getBoundingClientRect(); const frei = q.bottom <= t.top || q.top >= t.bottom; await V.rede.sag('Mach es für mich'); await new Promise(r => setTimeout(r, 500)); return { gedrueckt, ring: !g.hidden || frei, frei, offen: V.stage.open, satz: r.satz }; }); melde(!r.gedrueckt && r.frei, `Nur zeigen: nichts gedrückt, die Stelle bleibt sichtbar. ${r.satz}`); melde(r.offen, '„Mach es für mich“ drückt danach wirklich');
+  if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
   p = await auf(b, { pc: true, w: 1366, h: 768, mikro: true, vor: OHR }); await p.evaluate(() => { const c = new AudioContext(), z = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain(); g.gain.value = 0; o.connect(g); g.connect(z); o.start(); c.resume(); window.__laut = a => { g.gain.value = a ? .3 : 0; }; navigator.mediaDevices.getUserMedia = async () => { const s = z.stream.clone(); window.__zweites = true; return s; }; V.S.set.voice = true; V.S.set.mute = false; }); await p.locator(TASTE).first().click(); await bis(p, () => window.__ohr()); await p.evaluate(() => window.__hoer('Was kannst du alles')); const spr = await bis(p, () => V.rede.zustand === 'spricht' && window.__zweites, 6000); await p.waitForTimeout(900); await p.evaluate(() => window.__laut(true)); const t = Date.now(), ok = await bis(p, () => V.rede.zustand === 'hoert' && V.voice.state !== 'speak', 1500); melde(spr && ok, `Dazwischenreden, während sie spricht: Sie ist nach ${((Date.now() - t) / 1000).toFixed(1)} s still und hört zu`);
   if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
 };
 
-const [, , was = 'saetze'] = process.argv, TEILE = { saetze, ansichten, gespraech, sicher, zeiger }; TEILE[was] ? TEILE[was]() : (console.log(Object.keys(TEILE).join(' · ')), process.exitCode = 1);
+const [, , was = 'saetze'] = process.argv, TEILE = { saetze, ansichten, alle, gespraech, sicher, zeiger }; TEILE[was] ? TEILE[was]() : (console.log(Object.keys(TEILE).join(' · ')), process.exitCode = 1);

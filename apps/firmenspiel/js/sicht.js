@@ -57,6 +57,8 @@
     neu() { defs[an]?.neu?.(); }, tick(d) { defs[an]?.tick?.(d); },
     zeit(t) { if (alt && t - alt < 30 && !defs[an]?.tick) return 0; const d = Math.min(.05, Math.max(0, (t - (alt || t)) / 1000)); alt = t; return d || .001; },
   };
+  // Ohne diesen Zuhörer zeigt Safari auf dem iPhone beim Drücken keinen Druckzustand (:active)
+  document.addEventListener('touchstart', () => {}, { passive: true });
   // Die Luftfirma ist die Welt selbst (js/world.js), sie braucht keine eigene Oberfläche
   $('b-sicht').onclick = () => { V.sfx.start(); U.view === 'sicht' ? U.close() : R.blatt(); };
   R.reg({ id: 'luft', name: 'Luftfirma', satz: 'Flieg durch deine Firma. Jede Abteilung schwebt über den Wolken.', bild: 'img/sicht/luft.webp', welt: 'luft' });

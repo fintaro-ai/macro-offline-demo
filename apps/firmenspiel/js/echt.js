@@ -1,7 +1,7 @@
 // Echte Daten: liest auf Wunsch aus dem eigenen Macro der Person, die spielt, über deren Macro-Connector in claude.ai.
 // Gelesen wird nur nach einem Tipp, angezeigt nur im Gespräch, gespeichert wird nichts. Schreiben kann das Spiel genau eines: eine Aufgabe, nach eigenem Knopfdruck.
 {
-  const SERVER = 'test', TOOL = 'ExecuteCode', ART = { post: 'die neuesten Mails', halle: 'die Kanäle mit den letzten Nachrichten', werk: 'die zuletzt geänderten Aufgaben', funk: 'die letzten Anrufe', halla: 'die letzten Läufe eurer Agenten', schreib: 'die zuletzt geänderten Dokumente', uhr: 'die Termine der nächsten sieben Tage' };
+  const SERVER = 'test', TOOL = 'ExecuteCode', ART = { post: 'die neuesten Mails', halle: 'die Kanäle mit den letzten Nachrichten', werk: 'die zuletzt geänderten Aufgaben', funk: 'die letzten Anrufe', halla: 'was eure KI-Kollegen zuletzt gemacht haben', schreib: 'die zuletzt geänderten Dokumente', uhr: 'die Termine der nächsten sieben Tage' };
   let mcp = null; const on = [];
 
   // Das Leseprogramm läuft im Macro-Backend mit den Rechten der angemeldeten Person
@@ -58,7 +58,7 @@ export async function main({ macro }: CodeContext) {
       const zu = U.btn('Nein, danke', 'btn alt', () => k.remove()), ja = U.btn('Anlegen', 'btn', async () => { ja.disabled = true; st.textContent = 'Wird angelegt …'; try { const u = await V.echt.aufgabe(name); V.sfx.ok(); p.textContent = 'Die Aufgabe liegt jetzt in deinem Macro.'; st.textContent = 'Nur du siehst sie.'; ja.remove(); zu.textContent = 'Fertig'; if (u) { const a = el('a', 'btn', 'Öffnen'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; z.append(a); } } catch (e) { ja.disabled = false; st.textContent = wort(e); } });
       z.append(zu, ja); k.append(p, q, st, z); document.body.append(k);
     },
-    // Abschnitt im Blatt „Ansicht“: verbunden oder nicht, und was das heißt
+    // Abschnitt im Menü: verbunden oder nicht, und was das heißt
     teil() {
       const el = V.el, U = V.ui, S = V.S, w = el('div', 'echtt'); if (!mcp) { w.append(el('p', 'small', 'Alles läuft mit erfundenen Beispieldaten. Öffnest du das Spiel in Claude mit verbundenem Macro, kannst du hier echte Aufgaben anlegen und deine echten KI-Kollegen ansehen.')); return w; }
       const r = el('div', 'set'), l = el('span', '', 'Nach jedem Auftrag fragen'), s = U.btn('', 'sw', () => { S.set.echt = !S.set.echt; s.setAttribute('aria-checked', S.set.echt); V.G.save(); }); l.append(el('span', 'small', 'Soll daraus auch eine echte Aufgabe in deinem Macro werden?')); s.setAttribute('role', 'switch'); s.setAttribute('aria-checked', !!S.set.echt); s.setAttribute('aria-label', 'Nach jedem Auftrag fragen, ob er auch in deinem Macro angelegt wird'); r.append(l, s);

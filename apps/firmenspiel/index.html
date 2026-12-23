@@ -35,6 +35,9 @@
 <link rel="stylesheet" href="css/sicht/einrichten.css">
 <link rel="stylesheet" href="css/sicht/rundflug.css">
 <link rel="stylesheet" href="css/sicht/level.css">
+<link rel="stylesheet" href="css/sicht/abteilungen.css">
+<link rel="stylesheet" href="css/sicht/nachrichten.css">
+<link rel="stylesheet" href="css/sicht/briefing-b.css">
 </head>
 <body class="title">
 <canvas id="world" tabindex="-1" aria-label="Schwebende Firma mit 13 Abteilungen rund um den KI-Server. Alle Leute und Funktionen erreichst du auch über die Leiste und die Suche."></canvas>
@@ -68,13 +71,13 @@
 <div id="intro">
   <div class="card0">
     <svg class="word" role="img" aria-label="KIRA"><use href="#i-word"/></svg>
-    <h1>Deine ganze Firma an einem Ort</h1>
-    <p>Mail, Chat, Anrufe, Termine und KI-&#8288;Kollegen in einem Programm. Das hier ist eine Übungsfirma: Du kannst nichts kaputt machen.</p>
+    <h1>Sieh zu, wie KI-&#8288;Kollegen für dich arbeiten</h1>
+    <p><span>Sie schreiben Mails und finden Termine.</span> <span>Bevor etwas hinausgeht, fragen sie dich.</span> <b>Alles ist Übung. Du kannst nichts kaputt machen.</b></p>
     <div id="wahl"></div>
     <p class="gohin">Die Stimmen sind künstlich erzeugt. Alles steht auch als Text da.</p>
     <div class="go">
-      <button type="button" id="go-voice" class="btn"><svg class="ic"><use href="#i-sound"/></svg>Mit Stimme starten</button>
-      <button type="button" id="go-quiet" class="btn alt">Ohne Ton</button>
+      <button type="button" id="go-voice" class="btn"><svg class="ic"><use href="#i-sound"/></svg><span>Zuschauen starten</span></button>
+      <button type="button" id="go-quiet" class="btn alt">Ohne Ton starten</button>
     </div>
   </div>
 </div>
@@ -240,6 +243,9 @@
 <script src="js/sicht/einrichten.js"></script>
 <script src="js/sicht/rundflug.js"></script>
 <script src="js/sicht/level.js"></script>
+<script src="js/sicht/abteilungen.js"></script>
+<script src="js/sicht/nachrichten.js"></script>
+<script src="js/sicht/briefing-b.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

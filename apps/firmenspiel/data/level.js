@@ -21,7 +21,7 @@ V.levelwelten = [
           { fn: 'halle-threads-reactions', satz: 'Jonas direkt antworten' },
           { fn: 'halle-activity-recap', satz: 'Nachlesen, was los war', ki: { bei: 1, beleg: ['Ich lese die Woche nach und fasse sie zusammen.', 'Ich lese nur. Ich ändere nichts.'], frage: 'Darf ich für dich nachlesen?', ja: 'Ja, lies nach', nein: 'Lieber nicht', gut: true, warum: 'Nova liest nur und ändert nichts. Da kannst du ruhig Ja sagen.' } }],
         nutzen: 'Wer zurückkommt, ist in einer Minute wieder dabei und muss niemanden aufhalten.' },
-      { id: 'start-2', titel: 'Alles an seinem Platz', wer: 'clara', lage: 'Links im Programm liegen viele Chats durcheinander. Drei davon brauchst du jeden Tag.', ziel: 'Räum auf, damit du morgens nichts mehr suchst.',
+      { id: 'start-2', titel: 'Alles an seinem Platz', wer: 'clara', lage: 'Links im Programm liegen viele Chats durcheinander. Drei davon brauchst du jeden Tag. Und Macro selbst geht zwischen vielen offenen Seiten unter.', ziel: 'Räum auf, damit du morgens nichts mehr suchst.',
         tun: [
           { fn: 'halle-favorites-pins', satz: 'Wichtige Chats oben festmachen' },
           { fn: 'werft-desktop-app', satz: 'Macro als eigenes Fenster holen' },
@@ -50,7 +50,7 @@ V.levelwelten = [
           { fn: 'halle-neu-threads', satz: 'Bei der Laufgruppe zusagen' },
           { fn: 'halle-snippets', satz: 'Die Anfahrt als Textbaustein speichern' }],
         nutzen: 'Vor dem Abschicken kurz auf den Empfänger schauen. Das ist die beste Gewohnheit, die du haben kannst.' },
-      { id: 'start-7', titel: 'So, wie du es magst', wer: 'max', lage: 'Du arbeitest gern abends, und Englisch ist dir zu mühsam. Nebenbei hat sich im Projekt einiges getan.', ziel: 'Stell Macro auf dich ein und lass dir dabei berichten.',
+      { id: 'start-7', titel: 'So, wie du es magst', wer: 'max', lage: 'Du arbeitest gern abends, und Englisch ist dir zu mühsam. Die Notizen zu Donautal willst du auch unterwegs lesen.', ziel: 'Stell Macro auf dich ein und nimm es mit.',
         tun: [
           { fn: 'werft-ui-language', satz: 'Die Sprache auf Deutsch stellen' },
           { fn: 'werft-neu-dunkelmodus', satz: 'Den Bildschirm dunkel stellen' },
@@ -70,7 +70,7 @@ V.levelwelten = [
       { ab: 9, art: 'ansicht', was: 'satz', name: 'Ansicht „Ein Satz genügt“', satz: 'Wer Mails abgeben kann, braucht oft nur noch einen Satz.' },
       { ab: 14, art: 'zimmer', was: 'post', moebel: 'licht', name: 'Warmes Licht für den Kundenservice', satz: 'Tobias hat es sich verdient. Es leuchtet auch im Büro.' }],
     einstufung: [
-      { frage: 'Ein Kunde hat noch nicht geantwortet. Wie vergisst du ihn nicht?', opts: [['Zettel an den Bildschirm kleben', false], ['Die Mail in ein paar Tagen wieder vorlegen lassen', true], ['Jeden Tag im Postfach nachsehen', false]] },
+      { frage: 'Ein Kunde hat noch nicht geantwortet. Wie bleibst du dran?', opts: [['Zettel an den Bildschirm kleben', false], ['Die Mail in ein paar Tagen wieder vorlegen lassen', true], ['Jeden Tag im Postfach nachsehen', false]] },
       { frage: 'Die KI hat eine Antwort vorbereitet. Wann geht sie hinaus?', opts: [['Sofort von selbst', false], ['Erst nach deinem Ja', true], ['Immer am Abend', false]] },
       { frage: 'Du suchst eine Mail von Donautal. Was grenzt die Suche auf Mails ein?', opts: [['type:email dazuschreiben', true], ['Das Wort zweimal schreiben', false], ['Alles in Großbuchstaben tippen', false]] }],
     level: [
@@ -85,21 +85,21 @@ V.levelwelten = [
           { fn: 'post-mail-drafts-ai', satz: 'Frau Aigner antworten', ki: { bei: 2, beleg: ['An: Theresa Aigner', 'Text: Die Rechnung kommt heute neu, mit 45 Lizenzen.'], frage: 'Darf die Antwort hinaus?', ja: 'Ja, abschicken', nein: 'Nein, ändern', gut: false, warum: 'Richtig sind 52 Lizenzen. Mit 45 wäre sie gleich noch einmal falsch.', neu: 'Danke. Jetzt steht 52 in der Antwort, und sie ist hinausgegangen.' } },
           { fn: 'post-mail-forward', satz: 'Die Rechnung an Anna weiterleiten' }],
         nutzen: 'Eine Zahl prüfen dauert drei Sekunden. Eine zweite falsche Rechnung kostet einen Kunden.' },
-      { id: 'post-3', titel: 'Nichts vergessen', wer: 'sophie', lage: 'Nordlicht hat zwei Fragen und lässt sich Zeit. Ein Kunde will etwas zum Kassensystem wissen. Und es ist schon Abend.', ziel: 'Sorg dafür, dass morgen alles von selbst wiederkommt.',
+      { id: 'post-3', titel: 'Nichts vergessen', wer: 'sophie', lage: 'Nordlicht hat zwei Fragen, die klärst du in Ruhe. Ein Kunde will etwas zum Kassensystem wissen. Und deine Mail an Frau Aigner soll erst nächste Woche hinaus.', ziel: 'Sorg dafür, dass nichts davon liegen bleibt.',
         tun: [
-          { fn: 'post-mail-followup', satz: 'Nordlicht wieder vorlegen lassen', ki: { bei: 2, beleg: ['Wieder vorlegen: in drei Tagen', 'Nur, wenn bis dahin keiner antwortet'], frage: 'Passt die Erinnerung so?', ja: 'Ja, passt', nein: 'Lieber nicht', gut: true, warum: 'Antwortet Nordlicht vorher, stört dich die Erinnerung nicht.' } },
+          { fn: 'post-mail-followup', satz: 'Nordlicht wieder vorlegen lassen', ki: { bei: 2, beleg: ['Wieder vorlegen: in drei Tagen', 'Nur, wenn bis dahin keiner antwortet'], frage: 'Passt die Erinnerung so?', ja: 'Ja, passt', nein: 'Lieber nicht', gut: true, warum: 'Antwortet vorher jemand, stört dich die Erinnerung nicht.' } },
           { fn: 'post-neu-mail-aufgabe', satz: 'Aus der Kundenfrage eine Aufgabe machen' },
-          { fn: 'post-mail-schedule', satz: 'Eine Mail später senden' }],
+          { fn: 'post-mail-schedule', satz: 'Die Mail an Frau Aigner später senden' }],
         nutzen: 'Dein Kopf muss nichts mehr merken. Das Programm meldet sich von selbst.' },
       { id: 'post-4', titel: 'Wo steckt sie bloß?', wer: 'felix', lage: 'Donautal hat zum Videogespräch eingeladen. Außerdem liegt das Leistungsverzeichnis der Stadtwerke noch in einer Mail, wo es keiner findet.', ziel: 'Finde die Einladung und leg den Anhang richtig ab.',
         tun: [
           { fn: 'wurzel-search-operators', satz: 'Die Einladung von Donautal finden' },
           { fn: 'post-mail-attachment-doc', satz: 'Das Leistungsverzeichnis ablegen', ki: { bei: 2, beleg: ['Datei: Leistungsverzeichnis der Stadtwerke', 'Ordner: Privat'], frage: 'Soll ich es dort ablegen?', ja: 'Ja, ablegen', nein: 'Nein, anderer Ordner', gut: false, warum: 'In deinem privaten Ordner findet es wieder keiner. Es gehört zu den Stadtwerken.', neu: 'Stimmt. Es liegt jetzt bei den Stadtwerken, dort findet es jeder.' } }],
         nutzen: 'Was am richtigen Platz liegt, muss dich keiner mehr fragen.' },
-      { id: 'post-5', titel: 'Der Kunde am Handy', wer: 'sophie', lage: 'Herr Praxmarer schreibt nur auf WhatsApp. Er will wissen, wann der Probelauf startet: am 11. Jänner. Thomas hat eine Frage zur Technik, die nur David beantworten kann.', ziel: 'Antworte beiden, ohne das Programm zu wechseln.',
+      { id: 'post-5', titel: 'Der Kunde am Handy', wer: 'sophie', lage: 'Herr Praxmarer fragt auf WhatsApp, wann der Probelauf startet: am 11. Jänner. In seiner Mail stehen noch zwei Fragen zur Technik. Die kann nur David beantworten.', ziel: 'Antworte ihm und hol David dazu, ohne das Programm zu wechseln.',
         tun: [
           { fn: 'post-whatsapp-chats', satz: 'Herrn Praxmarer auf WhatsApp antworten', ki: { bei: 2, beleg: ['An: Thomas Praxmarer', 'Text: Wir starten den Probelauf am 1. Jänner.'], frage: 'Darf die Nachricht hinaus?', ja: 'Ja, abschicken', nein: 'Nein, ändern', gut: false, warum: 'Start ist am 11. Jänner. Am 1. Jänner steht er vor verschlossener Tür.', neu: 'Gut aufgepasst. Jetzt steht der 11. Jänner in der Nachricht.' } },
-          { fn: 'post-neu-mail-teilen', satz: 'David die Mail zeigen' }],
+          { fn: 'post-neu-mail-teilen', satz: 'David die Mail mit den Fragen zeigen' }],
         nutzen: 'Der Kunde bleibt auf seinem Weg. Und dein privates Handy bleibt privat.' },
       { id: 'post-6', titel: 'Zehn Minuten Zeit', wer: 'tobias', lage: 'Du hast zehn Minuten bis zum nächsten Termin. Die KI hat schon einiges vorbereitet. Jan Petersen vom Messestand soll sich selbst einen Termin aussuchen.', ziel: 'Entscheide schnell, was hinausgeht.',
         tun: [
@@ -124,10 +124,10 @@ V.levelwelten = [
       { frage: 'Wie macht ein Kunde einen Termin aus, ohne dass jemand telefoniert?', opts: [['Er bucht über einen Link eine freie Zeit', true], ['Er schreibt drei Vorschläge per Mail', false], ['Er kommt einfach vorbei', false]] },
       { frage: 'Ein Gast ohne Konto soll zum Videogespräch kommen. Was braucht er?', opts: [['Ein Konto in deiner Firma', false], ['Nur den Link aus der Einladung', true], ['Ein Programm von der IT', false]] }],
     level: [
-      { id: 'kunde-1', titel: 'Die Bäckerei wartet', wer: 'sophie', lage: 'Sophie hat Frau Steinbauer von der Bäckerei erreicht. Sie will mehr und wartet auf den Preis. Antwort bis Freitag.', ziel: 'Halt das Gespräch fest und bring den Verkauf weiter.',
+      { id: 'kunde-1', titel: 'Die Bäckerei wartet', wer: 'sophie', lage: 'Sophie hat Frau Steinbauer von der Bäckerei erreicht. Sie will mehr und wartet auf den Preis, bis Freitag. Auch bei einer neuen Anfrage lief das Gespräch gut.', ziel: 'Halt das Telefonat fest und bring die neue Anfrage weiter.',
         tun: [
           { fn: 'markt-crm-records', satz: 'Das Telefonat in die Akte schreiben', ki: { bei: 2, beleg: ['Akte: Bäckerei Steinbauer', 'Notiz: Sophie hat Frau Steinbauer erreicht. Sie wartet auf den Preis, bis Freitag.'], frage: 'Soll ich das so eintragen?', ja: 'Ja, eintragen', nein: 'Nein, ändern', gut: true, warum: 'Firma, Name und Frist stimmen. Genau das muss in die Akte.' } },
-          { fn: 'markt-crm-pipelines', satz: 'Den Verkauf eine Spalte weiter schieben' }],
+          { fn: 'markt-crm-pipelines', satz: 'Die neue Anfrage eine Spalte weiter schieben' }],
         nutzen: 'Ruft die Kundin an, weiß jeder Bescheid. Auch wenn Sophie am See sitzt.' },
       { id: 'kunde-2', titel: 'Was war ausgemacht?', wer: 'elif', lage: 'Donautal sagt, ihr hättet etwas versprochen. Keiner weiß es genau. Herr Ebner möchte dazu deinen Vortrag nachlesen.', ziel: 'Finde die Zusage und gib dem Kunden den Vortrag.',
         tun: [
@@ -185,13 +185,13 @@ V.levelwelten = [
           { fn: 'werk-initiatives', satz: 'Ein Projekt für Feldkirch anlegen', ki: { bei: 3, beleg: ['Neues Projekt: Ausschreibung Feldkirch', 'Dazu kommt die Aufgabe „Stadtwerke Feldkirch“'], frage: 'Gehört die Aufgabe zu diesem Projekt?', ja: 'Ja, passt', nein: 'Lieber nicht', gut: true, warum: 'Beides gehört zu Feldkirch. Jetzt liegt es beisammen.' } },
           { frage: 'Zwei Aufgaben sind heute fällig, du schaffst nur eine. Welche zuerst?', von: 'lukas', opts: [['Die, auf die andere warten', true, 'Genau. Danach können gleich mehrere weiterarbeiten.'], ['Die leichtere', false, 'Das fühlt sich gut an. Aber drei Leute stehen dann weiter still.'], ['Die, die zuerst eingetragen wurde', false, 'Das Alter sagt wenig. Schau lieber, wer darauf wartet.']] }],
         nutzen: 'Eine erledigte Aufgabe kann drei Leute wieder arbeiten lassen.' },
-      { id: 'plan-4', titel: 'Jeden Morgen das Gleiche', wer: 'katharina', lage: 'Jeden Morgen suchst du deine Aufgaben zusammen. Und für jedes Fest fängt ihr mit dem Planen von vorn an.', ziel: 'Richte es einmal ein, dann nie wieder.',
+      { id: 'plan-4', titel: 'Jeden Morgen das Gleiche', wer: 'katharina', lage: 'Jeden Morgen suchst du deine Aufgaben zusammen. Für jedes Fest plant ihr von vorn. Und zur Weihnachtsfeier fehlt noch deine Antwort.', ziel: 'Richte es einmal ein, dann nie wieder.',
         tun: [
           { fn: 'werk-saved-views', satz: 'Deine Liste für den Morgen speichern' },
           { fn: 'markt-forms', satz: 'Beim Formular zur Feier mitmachen' },
           { fn: 'werk-templates', satz: 'Eine Vorlage für Feste anlegen', ki: { bei: 3, beleg: ['Name: Fest vorbereiten', 'Aufgabe: Bühne, Strom und Essen klären'], frage: 'Soll ich die Vorlage speichern?', ja: 'Ja, speichern', nein: 'Lieber nicht', gut: true, warum: 'Der Name ist klar, und das Wichtigste steht drin.' } }],
         nutzen: 'Einmal fünf Minuten einrichten, danach jeden Tag fünf Minuten sparen.' },
-      { id: 'plan-5', titel: 'Wer hat das gesagt?', wer: 'max', lage: 'Sophie hat vergeblich angerufen. Und Max hat gestern einen Tag zugesagt, den keiner aufgeschrieben hat.', ziel: 'Ruf Sophie zurück und finde heraus, was Max gesagt hat.',
+      { id: 'plan-5', titel: 'Wer hat das gesagt?', wer: 'max', lage: 'Sophie hat vergeblich angerufen. Max hat gestern einen Tag zugesagt, den keiner aufgeschrieben hat. Und der Bauplan fehlt ihm auch noch.', ziel: 'Ruf Sophie zurück, finde die Zusage und schick den Bauplan.',
         tun: [
           { fn: 'funk-neu-rueckruf', satz: 'Sophie zurückrufen' },
           { fn: 'funk-call-transcript', satz: 'Nachlesen, was Max zugesagt hat', ki: { bei: 1, beleg: ['Max liefert irgendwann im Januar.', 'Quelle: keine, das ist geschätzt'], frage: 'Reicht dir das so?', ja: 'Ja, reicht', nein: 'Nein, genau nachlesen', gut: false, warum: 'Geschätzt hilft keinem. In der Mitschrift steht der genaue Tag.', neu: 'Hier ist die Stelle, Minute 30: Max liefert bis Mittwoch.' } },
@@ -242,25 +242,25 @@ V.levelwelten = [
           { fn: 'schreib-ai-editing', satz: 'Ergänzen lassen, wer was macht', ki: { bei: 2, beleg: ['Ich ergänze die nächsten Schritte, jeder mit Namen.', 'Den übrigen Text lasse ich, wie er ist.'], frage: 'Soll ich das so ändern?', ja: 'Ja, ändern', nein: 'Lieber nicht', gut: true, warum: 'Genau das hat gefehlt, und der Rest bleibt stehen.' } },
           { frage: 'Die KI hat den Absatz geschrieben. Wer steht dafür gerade?', von: 'katharina', opts: [['Du, darum liest du ihn einmal gegen', true, 'So ist es. Die KI schreibt vor, der Mensch steht dafür gerade.'], ['Die KI', false, 'Die KI hilft. Unterschreiben wirst aber du.'], ['Keiner, es ist ja nur eine Notiz', false, 'Aus Notizen werden schnell Zusagen. Ein kurzer Blick lohnt sich.']] }],
         nutzen: 'Eine Notiz mit Namen wird erledigt. Eine ohne Namen wird vergessen.' },
-      { id: 'wissen-4', titel: 'Früher war es besser', wer: 'katharina', lage: 'In der Liste fehlt plötzlich ein Ziel. In der alten Fassung stand es noch. Die neue Fassung soll trotzdem niemand verlieren.', ziel: 'Hol das Alte zurück, ohne das Neue zu löschen.',
+      { id: 'wissen-4', titel: 'Früher war es besser', wer: 'katharina', lage: 'In der Liste fehlt plötzlich ein Ziel. In der alten Fassung stand es noch. Die neue Fassung soll trotzdem niemand verlieren. Und zum Logo hast du noch eine Frage.', ziel: 'Hol das Alte zurück, ohne das Neue zu löschen.',
         tun: [
           { fn: 'schreib-doc-versions', satz: 'Die alte Fassung holen', ki: { bei: 3, beleg: ['Fassung von vor 20 Stunden', 'Sie kommt als Kopie daneben. Die neue bleibt.'], frage: 'Soll ich die Kopie anlegen?', ja: 'Ja, anlegen', nein: 'Lieber nicht', gut: true, warum: 'So sind beide Fassungen da, und keiner verliert etwas.' } },
           { fn: 'schreib-artifacts', satz: 'Die bessere Übersicht wiederherstellen' },
           { fn: 'schreib-doc-comments', satz: 'Die Frage zum Logo direkt am Text stellen' }],
         nutzen: 'Alle dürfen mutig ändern, weil jeder Schritt zurück möglich ist.' },
-      { id: 'wissen-5', titel: 'Zahlen und Kleingedrucktes', wer: 'sophie', lage: 'Der Kunde will 200 statt 150 Nutzer. Und er fragt, wie lange er kündigen kann. Im Vertrag kommt das Wort „Monat“ siebenmal vor, auch beim Preis.', ziel: 'Gib dem Kunden eine Zahl und eine Frist.',
+      { id: 'wissen-5', titel: 'Zahlen und Kleingedrucktes', wer: 'sophie', lage: 'Der Kunde will 200 statt 150 Nutzer. Und er fragt, wie lange er kündigen kann. Im Vertrag steht „Monat“ siebenmal, auch beim Preis. Miriam will wissen, wie viele Bewerbungen da sind.', ziel: 'Gib dem Kunden Zahl und Frist, und Miriam den Überblick.',
         tun: [
           { fn: 'schreib-spreadsheets', satz: 'Mit 200 Nutzern rechnen' },
           { fn: 'schreib-pdf-search', satz: 'Die Kündigungsfrist finden', ki: { bei: 1, beleg: ['Erster Treffer für „Monat“: der Preis je Monat'], frage: 'Ist das die Kündigungsfrist?', ja: 'Ja, das ist sie', nein: 'Nein, such weiter', gut: false, warum: 'Der erste Treffer ist nur der Preis. Die Frist steht weiter unten.', neu: 'Gefunden: 12 Monate Laufzeit, drei Monate Kündigungsfrist.' } },
-          { fn: 'schreib-live-queries', satz: 'Zahlen als Balken ansehen' }],
+          { fn: 'schreib-live-queries', satz: 'Die Bewerbungen als Balken ansehen' }],
         nutzen: 'Der Kunde bekommt seine Antwort noch im Gespräch.' },
-      { id: 'wissen-6', titel: 'Der große Auftritt', wer: 'katharina', lage: 'Morgen kommt der Beirat. Deine Bitte steht auf der letzten Folie. Und das Angebot soll bis 28. Februar gelten, nicht mehr bis 31. Januar.', ziel: 'Bring Vortrag und Angebot auf den letzten Stand.',
+      { id: 'wissen-6', titel: 'Der große Auftritt', wer: 'katharina', lage: 'Morgen kommt der Beirat. Deine Bitte steht auf der letzten Folie. Das Angebot soll bis 28. Februar gelten, nicht mehr bis 31. Januar. Und am Messebanner ist der Text zu lang.', ziel: 'Bring Vortrag, Angebot und Banner auf den letzten Stand.',
         tun: [
           { fn: 'schreib-presentations', satz: 'Die Bitte nach vorne holen' },
           { fn: 'schreib-word-editor', satz: 'Das Datum im Angebot ändern', ki: { bei: 2, beleg: ['Alt: 31.01.2027', 'Neu: 30.06.2027'], frage: 'Soll ich das überall ersetzen?', ja: 'Ja, ersetzen', nein: 'Nein, anderes Datum', gut: false, warum: 'Das Angebot gilt bis 28. Februar. Bis Juni wären die Preise viel zu lange fest.', neu: 'Geändert. Jetzt steht überall der 28.02.2027.' } },
           { fn: 'schreib-design-files', satz: 'Den Knopf am Messebanner kürzen' }],
         nutzen: 'Ein falsches Datum im Angebot kostet echtes Geld. Ein Blick kostet nichts.' },
-      { id: 'wissen-7', titel: 'Alles an einer Wand', wer: 'miriam', lage: 'Nina Roth fängt im Marketing an, und keiner weiß, zu wem sie gehört. Die Verkaufszahlen willst du jeden Morgen auf der Startseite sehen.', ziel: 'Mach sichtbar, was alle wissen sollen.',
+      { id: 'wissen-7', titel: 'Alles an einer Wand', wer: 'miriam', lage: 'Nina Roth fängt im Marketing an, und keiner weiß, zu wem sie gehört. Die Verkaufszahlen willst du jeden Morgen auf der Startseite sehen. Und die Prüfliste übersieht jeder.', ziel: 'Mach sichtbar, was alle wissen sollen.',
         tun: [
           { fn: 'schreib-canvas', satz: 'Nina ins Organigramm zeichnen' },
           { fn: 'schreib-wissen-live-ansichten', satz: 'Die Verkaufszahlen auf die Startseite holen', ki: { bei: 1, beleg: ['Übersicht: laufende Verkäufe', 'Kommt auf: deine Startseite'], frage: 'Soll ich sie dort ablegen?', ja: 'Ja, ablegen', nein: 'Lieber nicht', gut: true, warum: 'Genau dort wolltest du sie sehen. Für andere ändert sich nichts.' } },
@@ -307,7 +307,7 @@ V.levelwelten = [
           { fn: 'halla-agent-teammates', satz: 'Nova den nächsten Auftrag schreiben' },
           { fn: 'kraft-agent-laeufe', satz: 'Den Bericht heute schon holen', ki: { bei: 1, beleg: ['Bericht: Wochenbericht Vertrieb', 'Einmal jetzt, am Montag kommt er wie immer'], frage: 'Soll ich ihn jetzt starten?', ja: 'Ja, jetzt starten', nein: 'Lieber nicht', gut: true, warum: 'Der Montag bleibt, wie er ist. Du bekommst ihn nur einmal früher.' } }],
         nutzen: 'Auch KI-Kollegen brauchen jemanden, der sagt, was zuerst kommt.' },
-      { id: 'ki-5', titel: 'Das richtige Werkzeug', wer: 'max', lage: 'Für Angebote willst du die gründlichste KI. Jonas soll deinen Rechner mitnutzen, du vertraust ihm. Nebenbei soll der Vertrag mit 200 Nutzern gerechnet werden.', ziel: 'Stell ein, womit dein Team arbeitet.',
+      { id: 'ki-5', titel: 'Das richtige Werkzeug', wer: 'max', lage: 'Für Angebote willst du die gründlichste KI. Jonas soll deinen Rechner mitnutzen, du vertraust ihm. Nova hat Feierabend. Und ein Vertrag soll mit 200 Nutzern gerechnet werden.', ziel: 'Stell ein, womit dein Team arbeitet.',
         tun: [
           { fn: 'kraft-default-model', satz: 'Die gründlichste KI wählen' },
           { fn: 'kraft-agent-hosts', satz: 'Den Rechner für Jonas öffnen' },
@@ -342,11 +342,11 @@ V.levelwelten = [
           { fn: 'tor-password-vault', satz: 'Das Passwort sicher ablegen' },
           { fn: 'markt-databases', satz: 'Den Vertrag in der Liste abhaken', ki: { bei: 3, beleg: ['Haken bei: Alpen-IT', 'Haken bei: allen anderen Lieferanten auch'], frage: 'Soll ich die Haken so setzen?', ja: 'Ja, alle abhaken', nein: 'Nein, nur Alpen-IT', gut: false, warum: 'Nur Alpen-IT hat geschickt. Eine geschönte Liste hilft bei einer Prüfung nicht.', neu: 'Verstanden. Der Haken steht nur bei Alpen-IT.' } }],
         nutzen: 'Kein Zettel, keine Ausrede. Und bei der nächsten Prüfung stimmt die Liste.' },
-      { id: 'schutz-2', titel: 'Was in der Runde bleibt', wer: 'anna', lage: 'Es geht um Gehälter. Nur Anna und du dürft mitreden. Die Mitschrift vom Montag steht noch für alle offen.', ziel: 'Schließ die Türen, die offen stehen.',
+      { id: 'schutz-2', titel: 'Was in der Runde bleibt', wer: 'anna', lage: 'Es geht um Gehälter. Nur Anna und du dürft mitreden. Die Mitschrift vom Montag steht noch für alle offen. Und Anna fragt dich nach der Kündigungsfrist im Vertrag.', ziel: 'Schließ die Türen, die offen stehen.',
         tun: [
           { fn: 'tor-vertrauliche-workspaces', satz: 'Einen privaten Chat für die Gehälter anlegen' },
           { fn: 'funk-neu-freigabe', satz: 'Die Mitschrift nur der Runde zeigen' },
-          { fn: 'schreib-pdf-search', satz: 'Die Frist im Vertrag nachlesen lassen', ki: { bei: 1, beleg: ['Ich suche die Frist.', 'Das Ergebnis schreibe ich in den Chat für alle.'], frage: 'Soll es in den Chat für alle?', ja: 'Ja, für alle', nein: 'Nein, nur zu mir', gut: false, warum: 'Was in die Runde gehört, gehört nicht in den Chat für alle.', neu: 'Gut, dann sage ich es nur dir: drei Monate Kündigungsfrist.' } }],
+          { fn: 'schreib-pdf-search', satz: 'Die Kündigungsfrist nachlesen lassen', ki: { bei: 1, beleg: ['Ich suche die Frist.', 'Das Ergebnis schreibe ich in den Chat für alle.'], frage: 'Soll es in den Chat für alle?', ja: 'Ja, für alle', nein: 'Nein, nur zu mir', gut: false, warum: 'Anna hat nur dich gefragt. Das muss nicht in den Chat für alle.', neu: 'Gut, dann sage ich es nur dir: drei Monate Kündigungsfrist.' } }],
         nutzen: 'Vertrauen entsteht, wenn alle wissen, dass Vertrauliches vertraulich bleibt.' },
       { id: 'schutz-3', titel: 'Wer darf herein?', wer: 'paul', lage: 'Einladen darf gerade jeder, und wer eine Adresse von euch hat, kommt einfach herein. Freya fängt an und braucht einen Zugang.', ziel: 'Lass die Richtigen herein und sonst keinen.',
         tun: [
@@ -372,7 +372,7 @@ V.levelwelten = [
         tun: [
           { fn: 'kraft-quota', satz: 'Nachsehen, wie viel noch da ist' },
           { fn: 'kraft-budgets', satz: 'Eine Grenze im Monat setzen' },
-          { fn: 'kraft-agent-laeufe', satz: 'Den Bericht einmal starten lassen', ki: { bei: 1, beleg: ['Bericht: Vertrieb', 'Ich starte ihn hundertmal, dann wird einer sicher gut.'], frage: 'Soll ich loslegen?', ja: 'Ja, hundertmal', nein: 'Nein, einmal reicht', gut: false, warum: 'Jeder Durchlauf kostet Guthaben. Einmal reicht völlig.', neu: 'Einmal gestartet, und er ist gleich gelungen.' } }],
+          { fn: 'kraft-agent-laeufe', satz: 'Den Bericht einmal starten lassen', ki: { bei: 1, beleg: ['Bericht: Vertrieb', 'Ich starte ihn jede Stunde, dann ist er immer frisch.'], frage: 'Soll ich das so machen?', ja: 'Ja, jede Stunde', nein: 'Nein, einmal reicht', gut: false, warum: 'Jeder Durchlauf kostet Guthaben. Einmal reicht völlig.', neu: 'Einmal gestartet, und er ist gleich gelungen.' } }],
         nutzen: 'Mit einer Grenze kannst du die KI entspannt arbeiten lassen.' },
       { id: 'schutz-p', pruefung: true, titel: 'Paul geht in den Urlaub', wer: 'paul', lage: 'Paul ist zwei Wochen weg. Heute passt du auf alles auf. Drei Leute stehen schon da.', ziel: 'Hilf allen, ohne eine Tür offen zu lassen.',
         tun: [
@@ -393,7 +393,7 @@ V.levelwelten = [
     level: [
       { id: 'firma-1', titel: 'Wer schuldet uns was?', wer: 'anna', lage: 'Vier Kunden haben noch nicht gezahlt. Bei Kaltenbach fehlt nur die Bestellnummer auf der Rechnung. Du willst wissen, ob das Geld im Januar reicht.', ziel: 'Klär das Geld, ohne jemanden zu verärgern.',
         tun: [
-          { fn: 'geld-neu-forderungen', satz: 'Die offene Rechnung von Kaltenbach klären', ki: { bei: 2, beleg: ['Größter Posten: Kaltenbach', 'Ich drohe mit dem Anwalt.'], frage: 'Soll ich das so machen?', ja: 'Ja, droh ihm', nein: 'Nein, freundlich bleiben', gut: false, warum: 'Es fehlt nur eine Nummer. Wer da droht, verliert einen guten Kunden.', neu: 'Du hast recht. Ich lege dir die Mail morgen um neun wieder vor.' } },
+          { fn: 'geld-neu-forderungen', satz: 'Die offene Rechnung von Kaltenbach klären', ki: { bei: 2, beleg: ['Größter Posten: Kaltenbach', 'Ich schreibe: Letzte Mahnung, sonst kommt der Anwalt.'], frage: 'Soll die Mail so hinaus?', ja: 'Ja, so senden', nein: 'Nein, freundlich bleiben', gut: false, warum: 'Es fehlt nur eine Nummer. Wer da droht, verliert einen guten Kunden.', neu: 'Du hast recht. Ich lege dir die Mail morgen um neun wieder vor.' } },
           { fn: 'geld-neu-liquiditaet', satz: 'Vorausrechnen, ob das Geld reicht' }],
         nutzen: 'Du weißt im Dezember, wie der Januar wird. Das lässt dich ruhig schlafen.' },
       { id: 'firma-2', titel: 'Zwei Rechnungen, eine Zahlung', wer: 'anna', lage: 'Das Westufer Hotel hat zwei Rechnungen geschickt. Abgebucht wurden 248,50 Euro, und nur einmal.', ziel: 'Finde heraus, welche Rechnung dazugehört.',
@@ -407,7 +407,7 @@ V.levelwelten = [
           { fn: 'markt-finance-questions', satz: 'Die fehlende Rechnung anfordern', ki: { bei: 2, beleg: ['Aufgabe: Beleg der Druckerei Prater anfordern', 'Betrag: 324 Euro'], frage: 'Soll ich die Aufgabe speichern?', ja: 'Ja, speichern', nein: 'Lieber nicht', gut: true, warum: 'Firma und Betrag stimmen. Jetzt läuft keiner mehr hinterher.' } },
           { fn: 'markt-finance-quarter-pack', satz: 'Das Quartal abschließen' }],
         nutzen: 'Aus einer Woche Sucherei wird ein Nachmittag.' },
-      { id: 'firma-4', titel: 'Der Umzug', wer: 'felix', lage: 'Eure alten Gespräche kommen aus Slack herüber. Das Firmenwissen ist noch nicht verbunden. Danach suchst du die PDFs von Sophie.', ziel: 'Bring alles Wissen unter ein Dach.',
+      { id: 'firma-4', titel: 'Der Umzug', wer: 'felix', lage: 'Eure alten Gespräche kommen aus Slack herüber. Das Firmenwissen ist noch nicht verbunden. Und du suchst die PDFs von Sophie.', ziel: 'Bring alles Wissen unter ein Dach.',
         tun: [
           { fn: 'markt-imports', satz: 'Den Umzug aus Slack prüfen' },
           { fn: 'werft-brain-integration', satz: 'Das Firmenwissen anschließen' },
@@ -419,7 +419,7 @@ V.levelwelten = [
           { fn: 'markt-referral-link', satz: 'Ida einladen' },
           { fn: 'uhr-calendar-events', satz: 'Den Termin mit Sophie eintragen lassen', ki: { bei: 2, beleg: ['Termin: Vorbereitung Donautal', 'Gast: alle aus der Firma'], frage: 'Soll ich diese Gäste einladen?', ja: 'Ja, alle', nein: 'Nein, nur Sophie', gut: false, warum: 'Vorbereiten willst du mit Sophie. Die anderen hätten nur einen Termin zu viel.', neu: 'Erledigt. Eingeladen ist nur Sophie.' } }],
         nutzen: 'Das Team arbeitet im eigenen Haus, nicht in einem fremden Programm.' },
-      { id: 'firma-6', titel: 'Damit alles läuft', wer: 'david', lage: 'Nach dem Ändern des Passworts kommt keiner mehr hinein. David hat die Lösung fertig. Das Guthaben für die KI ist knapp.', ziel: 'Halt die Technik am Laufen, ohne Technik zu studieren.',
+      { id: 'firma-6', titel: 'Damit alles läuft', wer: 'david', lage: 'Nach dem Ändern des Passworts kommt keiner mehr hinein. David hat die Lösung fertig. Vor der nächsten Panne soll das Team gewarnt werden. Und das Guthaben für die KI ist knapp.', ziel: 'Halt die Technik am Laufen, ohne Technik zu studieren.',
         tun: [
           { fn: 'werft-task-short-id', satz: 'Den Fehler und seine Lösung finden', ki: { bei: 1, beleg: ['Fehler: Login-Schleife', 'Lösung dazu: von David, Nummer 109'], frage: 'Gehört das zusammen?', ja: 'Ja, passt', nein: 'Lieber nicht', gut: true, warum: 'Fehler und Lösung tragen die gleiche Nummer.' } },
           { fn: 'werft-github-prs', satz: 'Nachsehen, ob alles geprüft ist' },

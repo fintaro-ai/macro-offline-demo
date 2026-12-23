@@ -22,6 +22,10 @@ for d, u, fs in os.walk(Z):
             if r.startswith('macro/kira/'): s = s.replace('\\.', '.')  # Suchmuster in Bauskripten schreiben Punkte mit Schrägstrich, die Adresse dahinter ist dieselbe
             for art, m in MUSTER.items():
                 for t in m.finditer(s): funde[art][(t[0][:90], r)] += 1
+        elif e == '.wasm':  # Übersetzte Programmteile enthalten Pfade ihres Baurechners. Dateinamen aus lauter Bibliotheken sind harmlos, ein Benutzername wäre es nicht
+            s = open(p, 'rb').read().decode('latin1')
+            for art, m in MUSTER.items():
+                for t in m.finditer(s): funde[art][(t[0][:90], r)] += 1
         elif e in ('.docx', '.xlsx', '.pptx'):
             z = zipfile.ZipFile(p)
             for n in z.namelist():
@@ -53,5 +57,7 @@ s = ''.join(open(f'{Z}/{f}', encoding='utf8').read() for f in groesse if f.start
 if fehlt: print('Bilder fehlen noch (Karte bleibt ohne Bild): ' + ', '.join(fehlt))
 tot = sorted({x for x in re.findall(r'''(?<!console\.error\()['"`]((?:data|js|css|firmen|vendor|packs|stimme)/[\w/.-]+\.(?:js|css|json|webp|mp3))(?:\?[^'"`]*)?['"`]''', s) if x not in groesse})
 if tot: stopp.append('Das Spiel lädt Dateien, die es hier nicht gibt: ' + ', '.join(tot))
-fremd = collections.Counter(re.findall(r'https?://[\w.-]+', s)); print('Adressen im Spielcode (nur Verweise und Beispiele): ' + ', '.join(sorted(fremd)))
+fremd = collections.Counter(re.findall(r'(?:https?|wss?)://[\w.-]+', s)); print('Adressen im Spielcode (nur Verweise und Beispiele): ' + ', '.join(sorted(fremd)))
+dienst = [x for x in fremd if x.startswith('ws')]
+if dienst: stopp.append('Das Spiel kennt einen Dienst im Netz: ' + ', '.join(dienst))
 if stopp: print('STOPP: ' + '; '.join(stopp)); sys.exit(1)

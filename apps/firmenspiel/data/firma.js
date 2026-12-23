@@ -93,7 +93,7 @@ V.kira = [
   [/lang|dauer|einricht|anfang|starten|ablauf|einführ/i, 'Erst ein Gespräch, dann eine Ist-Analyse bei dir vor Ort mit drei bis fünf Einsatzfällen, dann Einrichtung und Schulung. Üblich sind zwei bis sechs Wochen.'],
   [/hardware|strom|raum|gerät|rechner|grafik|laut|platz/i, 'Ein normaler Büroraum mit Strom und Netzwerk genügt. Ein Beispielgerät hat 20 Kerne, 64 Gigabyte Speicher und eine RTX 5070.'],
   [/quellcode|abhängig|gehört|eigentum|bindung/i, 'Der Quellcode gehört dir. Du kannst weitermachen, auch ohne den Anbieter.'],
-  [/quelle|sharepoint|dateiserver|anbind|microsoft|outlook/i, 'Ich lese zum Beispiel deinen Dateiserver, SharePoint, Microsoft 365 und E-Mail. Neues Wissen schlagen Agenten vor, freigeben tut es ein Mensch.'],
+  [/quelle|sharepoint|dateiserver|anbind|microsoft|outlook/i, 'Ich lese zum Beispiel deinen Dateiserver, SharePoint, Microsoft 365 und E-Mail. Neues Wissen schlagen KI-Kollegen vor, freigeben tut es ein Mensch.'],
 ];
 V.boss = { name: 'Du', look: { skin: '#f3c7a2', hair: '#4a3324', cut: 'bob', top: '#22303a', leg: '#1b232b', blazer: 1 } };
 

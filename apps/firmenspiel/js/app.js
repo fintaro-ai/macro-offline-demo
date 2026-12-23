@@ -25,23 +25,31 @@ if (document.querySelector('link[rel=manifest]')) {
   setInterval(() => { if (!schlange.length || !frei()) return; const i = schlange.findIndex(o => o.auchTitel || !titel()); if (i < 0) return; if (schlange[i].ruhig && V.arbeit.fragen().length && jetzt() - (schlange[i].seit ||= jetzt()) < 6e4) return; bau(schlange.splice(i, 1)[0]); }, 1200); // eine Frage eines KI-Kollegen geht vor
 
   /* ---------- Installieren ---------- */
-  let anfrage = null; const kann = () => !offen() && (!!anfrage || ios && !fremd);
+  let anfrage = null; const kann = () => !offen() && (!!anfrage || ios && !fremd), vonHand = () => android && !huelle && !offen() && !anfrage && !M.da; // vonHand: der Browser fragt nicht von selbst (Firefox, oder nach einem Nein), dann hilft nur sein Menü
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); anfrage = e; teileNeu(); });
-  addEventListener('appinstalled', () => { anfrage = null; merke({ da: 1 }); teileNeu(); dauerhaft(); zeig({ id: 'da', auchTitel: true, ic: 'check', titel: 'KIRA ist installiert', satz: 'Du findest das Spiel jetzt bei deinen anderen Apps.', tun: [['Gut', 'btn']], dauer: 9000 }); });
+  addEventListener('appinstalled', () => { anfrage = null; merke({ da: 1, spaeter: 0 }); teileNeu(); dauerhaft(); zeig({ id: 'da', auchTitel: true, ic: 'check', titel: 'KIRA ist installiert', satz: 'Du findest das Spiel jetzt bei deinen anderen Apps.', tun: [['Gut', 'btn']], dauer: 9000 }); });
   alsApp.addEventListener?.('change', () => { html.classList.toggle('app-an', offen()); teileNeu(); });
   const dauerhaft = () => { navigator.storage?.persist?.().catch(() => { }); }; // Bestand nicht bei Platzmangel als Erstes löschen
   const installiere = async () => { if (anfrage) { const a = anfrage; anfrage = null; a.prompt(); try { const w = await a.userChoice; if (w.outcome !== 'accepted') merke({ spaeter: jetzt() + 14 * TAG }); } catch (e) { /* Fenster geschlossen */ } teileNeu(); } else anleitung(); };
   // Bild für Bild fürs iPhone und iPad, gezeichnet statt fotografiert, damit es zu jeder iOS-Fassung passt
   const anleitung = () => U.open('anleitung', '#3b7fd0', b => {
-    if (fremd) { b.append(el('p', 'quote', 'Du siehst das Spiel gerade in einer anderen App. Öffne diese Adresse in Safari, dort geht es.'), btn('Adresse kopieren', 'btn', e => kopiere(e.currentTarget))); return; }
+    if (fremd || android && /; wv\)/.test(ua)) { b.append(el('p', 'quote', 'Du siehst das Spiel gerade in einer anderen App. Öffne diese Adresse ' + (ios ? 'in Safari' : 'in deinem Browser') + ', dort geht es.'), btn('Adresse kopieren', 'btn', e => kopiere(e.currentTarget))); return; }
     const l = el('ol', 'ap-schritte'), mal = (art, ...k) => { const m = el('div', 'ap-m ap-' + art); m.setAttribute('aria-hidden', 'true'); m.append(...k); return m; }, zeile = (t, p, an) => { const z = el('span', 'ap-mz' + (an ? ' an' : '')); z.append(el('i', '', t)); if (p) z.append(zeichen(p)); return z; };
     const schritt = (t, s, m) => { const x = el('li'), d = el('div'); d.append(el('b', '', t), el('p', '', s)); x.append(m, d); l.append(x); }, icon = el('img'); icon.src = 'app/zeichen/apfel-180.png'; icon.alt = '';
-    const leiste = mal('leiste'); leiste.append(el('i', 'ap-seite'), el('span', 'ap-tl')); leiste.lastChild.append(zeichen('M14 6l-6 6 6 6'), el('em', '', ''), Object.assign(el('span', 'ap-tip'), {})); leiste.querySelector('.ap-tip').append(zeichen(TEILEN));
-    schritt('Tipp auf „Teilen“', pad || iosArt === 'anders' ? 'Das Zeichen liegt oben rechts neben der Adresse.' : 'Das Zeichen liegt unten in der Leiste. Siehst du es nicht, tipp zuerst auf die drei Punkte.', leiste);
-    schritt('Wähl „Zum Home-Bildschirm“', 'Dafür die Liste ein Stück nach oben schieben. Manchmal steht es hinter „Mehr“.', mal('liste', zeile('Kopieren'), zeile('Zum Home-Bildschirm', DAZU, true), zeile('Drucken')));
-    schritt('Tipp oben auf „Hinzufügen“', 'Danach liegt KIRA bei deinen Apps.', mal('fertig', icon, el('i', '', 'KIRA')));
-    b.append(l, el('p', 'small', 'Öffne die App danach einmal mit Netz. Sie beginnt mit einem eigenen Spielstand, getrennt von Safari.'));
-  }, { title: 'Zum Home-Bildschirm', sub: 'Drei Tipps, dann ist KIRA eine App' });
+    // Wo der Knopf liegt: Safari ab Fassung 26 versteckt „Teilen“ am iPhone hinter drei Punkten unten rechts, ältere zeigen es unten in der Mitte. iPad, andere Browser und Android haben ihre Knöpfe oben rechts
+    const oben = pad || android || iosArt === 'anders', punkte = android || !oben && +(/Version\/(\d+)/.exec(ua) || [])[1] >= 26, leiste = mal('leiste' + (oben ? ' ap-oben' : ''));
+    leiste.append(el('i', 'ap-seite'), el('span', 'ap-tl')); leiste.lastChild.append(zeichen('M14 6l-6 6 6 6'), el('em', '', ''), el('span', 'ap-tip', '', zeichen(punkte ? PUNKTE : TEILEN)));
+    if (android) {
+      schritt('Tipp auf die drei Punkte', 'Das Menü deines Browsers. Meist liegt es oben rechts, manchmal unten.', leiste);
+      schritt('Wähl „App installieren“', 'Manchmal heißt es „Installieren“ oder „Zum Startbildschirm hinzufügen“.', mal('liste', zeile('Lesezeichen'), zeile('App installieren', DAZU, true), zeile('Suchen')));
+      schritt('Tipp auf „Installieren“', 'Danach liegt KIRA bei deinen Apps.', mal('fertig', icon, el('i', '', 'KIRA')));
+    } else {
+      schritt(punkte ? 'Drei Punkte, dann „Teilen“' : 'Tipp auf „Teilen“', punkte ? 'Die drei Punkte liegen unten rechts. Siehst du das Zeichen „Teilen“ schon, nimm gleich das.' : oben ? 'Das Zeichen liegt oben rechts neben der Adresse.' : 'Das Zeichen liegt unten in der Leiste. Siehst du es nicht, tipp zuerst auf die drei Punkte.', leiste);
+      schritt('Wähl „Zum Home-Bildschirm“', 'Schieb die Liste dafür nach oben. Fehlt es, tipp auf „Mehr“ oder ganz unten auf „Aktionen bearbeiten“.', mal('liste', zeile('Kopieren'), zeile('Zum Home-Bildschirm', DAZU, true), zeile('Drucken')));
+      schritt('Tipp auf „Hinzufügen“', 'Steht dort „Als Web-App öffnen“, lass es an. Danach liegt KIRA bei deinen Apps.', mal('fertig', icon, el('i', '', 'KIRA')));
+    }
+    b.append(l, el('p', 'small', android ? 'Dein Spielstand bleibt, wenn du im selben Browser installierst.' : 'Öffne die App danach einmal mit Netz. Sie beginnt mit einem eigenen Spielstand, getrennt von Safari.'));
+  }, { title: android ? 'Als App installieren' : 'Zum Home-Bildschirm', sub: 'Drei Schritte, dann ist KIRA eine App' });
   // Fragen erst nach dem ersten Erfolg, höchstens dreimal, mit Abstand, und nie wieder, wenn du das willst
   const erfolg = () => { if (!kann() || M.nie || M.da || (M.gefragt || 0) >= 3 || (M.spaeter || 0) > jetzt()) return; setTimeout(() => { if (!kann()) return; zeig({ id: 'app', ruhig: true, bild: 'app/zeichen/zeichen-192.png', titel: 'KIRA als App behalten?', satz: ios ? 'Drei Tipps, dann liegt das Spiel auf deinem Home-Bildschirm und geht auch ohne Netz.' : 'Mit eigenem Zeichen, ohne Adresszeile, und es geht auch ohne Netz.', weg: () => merke({ spaeter: jetzt() + 7 * TAG }), tun: [[ios ? 'So geht es' : 'Installieren', 'btn', installiere], ['Nicht mehr fragen', 'btn alt', () => merke({ nie: 1 })]] }); merke({ gefragt: (M.gefragt || 0) + 1 }); }, 5000); };
   G.on('learned', erfolg).on('entschieden', erfolg); V.arbeit.auf((w, l) => { if (w === 'fertig' && l?.vonDir && !l.ohne) erfolg(); }); V.arbeit.grund = (V.arbeit.grund || 0) + 1; // zählt nicht als Zuschauer
@@ -51,7 +59,7 @@ if (document.querySelector('link[rel=manifest]')) {
   const teile = async b => { const d = { title: 'KIRA Firmenspiel', text: 'Schau KI-Kollegen beim Arbeiten zu und probier Macro selbst aus.', url: adresse() }; if (!navigator.share) return kopiere(b); try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') kopiere(b); } };
 
   /* ---------- Neue Fassung: ein Hinweis mit einem Knopf, nie ein Neuladen mitten im Spiel ---------- */
-  let reg = null, neuGewollt = false, zuletzt = 0; const fassung = document.querySelector('meta[name=kira-fassung]');
+  let reg = null, neuGewollt = false, zuletzt = 0, eng = false, versuche = 0; const fassung = document.querySelector('meta[name=kira-fassung]');
   const wechsle = () => { neuGewollt = true; G.sofort(); const w = reg?.waiting; if (w) { U.toast('Einen Moment, die neue Fassung kommt.'); w.postMessage({ art: 'wechsel' }); setTimeout(() => location.reload(), 6000); } else location.reload(); };
   const neueFassung = () => { teileNeu(); zeig({ id: 'neu', auchTitel: true, ic: 'spark', titel: 'Neue Fassung da', satz: 'Dein Stand bleibt erhalten. Es dauert nur einen Augenblick.', tun: [['Jetzt wechseln', 'btn', wechsle], ['Später', 'btn alt']] }); };
   const pruefe = () => { if (!reg || !navigator.onLine || jetzt() - zuletzt < 36e5) return; zuletzt = jetzt(); reg.update().catch(() => { }); };
@@ -59,13 +67,23 @@ if (document.querySelector('link[rel=manifest]')) {
     if (!sw || huelle || !isSecureContext) return; const erstes = !sw.controller; let vorher = !erstes;
     // Wechselt ein anderes Fenster die Fassung, gehört diese Seite noch zur alten: auch dann nur ein Hinweis
     sw.addEventListener('controllerchange', () => { stand = null; if (neuGewollt) location.reload(); else if (vorher) neueFassung(); vorher = true; });
-    sw.addEventListener('message', e => { const m = e.data; if (!m?.kira) return; if (m.art === 'anders') { zuletzt = 0; pruefe(); } if (m.art === 'voll' && !laeuft) U.toast('Der Speicher ist fast voll. Neue Bilder kommen dann nur mit Netz.'); });
+    sw.addEventListener('message', e => { const m = e.data; if (!m?.kira) return; if (m.art === 'anders') { zuletzt = 0; pruefe(); } if (m.art === 'voll' && !laeuft) U.toast('Der Speicher ist fast voll. Neue Bilder kommen dann nur mit Netz.'); if (m.art === 'platzfehlt') { eng = true; if (reg?.active) zeig({ id: 'eng', ic: 'pause', titel: 'Zu wenig Platz für die neue Fassung', satz: 'Du spielst mit der alten weiter. Mach auf dem Gerät Platz oder entferne unter „Für unterwegs“ ein Paket.', tun: [['Ansehen', 'btn', unterwegs], ['Später', 'btn alt']] }); } });
     try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch (e) { /* gesperrt */ } if (!reg) return; zuletzt = jetzt();
-    if (reg.waiting && sw.controller) neueFassung(); reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && reg.active && sw.controller) neueFassung(); }); });
+    // Bricht das Einrichten ab (wackliges Netz), höchstens dreimal je Besuch noch einmal. Was schon da ist, bleibt liegen, es geht also jedes Mal weiter
+    const kennt = new WeakSet(), folge = w => { if (!w || kennt.has(w)) return; kennt.add(w); let da = false; w.addEventListener('statechange', () => { if (w.state === 'installed') { da = true; if (reg.active && sw.controller) neueFassung(); } if (w.state === 'redundant' && !da && !eng && ++versuche < 4) setTimeout(async () => { if (!navigator.onLine) await new Promise(f => addEventListener('online', f, { once: true })); try { if (reg.active) await reg.update(); else { reg = await sw.register('sw.js', { updateViaCache: 'none' }); hin(); } } catch (e) { /* beim nächsten Besuch wieder */ } }, 12e3 * versuche); }); };
+    const hin = () => { folge(reg.installing); reg.addEventListener('updatefound', () => folge(reg.installing)); }; if (reg.waiting && sw.controller) neueFassung(); hin();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefe(); });
     // Beim allerersten Besuch kam manches vor dem Service Worker. Einmal nachreichen, damit alles, was du schon gesehen hast, auch ohne Netz da ist. Es liegt noch im Zwischenspeicher des Browsers
     if (erstes) sw.addEventListener('controllerchange', async () => { await warte(2500); for (const u of new Set(performance.getEntriesByType('resource').map(e => e.name))) if (u.startsWith(ort) && /\/(packs|stimme|img)\//.test(u) && !document.hidden) await fetch(u, { priority: 'low' }).then(r => r.blob()).catch(() => { }); }, { once: true });
-    sw.ready.then(nachladen).catch(() => { });
+    sw.ready.then(() => { nachladen(); vorrat(); }).catch(() => { });
+  };
+
+  // Kleiner Vorrat im Hintergrund: die Bildschirme der nächsten Aufträge. Sonst sieht man nach einem kurzen ersten Besuch ohne Netz leere Bildschirme, obwohl alles andere geht.
+  // Im WLAN alle Aufträge der KI-Kollegen (rund 9 MB), ohne Angabe zum Netz (iPhone, Computer) nur der erste je KI-Kollege (rund 3 MB), im Mobilfunk und beim Datensparen nichts
+  const vorrat = async () => {
+    const c = navigator.connection, wlan = /wifi|ethernet/.test(c?.type || ''), je = {}, l = new Set(); if (c?.saveData || c?.type === 'cellular' || /2g|3g/.test(c?.effectiveType || '')) return;
+    for (const r of V.auftraege) { je[r.wer] = (je[r.wer] || 0) + 1; const t = (wlan || je[r.wer] < 2) && V.tours?.[r.fn]; if (t) for (const s of [...t.steps, t.end]) { const b = V.packs?.[s?.img?.replace(/\.webp$/, '')]?.[0]; if (b) l.add(`packs/${b}.webp`); } }
+    await warte(12e3); for (const d of l) { if (!navigator.onLine || eng || laeuft) return; while (document.hidden) await warte(5000); await fetch(d, { priority: 'low' }).then(r => r.blob()).catch(() => { }); await warte(500); }
   };
 
   /* ---------- Für unterwegs: ganze Pakete auf das Gerät holen, mit Fortschritt und Abbrechen ---------- */
@@ -108,7 +126,7 @@ if (document.querySelector('link[rel=manifest]')) {
       }
     };
     hoerer.add(mal); lies(true).then(a => {
-      if (!w.isConnected) return; if (!a) { oben.textContent = sw && !huelle ? 'Der Speicher wird gerade eingerichtet. Lade die Seite einmal neu, dann geht es.' : huelle ? 'In dieser App liegt schon alles auf deinem Gerät.' : 'Dieser Browser kann nichts auf dem Gerät behalten.'; if (sw && !huelle) b.append(btn('Neu laden', 'btn', () => { G.sofort(); location.reload(); })); return; }
+      if (!w.isConnected) return; if (!a) { oben.textContent = sw && !huelle ? eng ? 'Auf dem Gerät ist zu wenig Platz frei. Mach Platz und lade die Seite dann neu.' : 'Der Speicher wird gerade eingerichtet. Lade die Seite einmal neu, dann geht es.' : huelle ? 'In dieser App liegt schon alles auf deinem Gerät.' : 'Dieser Browser kann nichts auf dem Gerät behalten.'; if (sw && !huelle) b.append(btn('Neu laden', 'btn', () => { G.sofort(); location.reload(); })); return; }
       oben.textContent = 'Das Spiel selbst liegt schon auf deinem Gerät. Hol dir dazu, was du auch ohne Netz haben willst.'; da = {};
       for (const n in a.p) { const e = el('div', 'ap-p'), t = el('div'), m = el('div', 'ap-m2'), z = da[n] = { el: e, b: el('b'), s: el('p'), m, i: el('i'), k: btn('', 'btn', async () => { V.sfx.tap?.(); if (laeuft?.n === n) { laeuft.wollte = true; laeuft.ab.abort(); return; } if (stand.p[n].da) { if (!z.k.dataset.sicher) { z.k.dataset.sicher = 1; z.k.textContent = 'Wirklich entfernen'; setTimeout(() => { delete z.k.dataset.sicher; mal(); }, 4000); return; } delete z.k.dataset.sicher; return wirf(n); } if (!navigator.onLine) return U.toast('Dafür brauchst du kurz Netz.'); lade(n); }) }; m.setAttribute('role', 'progressbar'); m.setAttribute('aria-label', PAKET[n][0]); m.append(z.i); t.append(z.b, z.s); e.append(t, z.k, m); w.append(e); } mal();
       if (ios && !offen()) b.append(el('p', 'small', 'Safari räumt Seiten auf, die du länger nicht öffnest. Auf dem Home-Bildschirm bleibt alles liegen. Hol die Pakete deshalb erst dort.'));
@@ -167,13 +185,13 @@ if (document.querySelector('link[rel=manifest]')) {
   const datum = () => { const d = fassung?.dataset.datum; return d ? new Date(d + 'T12:00').toLocaleDateString('de-AT', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
   const abschnitt = () => {
     const w = el('div', 'ap-teil'), mal = () => { if (w.war && !w.isConnected) return teile2.delete(mal); w.war = w.isConnected; const g = el('div', 'ap-kn'), k = (i, t, s, f) => { const b = btn('', 'kachel', () => { V.sfx.tap?.(); f(b); }), x = el('span'); x.append(el('b', '', t), el('small', '', s)); b.append(typeof i === 'string' && i.startsWith('M') ? zeichen(i) : U.ic(i), x); g.append(b); };
-      if (reg?.waiting) k('spark', 'Neue Fassung', 'Jetzt wechseln', wechsle); if (kann() || ios && !offen()) k(DAZU, 'Als App', ios ? 'So geht es' : 'Installieren', installiere); if (sw && !huelle) k(HOLEN, 'Für unterwegs', 'Ohne Netz', unterwegs); k(TEILEN, 'Teilen', navigator.share ? 'Spiel weitergeben' : 'Link kopieren', teile);
+      if (reg?.waiting) k('spark', 'Neue Fassung', 'Jetzt wechseln', wechsle); if (kann() || ios && !offen() || vonHand()) k(DAZU, 'Als App', anfrage ? 'Installieren' : 'So geht es', installiere); if (sw && !huelle) k(HOLEN, 'Für unterwegs', 'Ohne Netz', unterwegs); k(TEILEN, 'Teilen', navigator.share ? 'Spiel weitergeben' : 'Link kopieren', teile);
       const q = el('a', 'kachel', '', zeichen('M8 7l-5 5 5 5m8-10l5 5-5 5'), el('span', '', '', el('b', '', 'Quelltext'), el('small', '', 'und Lizenzen'))); q.href = 'lizenzen.html'; g.append(q);
       const r = el('div', 'set'), l = el('span', '', 'Bildschirm anlassen beim Zuschauen'), s = btn('', 'sw', () => { const an = M.wach === 0; merke({ wach: an ? 1 : 0 }); s.setAttribute('aria-checked', an); wachen(); }); s.setAttribute('role', 'switch'); s.setAttribute('aria-checked', M.wach !== 0); s.setAttribute('aria-label', l.textContent); r.append(l, s);
       w.replaceChildren(el('h3', '', 'App'), g, ...(navigator.wakeLock ? [r] : []), el('p', 'small', `${offen() ? 'KIRA läuft als App. ' : ''}${datum() ? `Fassung vom ${datum()}.` : ''}`)); }; teile2.add(mal); mal(); return w;
   };
   const auf = U.open; U.open = (name, farb, bauen, opt) => auf(name, farb, name !== 'menu' && name !== 'sicht' ? bauen : b => { bauen(b); const a = abschnitt(), h = name === 'menu' ? [...b.children].find(x => x.tagName === 'H3') : null; h ? h.before(a) : b.append(a); }, opt);
-  const fuss = el('p', 'ap-fuss'), fussNeu = () => { const l = (t, f) => { const b = btn(t, '', f); fuss.append(b); }; fuss.replaceChildren(); if (kann()) l('Als App', installiere); if (sw && !huelle) l('Für unterwegs', unterwegs); const q = el('a', '', 'Quelltext und Lizenzen'); q.href = 'lizenzen.html'; fuss.append(q); }; teile2.add(fussNeu); fussNeu(); document.querySelector('#intro .card0')?.append(fuss);
+  const fuss = el('p', 'ap-fuss'), fussNeu = () => { const l = (t, f) => { const b = btn(t, '', f); fuss.append(b); }; fuss.replaceChildren(); if (kann() || vonHand()) l('Als App', installiere); if (sw && !huelle) l('Für unterwegs', unterwegs); const q = el('a', '', 'Quelltext und Lizenzen'); q.href = 'lizenzen.html'; fuss.append(q); }; teile2.add(fussNeu); fussNeu(); document.querySelector('#intro .card0')?.append(fuss);
 
   V.app = { get installiert() { return offen(); }, get kann() { return kann(); }, installiere, anleitung, unterwegs, teile, lade, lies, zurueck: () => zurueck(() => { }), schliesse, neueFassung, get laeuft() { return laeuft; }, get wach() { return !!wach; }, merk: M };
   // Erst wenn das Spiel steht, damit der Bestand dem ersten Bild nicht die Leitung wegnimmt

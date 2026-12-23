@@ -2,7 +2,6 @@
  "name": "KIRA Firmenspiel",
  "short_name": "KIRA",
  "description": "Schau Menschen und KI-Kollegen beim Arbeiten zu, gib Aufträge und probier das Programm Macro selbst aus. Mit erfundenen Daten.",
- "id": "kira-firmenspiel",
  "start_url": "./",
  "scope": "./",
  "lang": "de",

@@ -10,12 +10,12 @@ QUELLE=https://… ADRESSE=https://…/kira-firmenspiel/ sh tools/web.sh
 
 Das Ergebnis liegt in `../game-web/`. Diesen Ordner schreibt nur `tools/web.sh`.
 
-- `QUELLE`: Adresse des vollständigen Quelltexts zu genau dieser Fassung. Die AGPL v3 verlangt ihn, sobald andere das Spiel über das Netz benutzen. Leer lässt den Verweis auf das Ursprungsprojekt stehen. Dort fehlen unsere Änderungen, darum vor dem Veröffentlichen setzen.
+- `QUELLE`: Adresse des vollständigen Quelltexts zu genau dieser Fassung. Die AGPL v3 verlangt ihn, sobald andere das Spiel über das Netz benutzen. Leer lässt den Verweis auf das Ursprungsprojekt stehen. Dort fehlen unsere Änderungen, darum vor dem Veröffentlichen setzen. Die Adresse steht dann im Menü, auf der Lizenzseite und in `LIZENZEN.txt`. Fehlt sie, sagt der Bau „ACHTUNG“.
 - `ADRESSE`: wo das Spiel liegt, mit `/` am Ende. Damit zeigen Nachrichten-Apps beim Teilen ein Vorschaubild.
 - `SICHTEN`: nur bestimmte Ansichten, zum Beispiel `"zuschauen fern satz"`. Leer nimmt alle.
 - `STRENG=0`: Funde nur melden, nicht abbrechen.
 
-Was passiert: `tools/ausgabe.sh` stellt alles in einem Zwischenordner zusammen. `tools/web/bauen.py` macht daraus drei Skript-Bündel und einen Stil, schreibt Kopf, Manifest, Lizenzseite und Service Worker. `tools/web/pruefen.py` sucht nach Zugangsdaten, persönlichen Angaben, Pfaden, internen Adressen und zu großen Dateien. Erst wenn das klappt, kommt es ans Ziel. Geschrieben wird nur, was sich geändert hat.
+Was passiert: `tools/ausgabe.sh` stellt alles in einem Zwischenordner zusammen. `tools/web/bauen.py` macht daraus drei Skript-Bündel und einen Stil, schreibt Kopf, Manifest, Lizenzseite und Service Worker. `tools/web/pruefen.py` sucht in Texten, Dokumenten und übersetzten Programmteilen nach Zugangsdaten, persönlichen Angaben, Pfaden, internen Adressen und zu großen Dateien. Erst wenn das klappt, kommt es ans Ziel. Geschrieben wird nur, was sich geändert hat.
 
 Einmal vorher: `npm install --prefix tools/web`. Damit verkleinert der Bau die Skripte, das spart rund 100 KB beim ersten Laden. Ohne dieses Werkzeug geht es auch, nur etwas langsamer beim Laden.
 
@@ -32,10 +32,11 @@ Ohne GitHub geht jeder Anbieter für statische Dateien. `sw.js` darf er höchste
 
 ## Was die App kann
 
-- **Installieren:** Android und Computer über den Browser, iPhone und iPad über eine kurze Anleitung in Bildern. Gefragt wird nach dem ersten Erfolg, höchstens dreimal, abschaltbar. Der feste Platz ist im Menü und im Blatt „Ansicht“.
-- **Ohne Netz:** Das Grundgerüst (unter 6 MB) liegt nach dem ersten Besuch auf dem Gerät. Bilder, Macro und Stimmen kommen beim Benutzen dazu. Unter „Für unterwegs“ holt man sie ganz, mit Größe, Fortschritt und Abbrechen.
-- **Neue Fassung:** Im Hintergrund geladen, dann ein Hinweis mit einem Knopf. Nie ein Neuladen mitten im Spiel. Nur geänderte Dateien werden geholt.
-- **Speicher:** Was sich nebenbei ansammelt, bleibt unter 80 MB auf iPhone und iPad, sonst unter 200 MB. Das Älteste geht zuerst. Bewusst geladene Pakete bleiben.
+- **Installieren:** Android und Computer über den Browser, iPhone und iPad über eine kurze Anleitung in Bildern. Sie passt sich an: Safari ab Fassung 26 versteckt „Teilen“ hinter drei Punkten. Fragt ein Android-Browser nicht von selbst, zeigt dieselbe Stelle den Weg über sein Menü. Gefragt wird nach dem ersten Erfolg, höchstens dreimal, abschaltbar. Der feste Platz ist im Menü und im Blatt „Ansicht“.
+- **Ohne Netz:** Das Grundgerüst (unter 6 MB) liegt nach dem ersten Besuch auf dem Gerät. Bilder, Macro und Stimmen kommen beim Benutzen dazu. Dazu holt die App nach etwa zwölf Sekunden im Hintergrund die Bildschirme der nächsten Aufträge, damit niemand ohne Netz vor leeren Bildschirmen sitzt: im WLAN alle Aufträge der KI-Kollegen (rund 9 MB), ohne Angabe zum Netz nur den ersten je KI-Kollege (rund 3 MB), im Mobilfunk und beim Datensparen nichts. iPhones sagen nicht, welches Netz sie benutzen. Unter „Für unterwegs“ holt man sie ganz, mit Größe, Fortschritt und Abbrechen.
+- **Neue Fassung:** Im Hintergrund geladen, dann ein Hinweis mit einem Knopf. Nie ein Neuladen mitten im Spiel. Nur geänderte Dateien werden geholt. Reißt das Netz dabei ab, versucht es die App von selbst noch dreimal.
+- **Mehrere Projekte unter einer Adresse:** Auf GitHub Pages teilen sich alle Projekte eines Kontos denselben Browserspeicher. Der Bestand gehört deshalb zum Unterordner, eine zweite Fassung oder ein anderes Projekt daneben bleibt unberührt.
+- **Speicher:** Was sich nebenbei ansammelt, bleibt unter 80 MB auf iPhone und iPad, sonst unter 200 MB. Das Älteste geht zuerst. Bewusst geladene Pakete bleiben. Ist das Gerät voll, macht eine neue Fassung sich zuerst selbst Platz. Reicht das nicht, bleibt die alte, und eine Karte sagt es.
 
 `js/app.js` und `css/app.css` gehören dazu und kommen nur in dieser Fassung vor.
 
@@ -46,7 +47,7 @@ node tools/web/server.js                                        # http://localho
 sh tools/pruefen/allein.sh node tools/web/test.js tempo         # Ladezeit bei 4G, Größen
 sh tools/pruefen/allein.sh node tools/web/test.js ohne          # Manifest, zweiter Besuch, ohne Netz
 sh tools/pruefen/allein.sh node tools/web/test.js macro         # Paket laden, Macro ohne Netz
-sh tools/pruefen/allein.sh node tools/web/test.js fassung       # Wechsel auf eine neue Fassung
+sh tools/pruefen/allein.sh node tools/web/test.js fassung       # Wechsel auf eine neue Fassung, Umzug alter Bestände
 BILDER=/tmp/bilder sh tools/pruefen/allein.sh node tools/web/test.js bilder
 ```
 
@@ -54,7 +55,7 @@ Dazu Playwright, zum Beispiel mit `NODE_PATH=$(npm root -g)`. App-Zeichen und St
 
 ## Als echte App für iPhone, iPad und Android
 
-`mobil/` ist eine **Vorbereitung** mit Capacitor. Sie wurde hier nicht gebaut und auf keinem Gerät ausprobiert.
+`mobil/` ist eine **Vorbereitung** mit Capacitor 9. Geprüft ist nur das Anlegen: Mit Node 24 entstehen beide Projekte, App-Zeichen, Startbild und Mikrofon stehen darin. Gebaut und auf einem Gerät ausprobiert wurde nichts.
 
 Einmal: im Projekt `sh tools/web.sh` laufen lassen, in `mobil/capacitor.config.json` die `appId` auf die eigene Kennung setzen. Sie lässt sich nach der ersten Veröffentlichung nicht mehr ändern.
 
@@ -66,7 +67,7 @@ npm run android    # überall mit Android Studio: legt das Projekt an und öffne
 npm run neu        # nach jedem neuen Bau der Web-Fassung
 ```
 
-Du brauchst Node 24 oder neuer. Die App läuft ab iOS 16 und Android 8. In der App liegt alles von Anfang an auf dem Gerät, darum gibt es dort keinen Service Worker und kein „Für unterwegs“. `anpassen.mjs` trägt App-Zeichen und die Begründung für das Mikrofon ein.
+Du brauchst Node 24 oder neuer. Die App läuft ab iOS 16 und Android 8. In der App liegt alles von Anfang an auf dem Gerät, darum gibt es dort keinen Service Worker und kein „Für unterwegs“. `anpassen.mjs` trägt App-Zeichen, Startbild und die Begründung für das Mikrofon ein.
 
 Vor dem Einreichen klären:
 

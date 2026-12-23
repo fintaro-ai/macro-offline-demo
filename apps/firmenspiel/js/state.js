@@ -16,7 +16,7 @@ V.add = (house, list) => list.forEach(f => { f.house = V.move[f.id] || house; f.
     for (const [k, l] of Object.entries(d.learned || {})) f.learned[k] = { s: num(l?.s, 1, 1, 3), n: num(l?.n, 1, 1) };
     f.agents = (Array.isArray(d.agents) ? d.agents : []).filter(a => a && V.roles[a.role] && V.houses.some(h => h.id === a.house)).slice(0, 20).map(a => ({ id: String(a.id), name: String(a.name).slice(0, 20), role: a.role, house: a.house, lv: num(a.lv, 1, 1, 3), seed: num(a.seed, 1), done: num(a.done, 0) }));
     f.wish = (Array.isArray(d.wish) ? d.wish : []).filter(x => typeof x === 'string').slice(0, 400);
-    for (const h of Object.keys(V.people)) if (d.met?.[h]) f.met[h] = 1; for (const k of Object.keys(f.set)) f.set[k] = k === 'q' ? (/^[1-4]$/.test(d.set?.q) ? String(d.set.q) : 'auto') : k === 'sicht' ? (/^[a-z]{2,20}$/.test(d.set?.sicht || '') ? d.set.sicht : '') : k === 'live' ? (/^(auto|live|bild)$/.test(d.set?.live) ? d.set.live : '') : k === 'macro' ? (/^https:\/\/[^\s]{4,300}$/.test(d.set?.macro) ? d.set.macro : '') : k === 'avatar' || k === 'thema' || k === 'schrift' ? (/^[a-z]{2,20}$/.test(d.set?.[k] || '') ? d.set[k] : '') : !!d.set?.[k]; for (const k of Object.keys(f.stat)) f.stat[k] = num(d.stat?.[k], 0);
+    for (const h of Object.keys(V.people)) if (d.met?.[h]) f.met[h] = 1; for (const k of Object.keys(f.set)) f.set[k] = k === 'q' ? (/^[1-4]$/.test(d.set?.q) ? String(d.set.q) : 'auto') : k === 'sicht' ? (/^[a-z-]{2,20}$/.test(d.set?.sicht || '') ? d.set.sicht : '') : k === 'live' ? (/^(auto|live|bild)$/.test(d.set?.live) ? d.set.live : '') : k === 'macro' ? (/^https:\/\/[^\s]{4,300}$/.test(d.set?.macro) ? d.set.macro : '') : k === 'avatar' || k === 'thema' || k === 'schrift' ? (/^[a-z]{2,20}$/.test(d.set?.[k] || '') ? d.set[k] : '') : !!d.set?.[k]; if (Array.isArray(d.set?.zuletzt)) f.set.zuletzt = d.set.zuletzt.filter(x => typeof x === 'string' && /^[a-z-]{2,20}$/.test(x)).slice(0, 4); for (const k of Object.keys(f.stat)) f.stat[k] = num(d.stat?.[k], 0);
     f.log = (Array.isArray(d.log) ? d.log : []).filter(x => typeof x === 'string').slice(-12); return f;
   };
   const G = V.G = {
@@ -53,7 +53,7 @@ V.add = (house, list) => list.forEach(f => { f.house = V.move[f.id] || house; f.
       const first = !S.learned[f.id], l = S.learned[f.id] ||= { s: stars, n: 0 }; l.n++; l.s = Math.max(l.s, stars);
       const helper = S.agents.filter(a => a.house === f.house && a.role === 'pruefer').length;
       const gain = (first ? 12 : isOrder ? 5 : 1) + stars * (first ? 3 : isOrder ? 2 : 0) + (isOrder ? helper * 2 : 0);
-      if (isOrder) S.stat.orders++; G.earn(gain); if (first) { G.log(`„${f.name}“ ausprobiert`); G.emit('learned', f); }
+      if (isOrder) S.stat.orders++; G.earn(gain); if (first) { G.log(`„${f.name}“ ausprobiert`); G.emit('learned', f); } G.emit('gemacht', f);
       G.quest(); G.save(); return { first, gain, all: G.count() === V.fns.length };
     },
     hire(role, house) {

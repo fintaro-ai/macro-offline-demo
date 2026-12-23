@@ -40,32 +40,44 @@ Die Kennung im Programm bleibt. Es ändert sich nur `name`. KIRA hört auf die a
 
 | Wo | Heißt jetzt | Verständlich? | Vorschlag | Warum |
 |---|---|---|---|---|
-| `js/sicht/zuschauen.js:37` | „Zuschauen“ | Ja | bleibt | |
-| `js/sicht/satz.js:119` | „Ein Satz genügt“ | Ja | bleibt | |
-| `js/sicht/tag.js:267` | „Dein Tag“ | Ja | bleibt | |
-| `js/sicht/buero.js:117` | „Das Büro“ | Ja | bleibt | |
-| `js/sicht/lernen.js:297` | „Lernweg“ | Ja | bleibt | |
-| `js/sicht/haus.js:214` | „Haus im Schnitt“ | Nein | Blick ins Haus | „Im Schnitt“ kennen Architekten. Viele denken an einen Durchschnitt |
-| `js/sicht/anruf.js:107` | „Im Gespräch“ | Halb | KI-Team anrufen | Sagt nicht, mit wem. „Anrufen“ kennt jeder |
-| `js/sicht/tafel.js:188` | „Die Tafel“ | Halb | Pinnwand | Es hängen Zettel daran. Eine Tafel beschreibt man mit Kreide |
-| `js/sicht/wissen.js:316` | „Firmengedächtnis“ | Halb | Frag deine Firma | Der Bereich heißt schon Wissen. Der neue Name sagt, was man tut |
-| `js/sicht/fern.js:91` | „Fernbedienung“ | Halb | Computer am Handy | Klingt nach Fernseher |
-| `js/sicht/einrichten.js:222` | „Einziehen“ | Nein | Macro einrichten | Ohne das Bild mit den Kartons versteht es niemand |
-| `js/sicht/rundflug.js:262` | „Rundflug“ | Nein | Ein Auftrag von A bis Z | Man lernt den Weg eines Auftrags, nicht das Fliegen |
-| `js/sicht/bruecke.js:259` | „Kommandobrücke“ | Nein | Alles auf einen Blick | Kommt vom Schiff. Hier liegt Macro in der Mitte und das Team darum |
-| `js/sicht.js:53` | „Luftfirma“ | Nein | Firma von oben | Ein erfundenes Wort. „Luftschloss“ klingt mit |
+| `js/sicht/zuschauen.js:40` | „Zuschauen“ | Ja | bleibt | |
+| `js/sicht/satz.js:133` | „Ein Satz genügt“ | Ja | bleibt | |
+| `js/sicht/tag.js:260` | „Dein Tag“ | Ja | bleibt | |
+| `js/sicht/buero.js:126` | „Das Büro“ | Ja | bleibt | |
+| `js/sicht/lernen.js:313` | „Lernweg“ | Ja | bleibt | |
+| `js/sicht/anruf.js:124` | „Im Gespräch“ | Halb | KI-Team anrufen | Sagt nicht, mit wem. „Anrufen“ kennt jeder |
+| `js/sicht/wissen.js:335` | „Firmengedächtnis“ | Halb | Frag deine Firma | Der Bereich heißt schon Wissen. Der neue Name sagt, was man tut |
+| `js/sicht/fern.js:93` | „Fernbedienung“ | Halb | Computer am Handy | Klingt nach Fernseher |
+| `js/sicht/einrichten.js:225` | „Einziehen“ | Nein | Macro einrichten | Ohne das Bild mit den Kartons versteht es niemand |
+| `js/sicht/rundflug.js:282` | „Rundflug“ | Nein | Ein Auftrag von A bis Z | Man lernt den Weg eines Auftrags, nicht das Fliegen |
+| `js/sicht/bruecke.js:199` | „Kommandobrücke“ | Nein | Alles auf einen Blick | Kommt vom Schiff. Hier liegt Macro in der Mitte und das Team darum |
+| `js/sicht.js:64` | „Luftfirma“ | Nein | Firma von oben | Ein erfundenes Wort. „Luftschloss“ klingt mit |
 
-**Noch nicht eingebaut.** Diese Namen kenne ich nur aus `js/wahl.js` und `data/rede.js`, gesehen habe ich die Ansichten nicht. Klar sind Nachrichten, Schreibtisch, Morgenblatt, Comic, Brettspiel, Modellbahn und Landkarte. Schwierig sind:
+**Seither dazugekommen.** Nachrichten, Schreibtisch, Morgenblatt, Unterschriftenmappe, Landkarte, Comicbüro, Klötzchenstadt, Miniaturwelt, Brettspiel, Modellbahn und „Antwort mit Beleg“ versteht man beim ersten Lesen. Schwierig sind:
 
-| Kennung | Name | Vorschlag |
-|---|---|---|
-| `stories` | Kurz gezeigt | Kurze Videos |
-| `abteilungen` | Abteilungen | Unsere Abteilungen |
-| `fensterraum` | Fensterraum | sagt nichts, bitte nach dem benennen, was man dort tut |
-| `zeittunnel` | Zeittunnel | Was bisher geschah |
-| `leinwand` | Große Fläche | Alles auf einem Tisch |
-| `eintauchen` | Eintauchen | Näher heran |
-| `sternbild` | Sternbild | sagt nichts, bitte nach dem benennen, was man dort tut |
+| Wo | Heißt jetzt | Verständlich? | Vorschlag | Warum |
+|---|---|---|---|---|
+| `js/sicht/fensterraum.js:241` | „Fensterraum“ | Nein | Alle Bildschirme | Klingt nach Schaufenster. Man sieht, wer an welchem Bildschirm woran arbeitet |
+| `js/sicht/briefing-a.js:353` | „Vor der Abfahrt“ | Nein | Kurz anhören | Welche Abfahrt? Man hört zu und sagt ein Wort |
+| `js/sicht/briefing-c.js:344` | „Schlüsselbrett“ | Halb | Wer entscheidet was | Sonst sucht man dort Schlüssel |
+| `js/sicht/eintauchen.js:178` | „Eintauchen“ | Nein | Näher heran | Sagt nicht, wo hinein |
+| `js/sicht/leinwand.js:251` | „Große Fläche“ | Halb | Alles auf einem Tisch | Eine Fläche ist noch kein Ort |
+| `js/sicht/zeittunnel.js:262` | „Zeittunnel“ | Halb | Was heute war | Man sieht den Tag, keine Zeitreise |
+| `js/sicht/stories.js:237` | „Kurz gezeigt“ | Halb | Karte für Karte | Was wird gezeigt, und von wem? |
+| `js/sicht/level.js:182` | „Level“ | Halb | Üben mit Aufgaben | Kennt, wer Spiele spielt. Die anderen nicht |
+| `js/sicht/abteilungen.js:212` | „Abteilungen“ | Ja | Unsere Abteilungen | Nur, damit es wärmer klingt |
+
+### Die fünf schwächsten Namen
+
+Laut vorgelesen, ohne Bild und ohne Erklärung. Bei diesen fünf weiß niemand, was kommt. Sie zuerst ändern:
+
+1. **Luftfirma.** Neu: Firma von oben.
+2. **Fensterraum.** Neu: Alle Bildschirme.
+3. **Kommandobrücke.** Neu: Alles auf einen Blick.
+4. **Eintauchen.** Neu: Näher heran.
+5. **Vor der Abfahrt.** Neu: Kurz anhören.
+
+Bei den Abteilungen waren es diese, sie sind schon geändert: „Computer und Zugänge“ heißt „Computer und Passwörter“. „Planung und Technik“ heißt „Planung und Zeichnung“, denn bei Technik denken viele an den Computer. „Verkauf im Büro“ und „Verkauf beim Kunden“ heißen im Handel „Bestellungen“ und „Außendienst“. „Umsetzung“ heißt je nach Betrieb Entwicklung, Gestaltung oder Beratung, sobald jemand sagt, was er macht. „Eigene Buchhaltung“ in der Kanzlei heißt „Eigene Rechnungen“, denn Buchhaltung ist dort die Arbeit für die Mandanten.
 
 ## 3. Knöpfe und Texte, die verwirren
 
@@ -78,10 +90,10 @@ Zeilen vom 23. Dezember 2026. Sie wandern, darum steht der Text dabei. `node too
 | `js/auftrag.js:12` | „Jede Abteilung ist ein Bereich von Macro.“ | Links siehst du die Bereiche von Macro. In jedem arbeitet jemand für dich. |
 | `js/talk.js:27` | „Jede Abteilung ist ein Bereich von Macro.“ | derselbe neue Satz |
 | `firmen/_vorlage.js:6` | „Jede Abteilung ist ein Bereich von Macro.“ | derselbe neue Satz |
-| `js/ui.js:105` | „und du stehst in der Abteilung“ | und du bist dort |
-| `js/ui.js:93` | „Nach Abteilung“ | Nach Bereich |
-| `js/ui.js:71` | „In welcher Abteilung?“ | In welchem Bereich von Macro? |
-| `js/ui.js:79` | „Abteilung wechseln“ | Bereich wechseln |
+| `js/ui.js:116` | „und du stehst in der Abteilung“ | und du bist dort |
+| `js/ui.js:100` | „Nach Abteilung“ | Nach Bereich |
+| `js/ui.js:78` | „In welcher Abteilung?“ | In welchem Bereich von Macro? |
+| `js/ui.js:86` | „Abteilung wechseln“ | Bereich wechseln |
 | `js/state.js:89` | „Probier in jeder Abteilung etwas aus“ | Probier in jedem Bereich etwas aus |
 | `js/talk.js:98` | „Funktionen in 13 Abteilungen“ | Handgriffe in 13 Bereichen |
 | `index.tpl.html:24` | „Schwebende Firma mit 13 Abteilungen rund um den KI-Server“ | Deine Firma von oben, mit den 13 Bereichen von Macro |
@@ -104,8 +116,8 @@ In `data/firma.js` tragen die Bereiche Namen von Abteilungen: E-Mail heißt „K
 |---|---|---|
 | `index.tpl.html:5` | „Chefsache Macro“ | KIRA: Deine Firma als Spiel |
 | `index.tpl.html:73` | „Frag KIRA, deinen KI-Server“ | Sag KIRA, was du brauchst |
-| `js/leiste.js:22` | „Dein KI-Server“ | Hilft dir weiter |
-| `js/main.js:103` | „Dein KI-Server“ | Hilft dir weiter |
+| `js/leiste.js:26` | „Dein KI-Server“ | Hilft dir weiter |
+| `js/main.js:106` | „Dein KI-Server“ | Hilft dir weiter |
 | `js/talk.js:25` | „Hallo, ich bin KIRA, der KI-Server in deinem Haus.“ | Hallo, ich bin KIRA. Sag mir, was du brauchst. |
 | `js/talk.js:54` | „Zum KI-Server“ | Zu KIRA |
 | `js/state.js:91` | „Bring alle Lichter am KI-Server zum Leuchten“ | Probier jeden Handgriff einmal aus |
@@ -116,39 +128,31 @@ In `data/firma.js` tragen die Bereiche Namen von Abteilungen: E-Mail heißt „K
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/ui.js:86` | „Freigeben“ | Passt |
-| `js/ui.js:86` | „Ablehnen“ | So nicht |
-| `js/sicht/bruecke.js:77` | „Freigeben“ | Passt |
-| `js/sicht/bruecke.js:77` | „Ablehnen“ | So nicht |
-| `js/arbeit.js:56` | „wartet auf Freigabe“ | wartet auf dich |
+| `js/ui.js:93` | „Freigeben“ | Passt |
+| `js/ui.js:93` | „Ablehnen“ | So nicht |
+| `js/sicht/bruecke.js:73` | „Freigeben“ | Passt |
+| `js/sicht/bruecke.js:73` | „Ablehnen“ | So nicht |
+| `js/arbeit.js:90` | „wartet auf Freigabe“ | wartet auf dich |
 
 ### Selbst machen
 
-„Übernehmen“ kann auch heißen: Ich nehme den Vorschlag an. Bei einer offenen Frage steht es gleich neben Ja und Nein. Das ist gefährlich.
+„Übernehmen“ kann auch heißen: Ich nehme den Vorschlag an. Bei einer offenen Frage steht es gleich neben Ja und Nein. Das ist gefährlich. In sechs Ansichten und beim Bildschirm heißt es inzwischen „Selbst machen“. Eine Stelle fehlt noch.
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/sicht/satz.js:107` | „Übernehmen“ | Selbst machen |
-| `js/sicht/anruf.js:109` | „Übernehmen“ | Selbst machen |
-| `js/sicht/haus.js:190` | „Übernehmen“ | Selbst machen |
-| `js/sicht/tafel.js:170` | „Übernehmen“ | Selbst machen |
-| `js/sicht/wissen.js:271` | „Übernehmen“ | Selbst machen |
-| `js/sicht/zuschauen.js:41` | „Übernehmen“ | Selbst machen |
-| `js/freigabe.js:56` | „Übernehmen“ | Selbst machen |
-| `js/flaeche.js:614` | „Selbst weitermachen“ | Selbst machen |
+| `js/flaeche.js:616` | „Selbst weitermachen“ | Selbst machen |
 
-`js/rede.js` sucht (derzeit Zeile 268, `knopfFuer`) den Knopf beim Namen „Übernehmen“. Wer umbenennt, ändert diese Stelle mit, sonst findet KIRA ihn nicht mehr. Im Rückblick bleibt „Selbst probieren“, denn dort ist es eine Kopie.
+Wer einen Knopf umbenennt, schaut auch in `js/rede.js` nach (`knopfFuer`), sonst findet KIRA ihn nicht mehr. Im Rückblick bleibt „Selbst probieren“, denn dort ist es eine Kopie.
 
 ### Budget und Rückblick
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/ui.js:63` | „KI-Guthaben:“ | Budget für heute: noch 6 Aufträge |
-| `js/ui.js:78` | „Das KI-Guthaben ist leer.“ | Mein Budget für heute ist leer. |
-| `js/ui.js:91` | „Das KI-Guthaben ist wieder voll.“ | Das Budget für heute ist wieder voll. |
-| `js/zeit.js:234` | „Zeitkapsel“ | Rückblick |
-| `js/zeit.js:240` | „Zeitkapsel“ | Rückblick |
-| `js/daumen.js:161` | „Zeitkapsel: früher und später“ | Rückblick: früher und später |
+| `js/ui.js:70` | „KI-Guthaben:“ | Budget für heute: noch 6 Aufträge |
+| `js/ui.js:85` | „Das KI-Guthaben ist leer.“ | Mein Budget für heute ist leer. |
+| `js/ui.js:98` | „Das KI-Guthaben ist wieder voll.“ | Das Budget für heute ist wieder voll. |
+
+Die Leiste unter den Bildschirmen heißt schon „Rückblick“. In `js/flaeche.js` steht noch einmal „Zeitkapsel“ im Hinweis.
 
 Es gibt heute zwei Zähler, die nichts voneinander wissen: Prozent im alten Teil (`js/ui.js`), Aufträge im neuen (`js/budget.js`). Neue Wörter allein helfen da nicht. Einer muss weg.
 
@@ -156,14 +160,14 @@ Es gibt heute zwei Zähler, die nichts voneinander wissen: Prozent im alten Teil
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/ui.js:104` | „Auftrag überspringen“ | Kundenauftrag überspringen |
+| `js/ui.js:115` | „Auftrag überspringen“ | Kundenauftrag überspringen |
 | `js/talk.js:27` | „Gerade kommt ein Auftrag herein.“ | Gerade bestellt ein Kunde etwas. |
 | `js/auftrag.js:12` | „Gerade kommt ein Auftrag herein.“ | Gerade bestellt ein Kunde etwas. |
 | `data/firma.js:54` | „Digitaler Auftrag“ | Erster KI-Kollege |
-| `js/ui.js:50` | „Funktionen durchsuchen“ | Handgriffe suchen |
-| `js/ui.js:92` | „Funktionen ausprobiert“ | Handgriffe ausprobiert |
+| `js/ui.js:57` | „Funktionen durchsuchen“ | Handgriffe suchen |
+| `js/ui.js:99` | „Funktionen ausprobiert“ | Handgriffe ausprobiert |
 | `js/state.js:90` | „Merk dir drei Funktionen für deine eigene Firma vor“ | Merk dir drei Handgriffe für deine eigene Firma vor |
-| `js/app.js:72` | „Klickwege in Bildern“ | Handgriffe in Bildern |
+| `js/app.js:90` | „Klickwege in Bildern“ | Handgriffe in Bildern |
 | `js/state.js:87` | „Ruf alle Abteilungen zur Morgenrunde bei KIRA“ | Hör dir von allen an, was heute ansteht |
 
 In `js/talk.js` ist die Morgenrunde ein Gespräch, bei dem alle berichten. In „Dein Tag“ sind es Karten zum Entscheiden. Vorschlag: Das Wort gehört den Karten. Das Gespräch heißt „Alle berichten“.
@@ -172,7 +176,6 @@ In `js/talk.js` ist die Morgenrunde ein Gespräch, bei dem alle berichten. In �
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/ui.js:105` | „dem Second Brain und den Agenten-Projekten“ | dem Firmenwissen und den KI-Kollegen |
 | `js/talk.js:99` | „Mails, Chat, Calls, Aufgaben“ | Mails, Chat, Anrufe, Aufgaben |
 | `js/echt.js:46` | „In deinem Claude ist kein Macro-Connector verbunden.“ | Dein Macro ist noch nicht verbunden. |
 
@@ -180,14 +183,18 @@ In `js/talk.js` ist die Morgenrunde ein Gespräch, bei dem alle berichten. In �
 
 In diesen Dateien kommt `macht` nicht vor. Sehr wahrscheinlich steht dort nur der Name. Bitte beim ersten Zeigen „Name, Aufgabe“ schreiben:
 
-`js/sicht/fern.js`, `js/sicht/rundflug.js`, `js/sicht/bruecke.js`, `js/sicht/buero.js`, `js/sicht/tag.js`, `js/flaeche.js`
+`js/sicht/buero.js`, `js/sicht/tag.js`, `js/flaeche.js`
 
 ## 5. Abteilungen
 
 Namen, Kurznamen und die üblichen Wörter je Branche stehen in `data/abteilungen.js`. Dort ist auch notiert, was eine kleine Firma zusammenlegt. Wer es anders nennt, ändert es im Blatt „So ist meine Firma aufgebaut“ oder sagt es: „Bei uns heißt die Werkstatt Halle.“ Der eigene Name gilt dann überall, wo das Spiel `V.abteilungen` fragt.
 
+Es gibt 16 Branchen, von der Baufirma bis zur Gemeinde. Wer sich nicht findet, tippt auf „Etwas anderes“. Sagt jemand genauer, was er macht, passt der Name gleich: Aus „Wir sind eine Bäckerei“ wird die Abteilung „Backstube“, aus „Onlinehandel“ der „Onlineshop“.
+
+Jede Abteilung hört auch auf die Wörter, die man dort sagt: Housekeeping und Etage, Dispo, Retouren, Bürgerbüro, Touren. Meint ein Wort zwei Abteilungen, gilt: zuerst der eigene Name der Firma, dann das Schild, dann die Branche, dann der allgemeine Sprachgebrauch. „Service“ ist im Restaurant die Bedienung und im Autohaus die Annahme. Alle Wörter einer Abteilung stehen in `V.abteilungen.von(id).auch`, jedes nur bei einer. Daraus lernt auch KIRA (`js/rede.js`).
+
 ## 6. Das entscheidet der Auftraggeber
 
 1. **Name des Spiels.** Oben im Browser steht „Chefsache Macro“, auf dem Startbild steht KIRA. Ein Name sollte vorn stehen.
 2. **Wer KIRA ist.** Stimme und Helferin oder das Gerät im Büro? Beides zugleich verwirrt. Vorschlag oben: die Stimme zuerst, das Gerät nur auf Nachfrage.
-3. **Zeitkapsel oder Rückblick.** „Zeitkapsel“ ist das schönere Bild, „Rückblick“ versteht man sofort. Im Spiel stehen schon beide.
+3. **Zeitkapsel oder Rückblick.** „Zeitkapsel“ ist das schönere Bild, „Rückblick“ versteht man sofort. In den Leisten steht schon „Rückblick“, in den Papieren noch „Zeitkapsel“.

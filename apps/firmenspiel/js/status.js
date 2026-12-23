@@ -17,7 +17,7 @@
 
   /* ---------- KI-Kollegen: der laufende Auftrag. Eine Haltung bleibt mindestens gut zwei Sekunden, sonst flackert sie bei jedem Klick ---------- */
   const EILIG = { wartet: 1, fertig: 1, pause: 1, frei: 1, redet: 1, weg: 1 }, HALT = 2400, haelt = {}; let nachher = 0;
-  const roh = (l, st, id) => st === 'idle' ? V.avatar?.spricht?.(id) ? 'redet' : 'frei' : st === 'fragt' ? 'wartet' : st === 'fertig' ? 'fertig' : st === 'pause' ? 'pause' : l.schritt === 0 && l.phase === 'schaut' ? 'liest' : V.tours?.[l.r.fn]?.steps[l.schritt]?.do === 'type' ? 'tippt' : 'klickt';
+  const roh = (l, st, id) => st === 'idle' ? V.avatar?.spricht?.(id) ? 'redet' : 'frei' : st === 'fragt' ? 'wartet' : st === 'fertig' ? l?.ohne ? 'frei' : 'fertig' /* nach einem Nein jubelt niemand */ : st === 'pause' ? 'pause' : l.schritt === 0 && l.phase === 'schaut' ? 'liest' : V.tours?.[l.r.fn]?.steps[l.schritt]?.do === 'type' ? 'tippt' : 'klickt';
   const kiTut = id => {
     const l = A().lauf(id), w = roh(l, A().stand(id), id), t = Date.now(), h = haelt[id] ||= { tut: w, seit: t }; if (w === h.tut) return h;
     if (EILIG[w] || EILIG[h.tut] || t - h.seit >= HALT) { h.tut = w; h.seit = t; } else if (!nachher) nachher = setTimeout(() => { nachher = 0; pruefe(); }, HALT - t + h.seit + 20); return h;

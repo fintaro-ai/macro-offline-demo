@@ -11,7 +11,7 @@
 .dl-bl{position:absolute;top:calc(100% - 2px);left:0;z-index:2;max-width:min(260px,64vw);width:max-content;padding:8px 14px;border-radius:4px 18px 18px 18px;background:var(--key);color:var(--onkey);font-size:15px;font-weight:550;line-height:1.3;overflow-wrap:anywhere;box-shadow:var(--shadow);animation:msg .25s}.dl-seite:nth-child(3) .dl-bl{left:auto;right:0;border-radius:18px 4px 18px 18px}
 
 /* Die Bühne rückt unter die Leiste */
-.duell-an #stage{top:var(--dl-h,60px)}.duell-an .coach .mic{display:none}
+.duell-an #stage{top:var(--dl-h,60px)}
 #dl-chat{position:absolute;right:10px;top:calc(var(--dl-h,60px) + 8px);width:min(380px,calc(100% - 20px));padding:14px;display:grid;gap:10px;border-radius:22px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);animation:msg .2s}
 .dl-sp{display:flex;flex-wrap:wrap;gap:7px}.dl-sp .chip{font-size:15px;padding:4px 14px}.dl-log{display:grid;gap:4px;font-size:15px}.dl-log:empty{display:none}.dl-log p{overflow-wrap:anywhere}
 

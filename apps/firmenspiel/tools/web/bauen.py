@@ -58,7 +58,7 @@ def huelle(p, t):
     return f'\n/* {p} */\n' + (f';{t}\n;' if offen else 'try{\n' + t + "\n}catch(e){console.error('" + p + "',e)}")
 # Ansichten kommen erst, wenn man sie öffnet. Bis dahin kennt das Spiel nur ihre Angaben (V.sicht.vormerken). Der Service Worker holt sie trotzdem gleich nach dem Start, darum gehen alle auch ohne Netz
 def angaben(f, t):
-    n = os.path.basename(f)[:-3]; m = re.search(r'(?:V\.sicht\.reg\(|\bdef\s*=\s*)\{(.*?)\bstart\s*\(', t, re.S)
+    n = os.path.basename(f)[:-3]; m = re.search(r'(?:V\.sicht\.reg\(|\bdef\s*=\s*)\{(.*?)\bstart\s*[(,:]', t, re.S)
     if not m or t.count('V.sicht.reg(') != 1: return None
     d = {}
     for a in ('id', 'gruppe', 'name', 'satz', 'kennt', 'bild', 'welt', 'host'):
@@ -68,6 +68,9 @@ def angaben(f, t):
 def adressen(t, ordner, ziel):  # url() in einem Stil von einem Ordner auf einen anderen umrechnen
     return re.sub(r'url\((["\']?)([^)"\']+)\1\)', lambda m: m[0] if re.match(r'(data:|https?:|#|/)', m[2]) else f'url({m[1]}{os.path.relpath(os.path.normpath(os.path.join(ordner, m[2])), ziel)}{m[1]})', t)
 einzeln, stil_weg = {}, set()
+def ohne_loch(t):  # Kartenbilder, die es noch nicht gibt, gar nicht erst anfordern. Die Karte kommt gut ohne aus
+    return re.sub(r"(\bbild:\s*)'(img/sicht/[\w-]+\.webp)'", lambda m: m[0] if os.path.isfile(f'{Z}/{m[2]}') else m[1] + "''", t)
+for s in [x for x in skripte if x.startswith('js/sicht/') and os.path.isfile(f'{Z}/{x}')]: schreibe(f'{Z}/{s}', ohne_loch(lese(f'{Z}/{s}')))
 for s in [x for x in skripte if x.startswith('js/sicht/')]:
     t = lese(f'{Z}/{s}') if os.path.isfile(f'{Z}/{s}') else ''; d = angaben(s, t)
     if not d: print('bleibt im Grundprogramm, Angaben nicht lesbar:', s); continue
@@ -104,6 +107,12 @@ if QUELLE:
     t = fertig['js/spiel.js'].replace(f"a.href = '{VORHER}'", f"a.href = {json.dumps(QUELLE)}")
     if t == fertig['js/spiel.js']: print('Hinweis: Der Verweis im Menü wurde nicht gefunden, der Verweis der App bleibt.')
     fertig['js/spiel.js'] = t
+    # Auch in der Lizenzliste steht, wo der vollständige Quelltext dieser Fassung liegt. Das Ursprungsprojekt bleibt daneben genannt
+    t = lese(f'{Z}/LIZENZEN.txt'); t2 = t.replace(f'   Quelltext: {VORHER}\n', f'   Vollständiger Quelltext dieser Fassung: {QUELLE}\n   Projekt, aus dem der Client stammt: {VORHER}\n', 1)
+    if t == t2: sys.exit('In LIZENZEN.txt fehlt die Zeile „Quelltext: …“ zum Macro-Client')
+    schreibe(f'{Z}/LIZENZEN.txt', t2)
+# Die vorbereitete Verbindung zu einem Sprachdienst im Netz gehört nicht in die öffentliche Fassung. Sie ist ohnehin gesperrt (connect-src self), hier fällt auch die Adresse weg
+for ziel in fertig: fertig[ziel] = re.sub(r'''(["'`])wss://[^"'`\s]*\1''', r'\1\1', fertig[ziel]) if ziel != 'js/bibliothek.js' else fertig[ziel]
 # Von den Einzeldateien bleibt nichts, auch keine, die nirgends eingebunden waren
 for o in ('js', 'data', 'firmen', 'vendor'): shutil.rmtree(f'{Z}/{o}', ignore_errors=True)
 for ziel, t in [*((z, klein(t) if z != 'js/bibliothek.js' else t) for z, t in fertig.items()), *((s, t) for s, (d, t) in einzeln.items()), *((d, klein(t)) for d, t in lose.items())]: schreibe(f'{Z}/{ziel}', t); heil(f'{Z}/{ziel}')
@@ -138,7 +147,7 @@ shutil.copytree(f'{HIER}/zeichen', f'{Z}/app/zeichen', ignore=shutil.ignore_patt
 da = lambda id: f'js/sicht/{id}.js' in einzeln or f'/* js/sicht/{id}.js */' in fertig['js/spiel.js']
 verweis = QUELLE or VORHER
 for f in ('lizenzen.html', '404.html'):
-    schreibe(f'{Z}/{f}', lese(f'{HIER}/{f}').replace('@@QUELLE@@', html.escape(verweis, True)).replace('@@URSPRUNG@@', VORHER).replace('@@SCHRIFTEN@@', '\n'.join(f'<li><a href="css/fonts/{o}">Lizenz der Schrift {o[4:-4]}</a></li>' for o in sorted(os.listdir(f'{Z}/css/fonts')) if o.startswith('OFL-'))))
+    schreibe(f'{Z}/{f}', lese(f'{HIER}/{f}').replace('@@QUELLE@@', html.escape(verweis, True)).replace('@@URSPRUNG@@', VORHER).replace('@@START@@', html.escape(ADRESSE or './', True)).replace('@@SCHRIFTEN@@', '\n'.join(f'<li><a href="css/fonts/{o}">Lizenz der Schrift {o[4:-4]}</a></li>' for o in sorted(os.listdir(f'{Z}/css/fonts')) if o.startswith('OFL-'))))
 
 # ---------- 6. Kopf der Startseite
 m = json.loads(lese(f'{HIER}/manifest.json'))
@@ -190,6 +199,7 @@ if sum(map(g, grund)) > 6e6:  # Bilder nach Größe weglassen, bis das Grundger�
     for f in sorted((f for f in grund if f.startswith('img/')), key=g, reverse=True):
         if sum(map(g, grund)) <= 6e6: break
         grund.remove(f)
+if sum(map(g, grund)) > 6e6: print('Hinweis: Das Grundgerüst ist größer als 6 MB, der erste Besuch lädt im Hintergrund entsprechend mehr')
 macrostart = sorted({'macro/index.html', *('macro/' + x for x in re.findall(r'(?:src|href)="\./([^"]+)"', lese(f'{Z}/macro/index.html')) if f'macro/{x}' in liste)}) if os.path.isfile(f'{Z}/macro/index.html') else []
 paket = {'bilder': [f for f in liste if f.startswith('packs/')], 'macro': [f for f in liste if f.startswith('macro/')], 'stimme': [f for f in liste if f.startswith('stimme/') and f.endswith('.mp3')]}
 paket = {k: v for k, v in paket.items() if v}
@@ -200,4 +210,5 @@ sw = VORLAGE.replace("'@@FASSUNG@@'", f"'{fassung}'").replace("'@@DATUM@@'", f"'
 assert '@@' not in sw, 'Platzhalter im Service Worker übrig'
 schreibe(f'{Z}/sw.js', sw); heil(f'{Z}/sw.js')
 print(f'Fassung {fassung} vom {heute}: Grundgerüst {len(grund)} Dateien, {mb(sum(map(g, grund)))} · ' + ' · '.join(f'{k} {len(v)} Dateien, {mb(sum(map(g, v)))}' for k, v in paket.items()))
+if not QUELLE: print('ACHTUNG: QUELLE ist leer. Der Verweis „Quelltext“ zeigt auf das Ursprungsprojekt, dort fehlen unsere Änderungen. Vor dem Veröffentlichen setzen, die AGPL v3 verlangt es (WEB.md)')
 print('Verknüpfungen:', ', '.join(s['name'] for s in m['shortcuts']) or 'keine', '· Quelltext:', verweis)

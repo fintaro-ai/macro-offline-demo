@@ -1,5 +1,5 @@
 // Prüft die Level: alle Verweise, die Texte, und spielt zehn Level bis zum Ende. Aufruf: node tools/pruefen/level.js
-// NUR=daten ohne Browser · NUR=handy oder NUR=pc eine Hälfte (ist der Rechner voll, beide nacheinander) · URL=http://localhost:8125 · BILD=<ordner> legt Bilder ab
+// NUR=daten ohne Browser · NUR=handy oder NUR=pc eine Hälfte (ist der Rechner voll, beide nacheinander) · LEVEL=start-1,plan-1 nur diese Level, für Läufe unter einer Minute · URL=http://localhost:8125 · BILD=<ordner> legt Bilder ab
 const fs = require('fs'), path = require('path'), vm = require('vm'), wurzel = path.join(__dirname, '../..'), fehler = [], sagt = t => { fehler.push(t); console.error('FEHLER', t); }, NUR = process.env.NUR || '';
 
 // ---------- 1. Daten ----------
@@ -39,12 +39,15 @@ const daten = () => {
 // Gespielt wird über die sichtbaren Knöpfe. Der Prüfer kennt aus data/level.js nur, welche Antwort passt.
 const URLS = (process.env.URL || 'http://localhost:8125').replace(/\/$/, ''), GROESSEN = { handy: [390, 844], pc: [1366, 768] };
 const PLAN = {
-  handy: [['start-1', 'zusammen', true], ['post-2', 'allein', true], ['kunde-p', 'allein', true], ['wissen-1', 'zeig', false], ['schutz-1', 'zusammen', false]],
+  handy: [['start-1', 'zusammen', true], ['post-2', 'allein', true], ['kunde-p', 'allein', true], ['wissen-1', 'zeig', true], ['schutz-1', 'zusammen', false]],
   pc: [['plan-1', 'allein', true], ['ki-p', 'allein', true], ['schutz-p', 'allein', false], ['firma-1', 'zusammen', true], ['firma-p', 'allein', true]],
 };
+if (process.env.LEVEL) for (const n in PLAN) { PLAN[n] = PLAN[n].filter(x => process.env.LEVEL.split(',').includes(x[0])); if (!PLAN[n].length) delete PLAN[n]; }
 const spiele = async (p, id, art, abgeben, weg) => {
   const wo = `${id} (${art})`, t0 = Date.now(), bis = t0 + 45000; await weg(); await p.waitForSelector('#lv[data-ort=karte] #lv-los'); const l = await p.evaluate(id => V.level.level(id), id);
-  if (await p.textContent('#lv-titel') !== l.titel) return sagt(`${wo}: falsche Karte offen: ${await p.textContent('#lv-titel')}`); await p.click(`#lv .lv-arten [data-art=${art}]`); await p.click('#lv-los'); let gab = false, sah = '';
+  if (await p.textContent('#lv-titel') !== l.titel) return sagt(`${wo}: falsche Karte offen: ${await p.textContent('#lv-titel')}`); await p.click(`#lv .lv-arten [data-art=${art}]`); await p.click('#lv-los'); let gab = false, sah = '', geuebt = art !== 'zeig';
+  // Drei KI-Kollegen stecken schon in einer eigenen Frage. Das Level darf darauf nicht ewig warten
+  if (abgeben) await p.evaluate(() => { const A = V.arbeit; let n = 0; for (const r of A.auftraege) { const x = A.lauf(r.wer); if (n > 2 || !r.frag || x && x.phase !== 'fertig') continue; A.gib(r, r.wer, false); const y = A.lauf(r.wer); y.schritt = r.frag.bei; y.t = 0; n++; } });
   const tipp = q => p.click(q, { timeout: 2500 }).then(() => true, () => false); // kommt eine Frage der KI dazwischen, sieht der Prüfer eben noch einmal hin
   for (;;) {
     if (Date.now() > bis) return sagt(`${wo}: kommt nicht zum Ende, zuletzt ${sah}`);
@@ -53,7 +56,7 @@ const spiele = async (p, id, art, abgeben, weg) => {
       return { ort: V.level.laeuft?.ort || lv?.dataset.ort, buehne: V.stage.open, fertig: da('#stage .lv-fertig #next'), frage: da('#lv .lv-ja') ? text('#lv .lv-f') : '', wahl: [...document.querySelectorAll('#lv .lv-wahl .lv-o:not([disabled])')].map(b => b.textContent), bitte: text('#lv .lv-bitte'), ab: da('#lv .lv-ab'), haupt: da('#lv .lv-haupt'), leute: document.querySelectorAll('#lv button.lv-p').length };
     }); sah = JSON.stringify(s).slice(0, 160);
     if (s.ort === 'ergebnis') break;
-    if (s.buehne) { if (s.fertig) await tipp('#stage .lv-fertig #next'); else if (art !== 'zeig') { await p.evaluate(() => V.solver?.solve?.()); await p.waitForTimeout(160); } else await p.waitForTimeout(300); continue; }
+    if (s.buehne) { if (s.fertig) await tipp('#stage .lv-fertig #next'); else if (art !== 'zeig') { await p.evaluate(() => V.solver?.solve?.()); await p.waitForTimeout(160); } else if (!geuebt && await p.evaluate(() => !!V.solver?.ui?.regler) && await tipp('#stage .lv-arten [data-art=zusammen]')) { geuebt = true; const wird = async (a, u) => { await p.waitForFunction(u => V.solver?.ui?.art === u, u, { timeout: 6000 }).catch(() => { }); const s = await p.evaluate(() => [document.querySelector('#stage .lv-arten [aria-checked=true]')?.dataset.art, V.solver?.ui?.art]); if (s[0] !== a || s[1] !== u) sagt(`${wo}: Wechsel auf ${a} kommt auf der Bühne nicht an: ${s}`); }; await wird('zusammen', 'selbst'); if (await p.evaluate(() => V.stage.open) && await tipp('#stage .lv-arten [data-art=zeig]')) await wird('zeig', 'zeigt'); } else await p.waitForTimeout(300); continue; }
     if (s.frage) { const t = l.tun.find(t => t.ki?.frage === s.frage); if (!t) return sagt(`${wo}: Frage steht nicht in den Daten: ${s.frage}`); await tipp(t.ki.gut ? '#lv .lv-ja' : '#lv .lv-nein'); }
     else if (s.wahl.length) { const t = s.bitte ? l.tun.find(t => s.bitte.includes(t.bitte)) : l.tun.find(t => t.opts?.some(o => o[0] === s.wahl[0])), gut = s.bitte ? await p.evaluate(fn => V.byId[fn].name, t.fn) : t.opts.find(o => o[1])[0]; await p.evaluate(g => [...document.querySelectorAll('#lv .lv-o')].find(b => b.textContent === g).click(), gut); }
     else if (s.ab && abgeben && !gab) gab = await tipp('#lv .lv-ab');
@@ -67,7 +70,8 @@ const browser = async () => {
   const { chromium } = require('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   await Promise.all(Object.keys(PLAN).filter(n => !NUR || NUR === n).map(async n => {
     const [w, h] = GROESSEN[n], mob = n === 'handy', c = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob }), p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => sagt(`${n}: ${e.message}`));
-    const bild = async x => { if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); await p.screenshot({ path: path.join(process.env.BILD, `level-${n}-${x}.png`) }); } }, auf = async () => { await p.goto(`${URLS}/index.html?stufe=1&sicht=level`); await p.waitForFunction(() => window.V?.sicht?.an === 'level' && document.getElementById('wahl')?.childElementCount, null, { timeout: 40000 }); await p.evaluate(() => { V.S.set.live = 'bild'; V.S.set.voice = false; }); await p.click('#go-quiet'); await p.waitForSelector('#lk-weiter'); };
+    const bild = async x => { if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); await p.screenshot({ path: path.join(process.env.BILD, `level-${n}-${x}.png`) }); } }, auf = async () => { await p.goto(`${URLS}/index.html?stufe=1&sicht=level`); await p.waitForFunction(() => window.V?.sicht?.an === 'level' && document.getElementById('lk-weiter') && (document.getElementById('wahl')?.childElementCount || !document.body.classList.contains('title')), null, { timeout: 40000 }); await p.evaluate(() => { V.S.set.live = 'bild'; V.S.set.voice = false; });
+      if (await p.evaluate(() => document.body.classList.contains('title'))) await p.click('#go-quiet'); }; // wer schon einmal da war, kommt ohne Startseite direkt auf die Karte
     try {
       await auf(); let erst = true;
       for (const [id, art, ab] of PLAN[n]) await spiele(p, id, art, ab, async () => { if (erst && id === 'start-1') { erst = false; await p.click('#lk-weiter'); } else { erst = false; await p.evaluate(id => V.level.zu() ?? V.level.spiele(id), id); } }); await bild('ergebnis');

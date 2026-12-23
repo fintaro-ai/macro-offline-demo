@@ -6,5 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box;font:17px/1.45 system-ui,sans-serif;background:light-dark(#f5f5f5,#0e0e0e);color:light-dark(#0d0d0d,#fff)}h1{font-size:26px;margin:0}p{margin:0;max-width:34ch}a{display:flex;align-items:center;min-height:52px;padding:0 24px;border-radius:26px;background:light-dark(#0d0d0d,#fff);color:light-dark(#fff,#0d0d0d);text-decoration:none;font-weight:650}</style>
 </head>
-<body><h1>Hier ist nichts</h1><p>Diese Seite gibt es nicht. Das Spiel findest du hier:</p><a href="./">Zum Spiel</a></body>
+<body><h1>Hier ist nichts</h1><p>Diese Seite gibt es nicht. Das Spiel findest du hier:</p><a href="@@START@@">Zum Spiel</a>
+<script>
+// Tief verschachtelte falsche Adressen: den Ordner des Spiels suchen, sonst führt der Knopf nur auf die nächste leere Seite
+(async () => { const t = location.pathname.split('/').slice(0, -1); for (; t.length; t.pop()) { const o = t.join('/') + '/'; try { if ((await fetch(o + 'fassung.json')).ok) { document.querySelector('a').href = o; return; } } catch (e) { return; } } })();
+</script></body>
 </html>

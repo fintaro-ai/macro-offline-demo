@@ -30,13 +30,13 @@
     },
     beginnt() { ab = performance.now(); },
     naechster() { const a = A.schritt; if (!a) return { label: 'Auftrag abschließen', go: () => Z.close() }; const h = G.house(a.haus); return { label: `Weiter zu ${h.app}`, go: () => A.hin() }; },
-    vergleich(h) { const d = el('div', 'wandel'), z = (k, t, i) => { const r = el('div', k); r.append(el('b', '', k === 'fr' ? 'Früher' : 'Jetzt'), el('span', '', t)); return r; }; const a = A.letzter?.haus === h.id && V.stage.open ? A.letzter : V.weg.an && V.weg.schritt.haus === h.id ? V.weg.schritt : V.auftrag.find(a => a.haus === h.id) || h; d.append(z('fr', a.frueher), z('je', a.jetzt)); return d; },
+    vergleich(h) { const d = el('div', 'wandel'), z = (k, t, i) => { const r = el('div', k); r.append(el('b', '', k === 'frueher' ? 'Früher' : 'Jetzt'), el('span', '', t)); return r; }; const a = A.letzter?.haus === h.id && V.stage.open ? A.letzter : V.weg.an && V.weg.schritt.haus === h.id ? V.weg.schritt : V.auftrag.find(a => a.haus === h.id) || h; d.append(z('frueher', a.frueher), z('je', a.jetzt)); return d; },
 
     // Geschafft: was der Auftrag in jeder Abteilung verändert hat
     fertig() {
       A.fest = false; const W = V.w, kap = A.kap; S.kapFertig[kap.id] = Math.max(1, Math.round(S.wegZeit)); G.save(); V.sfx.big(); if (W) { W.overview(); const B = V.game.leben(); for (const p in B.fig) B.fig[p].hop = 3; } G.quest(); const min = Math.max(1, Math.round(S.wegZeit / 60));
       U.open('fertig', '#1f7a35', b => {
-        b.append(el('p', 'quote', `${kap.satz}: ${N()} Schritte, ein Programm. Am Bildschirm warst du dafür ${min === 1 ? 'etwa eine Minute' : `etwa ${min} Minuten`}.`)); const l = el('ol', 'reise'); for (const a of V.auftrag) { const h = G.house(a.haus), i = el('li'), t = el('div'); i.style.setProperty('--h', h.color); t.append(el('b', '', h.app), el('span', 'fr', a.frueher), el('span', 'je', a.jetzt)); i.append(ic(h.id), t); l.append(i); } b.append(l);
+        b.append(el('p', 'quote', `${kap.satz}: ${N()} Schritte, ein Programm. Am Bildschirm warst du dafür ${min === 1 ? 'etwa eine Minute' : `etwa ${min} Minuten`}.`)); const l = el('ol', 'reise'); for (const a of V.auftrag) { const h = G.house(a.haus), i = el('li'), t = el('div'); i.style.setProperty('--h', h.color); t.append(el('b', '', h.app), el('span', 'frueher', a.frueher), el('span', 'je', a.jetzt)); i.append(ic(h.id), t); l.append(i); } b.append(l);
         const naechstes = V.kapitel[A.danach]; b.append(btn(`${naechstes.tag}: ${naechstes.titel}`, 'btn', () => { U.close(); A.weiter(); })); b.append(btn('Was davon will ich für meine Firma?', naechstes ? 'btn alt' : 'btn', () => U.katalog('', 'da')), btn('Weiter durch die Firma', 'btn alt', () => { U.close(); U.hud(); })); if (V.duell && !$('b-duell').hidden) b.append(btn('Gegen Kollegen antreten', 'btn alt', () => { U.close(); $('b-duell').click(); }));
       }, { title: 'Auftrag erledigt', sub: kap.sub, leave: () => U.hud() });
     },

@@ -1,5 +1,5 @@
 """Wer womit spricht. stimme: Anteile der mitgelieferten Supertonic-Stimmen, tempo: 1.0 ist das eigene Tempo der Stimme.
-Jede Mischung ist eine eigene, entworfene Stimme. Die Ähnlichkeit zweier Figuren bleibt unter 0,85 (WeSpeaker), Grundton in Hz als Anhalt."""
+Jede Mischung ist eine eigene, entworfene Stimme. Die Ähnlichkeit zweier Figuren bleibt unter 0,88 (WeSpeaker, 1 wäre gleich), Grundton in Hz als Anhalt."""
 FIGUR = {
     'clara':     {'stimme': {'F2': .7, 'F4': .3}, 'tempo': .93},  # hell und herzlich, um 210
     'sophie':    {'stimme': {'F4': 1}, 'tempo': .92},             # schnell, klar, um 207

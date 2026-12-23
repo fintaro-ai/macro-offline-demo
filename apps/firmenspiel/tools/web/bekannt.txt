@@ -7,6 +7,7 @@ mail|^120363000000000077@g\.us$|erfundene Gruppe der Beispieldaten
 mail|@macro\.com$|Kontaktadressen im Original-Client
 mail|@(admixdesigns|aniakruk|astigmatic|cadsondemak|carrois|chemoelectric|cyreal|eyebytes|fontstage|gmail|htfonts|hubertfischer|iginomarini|indiantypefoundry|jmsole|jovanny|latinotype|latofonts|newtypography|oikoi|patrickwagesreiter|remolacha|rfuenzalida|scholarsfonts|sudtipos|type-together|typeco|zone38)\.[\w.]+$|Urheberangaben der freien Schriften, müssen wegen der Lizenz bleiben
 pfad|^/home/(web_user)?$|Teil von Bibliotheken im Macro-Client, kein Pfad eines Rechners
+pfad|^/(root|Users/runner)/\.(cargo|rustup)/|allgemeine Pfade der Bauumgebung im Macro-Client, ohne Benutzernamen
 intern|^(https?|wss?)://localhost(:\d+)?#macro/|Vorgaben für Entwickler im Original-Client, führen ins Leere und sind in der Macro-Seite gesperrt (connect-src self)
 intern|(^|\.)macroverse\.workers\.dev#macro/|Dienst des Original-Clients, in der Macro-Seite gesperrt (connect-src self)
 name|#macro/kira/|Bauskripte und Änderungsliste zum Macro-Client, von der Lizenz verlangt

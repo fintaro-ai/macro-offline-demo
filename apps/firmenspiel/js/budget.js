@@ -132,7 +132,7 @@
   const wahl = (frage, werte, jetzt, f, tief) => { const w = el('fieldset', 'bdg-s'), z = el('div'), n = 'bdg' + (++wahlNr); w.append(el('legend', '', frage)); for (const [v, t, aus] of werte) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = n; i.value = v; i.checked = v === jetzt; i.disabled = !!aus; i.onchange = () => { V.sfx.tap(); f(v); }; l.append(i, el('span', '', t)); z.append(l); } w.append(z); if (tief) w.append(tief); w.setze = v => { for (const i of w.querySelectorAll('input')) i.checked = i.value === v; }; return w; }; let wahlNr = 0;
   // Gibt es einen aufgenommenen Klickweg, heißt der Knopf „So geht das in Macro“. Sonst öffnet er eine kleine Übung und heißt auch so
   const macro = (id, text, knopf = V.tours?.[id] ? 'So geht das in Macro' : 'Kurz ausprobieren') => { const f = V.byId[id], w = el('div', 'bdg-m'); w.append(el('p', '', text)); if (f) { const b = btn('', 'btn alt', () => { V.sfx.tap(); V.game.play(f); }); b.append(ic('pfeil'), knopf); w.append(b); } return w; };
-  const fuss = (a, ...k) => f => { const r = el('div', 'bdg-fu'), t = kira(); r.append(a, ...(t ? [t] : []), ...k); f.append(r); };
+  const fuss = (a, ...k) => f => { const r = el('div', 'bdg-fu'); r.append(a, ...k); f.append(r); }; // KIRA steht schon im gemeinsamen Fußstreifen darunter
 
   // Ein KI-Kollege oder eine Abteilung
   const einzeln = id => {

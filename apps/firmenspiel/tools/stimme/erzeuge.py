@@ -140,6 +140,10 @@ if __name__ == '__main__':
         for s in l:
             if re.search(a.neu, f"{s['p']}|{s['t']}"): schreib(a.arbeit, s['k'], {}) # leer heißt: fehlt, auch wenn das Paket ihn noch hat
     if a.nur_bauen: bauen(a, l); sys.exit()
+    from aussprache import sprich
+    for s in l: # Aussprachetabelle geändert: betroffene Sätze noch einmal
+        d = lies(a.arbeit, s['k'])
+        if d and 'sprich' in d and d['sprich'] != sprich(s['t']): schreib(a.arbeit, s['k'], {})
     if not a.nur_pruefen: sprechen(a, [s for s in l if s['g'] in a.gruppen and not lies(a.arbeit, s['k'])])
     if not a.nur_sprechen and not a.ohne_pruefen:
         pruefen(a, l)
