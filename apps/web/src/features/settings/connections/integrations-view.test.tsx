@@ -26,8 +26,22 @@ const mocks = vi.hoisted(() => ({
   importChannels: vi.fn(),
   failure: vi.fn(),
   granolaConnected: false,
+  demoSyncLogin: false,
 }));
 const [state, setState] = createSignal<ImportState>({ runs: [], entities: [] });
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
+  enableDemoSyncLogin: {
+    get enabled() {
+      return mocks.demoSyncLogin;
+    },
+  },
+}));
+vi.mock('@app/demo/synclogin/connect/connect-dialog', () => ({
+  ConnectSyncLoginDialog: (props: { open: boolean }) => (
+    <p>{props.open ? 'SyncLogin dialog open' : 'SyncLogin dialog closed'}</p>
+  ),
+}));
 vi.mock('@core/context/user', () => ({ useUserId: () => () => 'me' }));
 vi.mock('@queries/team/teams', () => ({
   useCurrentTeamQuery: () => ({
@@ -214,6 +228,7 @@ beforeEach(() => {
   mocks.connectors = [];
   mocks.readConnectors.mockResolvedValue([]);
   mocks.granolaConnected = false;
+  mocks.demoSyncLogin = false;
   setState({ runs: [], entities: [] });
 });
 afterEach(cleanup);
@@ -565,6 +580,27 @@ describe('unified Integrations page', () => {
     expect(
       screen.queryByRole('button', { name: 'Set up Macro in AI apps' })
     ).toBeNull();
+  });
+
+  it('offers SyncLogin by its domain only with the demo’s switch', async () => {
+    const view = () =>
+      render(() => (
+        <IntegrationsView
+          onOpenEmailSettings={() => {}}
+          onOpenMacroMcp={() => {}}
+        />
+      ));
+    view();
+    expect(screen.getByRole('button', { name: 'Add custom' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'SyncLogin' })).toBeNull();
+    expect(screen.queryByText(/SyncLogin dialog/)).toBeNull();
+    cleanup();
+
+    mocks.demoSyncLogin = true;
+    view();
+    await screen.findByText('SyncLogin dialog closed');
+    fireEvent.click(screen.getByRole('button', { name: 'SyncLogin' }));
+    expect(screen.getByText('SyncLogin dialog open')).toBeTruthy();
   });
 
   it('returns from provider details to the list', () => {

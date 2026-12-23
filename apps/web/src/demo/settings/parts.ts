@@ -168,7 +168,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
 
   /* @__PURE__ */ part({
     // The SyncLogin preset (`presets.ts`): leaves the settings SyncLogin
-    // keeps, Account, SyncLogin, Approvals, Integrations, Machines, MCP and
+    // keeps, Account, SyncLogin, Integrations, Machines, MCP and
     // API keys, and hides the pages that are Macro's alone.
     id: 'macro-settings',
     group: 'start',

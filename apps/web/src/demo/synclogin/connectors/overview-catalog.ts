@@ -1,9 +1,9 @@
 import { t } from '@app/lib/i18n';
+import BrainIcon from '@icon/system/regular/brain.svg';
 import CodeIcon from '@icon/system/regular/code.svg';
 import DatabaseIcon from '@icon/system/regular/database.svg';
 import GitBranchIcon from '@icon/system/regular/git-branch.svg';
 import KanbanIcon from '@icon/system/regular/kanban.svg';
-import PlugsIcon from '@icon/system/regular/plugs.svg';
 import TrayIcon from '@icon/system/regular/tray.svg';
 import type { Component } from 'solid-js';
 import { CONNECTORS, type Connector } from './sample';
@@ -11,7 +11,7 @@ import type { RowStatus } from './views-list';
 
 /**
  * One row of the SyncLogin integrations overview: every app the user holds
- * and every app the catalog offers, plus the user's own MCP server. Apps that
+ * and every app the catalog offers, plus the company's own MCP server. Apps that
  * the sample data already describes link to their connector, so their scopes,
  * badges and last-use line stay the same; the others carry their own
  * description. Names are brand names, shown as written; every sentence is a
@@ -22,7 +22,7 @@ export type OverviewApp = {
   name: string;
   icon: Component<{ class?: string }>;
   status: RowStatus;
-  /** The user's own MCP server: listed first, as Macro lists custom servers. */
+  /** The company's own MCP server: listed first, as Macro lists custom servers. */
   custom?: boolean;
   /** The sample connector behind this app, when there is one. */
   connector?: Connector;
@@ -30,6 +30,8 @@ export type OverviewApp = {
   categoryKeys: string[];
   /** Sentence saying what the app does in Macro, for apps without a connector. */
   description?: () => string;
+  /** Says how it is connected, in place of the plain word. */
+  connectedLabel?: () => string;
 };
 
 function sampleConnector(id: string): Connector {
@@ -58,13 +60,14 @@ function fromSample(id: string, status: RowStatus): OverviewApp {
  */
 export const OVERVIEW_APPS: readonly OverviewApp[] = [
   {
-    id: 'custom-wissensserver',
-    name: 'Interner Wissensserver',
-    icon: PlugsIcon,
+    id: 'second-brain',
+    name: 'Second Brain',
+    icon: BrainIcon,
     status: 'connected',
     custom: true,
     categoryKeys: ['connCategoryCustom'],
-    description: () => t('demoSynclogin.ovDescCustom'),
+    description: () => t('demoSynclogin.ovDescSecondBrain'),
+    connectedLabel: () => t('demoSynclogin.ovSignedInSyncLogin'),
   },
   fromSample('pipedrive', 'connected'),
   fromSample('gmail', 'connected'),

@@ -39,6 +39,7 @@ import { compactKit, isBundledPreset } from '../url-state/carry';
 import { flushUrlState } from '../url-state/notify';
 import { VARIANTS } from '../variants/registry';
 import { WORKSPACE_SHELL_NAME_MAX_LENGTH } from '../workspace-theme/state';
+import { demoKitOffered } from './access';
 import {
   currentViewLink,
   DEMO_LINK_PRESETS,
@@ -299,7 +300,9 @@ export function DemoLinkCard() {
   ]);
   const presetOptions = createMemo<Option[]>(() => [
     { id: OWN_CHOICE, label: t('demoSettings.linkPresetOwn') },
-    ...DEMO_LINK_PRESETS.map((entry) => ({
+    ...DEMO_LINK_PRESETS.filter(
+      ({ options }) => !options.brand || demoKitOffered(options.brand)
+    ).map((entry) => ({
       id: entry.id,
       label: t(entry.labelKey),
     })),

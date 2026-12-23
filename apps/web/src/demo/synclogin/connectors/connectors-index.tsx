@@ -211,6 +211,9 @@ export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
         }
         categories={categoriesOf(app)}
         status={status()}
+        statusLabel={
+          status() === 'connected' ? app.connectedLabel?.() : undefined
+        }
       >
         {primaryFor(app, status())}
         <Show when={menuFor(app, status()).length > 0}>

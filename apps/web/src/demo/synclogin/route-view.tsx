@@ -3,7 +3,8 @@
 // chunk by `route.ts`, so the screens stay out of the startup bundle.
 import { t } from '@app/lib/i18n';
 import { useRouteParams } from '@app/lib/split-router';
-import { Match, Switch } from 'solid-js';
+import { Badge } from '@ui';
+import { Match, Show, Switch } from 'solid-js';
 import { DEMO_MODE } from '../mode';
 import { DEMO_TOOLS } from '../tools';
 import {
@@ -59,6 +60,9 @@ import {
   PrivacyProcessorScreen,
   PrivacyProtocolScreen,
 } from './connectors/views-privacy';
+import { SyncLoginMark, SyncLoginWordmark } from './mark';
+import { RequestScreen } from './requests/request-page';
+import { RequestsScreen } from './requests/requests-page';
 import { demoSyncloginRoute } from './route';
 import { SyncloginScreenIndex } from './screen-index';
 import {
@@ -72,7 +76,6 @@ import { LoginAccount } from './screens/login-account';
 import { LoginCompany } from './screens/login-company';
 import { LoginConsentScreen } from './screens/login-consent';
 import { LoginPasskeyScreen } from './screens/login-passkey';
-import { MobileApprovalScreen } from './screens/mobile-approval';
 import { NoAccessScreen } from './screens/no-access';
 import { PermHistoryScreen } from './screens/perm-history';
 import { PermTimedGrantScreen } from './screens/perm-timed-grant';
@@ -89,9 +92,15 @@ function go(screen?: SyncloginScreen): void {
  * The screen the route shows. The sign-in screens step through one another
  * as the sign-in does; the others stand alone.
  */
-function ScreenPage(props: { screen?: SyncloginScreen }) {
+function ScreenPage(props: { screen?: SyncloginScreen; item?: string }) {
   return (
     <Switch fallback={<SyncloginScreenIndex />}>
+      <Match when={props.screen === 'requests'}>
+        <RequestsScreen />
+      </Match>
+      <Match when={props.screen === 'approve'}>
+        <RequestScreen id={props.item} />
+      </Match>
       <Match when={props.screen === 'login-account'}>
         <LoginAccount
           onPasskey={() => go('login-passkey')}
@@ -130,9 +139,6 @@ function ScreenPage(props: { screen?: SyncloginScreen }) {
       </Match>
       <Match when={props.screen === 'perm-history'}>
         <PermHistoryScreen />
-      </Match>
-      <Match when={props.screen === 'mobile-approval'}>
-        <MobileApprovalScreen />
       </Match>
       <Match when={props.screen === 'emergency-stop'}>
         <EmergencyStopScreen />
@@ -302,21 +308,62 @@ function ScreenPage(props: { screen?: SyncloginScreen }) {
   );
 }
 
-/** The route's view: a link back to the index, then the screen. */
+/**
+ * Where the link above a screen leads: from a request and the emergency stop
+ * to the list, from the list to SyncLogin's settings, from any other screen to
+ * the index.
+ */
+function backLink(screen: SyncloginScreen | undefined): {
+  href: string;
+  label: string;
+} {
+  if (screen === 'approve' || screen === 'emergency-stop')
+    return {
+      href: syncloginScreenHref('requests'),
+      label: t('demoSynclogin.reqToRequests'),
+    };
+  if (screen === 'requests')
+    return {
+      href: '#/settings/synclogin',
+      label: t('demoSynclogin.reqToSettings'),
+    };
+  return { href: syncloginScreenHref(), label: t('demoSynclogin.name') };
+}
+
+/** The route's view: SyncLogin's name, a link back, then the screen. */
 export function DemoSyncloginRouteView() {
   const params = useRouteParams(demoSyncloginRoute);
   const screen = () =>
     isSyncloginScreen(params.screen) ? params.screen : undefined;
+  const back = () => backLink(screen());
+  // SyncLogin's own pages: a card on the page's ground, under its name.
+  const isRequestPage = () => screen() === 'approve' || screen() === 'requests';
   return (
-    <div class="h-full min-h-0 overflow-y-auto bg-panel">
-      <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-        <a
-          href={syncloginScreenHref()}
-          class="self-start rounded-md px-2 py-1 text-sm text-ink-muted outline-none not-touch:hover:text-ink focus-visible:outline-2 focus-visible:outline-ink touch:inline-flex touch:min-h-11 touch:items-center"
-        >
-          {`← ${t('demoSynclogin.name')}`}
-        </a>
-        {DEMO_MODE && DEMO_TOOLS && <ScreenPage screen={screen()} />}
+    <div
+      class="h-full min-h-0 overflow-y-auto"
+      classList={{ 'bg-page': isRequestPage(), 'bg-panel': !isRequestPage() }}
+    >
+      <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 mobile:p-4">
+        <div class="flex items-center justify-between gap-3">
+          <a
+            href={back().href}
+            class="rounded-md px-2 py-1 text-sm text-ink-muted outline-none not-touch:hover:text-ink focus-visible:outline-2 focus-visible:outline-ink touch:inline-flex touch:min-h-11 touch:items-center"
+          >
+            {`← ${back().label}`}
+          </a>
+          <Show when={isRequestPage()}>
+            <span class="flex items-center gap-2 text-sm">
+              <SyncLoginMark class="size-5" />
+              <SyncLoginWordmark />
+              <Badge size="sm" variant="outline">
+                {t('demoSynclogin.demoBadge')}
+              </Badge>
+            </span>
+          </Show>
+        </div>
+        {DEMO_MODE && DEMO_TOOLS && (
+          <ScreenPage screen={screen()} item={params.item} />
+        )}
       </div>
     </div>
   );

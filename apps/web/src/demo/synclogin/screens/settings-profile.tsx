@@ -11,6 +11,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { Avatar, Badge, Button, Input } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import { DEMO_PEOPLE, DEMO_TEAM } from '../../seed/world';
 
 /*
  * Settings › Konto › Profil (SyncLogin demo, „Ausweis“). The account's identity
@@ -29,13 +30,17 @@ type ProfileFields = {
 
 type ProfileErrors = Partial<Record<keyof ProfileFields, string>>;
 
-/** Fictional sample identity of the demo viewer. Nothing here is real. */
-const SAMPLE_PROFILE: ProfileFields = {
-  firstName: 'Lena',
-  lastName: 'Hofer',
-  company: 'Alpenblick Software GmbH',
-  email: 'lena.hofer@alpenblick.example',
-};
+/** The world's own viewer, as the request pages name them. */
+function viewerProfile(): ProfileFields {
+  const viewer = DEMO_PEOPLE[0]!;
+  const [firstName = '', ...rest] = viewer.name.split(' ');
+  return {
+    firstName,
+    lastName: rest.join(' '),
+    company: DEMO_TEAM.name,
+    email: viewer.email,
+  };
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -106,8 +111,8 @@ function ProfileField(props: {
 }
 
 function ProfileSection() {
-  const [saved, setSaved] = createSignal<ProfileFields>({ ...SAMPLE_PROFILE });
-  const [draft, setDraft] = createStore<ProfileFields>({ ...SAMPLE_PROFILE });
+  const [saved, setSaved] = createSignal<ProfileFields>(viewerProfile());
+  const [draft, setDraft] = createStore<ProfileFields>(viewerProfile());
 
   const normalizedDraft = () => normalizeProfile(draft);
   const errors = () => validateProfile(normalizedDraft());

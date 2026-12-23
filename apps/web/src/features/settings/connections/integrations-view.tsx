@@ -1,10 +1,13 @@
 import { SearchBar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import {
   clearPendingConnectApp,
   pendingConnectApp,
 } from '@core/connectors/pendingConnect';
+import { enableDemoSyncLogin } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazyNamed } from '@core/util/lazyNamed';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import {
   appConnectorKey,
@@ -60,6 +63,12 @@ import {
   createConnectionsViewState,
   useConnectionsView,
 } from './view-state';
+
+// Demo tools only (`enableDemoSyncLogin`): connects SyncLogin by its domain.
+const ConnectSyncLoginDialog = lazyNamed(
+  () => import('@app/demo/synclogin/connect/connect-dialog'),
+  'ConnectSyncLoginDialog'
+);
 
 type IntegrationsViewProps = IntegrationItemHosts & {
   initialProvider?: ProviderId;
@@ -226,6 +235,7 @@ function IntegrationsOverview(
 ) {
   const [query, setQuery] = createSignal('');
   const [addingCustom, setAddingCustom] = createSignal(false);
+  const [connectingSyncLogin, setConnectingSyncLogin] = createSignal(false);
   const view = useConnectionsView();
   const catalog = createConnectorCatalogSearch(() => CATALOG_HIDDEN_SLUGS);
   const search = (value: string) => {
@@ -324,6 +334,16 @@ function IntegrationsOverview(
             <PlusIcon class="size-4" /> Add custom
           </Button>
         </Show>
+        <Show when={enableDemoSyncLogin.enabled && props.agentToolsAvailable}>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setConnectingSyncLogin(true)}
+            data-connect-synclogin
+          >
+            <PlusIcon class="size-4" /> {t('demoSynclogin.name')}
+          </Button>
+        </Show>
       </div>
       <div
         role="table"
@@ -362,6 +382,15 @@ function IntegrationsOverview(
         onOpenChange={setAddingCustom}
         onAdded={view.showOverview}
       />
+      <Show when={enableDemoSyncLogin.enabled}>
+        <Suspense>
+          <ConnectSyncLoginDialog
+            open={connectingSyncLogin()}
+            onOpenChange={setConnectingSyncLogin}
+            onConnected={view.showOverview}
+          />
+        </Suspense>
+      </Show>
     </>
   );
 }

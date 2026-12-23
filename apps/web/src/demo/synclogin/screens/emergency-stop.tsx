@@ -10,22 +10,19 @@ import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Badge, Button, confirmDialog } from '@ui';
 import { Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { agentsPaused, pauseAgents } from '../emergency';
 
 /*
  * Notbremse (SyncLogin demo). One settings section: a status badge in the
  * header (aktiv or pausiert), and one row whose danger button pauses every
  * agent after a confirmation dialog. Resuming shows a toast. The screen is
  * mounted on its own route and inside Settings › SyncLogin, two separate
- * pages, so the pause lives at module scope: leaving a page and coming back
- * keeps it. Nothing is sent anywhere. Demo tools only.
+ * pages, so the pause lives in `../emergency`: leaving a page and coming back
+ * keeps it, and open approvals wait until it is lifted. Nothing is sent
+ * anywhere. Demo tools only.
  */
 
-const [emergency, setEmergency] = createStore({ paused: false });
-
 function EmergencyStopContent() {
-  const paused = () => emergency.paused;
-
   const pauseAll = async () => {
     const confirmed = await confirmDialog({
       title: t('demoSynclogin.emergencyConfirmTitle'),
@@ -35,12 +32,12 @@ function EmergencyStopContent() {
       tone: 'danger',
     });
     if (!confirmed) return;
-    setEmergency('paused', true);
+    pauseAgents(true);
     toast.alert(t('demoSynclogin.emergencyPausedDemo'));
   };
 
   const resume = () => {
-    setEmergency('paused', false);
+    pauseAgents(false);
     toast.success(t('demoSynclogin.emergencyResumedDemo'));
   };
 
@@ -49,8 +46,8 @@ function EmergencyStopContent() {
       title={t('demoSynclogin.emergencyTitle')}
       description={t('demoSynclogin.emergencyDescription')}
       actions={
-        <Badge role="status" variant={paused() ? 'outline' : 'success'}>
-          {paused()
+        <Badge role="status" variant={agentsPaused() ? 'outline' : 'success'}>
+          {agentsPaused()
             ? t('demoSynclogin.emergencyStatusPaused')
             : t('demoSynclogin.emergencyStatusActive')}
         </Badge>
@@ -60,15 +57,15 @@ function EmergencyStopContent() {
         <SettingsRow
           label={t('demoSynclogin.emergencyRowLabel')}
           description={
-            paused()
+            agentsPaused()
               ? t('demoSynclogin.emergencyPausedDescription')
               : t('demoSynclogin.emergencyRowDescription')
           }
-          muted={paused()}
+          muted={agentsPaused()}
           stackOnNarrow
         >
           <Show
-            when={!paused()}
+            when={!agentsPaused()}
             fallback={
               <Button variant="outline" onClick={resume}>
                 {t('demoSynclogin.emergencyResume')}

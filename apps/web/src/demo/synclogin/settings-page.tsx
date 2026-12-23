@@ -3,23 +3,50 @@ import {
   SettingsPage,
   SettingsRow,
   SettingsSection,
+  SettingsSheetContext,
 } from '@app/features/settings/primitives';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import KeyIcon from '@icon/system/regular/key.svg';
 import { Button, ToggleSwitch } from '@ui';
-import { For, Show } from 'solid-js';
+import { For, Show, useContext } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { DEMO_TEAM } from '../seed/world';
-import { hasSecurityKey, setSecurityKey } from './approvals/ladder';
-import { SecurityLadderSection } from './approvals/security-ladder';
-import { PasskeyGlyph, SyncLoginMark } from './mark';
+import { PasskeyGlyph, SyncLoginMark, SyncLoginWordmark } from './mark';
+import { approvalLists, createApprovalRows } from './requests/live';
+import { syncloginScreenHref } from './screen-list';
 import { EmergencyStopScreen } from './screens/emergency-stop';
 import { SettingsAppsAccessScreen } from './screens/settings-apps-access';
 import { SettingsDevicesSection } from './screens/settings-devices';
 import { SettingsProfileSection } from './screens/settings-profile';
+import { StoreReady } from './store-ready';
 
 type PasskeyId = 'laptop' | 'phone';
+
+/** How many requests wait, and the way to them. */
+function WaitingRow() {
+  const requests = createApprovalRows();
+  const waiting = () => approvalLists(requests()).waiting.length;
+  return (
+    <SettingsRow
+      label={t('demoSynclogin.reqListTitle')}
+      description={
+        waiting() > 0
+          ? t('demoSynclogin.reqWaiting', { count: waiting() })
+          : t('demoSynclogin.reqListEmpty')
+      }
+    >
+      <Button
+        as="a"
+        href={syncloginScreenHref('requests')}
+        variant="secondary"
+        size="sm"
+      >
+        {t('demoSynclogin.reqOpenList')}
+      </Button>
+    </SettingsRow>
+  );
+}
 
 /**
  * Settings › SyncLogin: the account behind Macro's sign-in. Demo tools only.
@@ -27,8 +54,10 @@ type PasskeyId = 'laptop' | 'phone';
  * (`./screens`), so each is the same code its own route shows.
  */
 export function SyncLoginSettings() {
+  const inSheet = useContext(SettingsSheetContext);
   const [state, setState] = createStore({
     passkeys: ['laptop', 'phone'] as PasskeyId[],
+    securityKey: false,
     emailCode: true,
     usageData: false,
   });
@@ -46,21 +75,37 @@ export function SyncLoginSettings() {
   return (
     <SettingsPage
       title={t('demoSynclogin.name')}
-      icon={<SyncLoginMark class="size-6" />}
+      // The phone's sheet names the page itself.
+      heading={
+        inSheet ? undefined : (
+          <h1 class="flex min-w-0 items-center gap-3 text-[26px]/tight tracking-[-0.025em]">
+            <SyncLoginMark class="size-7" />
+            <SyncLoginWordmark />
+          </h1>
+        )
+      }
       description={t('demoSynclogin.settingsDescription')}
     >
+      <SettingsSection title={t('demoSynclogin.reqSettingsSection')}>
+        <SettingsCard>
+          <StoreReady>
+            <WaitingRow />
+          </StoreReady>
+        </SettingsCard>
+      </SettingsSection>
+
       <SettingsProfileSection />
 
       <SettingsSection
         title={t('demoSynclogin.signInSection')}
         actions={
           <div class="flex flex-wrap gap-2">
-            <Show when={!hasSecurityKey()}>
+            <Show when={!state.securityKey}>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSecurityKey(true);
+                  setState('securityKey', true);
                   toast.success(t('demoSynclogin.securityKeyAdded'));
                 }}
               >
@@ -103,7 +148,7 @@ export function SyncLoginSettings() {
               </SettingsRow>
             )}
           </For>
-          <Show when={hasSecurityKey()}>
+          <Show when={state.securityKey}>
             <SettingsRow
               label={
                 <span class="flex items-center gap-2.5">
@@ -117,7 +162,7 @@ export function SyncLoginSettings() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSecurityKey(false);
+                  setState('securityKey', false);
                   toast.success(
                     t('demoSynclogin.removed', {
                       name: t('demoSynclogin.securityKeyName'),
@@ -150,8 +195,6 @@ export function SyncLoginSettings() {
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
-
-      <SecurityLadderSection />
 
       <SettingsAppsAccessScreen />
 
