@@ -209,12 +209,17 @@ ul.plain{margin:0;padding-left:20px}ul.plain li{margin:4px 0}
 
 /* Laufendes Macro: Kopfzeile oben, Person unten, dazwischen liegt der Rahmen mit dem Original */
 #stage.live{padding:0;background:none}.live .scr{width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:none;grid-template-rows:auto 1fr auto;padding:calc(8px + var(--top)) 8px calc(8px + var(--bot));gap:8px;overflow:visible}
-.live .bar,.live .coach{background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow)}.live .slot{position:relative;border-radius:12px;min-height:0}.load2{position:absolute;inset:auto 0 50%;margin:auto;width:max-content;max-width:90%;background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:10px 18px;font-weight:600}.load2:empty{display:none}
+.live .bar,.live .coach{background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow)}.live .slot{position:relative;border-radius:12px;min-height:0}
+/* Bis Macro da ist: das Standbild, darüber der Stand. Lädt es nicht, liegt der Knopf unten beim Daumen */
+.anlauf{position:absolute;inset:0;overflow:hidden;border-radius:12px;padding:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--h) 16%,var(--panel));box-shadow:0 0 0 1px var(--edge)}.anlauf>*{grid-area:1/1}.anlauf>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;opacity:.6}.anlauf>.ic{width:72px;height:72px;stroke-width:1.4;color:var(--h);place-self:start center;margin-top:12%}
+.an-k{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 16px;padding:16px 20px;border-radius:20px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);animation:fade .3s .2s both}.an-k p{font:600 var(--t-gross)/1.35 var(--f)}.an-k .spin{width:28px;height:28px}.anlauf[data-lahm] .spin{display:none}.an-k .btn{min-height:56px}
+@media(max-width:760px){.anlauf{align-items:end}.anlauf[data-lahm] .an-k{width:100%}.an-k .btn{flex:1 1 100%}}
+:root[data-theme=dark] .anlauf>img{filter:invert(.92) hue-rotate(180deg)}@media(prefers-color-scheme:dark){:root:not([data-theme]) .anlauf>img{filter:invert(.92) hue-rotate(180deg)}}
 .live .done2{background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow)}
 .orig2{font-size:15px;font-weight:550;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;white-space:nowrap}.chip.auf{background:var(--key);color:var(--onkey);border-color:transparent}
 @media(max-width:760px){#stage.live .scr{gap:6px;padding:calc(6px + var(--top)) 6px calc(6px + var(--bot))}#stage.live .coach{padding-bottom:4px}}
 /* Im Level gibt es die drei Wege Zeig es mir, Zusammen, Allein schon. Eine KIRA-Taste genügt */
-body.lv-spielt #stage :is(#zeig,#jetzt-du,.coach>.rk){display:none}body.lv-spielt #stage #stage-x.fuss-b{width:auto;height:auto}
+body.lv-spielt #stage #stage-x.fuss-b{width:auto;height:auto}
 .live-r{box-shadow:0 0 0 1px var(--edge),var(--shadow)!important}
 a.btn{text-decoration:none}
 #cap{width:max-content;max-width:min(560px,calc(100vw - 24px))}
@@ -249,7 +254,7 @@ body{--l:0px}@media(min-width:761px) and (min-height:481px){body:not(.title){--l
 .lz small{visibility:hidden}.lz:is(.an,.ziel,:hover,:focus-visible) small{visibility:visible}#l-meldungen small{display:none}
 .lz.an{background:light-dark(#ececec,#262626)}.lz.an b{font-weight:600}.lz.an .ic,.lz.ziel .ic{color:var(--ink)}
 .nr{font:600 15px/22px var(--f);font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--soft);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums;flex:none}.lz .nr{margin-left:auto}.lz b{min-width:0}.lz small+.nr{margin-left:0}
-.ziel .nr{background:var(--gold);color:var(--ongold)}.lz.ziel{background:color-mix(in srgb,var(--gold) 17%,transparent)}
+.ziel .nr{background:var(--gold);color:var(--ongold)}
 .l-fuss{flex:none;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;gap:1px}.l-fuss #ring{width:19px;height:19px;flex:none}
 .rail .logo{align-self:center;padding:8px 2px}.rail .logo .word{width:48px;height:16px}.rail .lz .nr{position:absolute;right:1px;top:-1px;margin:0;padding:0 5px}
 /* Ansichten, in denen man KI-Kollegen zusieht: links nur wenige große Wege, die Bereiche hinter „Alle Bereiche“ */
@@ -263,7 +268,7 @@ body{--l:0px}@media(min-width:761px) and (min-height:481px){body:not(.title){--l
 #unten{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 84px repeat(2,minmax(0,1fr));align-items:center;padding:4px 6px calc(4px + var(--bot));background:var(--panel);border-top:1px solid var(--edge);transition:translate .35s,opacity .25s}.up{display:contents}
 #unten button:not(.rk){position:relative;grid-row:1;display:grid;justify-items:center;align-content:center;gap:3px;min-width:48px;min-height:56px;padding:4px 0;border:0;border-radius:16px;background:none;color:var(--ink);font:500 clamp(15px,var(--t-klein),min(17px,4.3vw))/1.15 var(--f)}#unten button:not(.rk) .ic{width:24px;height:24px;stroke-width:1.7}#unten #u-mehr{grid-column:4}#unten .us{grid-column:5}
 #unten .nr{position:absolute;left:52%;top:0;background:#c0392b;color:#fff}#unten .ziel .nr{background:var(--gold);color:var(--ongold)}#unten .ziel .ic{color:var(--link)}
-#unten .rk-t{padding-inline:9px}#unten .rk{--d:72px;grid-area:1/3;justify-self:center;margin:-20px 0 8px;font-size:clamp(15px,calc(15px*var(--lupe,1)),min(18px,4.4vw))}
+#unten .rk-t{padding-inline:9px}#unten .rk{--d:72px;grid-area:1/3;justify-self:center;margin:-28px 0 16px;font-size:clamp(15px,calc(15px*var(--lupe,1)),min(18px,4.4vw))}
 @media(min-width:761px){body[data-sicht=bruecke] #unten{display:none}}
 /* Brücke am Computer: Macro füllt den Platz neben der Leiste, die Zeile mit KIRA steht wie überall unten */
 @media(min-width:761px) and (min-height:481px){body[data-sicht=bruecke] #stage#stage.live{bottom:calc(12px + var(--bot))}body[data-sicht=bruecke] #stage#stage.live .scr{grid-template:"kopf" auto "macro" minmax(0,1fr) "ende" auto "sagt" auto/minmax(0,1fr)}body[data-sicht=bruecke] #stage#stage.live .coach{border-radius:20px;padding:8px 16px 4px}body[data-sicht=bruecke] #stage#stage.live .bar{border-radius:16px}}
@@ -271,12 +276,28 @@ body{--l:0px}@media(min-width:761px) and (min-height:481px){body:not(.title){--l
 .sheet #unten,.fliegt #unten,.film #unten{translate:0 130%;opacity:0;visibility:hidden}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(156px*var(--lupe)),1fr));gap:8px}.kachel{position:relative;display:flex;align-items:center;gap:11px;min-height:60px;padding:8px 10px;border:0;border-radius:17px;background:var(--soft);text-align:left}.kachel span:nth-child(2){display:grid;line-height:1.25}.kachel b{font:500 var(--t-text)/1.25 var(--f)}.kachel small{font-size:var(--t-klein);line-height:1.25;color:var(--mute);overflow-wrap:anywhere}.kachel .nr{position:absolute;right:8px;top:8px}.kachel.ziel{background:color-mix(in srgb,var(--gold) 20%,transparent)}
 
-/* Schilder über der Stadt */
+/* Schilder über der Stadt: eine Zeile, ein Name. Liegt das Ziel außerhalb, steht sein Schild am Rand und ein Pfeil zeigt hin */
 .schild{position:absolute;left:0;top:0;translate:-50% 0;display:flex;align-items:center;gap:8px;min-height:40px;padding:5px 13px 6px 9px;border:1px solid var(--edge);border-radius:14px;background:var(--glass2);color:var(--ink);box-shadow:0 6px 18px -6px light-dark(rgb(20 30 70/.28),rgb(0 0 0/.7));text-align:left;opacity:0;pointer-events:none;transition:opacity .25s,background .2s;white-space:nowrap}
-.schild.da{opacity:1;pointer-events:auto}.schild::before{content:"";position:absolute;inset:-3px}.schild .ic{width:20px;height:20px;stroke-width:1.8;color:light-dark(color-mix(in srgb,var(--h) 88%,#000),color-mix(in srgb,var(--h) 62%,#fff))}.schild span{display:grid;line-height:1.18}.schild b{font-size:15px;font-weight:680;letter-spacing:-.015em}.schild small{font-size:13px;color:var(--mute)}
-.schild:hover{background:light-dark(#f1f4fb,#232323)}.schild .nr{position:absolute;right:-6px;top:-7px;background:#c0392b;color:#fff}.schild.ziel{background:var(--key);color:var(--onkey);border-color:transparent;z-index:2;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 55%,transparent),var(--shadow);animation:ziel 1.8s ease-in-out infinite}.schild.ziel small{color:inherit;opacity:.75}.schild.ziel .ic{color:var(--gold)}@keyframes ziel{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--gold) 25%,transparent),var(--shadow)}}
+.schild.da{opacity:1;pointer-events:auto}.schild::before{content:"";position:absolute;inset:-3px}.schild .ic{width:20px;height:20px;stroke-width:1.8;color:light-dark(color-mix(in srgb,var(--h) 88%,#000),color-mix(in srgb,var(--h) 62%,#fff))}.schild b{font:600 15px/1.2 var(--f)}.schild .pf{display:grid;place-items:center}.schild .pf[hidden]{display:none}
+.schild:hover{background:light-dark(#f1f4fb,#232323)}.schild .nr{position:absolute;right:-6px;top:-7px;background:#c0392b;color:#fff}.schild.ziel{background:var(--key);color:var(--onkey);border-color:transparent;z-index:2;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 55%,transparent),var(--shadow);animation:ziel 1.8s ease-in-out infinite}.schild.ziel .ic{color:var(--gold)}@keyframes ziel{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--gold) 25%,transparent),var(--shadow)}}
 .schild.fertig::after{content:"✓";position:absolute;right:-6px;top:-7px;width:20px;height:20px;border-radius:50%;background:#1f7a35;color:#fff;font:700 13px/20px var(--f);text-align:center}
-@media(max-width:760px){.schild{min-height:36px;padding:4px 11px 4px 8px;gap:6px;border-radius:12px}.schild small{display:none}.schild b{font-size:14.5px}.schild::before{inset:-6px}}
+@media(max-width:760px){.schild{min-height:36px;padding:4px 11px 4px 8px;gap:6px;border-radius:12px}.schild::before{inset:-6px}}
+
+/* Glockenblatt und Entscheidungen (js/leiste.js) */
+.halt-h{text-align:center}#ent-ja.halten::after{content:none}
+/* Die Antworten bleiben unten stehen, der Text darüber lässt sich schieben */
+#sheet .entk.fest{position:sticky;bottom:-20px;z-index:1;margin:auto -18px -20px;padding:10px 18px 20px;background:var(--panel)}@media(max-width:760px){#sheet .entk.fest{bottom:-16px;margin:auto -16px -16px;padding:10px 16px 16px}}
+@media(max-height:480px){#sheet[data-view=entscheidung] .body{display:grid;grid-auto-rows:max-content;grid-template-columns:minmax(0,1fr) minmax(280px,40%);align-content:start;gap:10px 18px}#sheet[data-view=entscheidung] .body>*{grid-column:1}#sheet[data-view=entscheidung] .ent{display:block}#sheet[data-view=entscheidung] .ent .face{display:none}#sheet[data-view=entscheidung] .entk.fest{grid-column:2;grid-row:1/span 8;align-self:start;top:0;bottom:auto;margin:0;padding:0}}
+/* Wenig Höhe: Der Wortlaut geht vor. Die Beschreibung wird kurz, bei sehr großer Schrift fallen auch Bild und zweite Zeile weg. Nach „Ganz lesen“ steht alles da */
+@media(max-width:760px) and (max-height:760px){#sheet[data-view=entscheidung] .body:has(.wl.kurz) .quote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;padding-bottom:0;border-bottom:12px solid transparent;background-clip:border-box}#sheet[data-view=entscheidung] .wl.kurz .wortlaut{-webkit-line-clamp:3}
+  :root[data-schrift=riesig] #sheet[data-view=entscheidung]:has(.wl) :is(.ent .face,.ent .small,header p),:root[data-schrift=riesig] #sheet[data-view=entscheidung] .body:has(.wl.kurz) .quote{display:none}:root[data-schrift=riesig] #sheet[data-view=entscheidung]:has(.wl) .ent{display:block}:root[data-schrift=riesig] #sheet[data-view=entscheidung] .wl.kurz .wortlaut{-webkit-line-clamp:3}:root[data-schrift=riesig] #sheet[data-view=entscheidung]:has(.halt-h) .wl.kurz .wortlaut{-webkit-line-clamp:2}}
+.entz{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:18px;background:var(--soft)}.entz>span:nth-child(2){display:grid;gap:2px;font:400 var(--t-klein)/1.35 var(--f);color:var(--mute)}.entz b{font:500 var(--t-text)/1.3 var(--f);color:var(--ink)}.entz .btn{background:var(--paper);min-height:48px}@media(max-width:560px){.entz .btn{grid-column:2/-1;justify-self:start}}
+/* Der Wortlaut vor dem Ja: am Handy vier Zeilen, „Ganz lesen“ am Ende der letzten Zeile öffnet den Rest */
+.wl{--wl-h:light-dark(color-mix(in srgb,#0a0a0a 5%,var(--paper)),color-mix(in srgb,#fff 8%,var(--paper)));display:grid;justify-items:start;gap:4px;min-height:0}.wl>.wortlaut{width:100%;background:var(--wl-h)}.wl-m{min-height:48px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--link);font:500 var(--t-text)/1.2 var(--f)}.wl-m[hidden]{display:none}
+@media(max-width:760px),(max-height:480px){.wl.kurz>.wortlaut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding-bottom:0;border-bottom:12px solid transparent;background-clip:border-box}
+  .wl.kurz{position:relative}.wl.kurz>.wl-m:not([hidden]){position:absolute;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 14px 12px 48px;line-height:1.5;border-radius:0 0 12px;background:linear-gradient(90deg,transparent,var(--wl-h) 38px) 0 100%/100% calc(1.5em + 13px) no-repeat}}
+/* Heikles: Der Knopf füllt sich, solange man ihn hält */
+.halten{position:relative;overflow:hidden;touch-action:none!important;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.halten::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,currentColor 32%,transparent);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s}.halten.haelt::before{transform:none;transition:transform 1.1s linear}
 
 /* Der Auftrag: wo er steht und was als Nächstes kommt */
 #auftrag{width:min(620px,100%);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px 13px;padding:13px 14px 14px 16px;border-radius:24px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);animation:msg .4s}
@@ -292,13 +313,14 @@ body{--l:0px}@media(min-width:761px) and (min-height:481px){body:not(.title){--l
 .done2 .wandel{margin-top:8px;box-shadow:none;border:1px solid var(--line)}
 .card2.los :is(img,.noimg){display:none}
 .done2 .row .btn{white-space:nowrap;padding-inline:18px}
+@media(max-width:760px){:root[data-schrift=riesig] .done2 .row .btn{white-space:normal;padding-inline:8px;line-height:1.15;text-wrap:balance}}@media(max-width:760px) and (max-height:760px){:root[data-schrift=riesig] .done2{gap:8px;padding-block:8px}}
 /* Handy im Auftrag: ein Satz, ein Vergleich, ein Knopf. Der Knopf bleibt immer sichtbar. */
 @media(max-width:760px){.weg .tabs{display:none}.weg .card2.los{position:sticky;bottom:6px;display:block;width:100%;max-width:none;z-index:2}.weg .card2.los .ct2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px}.weg .card2.los .go{grid-area:1/2/3/3;margin:0;white-space:nowrap}.done2 .row{display:grid;grid-template-columns:1fr auto}.done2 .row .btn:nth-child(3){grid-column:1/-1}.done2 .row .btn:only-child{grid-column:1/-1}}
 /* Das Büro und die Luftfirma am Computer: links der Auftrag, in der Mitte KIRA, rechts das Fragefeld */
 .dock-kira{display:none}
 @media(min-width:761px) and (min-height:481px){
   body:is([data-sicht=buero],[data-sicht=luft]) #dock{container:bodock/inline-size;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:end;gap:12px 10px;padding-bottom:calc(8px + var(--bot))}body:is([data-sicht=buero],[data-sicht=luft]) #dock>*{grid-column:1/-1}
-  body:is([data-sicht=buero],[data-sicht=luft]) #dock>#auftrag{order:1;grid-column:1;justify-self:end;width:min(450px,100%)}body:is([data-sicht=buero],[data-sicht=luft]) #dock>#chat{order:3;grid-column:3;justify-self:start;width:min(400px,100%);margin-bottom:14px;padding-left:20px}body:is([data-sicht=buero],[data-sicht=luft]) #chat-go{width:48px;height:48px;background:var(--soft);color:var(--ink)}body:is([data-sicht=buero],[data-sicht=luft]) #ask{height:48px}
+  body:is([data-sicht=buero],[data-sicht=luft]) #dock>:is(#auftrag,.meins){grid-column:1;justify-self:end;width:min(450px,100%)}body:is([data-sicht=buero],[data-sicht=luft]) #dock>#auftrag{order:1}body:is([data-sicht=buero],[data-sicht=luft]) #dock>#chat{order:3;grid-column:3;justify-self:start;width:min(400px,100%);margin-bottom:14px;padding-left:20px}body:is([data-sicht=buero],[data-sicht=luft]) #chat-go{width:48px;height:48px;background:var(--soft);color:var(--ink)}body:is([data-sicht=buero],[data-sicht=luft]) #ask{height:48px}
   body:is([data-sicht=buero],[data-sicht=luft]) .dock-kira{display:block;order:2;grid-column:2!important;justify-self:center}.dock-kira .rk{--d:72px;margin-bottom:12px;font-size:min(calc(15px*var(--lupe,1)),18px)}.dock-kira .rk-t{font-size:inherit;font-weight:500}
   body:is([data-sicht=buero],[data-sicht=luft]) #chat-kira{display:none}
 }

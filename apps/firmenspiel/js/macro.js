@@ -5,7 +5,7 @@
   const ROUTE = { halle: '#/channels', post: '#/mail', markt: '#/companies', uhr: '#/calendar', werk: '#/tasks', geld: '#/finance', funk: '#/calls', schreib: '#/drive', wurzel: '#/home', halla: '#/agents', tor: '#/passwords', werft: '#/reviews', kraft: '#/activity', empfang: '#/home', server: '#/home' };
   const klein = () => Math.min(innerWidth, innerHeight) < 600, schwach = () => (navigator.deviceMemory || 8) < 4 || !!navigator.connection?.saveData, dunkel = () => document.documentElement.dataset.theme === 'dark' || !document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches;
   const eigen = () => { const u = new URLSearchParams(location.search).get('macro') || S.set.macro || ''; return /^https:\/\/[^\s]+$/.test(u) ? u : ''; };
-  let putz = 0, fertig = false, platz = null, warten = [], lauf = 0, vorlage = '', gefuehrt = false; const da = m => { const l = warten; warten = []; l.forEach(f => f(m)); }; const hoert = new Set();
+  let putz = 0, fertig = false, platz = null, warten = [], lauf = 0, vorlage = '', gefuehrt = false, kaputt = false, maus = false; const da = m => { const l = warten; warten = []; l.forEach(f => f(m)); }; const hoert = new Set();
   // Wie groß Macro innen ist: am Computer mindestens 640 hoch, sonst passen seine Fenster nicht hinein (dafür wird es etwas kleiner gezeigt).
   // Am Handy bleibt die Höhe den ganzen Weg gleich: Ein längerer Satz oder die Tastatur nimmt nur Ausschnitt weg, sonst rutscht der Knopf unter dem Finger weg.
   let breitZuletzt = 0; const mass = () => {
@@ -32,7 +32,8 @@
     .vf-decke{position:absolute;inset:0;z-index:3;cursor:pointer}
     .vf-gr{display:flex;gap:4px;padding:4px;border-radius:28px;background:var(--soft);flex:none}.vf-gr[hidden]{display:none}.vf-gr button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:48px;min-height:48px;padding:0 17px;border:0;border-radius:24px;background:none;color:var(--ink);font:500 var(--t-text)/1.2 var(--f);white-space:nowrap}.vf-gr button{padding:0 14px}.vf-gr .ic{width:21px;height:21px;flex:none}.vf-gr .vf-du{background:var(--key);color:var(--onkey)}.vf-gr button:active{scale:.97}.vf-gr button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}.vf-zur .ic{transform:scaleX(-1)}.vf-gr .vf-t{min-width:88px}.done2.vf-ges{grid-template-columns:1fr auto;align-items:center}.vf-ges .row>.btn{flex:0 0 auto;padding-inline:20px}
     @media(max-width:759px){.foot.vf-f{flex-wrap:wrap}.vf-gr{flex:1 1 100%;order:4}.vf-gr button{min-height:54px;padding:0 9px}.vf-gr .vf-p,.vf-gr .vf-du{flex:1}.vf-gr .vf-t{min-width:76px}.vf-z svg{width:42px;height:42px}.done2.vf-ges{grid-template-columns:1fr}.vf-ges .row>.btn{flex:1 1 150px}}
-    @media(prefers-reduced-motion:reduce){.vf-z.druck>i{opacity:1;animation:none}}`;
+    @media(prefers-reduced-motion:reduce){.vf-z.druck>i{opacity:1;animation:none}}
+    .live-r.wartet{visibility:hidden!important}`;
   { const s = document.createElement('style'); s.textContent = STIL; document.head.append(s); }
   // x und y zählen von 0 bis 1 auf der Fläche (Fenster von Macro oder Bild), so bleibt der Zeiger beim Vergrößern und Drehen am Ziel
   const zeiger = (wer, flaeche) => {
@@ -46,22 +47,28 @@
   };
 
   const M = V.live = {
-    ROUTE, an: null, letzte: null,
-    get da() { return !!V.Live && !!T3; }, get fremd() { return !!eigen(); }, get fenster() { try { const w = V.Live.rahmen?.querySelector('iframe')?.contentWindow; return w && w.document ? w : null; } catch (e) { return null; } },
+    ROUTE, an: null, letzte: null, tot: false, // tot: Macro hat sich nicht gemeldet, solange die Bühne offen war
+    // Läuft Macro schon? Ein eigenes, fremdes Macro kennt die Brücke nicht und gilt als da, sobald es geladen ist
+    get laeuft() { return !!V.Live?.geladen && (V.Live.bereit || M.fremd && !!M.oben); }, get da() { return !!V.Live && !!T3; }, get fremd() { return !!eigen(); }, get fenster() { try { const w = V.Live.rahmen?.querySelector('iframe')?.contentWindow; return w && w.document ? w : null; } catch (e) { return null; } },
     // Geführte Aufgaben laufen am Computer im laufenden Macro, am Handy zuerst in Bildern, weil zwei große Programme dort zu viel Speicher brauchen
     darf: () => M.da && !M.fremd && S.set.live !== 'bild' && (S.set.live === 'live' || !klein() && !schwach()),
     einrichten() {
       if (fertig && vorlage === adresse()) return; if (V.Live.geladen && V.Live.phase === 'zu') V.Live.entladen(); vorlage = adresse();
       V.Live.einrichten({ url: vorlage, sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads', titel: 'Macro', ladezeit: 45, dauer: .8, ecke: 12, ruhe: 600, ziel: () => platz && platz.isConnected ? platz.getBoundingClientRect() : { left: 8, top: 60, width: innerWidth - 16, height: innerHeight - 160 },
-        beiMeldung: m => { if (m.art === 'gerueckt') { if (klein() && !imBild(m.lage)) V.Live.lupe(m.lage); m = { ...m, art: 'gefunden' }; } M.letzte = m; for (const f of [...hoert]) f(m); if (m.art === 'bereit') { M.oben = true; da(m); } if (m.art === 'aus') { V.Live.rahmen?.classList.remove('laedt'); da(null); } M.an && M.an(m); }, beiDecke: () => V.Quality?.pause?.(), escSchliesst: false }); fertig = true;
+        beiMeldung: m => { if (m.art === 'gerueckt') { if (klein() && !imBild(m.lage)) V.Live.lupe(m.lage); m = { ...m, art: 'gefunden' }; } M.letzte = m; for (const f of [...hoert]) f(m); if (m.art === 'bereit' || m.art === 'ohne' && M.fremd) { M.oben = true; kaputt = M.tot = false; V.Live.rahmen.classList.remove('wartet'); V.Live.senden({ art: 'geraet', maus }); /* auch nach neuem Laden: geführt wie am Computer, frei wie am eigenen Gerät */ da(m); }
+          // Geladen, aber ohne Lebenszeichen, oder nach langer Zeit gar nichts: Das Standbild bleibt stehen, sonst sähe man eine weiße Fläche
+          else if (/^(aus|ohne)$/.test(m.art)) { kaputt = M.tot = true; setTimeout(() => { if (kaputt) V.Live.rahmen.classList.add('laedt'); }); da(null); } M.an && M.an(m); }, beiDecke: () => V.Quality?.pause?.(), escSchliesst: false }); fertig = true;
     },
     vor() { if (!M.da || M.oben || klein() || schwach() || S.set.live === 'bild') return; M.einrichten(); V.Live.vorwaermen().catch(() => { }); },
-    bereit: () => V.Live.bereit ? Promise.resolve(true) : new Promise(r => { warten.push(r); }),
+    // Kommt Macro nicht in Gang, geht es nach ms ohne weiter. Meldet es sich später doch noch, steht es in laeuft
+    bereit: (ms = 20000) => M.laeuft ? Promise.resolve(true) : new Promise(r => { warten.push(r); setTimeout(() => r(null), ms); }),
+    // Noch einmal laden, ohne die Bühne zu schließen
+    nochmal() { const f = V.Live?.rahmen?.querySelector('iframe'); if (!f) return false; kaputt = M.tot = false; V.Live.rahmen.classList.add('laedt'); try { const w = f.contentWindow; if (w.location.href === 'about:blank') throw 0; w.location.reload(); } catch (e) { f.src = f.src; } return true; },
     async oeffnen(haus, route, slot, bild, hand) {
-      clearTimeout(putz); if (!V.Live.geladen) { M.spur = M.frisch = false; M.sauber = true; } /* neu geladen heißt auch frische Daten */ M.einrichten(); platz = slot; const W = V.w, m = W?.h[haus]?.scr?.m, c = document.createElement('div'); void c; if (cam0) { cam0.aspect = innerWidth / innerHeight; cam0.updateProjectionMatrix(); cam0.updateMatrixWorld(); }
+      clearTimeout(putz); if (!V.Live.geladen) { M.spur = M.frisch = M.oben = kaputt = false; M.sauber = true; } /* neu geladen heißt auch frische Daten */ M.einrichten(); platz = slot; maus = !!hand; const W = V.w, m = W?.h[haus]?.scr?.m, c = document.createElement('div'); void c; if (cam0) { cam0.aspect = innerWidth / innerHeight; cam0.updateProjectionMatrix(); cam0.updateMatrixWorld(); }
       gefuehrt = !!hand; V.Live.einrichten({ layout: mass(), dauer: m ? .8 : .01 });
-      const nr = lauf, vorschau = bild && await V.bild(bild); if (nr !== lauf) return false; /* inzwischen geschlossen: dann nicht doch noch aufgehen */
-      const p = V.Live.oeffnen({ kamera: m ? W.cam : cam0, leinwand: m ? W.canvas : document.documentElement, ecken: m ? () => V.Live.eckenVon(m) : () => flach, route, bild: vorschau, fahren: !!m, lupe: hand && klein() ? false : undefined }); M.fest(V.Live.rahmen); V.Live.rahmen.style.setProperty('--live-c', haus && G.house(haus)?.color || '#5fa3e6'); V.Live.rahmen.style.setProperty('--live-grund', dunkel() ? '#121212' : '#fcfcfc'); p.catch(() => { }); if (M.fremd) return true; const da2 = await M.bereit(); V.Live.senden({ art: 'geraet', maus: !!hand }); /* geführt wie am Computer, frei wie am eigenen Gerät */ return da2;
+      const nr = lauf, vorschau = bild && await Promise.race([V.bild(bild), wait(800)]); if (nr !== lauf) return false; /* inzwischen geschlossen: dann nicht doch noch aufgehen */ if (bild && !vorschau) V.bild(bild).then(u => { const i = V.Live.rahmen?.querySelector('img'); if (u && nr === lauf && i && !i.getAttribute('src')) i.src = u; });
+      const p = V.Live.oeffnen({ kamera: m ? W.cam : cam0, leinwand: m ? W.canvas : document.documentElement, ecken: m ? () => V.Live.eckenVon(m) : () => flach, route, bild: vorschau, fahren: !!m, lupe: hand && klein() ? false : undefined }); M.fest(V.Live.rahmen); V.Live.rahmen.style.setProperty('--live-c', haus && G.house(haus)?.color || '#5fa3e6'); V.Live.rahmen.style.setProperty('--live-grund', dunkel() ? '#121212' : '#fcfcfc'); p.catch(() => { }); if (kaputt) M.nochmal(); /* solange nichts läuft, zeigt die Bühne ihr Standbild (Z.stand) */ V.Live.rahmen.classList.toggle('wartet', !M.laeuft && !!slot.querySelector?.('.anlauf')); const da2 = await M.bereit(); V.Live.senden({ art: 'geraet', maus }); return da2;
     },
     // Blättert Macro innen zu einer Stelle, schiebt der Browser sonst auch den Rahmen im Spiel mit, und alles liegt daneben
     fest(r) { if (!r || r._fest) return; r._fest = true; r.style.overflow = 'clip'; r.addEventListener('scroll', () => { r.scrollTop = r.scrollLeft = 0; }); },
@@ -119,7 +126,7 @@
     async weg(t, ui, ab = 0, weiter = false) {
       const n = ++lauf, lebt = () => n === lauf; let will = false, wechsel = null; ui.vorfuehren = () => { will = true; wechsel && wechsel(); }; ui.modus && ui.modus('selbst'); if (!weiter) { const r = await M.richten(t, ui, n, ab); if (r !== true) return r; }
       for (let i = ab; i < t.steps.length; i++) {
-        const s = t.steps[i]; if (!lebt()) return 'weg'; if (will) return M.zeigen(t, ui, i, true); ui.stand(i); ui.say(s.say); let ring = !!S.set.help || ui.neuling && i === 0, tries = 0, sah = false, weg; const fehlt = new Promise(r => { weg = r; }); let idle = setTimeout(() => zeig(), 14000), frist = 0, hat = false; wechsel = () => { if (!hat) weg({ art: 'vor' }); };
+        const s = t.steps[i]; if (!lebt()) return 'weg'; if (will) return M.zeigen(t, ui, i, true); ui.stand(i); ui.say(s.say); let ring = !!S.set.help || ui.neuling && i === 0, tries = 0, sah = false, weg; const fehlt = new Promise(r => { weg = r; }); let idle = setTimeout(() => zeig(), (ui.geduld?.() || 14) * 1000), frist = 0, hat = false; wechsel = () => { if (!hat) weg({ art: 'vor' }); };
         const zeig = () => { ring = true; V.Live.ring(true, { farbe: '#5fa3e6' }); }; ui.zeig = nur => { if (ring) { if (!nur) V.Live.senden({ art: 'tue' }); } else { zeig(); ui.knopf('Mach du das'); } }; ui.knopf('Wo genau?');
         M.an = m => { if (m.art === 'gefunden') { sah = true; clearTimeout(frist); ui.status(''); V.solver && (V.solver.bei = { i, lage: m.lage, zu: m.zu, sicht: m.sicht }); } if (m.art === 'fehlt') { ui.status('Macro lädt noch …'); frist = setTimeout(() => { if (!sah) weg({ art: 'fehlt' }); }, 9000); } if (m.art === 'daneben') { tries++; ui.miss(); if (tries > 1 && !ring) { zeig(); ui.knopf('Mach du das'); } ui.daneben(tries, s); } if (m.art === 'getan') { hat = true; V.sfx.ok(); } /* der Klick hat Macro neu geladen (Sprache umgestellt): der Schritt ist trotzdem geschafft */ if (m.art === 'bereit' && hat) weg({ art: 'fertig' }); };
         const drueber = s.hover && setInterval(() => { if (!sah) M.ueber(s.hover, s.hoverNth); }, 700); if (s.hover) M.ueber(s.hover, s.hoverNth);

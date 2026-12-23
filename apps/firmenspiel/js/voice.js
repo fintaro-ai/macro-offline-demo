@@ -15,7 +15,7 @@
   const folge = (p, l) => { for (const x of [p, ...(V.kollegen || []).map(k => k.id).filter(k => k !== p)]) { const r = stuecke(x, l, p); if (r) return r; } return null; };
   const teile = lines => {
     const l = lines.filter(x => x && x[1] && rein(x[1])).map(([p, t]) => [p, rein(t)]), r = [];
-    for (let i = 0; i < l.length;) { const p = l[i][0]; let n = i; while (n < l.length && l[n][0] === p) n++; for (let e; i < n;) { let j = n; while (j > i && !(e = eintrag(p, l.slice(i, j).map(x => x[1]).join(' ')))) j--; if (e) { r.push({ id: p, text: l.slice(i, j).map(x => x[1]).join(' '), e }); i = j; } else { const t = l[i++][1]; r.push(...folge(p, t.split(/(?<=[.!?…]) /)) || [{ id: p, text: t }]); } } }
+    for (let i = 0; i < l.length;) { const p = l[i][0]; let n = i; while (n < l.length && l[n][0] === p) n++; for (let e; i < n;) { let j = n; while (j > i && !(e = eintrag(p, l.slice(i, j).map(x => x[1]).join(' ')))) j--; if (e) { r.push({ id: p, text: l.slice(i, j).map(x => x[1]).join(' '), e }); i = j; } else { const t = l[i++][1]; r.push(...folge(p, t.replace(/([.!?…]) /g, '$1\u0001').split('\u0001')/* ohne Rückblick im Muster, sonst lädt ein iPhone vor iOS 16.4 die Datei nicht */) || [{ id: p, text: t }]); } } }
     return r;
   };
 

@@ -57,10 +57,10 @@
     },
 
     foot(ft) {
-      const f = el('form', 'say2'), mic = el('button', 'mic'), i = el('input'), go = el('button', 'send'), st = el('p', 'vst'), stop = btn('Stopp', 'btn alt mini', () => T.stop()); mic.type = 'button'; go.type = 'submit'; mic.id = 'mic'; mic.append(ic('mic'), el('i', 'wv')); mic.setAttribute('aria-label', 'Sprechen'); i.type = 'text'; i.id = 'talk-in'; i.maxLength = 300; i.setAttribute('enterkeyhint', 'send'); i.setAttribute('aria-label', 'Nachricht'); go.append(ic('send')); go.setAttribute('aria-label', 'Senden'); st.setAttribute('aria-live', 'polite');
+      const f = el('form', 'say2'), mic = el('button', 'mic'), i = el('input'), go = el('button', 'send'), st = el('p', 'vst'), stop = btn('Halt', 'btn alt mini', () => T.stop()); mic.type = 'button'; go.type = 'submit'; mic.id = 'mic'; mic.append(ic('mic'), el('i', 'wv')); mic.setAttribute('aria-label', 'Sprechen'); i.type = 'text'; i.id = 'talk-in'; i.maxLength = 300; i.setAttribute('enterkeyhint', 'send'); i.setAttribute('aria-label', 'Nachricht'); go.append(ic('send')); go.setAttribute('aria-label', 'Senden'); st.setAttribute('aria-live', 'polite');
       mic.onclick = () => T.mic(); f.onsubmit = e => { e.preventDefault(); const t = i.value.trim(); if (!t) return i.focus(); i.value = ''; V.sfx.start(); T.ask(t); }; f.append(mic, i, go); const top = el('div', 'vrow'); top.append(st, stop); ft.append(top, f); E.st = st; E.stop = stop; E.mic = mic; E.in = i; T.state();
     },
-    state() { // Mikrofonknopf, Statuszeile und Stopp folgen der Stimme
+    state() { // Mikrofonknopf, Statuszeile und „Halt“ folgen der Stimme
       if (!E?.mic) return; const s = X.state === 'idle' && T.busy ? 'think' : X.state, p = at === 'runde' ? V.people[X.who]?.name.split(' ')[0] || 'Die Runde' : V.people[pid(at)]?.name.split(' ')[0]; E.mic.hidden = !X.canHear; E.mic.className = 'mic ' + s; E.mic.setAttribute('aria-label', s === 'listen' ? 'Fertig, absenden' : 'Sprechen'); E.st.textContent = s === 'listen' ? 'Ich höre zu. Kurz warten schickt es ab.' : s === 'think' ? `${p} denkt nach` : s === 'speak' ? `${p} spricht` : X.canHear ? 'Tipp aufs Mikrofon und sprich' : ''; E.stop.hidden = s === 'idle' || s === 'listen'; E.in.placeholder = at === 'runde' ? 'Frag die Runde' : `Schreib an ${V.people[pid(at)]?.name.split(' ')[0] || 'KIRA'}`; E.st.parentElement.hidden = !E.st.textContent;
     },
     mic() {
@@ -71,7 +71,7 @@
     async ask(text) {
       if (!at || !text) return; T.abort(); X.hush(); const id = at, h = G.house(id); T.add({ me: 1, text }); S.stat.talks++; G.quest(); G.save(true); U.hud(); if (id === 'runde') return T.askRound(text);
       const p = pid(id), hits = V.search(text, 6, h && id), top = hits[0], strong = top && top.s >= 6, loc = T.local(id, text, hits); if (strong) T.screen(top.f);
-      if (!T.sample) { T.add({ who: p, ...loc }); T.spiegel?.(loc.text); return X.say(loc.text.split(/(?<=[.!?]) /).map(t => [p, t])); }
+      if (!T.sample) { T.add({ who: p, ...loc }); T.spiegel?.(loc.text); return X.say(loc.text.replace(/([.!?]) /g, '$1\u0001').split('\u0001').map(t => [p, t])); }
       const m = T.add({ who: p, text: '…' }); m.box.classList.add('dots'); if (strong) { m.fn = top.f.id; m.box.append(T.card(top.f)); } T.busy = true; if (V.w) V.w.think = true; T.state(); X.say([[p, strong ? rnd(shown) : rnd(bridge)]]);
       await T.claude(id, T.prompt(id, text, hits), (r, done) => { if (r.text) { m.box.classList.remove('dots'); m.el.textContent = m.text = r.text; T.spiegel?.(r.text); } if (r.show && V.byId[r.show] && r.show !== m.fn) { m.box.querySelector('.card2')?.remove(); m.fn = r.show; const f = V.byId[r.show]; m.box.append(T.card(f)); T.screen(f); } if (r.go && G.house(r.go) && r.go !== id && !m.go) { m.go = r.go; m.box.append(btn(`Zu ${V.people[G.house(r.go).head].name.split(' ')[0]} gehen`, 'btn alt', () => T.open(m.go))); } T.down(); }, t => X.more([[p, t]]),
         () => { m.box.parentElement?.remove(); logs[id] = logs[id].filter(x => x !== m); if (at === id) { T.add({ who: p, ...loc }); T.spiegel?.(loc.text); X.more([[p, loc.text]]); } });

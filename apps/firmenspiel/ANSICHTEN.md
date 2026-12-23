@@ -8,9 +8,9 @@ Alle sechs zeigen dieselben fünf KI-Kollegen (`V.kollegen`), dieselben laufende
 |---|---|---|---|---|
 | `zuschauen` | Zuschauen | Ein großer Bildschirm, du schaust über die Schulter | wer wissen will, was die KI wirklich tut | Roboter |
 | `satz` | Ein Satz genügt | Ein Feld in der Mitte, sonst nichts. Du sagst, was du brauchst, und bekommst das Ergebnis zurück | wer keine Zeit hat | Lichtkugel |
-| `haus` | Haus im Schnitt | Gezeichnetes Firmenhaus in 2D, wie ein Puppenhaus. KI-Kollegen gehen zwischen den Zimmern | wer sehen will, wo gerade was passiert | Papiermensch |
+| `haus` | Blick ins Haus | Gezeichnetes Firmenhaus in 2D, wie ein Puppenhaus. KI-Kollegen gehen zwischen den Zimmern | wer sehen will, wo gerade was passiert | Papiermensch |
 | `anruf` | Im Gespräch | Wie ein Videoanruf mit deinem KI-Team: Gesichter, geteilter Bildschirm, reden | wer lieber spricht als tippt | Bildschirmgesicht |
-| `tafel` | Die Tafel | Eine Pinnwand mit vier Spalten. Bienen tragen die Zettel weiter | wer Ordnung und Überblick mag | KIRA-Biene |
+| `tafel` | Pinnwand | Eine Pinnwand mit vier Spalten. Bienen tragen die Zettel weiter | wer Ordnung und Überblick mag | KIRA-Biene |
 | `wissen` | Firmengedächtnis | Das Wissen der Firma als leuchtendes Netz. Du fragst, und siehst, woher die Antwort kommt | wer sich fragt, woher die KI das weiß | Lichtkugel |
 
 Die Avatar-Art ist nur ein Vorschlag (`{ vor: '…' }`), die Person kann sie im Blatt „Ansicht“ für alle ändern.

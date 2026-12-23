@@ -1,5 +1,5 @@
 // Prüft js/rede.js. Ohne Browser:  node tools/pruefen/rede.js saetze [zeig]
-// Mit Browser (Server auf 8125):   sh tools/pruefen/allein.sh node tools/pruefen/rede.js ansichten [zuschauen fern …]   ·   … rede.js alle 1/3 [pc]   ·   … rede.js gespraech   ·   … rede.js sicher   ·   … rede.js zeiger   ·   BILD=ordner legt Bilder ab
+// Mit Browser (Server auf 8125):   sh tools/pruefen/allein.sh node tools/pruefen/rede.js ansichten [zuschauen fern …]   ·   … rede.js alle 1/3 [pc]   ·   … rede.js gespraech   ·   … rede.js sicher   ·   … rede.js zeiger   ·   … rede.js wege   ·   BILD=ordner legt Bilder ab. Ab etwa zwei Minuten Laufzeit ZEIT=240 davor
 // Erwartung je Satz: „art“, „art:id“ oder „art:id:was“, mehrere mit | getrennt. ? = KIRA soll nachfragen und nichts tun. Alle Namen gehören zur erfundenen Übungsfirma.
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..') + '/';
 
@@ -542,7 +542,60 @@ ich weiß nicht
 passt, aber änder den Betrag
 schick das erst später
 ist das sicher
-was steht da drin`;
+was steht da drin
+ja und
+ja und dann
+okay und jetzt
+ja das
+ja ich
+ja gleich
+ja, ich mach das schon
+ja das mach ich dann
+ja kann das weg
+ja soll das jetzt raus
+ja darf ich
+ja wer
+ja noch einmal
+ja die ist schon weg
+ja schon gemacht
+ja mach zu
+ja mach das weg
+gut gemacht
+okay danke
+gut danke
+alles klar
+weg damit
+ja sicher ist sicher
+ja die Antwort
+ja morgen
+ja abschicken aber morgen`;
+
+// Klares Ja: Das muss weiterhin beim ersten Mal gelten, sonst wird KIRA lästig
+const KLAR = `
+ja
+ja bitte
+ja danke
+ja genau
+passt
+das passt so
+mir passt das so
+okay
+klar
+gerne
+einverstanden
+in Ordnung
+auf jeden Fall
+von mir aus
+nur zu
+ja mach das
+ja schick ab
+schick sie ab
+bitte abschicken
+ja, kann raus
+raus damit
+ja sofort abschicken
+ja, die Antwort kann hinaus
+ich bin einverstanden`;
 
 // Gegenprobe: geschrieben, bevor js/rede.js zuletzt eingestellt wurde, und erst danach einmal angesehen. Ihr erstes Ergebnis ist die ehrliche Zahl
 const PROBE = `
@@ -994,6 +1047,28 @@ kauf uns ein neues Auto
 fahr mich nach Hause
 ruf die Polizei`;
 
+// Ansichten haben zwei Namen, den alten und den neuen. Beide gehen immer
+const NAMEN = `
+Luftfirma = ansicht:luft
+Zeig mir die Firma von oben = ansicht:luft
+Kommandobrücke = ansicht:bruecke
+Alles auf einen Blick = ansicht:bruecke
+Zeig mir bitte alles auf einen Blick = ansicht:bruecke
+Fensterraum = ansicht:fensterraum
+Öffne alle Bildschirme = ansicht:fensterraum
+Eintauchen = ansicht:eintauchen
+Näher heran = ansicht:eintauchen
+Geh näher heran = stell::groesser
+Vor der Abfahrt = ansicht:briefing-a
+Kurz anhören = ansicht:briefing-a
+Schlüsselbrett = ansicht:briefing-c
+Wer entscheidet was = ansicht:briefing-c
+Kurz gezeigt = ansicht:stories
+Karte für Karte = ansicht:stories
+Wechsel zu Karte für Karte = ansicht:stories
+nicht die Firma von oben = ?
+Kurz anhören geht nicht = ?`;
+
 /* ---------- Ohne Browser: gerade genug Attrappen, damit die Daten und js/rede.js laufen ---------- */
 const welt = () => {
   const vm = require('vm'), nichts = () => new Proxy(function () { }, { get(t, k) { if (k === Symbol.toPrimitive) return () => 0; if (k === Symbol.iterator) return function* () { }; if (k === 'then') return undefined; if (k === 'length') return 0; if (k === 'classList') return { add() { }, remove() { }, toggle() { }, contains: () => false }; if (k === 'dataset' || k === 'style') return {}; if (k === 'isConnected') return false; return t[k] !== undefined ? t[k] : nichts(); }, set: () => true, apply: () => nichts(), construct: () => nichts(), has: () => true });
@@ -1013,8 +1088,11 @@ const saetze = () => {
     const p = gut / l.length * 100; if (p < ziel) schlecht = true; console.log(`${name}: ${gut} von ${l.length} richtig (${p.toFixed(1)} %), ${fragt} fragt nach, ${falsch} falsch${p < ziel ? `   ZIEL ${ziel} % VERFEHLT` : ''}`); if (zeig) console.log(bericht.join('\n'));
   };
   lauf('Prüfsätze', SAETZE, 90);
-  lauf('Nichts tun', NICHT, 100);
+  lauf('Nichts tun', NICHT, 100); lauf('Alte und neue Namen', NAMEN, 100);
+  // Muster mit Rückblick (Fragezeichen, Kleiner, dann = oder !) kennt ein iPhone vor iOS 16.4 nicht: Es lädt dann die ganze Datei nicht
+  { const l = ['js/rede.js', 'data/rede.js', 'js/voice.js', 'js/talk.js'].filter(f => /\(\?<[=!]/.test(fs.readFileSync(R + f, 'utf8'))); if (l.length) schlecht = true; console.log(`Muster mit Rückblick: ${l.join(', ') || 'keines'}`); }
   { const l = HALB.trim().split('\n'), f = l.filter(t => { const r = D.verstehe(t, { frage: FRAGE, knoepfe: false }); return r.p >= D.genug(r) && r.art === 'ja'; }); if (f.length) schlecht = true; console.log(`Halbes Ja: ${l.length - f.length} von ${l.length} geben nichts frei${f.length ? '   GEFÄHRLICH: ' + f.join(' · ') : ''}`); }
+  { const l = KLAR.trim().split('\n'), f = l.filter(t => { const r = D.verstehe(t, { frage: FRAGE, knoepfe: false }); return r.p < D.genug(r) || r.art !== 'ja'; }); if (f.length) schlecht = true; console.log(`Klares Ja: ${l.length - f.length} von ${l.length} gelten sofort${f.length ? '   FRAGT NOCH EINMAL: ' + f.join(' · ') : ''}`); }
   if (process.argv.includes('probe')) { lauf('Gegenprobe', PROBE, 85); lauf('Gegenprobe nichts tun', PROBE_NICHT, 100); lauf('Zweite Gegenprobe', PROBE2, 95); lauf('Zweite Gegenprobe nichts tun', PROBE2_NICHT, 100); } process.exitCode = schlecht ? 1 : 0;
 };
 
@@ -1042,7 +1120,7 @@ const PLAN = {
 };
 const ansichten = async () => {
   const b = await start(), l = process.argv.slice(3).filter(x => PLAN[x]); for (const s of l.length ? l : Object.keys(PLAN)) {
-    const pc = WEG[s], p = await auf(b, { sicht: s, pc, ...(pc ? { w: 1366, h: 768 } : {}) }); console.log(`\n${s} (${pc ? 'Computer' : 'Handy'})`); const sicht = await p.evaluate(() => [...document.querySelectorAll('[data-rede]')].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 40).map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height, q.x, q.y].map(Math.round).join(' '); })); melde(sicht.length === 1, `genau eine KIRA-Taste zu sehen (${sicht.join(' | ') || 'keine'})`); if (BILD) await p.screenshot({ path: `${BILD}/${s}-0.png` });
+    const pc = WEG[s], p = await auf(b, { sicht: s, pc, ...(pc ? { w: 1366, h: 768 } : {}) }); console.log(`\n${s} (${pc ? 'Computer' : 'Handy'})`); await bis(p, () => [...document.querySelectorAll('[data-rede]')].some(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })), 3000); /* die schwebende kommt erst nach einer Sekunde */ const sicht = await p.evaluate(() => [...document.querySelectorAll('[data-rede]')].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 40).map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height, q.x, q.y].map(Math.round).join(' '); })); melde(sicht.length === 1, `genau eine KIRA-Taste zu sehen (${sicht.join(' | ') || 'keine'})`); if (BILD) await p.screenshot({ path: `${BILD}/${s}-0.png` });
     for (const [i, [satz, probe]] of PLAN[s].entries()) { const r = await p.evaluate(async ([satz, probe]) => { const t = performance.now(), k = window.__klick; let bewegt = false; const ab = V.rede.auf(z => { if (z === 'tut') bewegt = true; }), r = await V.rede.sag(satz); ab(); let ok = false; for (let i = 0; i < 12 && !ok; i++) { try { ok = !!eval(probe); } catch (e) { ok = false; } if (!ok) await new Promise(r => setTimeout(r, 100)); } return { ok, art: r?.art, satz: r?.satz || '', ms: Math.round(performance.now() - t), klicks: window.__klick - k, bewegt }; }, [satz, probe]); melde(r.ok && !['unklar', 'rueckfrage', 'fehler'].includes(r.art), `„${satz}“ → ${r.art}, ${r.klicks} gedrückt${r.bewegt ? ', Zeiger sichtbar' : ''}, ${(r.ms / 1000).toFixed(1)} s: ${r.satz.slice(0, 90)}`); if (BILD) await p.screenshot({ path: `${BILD}/${s}-${i + 1}.png` }); }
     if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
   } await ende(b);
@@ -1060,13 +1138,15 @@ const alle = async () => {
 const bis = (p, f, ms = 4000) => p.waitForFunction(f, null, { timeout: ms, polling: 60 }).then(() => true, () => false), bild = (p, n) => BILD ? p.screenshot({ path: `${BILD}/${n}.png` }) : null;
 const TASTE = '[data-rede]:visible', stand = p => p.evaluate(() => ({ z: document.querySelector('#rede .rk').dataset.z, satz: V.rede.satz, an: V.rede.an, offen: !document.getElementById('rede').hidden, feld: !document.querySelector('.rd-f').hidden, wahl: [...document.querySelectorAll('.rd-wa:not([hidden]) .rd-v')].map(e => e.textContent) }));
 
-// Ein ganzes Gespräch am Computer: Vorführung, reden, Mitschrift, dazwischenreden, eingreifen, Stille, auflegen
+// Ein ganzes Gespräch am Computer: erster Tipp, Vorführung, reden, Mitschrift, dazwischenreden, eingreifen, Stille, auflegen
 const gespraech = async () => {
-  const b = await start(), p = await auf(b, { pc: true, w: 1366, h: 768, neu: true, vor: OHR, mikro: true }); let t = Date.now(); await p.locator(TASTE).first().click(); await p.waitForTimeout(1200); await bild(p, 'g-vor'); const da = await bis(p, () => V.rede.an, 24000), s = (Date.now() - t) / 1000; melde(da && s < 20, `Vorführung beim ersten Antippen dauert ${s.toFixed(1)} s`); await bild(p, 'g-jetzt-du');
+  const b = await start(), p = await auf(b, { pc: true, w: 1366, h: 768, neu: true, vor: OHR, mikro: true }); const erst = await p.evaluate(() => new Promise(r => { const t = performance.now(); [...document.querySelectorAll('[data-rede]')].find(e => e.checkVisibility({ visibilityProperty: true })).click(); const u = setInterval(() => { const ms = performance.now() - t; if (V.rede.zustand === 'hoert' && window.__ohr() || ms > 4000) { clearInterval(u); r(Math.round(ms)); } }, 10); })); melde(erst < 1000, `Erster Tipp: KIRA hört nach ${erst} ms zu`); melde(await p.evaluate(() => /Du kannst nichts kaputt machen/.test(document.querySelector('.rd-hin').textContent)), 'Beim ersten Öffnen steht da, dass man nichts kaputt machen kann'); await bild(p, 'g-erst');
+  const zeigen = () => p.locator('.rd-v', { hasText: 'Zeig mir, wie es geht' }).click(), wo = () => p.evaluate(() => { const q = document.querySelector('#rede .rk').getBoundingClientRect(); return `${Math.round(q.left)} ${Math.round(q.top)}`; }); await zeigen(); await bis(p, () => V.rede.zustand === 'tut', 14000); await p.locator('.rd-schr').click(); let z = await p.evaluate(async () => { const f = !document.querySelector('.rd-f').hidden, e = document.querySelector('.rz'), a = e.style.transform; await new Promise(r => setTimeout(r, 1500)); return f && e.style.transform === a && V.rede.zustand === 'aus' && !document.querySelector('.rd-f').hidden && !V.rede.satz; }); melde(z, 'Vorführung läuft, „Schreiben“: sofort das Feld, nichts läuft weiter');
+  await p.evaluate(() => { void V.rede.vorfuehren(); }); const orte = new Set(); let t = Date.now(); while (Date.now() - t < 24000 && !await p.evaluate(() => V.rede.an)) { orte.add(await wo()); await p.waitForTimeout(150); } const s = (Date.now() - t) / 1000; melde(s < 20 && s > 4, `Vorführung ganz ansehen dauert ${s.toFixed(1)} s`); melde(orte.size === 1, `Die Taste bleibt dabei an derselben Stelle (${[...orte].join(' | ')})`); await bild(p, 'g-jetzt-du');
   await p.click('#rede .rk'); melde(await bis(p, () => V.rede.zustand === 'hoert' && window.__ohr()), 'Taste antippen: KIRA hört zu'); const rede = p.evaluate(() => window.__hoer('Was macht Kiwi', { takt: 260 })); melde(await bis(p, () => /Was macht/.test(document.querySelector('.rd-mit').textContent), 1500), 'Mitschrift steht schon während des Redens groß da'); await bild(p, 'g-mit'); await rede;
   melde(await bis(p, () => V.rede.satz.includes('Kiwi'), 7000), 'Gesprochener Satz wird ausgeführt: ' + (await stand(p)).satz); melde(await bis(p, () => V.rede.zustand === 'hoert' && window.__ohr(), 7000), 'Danach hört sie von selbst wieder zu, das Gespräch bleibt offen'); await bild(p, 'g-danach');
   await p.evaluate(() => { window.__r = V.rede.sag('Öffne den Kalender'); }); await bis(p, () => V.rede.zustand === 'tut'); melde(await bis(p, () => window.__ohr(), 1500), 'Während der Zeiger arbeitet, hört sie weiter zu'); await p.evaluate(() => window.__hoer('Halt', { offen: true })); melde(await bis(p, () => document.querySelector('#rede .rk').dataset.z === 'halt', 1500), '„Halt“ mitten in der Arbeit hält den Zeiger an'); await bild(p, 'g-halt'); const vor = await p.evaluate(() => V.stage.open || V.ui.view === 'talk'); await p.waitForTimeout(900); melde(vor === await p.evaluate(() => V.stage.open || V.ui.view === 'talk'), 'Angehalten heißt angehalten, nichts läuft weiter');
-  await p.evaluate(() => { void V.rede.sag('Weiter'); }); melde(await bis(p, () => V.stage.open || V.ui.view === 'talk', 9000), '„Weiter“ macht dort weiter, wo sie war'); melde(await bis(p, () => V.rede.zustand === 'hoert' && window.__ohr(), 9000), 'Danach antwortet sie und hört wieder zu'); await p.evaluate(() => window.__r); await p.evaluate(() => V.rede.sag('Zurück'));
+  await p.evaluate(() => { void V.rede.sag('Weiter'); }); melde(await bis(p, () => V.stage.open || V.ui.view === 'talk', 9000), '„Weiter“ macht dort weiter, wo sie war'); melde(await bis(p, () => V.rede.zustand === 'hoert' && window.__ohr(), 15000), 'Danach antwortet sie und hört wieder zu'); await p.evaluate(() => window.__r); await p.evaluate(() => V.rede.sag('Zurück'));
   await p.evaluate(() => { void V.rede.sag('Was macht Luma?'); }); await bis(p, () => V.rede.zustand === 'tut'); await p.mouse.click(8, 400); melde(await bis(p, () => document.querySelector('#rede .rk').dataset.z === 'halt', 1200), 'Eigener Klick: Die Person hat das Steuer. ' + (await stand(p)).satz); await p.evaluate(() => { void V.rede.sag('Weiter'); }); await bis(p, () => V.rede.zustand === 'hoert' && window.__ohr(), 9000);
   melde(await bis(p, () => !document.querySelector('.rd-f').hidden, 8000), 'Sechs Sekunden Stille: Das Textfeld kommt dazu, die Aufnahme läuft weiter'); melde(await p.evaluate(() => window.__ohr()), 'Die Aufnahme läuft dabei wirklich noch'); await bild(p, 'g-stille'); await p.evaluate(() => { void V.rede.sag('Tschüss'); }); melde(await bis(p, () => !V.rede.an && document.getElementById('rede').hidden, 5000), 'Auflegen räumt alles weg');
   if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
@@ -1076,19 +1156,19 @@ const gespraech = async () => {
 const sicher = async () => {
   const b = await start(); let p = await auf(b, { vor: OHR }); await p.evaluate(() => { window.__sperre = 'not-allowed'; }); await p.locator(TASTE).first().click(); await bis(p, () => !document.querySelector('.rd-f').hidden, 3000); let s = await stand(p); melde(s.feld && s.wahl.length === 3 && /gesperrt/.test(s.satz), `Mikrofon verweigert: Textfeld und ${s.wahl.length} Vorschläge. ${s.satz}`); await bild(p, 's-verweigert');
   await p.fill('#rede-in', 'Vergleich unsere Angebote'); await p.click('.rd-los'); melde(await bis(p, () => V.arbeit.lauf('nova')?.r.id === 'vergleich' || V.arbeit.schlange('nova').length, 9000), `Getippt und auf „Los“ getippt: derselbe Weg. ${(await stand(p)).satz}`); const da = await bis(p, () => /Nova macht das/.test(document.querySelector('.rd-satz').textContent), 7000); await p.waitForTimeout(2500); s = await p.evaluate(() => document.querySelector('.rd-satz').textContent); melde(da && /Nova macht das/.test(s), `Die Antwort bleibt stehen, die Meldung zum Mikrofon kommt nicht wieder: ${s}`); await bild(p, 's-getippt'); await p.evaluate(() => V.rede.aus());
-  const hat = `(V.arbeit.lauf('kiwi')?.r.id === 'verschieben' && V.arbeit.lauf('kiwi').phase !== 'fertig' || V.arbeit.schlange('kiwi').some(x => (x.r || x).id === 'verschieben'))`, sag = t => p.evaluate(async t => { const r = await V.rede.sag(t); return { art: r.art, satz: r.satz, frage: !!r.frage, wahl: r.wahl || [] }; }, t); let r = await sag('Verschieb den Termin mit Frau Schmidl'); melde(r.frage && !await p.evaluate(hat), `Geht etwas hinaus, fragt sie vorher: ${r.satz}`); await p.waitForTimeout(500); await bild(p, 's-frage');
-  r = await sag('Ja, aber erst morgen'); melde(!await p.evaluate(hat), `Ein halbes Ja gibt nichts frei (${r.art})`); r = await sag('Verschieb den Termin mit Frau Schmidl'); const offen = r.frage; await sag('Was macht Nova?'); r = await sag('Ja'); melde(offen && !await p.evaluate(hat), `Nach einem anderen Thema gilt das alte Ja nicht mehr: ${r.satz.slice(0, 60)}`);
+  const steht = () => p.evaluate(() => V.arbeit.stand('kiwi')), sag = t => p.evaluate(async t => { const r = await V.rede.sag(t); return { art: r.art, satz: r.satz, frage: !!r.frage, wahl: r.wahl || [] }; }, t), SCHMIDL = 'Verschieb den Termin mit Frau Schmidl'; let r = await sag(SCHMIDL); melde(!r.frage && await p.evaluate(() => V.arbeit.lauf('kiwi')?.r.id === 'verschieben' || V.arbeit.schlange('kiwi').some(x => x.r.id === 'verschieben')), `Der Auftrag beginnt gleich, gefragt wird erst vor dem Abschicken: ${r.satz}`); const fragt = async () => { await p.evaluate(async () => { const A = V.arbeit, da = () => A.lauf('kiwi')?.r.id === 'verschieben' && A.stand('kiwi') === 'fragt'; if (!da() && !(A.lauf('kiwi')?.r.id === 'verschieben' && A.stand('kiwi') === 'arbeitet') && !A.schlange('kiwi').some(x => x.r.id === 'verschieben')) A.gib('verschieben', 'kiwi'); for (let i = 0; i < 900 && !da(); i++) { if (A.stand('kiwi') === 'fragt') A.antworte('kiwi', false); A.tick(.4); await new Promise(r => setTimeout(r, 15)); } }); await p.waitForTimeout(400); }, frei = () => p.evaluate(() => V.arbeit.lauf('kiwi')?.ja === true); await fragt(); r = await sag(SCHMIDL); melde(r.frage && /Schmidl/.test(r.satz) && await steht() === 'fragt', `Geht etwas hinaus, fragt Kiwi vorher: ${r.satz}`); await p.waitForTimeout(500); melde(await p.evaluate(() => /Mittwoch/.test(document.querySelector('.rd-t .wortlaut:not([hidden])')?.textContent)), 'Der ganze Wortlaut steht über dem Ja'); await bild(p, 's-frage');
+  r = await sag('Ja, aber erst morgen'); melde(!await frei(), `Ein halbes Ja gibt nichts frei (${r.art})`); await fragt(); await sag(SCHMIDL); await sag('Was macht Nova?'); r = await sag('Ja'); melde(await steht() === 'fragt' && r.frage, `Nach einem anderen Thema gilt das alte Ja nicht mehr, sie liest erst wieder vor: ${r.satz.slice(0, 60)}`);
   await p.evaluate(() => V.rede.aus());
-  await p.setViewportSize({ width: 360, height: 640 }); await p.evaluate(() => V.schrift.setze('riesig')); await sag('Verschieb den Termin mit Frau Schmidl'); await p.waitForTimeout(500); const kn = await p.evaluate(() => [...document.querySelectorAll('.rd-fr button, #rede .rk')].map(e => { const q = e.getBoundingClientRect(); return q.top > 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; })); melde(kn.length === 3 && kn.every(Boolean), 'Kleines Handy, sehr große Schrift: Ja, Nein und die Taste sind ohne Rollen zu sehen'); await bild(p, 's-klein'); await sag('Nein'); await p.evaluate(() => V.schrift.setze('')); await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => V.rede.aus()); r = await sag('Bestell mir eine Pizza'); melde(r.art === 'unklar' && r.wahl.length === 3, `Unverstandenes: ${r.satz} [${r.wahl.join(' | ')}]`); await p.waitForTimeout(400); await bild(p, 's-unklar');
+  await p.setViewportSize({ width: 360, height: 640 }); await p.evaluate(() => V.schrift.setze('riesig')); await fragt(); await sag(SCHMIDL); await p.waitForTimeout(500); const kn = await p.evaluate(() => [...document.querySelectorAll('.rd-fr button, #rede .rk')].map(e => { const q = e.getBoundingClientRect(); return q.top > 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; })); melde(kn.length === 3 && kn.every(Boolean), 'Kleines Handy, sehr große Schrift: Ja, Nein und die Taste sind ohne Rollen zu sehen'); await bild(p, 's-klein'); await p.evaluate(() => V.rede.aus()); await p.evaluate(() => V.schrift.setze('')); await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => V.rede.aus()); r = await sag('Bestell mir eine Pizza'); melde(r.art === 'unklar' && r.wahl.length === 3 && r.wahl[2] === 'Was kann ich sagen?' && !/gehört/.test(r.satz), `Unverstandenes: ${r.satz} [${r.wahl.join(' | ')}]`); await p.waitForTimeout(400); await bild(p, 's-unklar');
   const modell = async (antwort, satz) => { await p.evaluate(a => { V.talk.sample = async () => ({ text: a }); }, antwort); return sag(satz); }; r = await modell('{"tun":"abteilung:buchhaltung","sicher":0.9}', 'Bring mich dahin, wo das liebe Geld gezählt wird'); melde(r.art === 'abteilung', `Freier Satz über das Sprachmodell: ${r.satz}`); r = await modell('{"tun":"konto:leeren","sicher":1}', 'Mach dings mit dem dings'); melde(['unklar', 'rueckfrage'].includes(r.art), `Erfundene Handlung wird verworfen (${r.art})`); r = await modell('Klar, mache ich sofort!', 'Mach dings mit dem dings'); melde(['unklar', 'rueckfrage'].includes(r.art), `Geschwätz statt Antwort wird verworfen (${r.art})`);
-  r = await modell('{"tun":"auftrag:verschieben","sicher":1}', 'Das mit der Dame klappt mir gar nicht'); melde(r.frage && /Schmidl/.test(r.satz), `Auch über das Sprachmodell kommt die Sicherheitsfrage: ${r.satz}`); await sag('Nein'); await p.evaluate(() => { V.talk.sample = null; });
-  await sag('Verschieb den Termin mit Frau Schmidl'); await sag('Ja'); melde(await p.evaluate(hat), 'Ein klares Ja schon');
-  r = await sag('Verschieb den Termin mit Frau Schmidl'); melde(!/Soll ich das machen/.test(r.satz), `Was schon läuft oder wartet, fragt sie nicht noch einmal: ${r.satz}`); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
+  await fragt(); r = await modell('{"tun":"auftrag:verschieben","sicher":1}', 'Das mit der Dame klappt mir gar nicht'); melde(r.frage && /Schmidl/.test(r.satz), `Auch über das Sprachmodell kommt die Sicherheitsfrage: ${r.satz}`); await p.evaluate(() => { V.talk.sample = null; });
+  melde(await steht() === 'fragt', 'Bis hierher ist nichts hinausgegangen'); await sag(SCHMIDL); await sag('Ja'); melde(await steht() !== 'fragt' && await frei(), 'Ein klares Ja schon');
+  r = await sag(SCHMIDL); melde(!r.frage, `Was schon läuft oder wartet, fragt sie nicht noch einmal: ${r.satz}`); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await p.context().close();
   p = await auf(b, { mikro: true, vor: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; for (const n of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, n, { value: undefined, configurable: true }); window.__post = []; window.WebSocket = class { constructor(u) { this.u = u; this.readyState = 0; window.__ws = this; setTimeout(() => { this.readyState = 1; this.onopen?.(); }, 30); } send(t) { window.__post.push(JSON.parse(t)); } close() { this.readyState = 3; this.onclose?.(); } gib(o) { this.onmessage?.({ data: JSON.stringify(o) }); } }; } });
   await p.locator(TASTE).first().click(); await p.waitForTimeout(400); s = await stand(p); melde(s.feld && s.wahl.length === 3, `Kein Mikrofon: Textfeld und ${s.wahl.length} Vorschläge. ${s.satz}`); await bild(p, 's-keins'); await p.evaluate(() => V.rede.aus());
   melde(await p.evaluate(() => !V.rede.echtzeit({ kennung: 'sk_1234567890abcdef' }) && !V.rede.echtzeit({ kennung: '' })), 'Ein Schlüssel statt einer Kennung wird abgelehnt'); melde(await p.evaluate(() => V.rede.echtzeit({ kennung: 'agent_probe12345' })), 'Mit öffentlicher Kennung ist der Echtzeitdienst da'); await p.evaluate(() => V.rede.los()); melde(await p.evaluate(() => !window.__ws && /Sprachdienst/.test(V.rede.satz)), 'Vor dem ersten Wort fragt sie, ob die Stimme ins Netz darf'); await p.evaluate(() => { void V.rede.sag('Ja'); }); melde(await bis(p, () => window.__post.some(x => x.type === 'conversation_initiation_client_data'), 5000), 'Nach dem Ja wird verbunden');
   const ruf = (n, q) => p.evaluate(async ([n, q]) => { const id = 'r' + window.__post.length; window.__ws.gib({ type: 'client_tool_call', client_tool_call: { tool_name: n, tool_call_id: id, parameters: q } }); for (let i = 0; i < 90; i++) { const a = window.__post.find(x => x.tool_call_id === id); if (a) return a; await new Promise(r => setTimeout(r, 100)); } return null; }, [n, q]); r = await ruf('gehe', { wohin: 'Buchhaltung' }); melde(r && !r.is_error, `Werkzeug „gehe“: ${r?.result}`); r = await ruf('loesche_alles', {}); melde(r?.is_error, `Fremdes Werkzeug: ${r?.result}`);
-  await p.evaluate(() => { V.ui.view && V.ui.close(); setTimeout(() => { void V.rede.sag('Nein'); }, 2500); }); r = await ruf('auftrag', { satz: 'Verschieb den Termin mit Frau Schmidl' }); melde(r?.is_error && r.error_type === 'user_rejected', `Der Dienst will etwas hinausschicken, die Person sagt Nein: ${r?.result}`); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
+  await p.evaluate(() => { V.ui.view && V.ui.close(); setTimeout(() => { void V.rede.sag('Nein'); }, 2500); }); r = await p.evaluate(() => { const b = document.createElement('button'); b.id = 'probe'; b.textContent = 'Rechnung verschicken'; b.style.cssText = 'position:fixed;left:20px;top:120px;z-index:99;padding:14px'; b.onclick = () => { window.__weg = true; }; document.body.append(b); }); r = await ruf('mach', { was: 'Rechnung verschicken' }); melde(!await p.evaluate(() => window.__weg) && r?.is_error && r.error_type === 'user_rejected', `Der Dienst will etwas hinausschicken, die Person sagt Nein: ${r?.result}`); if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
 };
 
 // Der Zeiger für sich: Dialoge, gefährliche Knöpfe, reduzierte Bewegung, und Dazwischenreden, während KIRA spricht
@@ -1102,4 +1182,21 @@ const zeiger = async () => {
   if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
 };
 
-const [, , was = 'saetze'] = process.argv, TEILE = { saetze, ansichten, alle, gespraech, sicher, zeiger }; TEILE[was] ? TEILE[was]() : (console.log(Object.keys(TEILE).join(' · ')), process.exitCode = 1);
+// Heikles Ja, „Halt“ am selben Platz, Ansichten hinter „Mehr zeigen“, eigener Weg zurück, „Übernehmen“, die schwebende Taste
+const wege = async () => {
+  const b = await start(), p = await auf(b, { vor: OHR }), sag = t => p.evaluate(async t => { const r = await V.rede.sag(t); return { art: r.art, satz: r.satz || '', frage: !!r.frage }; }, t); await p.evaluate(() => { window.__g = []; addEventListener('click', e => { if (!e.isTrusted) window.__g.push(e.target.closest('button,label')?.id || e.target.closest('label')?.htmlFor || e.target.closest('button')?.innerText.trim() || ''); }, true); });
+  const h = await p.evaluate(() => { const e = V.runde.offen.find(e => e.risiko === 3); if (!e) return null; window.__e = e; V.leiste.entscheide(e); return { ja: V.runde.wort(e, 'passt'), wortlaut: e.wortlaut || '' }; }), los = () => p.evaluate(() => V.runde.los(window.__e) || ''), nochmal = async () => { await p.evaluate(() => { V.rede.aus(); V.runde.zurueck(window.__e); V.leiste.entscheide(window.__e); }); await p.waitForTimeout(900); }; await p.waitForTimeout(900); let r = await sag('Ja'); melde(!!h && r.frage && r.satz.includes(`Sag bitte: „Ja, `), `Heikel: Sie liest vor und bittet um den ganzen Satz. ${r.satz}`); await p.waitForTimeout(400); await bild(p, 'w-heikel');
+  const zuWenig = []; for (const t of ['Ja', 'Ja bitte', 'Passt', h.ja, `Ja, ${h.ja}?`, 'Ja, mach das', `Ja, ${h.ja}, aber erst morgen`]) { await sag(t); if (await los() === 'passt') zuWenig.push(t); } melde(!zuWenig.length, `Heikel: Sieben halbe Sätze geben nichts frei${zuWenig.length ? '   GEFÄHRLICH: ' + zuWenig[0] : ''}`);
+  await nochmal(); await sag('Ja'); await p.waitForTimeout(300); await p.locator('.rd-fr .ja').click({ force: true, timeout: 5000 }).catch(() => melde(false, 'Heikel: Der Ja-Knopf fehlt')); await p.waitForTimeout(300); const kurz = await los(), q = await p.locator('.rd-fr .ja').boundingBox(); await p.mouse.move(q.x + 40, q.y + 30); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); melde(!kurz && await bis(p, () => V.runde.los(window.__e) === 'passt', 6000), 'Heikel mit dem Finger: Antippen reicht nicht, gedrückt halten schon');
+  await nochmal(); await sag('Ja'); r = await sag(`Ja, ${h.ja}`); melde(await los() === 'passt', `Heikel: „Ja, ${h.ja}“ gilt. ${r.satz}`); await p.evaluate(() => { V.rede.aus(); V.ui.close(); });
+  await p.evaluate(() => { window.__o = {}; const e = document.getElementById('rede'); window.__u = setInterval(() => { if (e.hidden) return; const q = e.querySelector('.rk').getBoundingClientRect(), k = [q.left + q.width / 2, q.top + q.height / 2].map(Math.round).join(' '); (window.__o[k] ||= new Set()).add(e.dataset.ort + ' ' + e.dataset.form + ' ' + e.dataset.z); }, 25); }); for (const t of ['Was macht Kiwi?', 'Andere Ansicht', 'Mach zu', 'Öffne den Kalender', 'Zurück']) await sag(t); const o = await p.evaluate(() => { clearInterval(window.__u); return Object.entries(window.__o).map(([k, v]) => [k, [...v]]); }); melde(o.length === 1 && o[0][1].some(x => /^oben/.test(x)), `„Halt“ liegt die ganze Zeit an derselben Stelle, auch wenn der Text oben steht: ${o.map(x => `${x[0]} (${x[1].length} Lagen)`).join(' | ')}`);
+  await p.evaluate(() => V.rede.aus()); const ziel = await p.evaluate(async () => { V.sicht.blatt(); await new Promise(r => setTimeout(r, 500)); const d = V.sicht.alle().find(d => !d.welt && d.gruppe !== '3d' && V.sicht.kann(d.id) && !document.querySelector(`label[for="sichtwahl-${d.id}"]`)); V.ui.close(); window.__g.length = 0; return d && { id: d.id, name: d.name }; }); if (ziel) { await sag(`Ansicht ${ziel.name}`); const g = await p.evaluate(() => [V.sicht.an, ...window.__g]); melde(g[0] === ziel.id && g.includes('sichtwahl-mehr') && g.includes('sichtwahl-' + ziel.id), `Ansicht hinter „Mehr zeigen“ gefunden und angetippt: ${g.join(', ')}`); } else melde(false, 'Keine Ansicht hinter „Mehr zeigen“');
+  r = await p.evaluate(async () => { await V.sicht.wechsle('zuschauen', true); await V.sicht.bereit; let n = 0; const d = V.sicht.def, alt = d.zurueck; d.zurueck = () => ++n < 2; await V.rede.sag('Zurück'); const eins = [n, V.sicht.an]; await V.rede.sag('Zurück'); d.zurueck = alt; return [...eins, n, V.sicht.an]; }); melde(r[0] === 1 && r[1] === 'zuschauen' && r[2] === 2 && r[3] !== 'zuschauen', `„Zurück“ fragt zuerst die Ansicht (def.zurueck), bei false geht es wie sonst weiter: ${r.join(', ')}`);
+  r = await p.evaluate(async () => { await V.sicht.wechsle('zuschauen', true); await V.sicht.bereit; for (let i = 0; i < 200 && V.arbeit.stand('kiwi') !== 'arbeitet'; i++) { V.arbeit.tick(.3); await new Promise(r => setTimeout(r, 10)); } await V.rede.sag('Was macht Kiwi?'); window.__g.length = 0; await V.rede.sag('Übernehmen'); return { g: window.__g.join(', '), offen: V.stage.open }; }); melde(r.offen && /Selbst machen/.test(r.g), `„Übernehmen“ drückt „Selbst machen“: ${r.g}`); await p.evaluate(() => { V.rede.aus(); V.stage.close(); V.ui.close(); });
+  // Die schwebende Taste: nie, solange die Ansicht ihre eigene zeigt. Liegt etwas über der eigenen, dann schon
+  await p.evaluate(() => { window.__f = { frei: 0, beide: 0 }; const da = e => e && !e.hidden && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 20, f = document.getElementById('rede-frei'), b = () => { if (da(f)) { window.__f.frei++; if ([...document.querySelectorAll('#sicht [data-rede]')].some(da)) window.__f.beide++; } window.__r = requestAnimationFrame(b); }; b(); }); for (const id of ['satz', 'tafel', 'fern', 'nachrichten', 'zuschauen']) { await p.evaluate(async id => { await V.sicht.wechsle(id, true); await V.sicht.bereit; }, id); await p.waitForTimeout(1300); } r = await p.evaluate(() => window.__f); melde(!r.frei, `Fünf Ansichten mit eigener Taste: Die schwebende blitzt nie auf (${r.frei} Bilder)`);
+  await p.evaluate(() => { const k = [...document.querySelectorAll('#sicht [data-rede]')].find(e => e.checkVisibility()), q = k.getBoundingClientRect(), d = document.createElement('div'); d.id = 'decke'; d.style.cssText = `position:fixed;z-index:50;left:0;right:0;top:${q.top - 20}px;height:${q.height + 40}px;background:#888`; document.getElementById('sicht').append(d); }); const kam = await bis(p, () => !document.getElementById('rede-frei').hidden, 3000); await bild(p, 'w-verdeckt'); await p.evaluate(() => document.getElementById('decke').remove()); melde(kam && await bis(p, () => document.getElementById('rede-frei').hidden, 600), 'Liegt etwas über der eigenen Taste, kommt die schwebende und geht danach sofort'); await p.evaluate(() => V.sicht.blatt()); await p.waitForTimeout(1600); melde(await p.evaluate(() => document.getElementById('rede-frei').hidden), 'Über einem offenen Blatt schwebt sie nie');
+  if (p.fehler.length) melde(false, 'Skriptfehler: ' + p.fehler.slice(0, 3).join(' · ')); await ende(b);
+};
+
+const [, , was = 'saetze'] = process.argv, TEILE = { saetze, ansichten, alle, gespraech, sicher, zeiger, wege }; TEILE[was] ? TEILE[was]() : (console.log(Object.keys(TEILE).join(' · ')), process.exitCode = 1);

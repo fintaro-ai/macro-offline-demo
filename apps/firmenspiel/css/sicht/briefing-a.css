@@ -1,0 +1,122 @@
+/* „Vor der Abfahrt“: oben die Scheibe mit dem Hof, darunter das Armaturenbrett mit der Frage, ganz unten KIRA. Alles beginnt mit body[data-sicht=briefing-a] oder der Vorsilbe ba-.
+   Der Hof hat feste Farben (Nacht, Dämmerung, Tag), das Armaturenbrett folgt der gewählten Farbwelt. --hell läuft von 0 (alle warten) bis 1 (Hof leer).
+   Ja und Nein (.janein), der Text dazu (.wortlaut) und die Fußzeile (.fuss-kira) sind die gemeinsamen Bausteine. */
+body[data-sicht=briefing-a] :is(#dock,#p-punkte,#b-alarm,#b-flug,#b-duell,#unten,#quest){display:none}
+body[data-sicht=briefing-a][data-ba=faehrt] :is(#hud,#leiste,#rede-frei,#toasts){display:none}body[data-sicht=briefing-a][data-ba=faehrt] #sicht{left:0;z-index:30}
+.ba{--hell:0;--tief:0px;--tag:0px;--fuss:calc(98px + var(--bot));--pult:min(100dvh - 176px - var(--fuss) - var(--top),560px);position:absolute;inset:0;overflow:hidden;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);color:var(--ink);background:#12151c;font-size:var(--t-text)}
+.ba-innen{grid-area:1/1;position:relative;min-height:0;display:grid;grid-template:"scheibe" minmax(0,1fr) "pult" auto/minmax(0,1fr)}
+.ba button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.ba :is(p,h2,h3,ol,ul,dl,dd,blockquote){margin:0}.ba :is(p,h2,h3,ol,ul,dl,dd){padding:0}.ba :is(ol,ul){list-style:none}.ba [hidden]{display:none!important}
+.ba :focus-visible{outline:3px solid var(--ring);outline-offset:3px}.ba :is(h2,.ba-lies):focus-visible{outline:0}
+
+/* Die Scheibe */
+.ba-scheibe{grid-area:scheibe;position:relative;min-height:0;overflow:hidden;background:#12151c}
+.ba-hof{position:absolute;inset:0 6px 0;border-radius:0 0 44% 44%/0 0 26px 26px;overflow:hidden;background:#8fc4ee}
+.ba-tag,.ba-tag svg,.ba-nacht,.ba-rot{position:absolute;inset:0;width:100%;height:100%}
+.ba-nacht{background:linear-gradient(#070d1f,#13203f 52%,#1b2a49 68%,#0d1526);opacity:calc(.9*(1 - var(--hell)));transition:opacity 1.6s}
+.ba-rot{background:linear-gradient(transparent 26%,#ff9d5c 60%,transparent 72%);opacity:calc(2.6*var(--hell)*(1 - var(--hell)));transition:opacity 1.6s}
+/* Jedes helle Fenster ist eine weitere Sache, für die vorn kein Platz ist */
+.ba-fe{opacity:0;transition:opacity .8s}.ba-fe[data-an]{opacity:1}
+.ba-leute{position:absolute;inset:0;container-type:size}
+.ba-f{--g:1;position:absolute;left:50%;bottom:calc(32px - var(--tief));height:min(100cqh - 74px + var(--tief),470px);aspect-ratio:420/720;transform:translateX(-50%) translateX(var(--x,0)) scale(var(--g));transform-origin:50% 100%;transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .6s}
+.ba-f>img,.ba-f>.ba-ki{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.ba-f>.ba-ki{inset:auto 12% 6%;width:76%;height:auto}
+.ba-f[data-platz=links]{--x:-31cqw;--g:.72;opacity:.96}.ba-f[data-platz=rechts]{--x:31cqw;--g:.72;opacity:.96}.ba-f[data-platz=vorn]{z-index:2}.ba-f[data-platz=fern]{--x:40cqw;--g:.4;opacity:0}.ba-f[data-platz=weg]{--x:70cqw;--g:.7;opacity:0}
+/* Das Licht über jeder wartenden Person. Entschieden heißt: Licht aus */
+.ba-schein{position:absolute;inset:-14% -34% -5%;background:radial-gradient(50% 12% at 50% 94%,rgb(255 214 130/.85),transparent),conic-gradient(from 160deg at 50% 0,transparent 0,rgb(255 214 130/.62) 9deg 31deg,transparent 40deg);transition:opacity .5s}
+.ba-f[data-geht] .ba-schein{opacity:0}
+.ba-name{position:absolute;left:50%;bottom:calc(var(--tag)/var(--g));transform:translateX(-50%) scale(calc(1/var(--g)));padding:4px 12px;border-radius:99px;background:#10141d;color:#fff;font:500 var(--t-klein)/1.4 var(--f);white-space:nowrap}
+.ba-f[data-jetzt] .ba-name{background:#ffae00;color:#211500}.ba-f[data-geht] .ba-name{opacity:0}
+.ba-lenk{position:absolute;left:50%;bottom:-212px;width:300px;height:236px;margin-left:-150px;border:15px solid #20242e;border-radius:50%;box-shadow:inset 0 2px 0 #454c5c,0 -2px 0 #454c5c;pointer-events:none;z-index:3}
+.ba-spiegel{position:absolute;left:10px;top:calc(10px + var(--top));z-index:5;display:flex;align-items:center;gap:10px;min-height:52px;max-width:calc(100% - 130px);padding:6px 18px 6px 12px;border:3px solid #2a2f3b;border-radius:16px 16px 20px 20px;background:linear-gradient(#33425f,#1b2438);color:#fff;font:500 var(--t-klein)/1.2 var(--f);text-align:left}
+.ba-spiegel>span{display:grid}.ba-spiegel small{font:400 var(--t-klein)/1.2 var(--f);color:#d5deef}.ba-spiegel .ic{width:20px;height:20px}
+
+/* Der Zettel an der Scheibe, nur am Schluss */
+.ba-klebt{position:absolute;z-index:4;left:16px;right:16px;top:calc(78px + var(--top));bottom:30px;margin:0 auto;max-width:460px;height:fit-content;max-height:calc(100% - 108px - var(--top));overflow:auto;padding:16px 20px;border-radius:4px;background:#fff6c9;color:#2b2205;transform:rotate(-1deg);box-shadow:0 14px 30px -10px rgb(0 0 0/.5)}
+.ba-klebt>h3{margin-bottom:8px;font:600 var(--t-text)/1.3 var(--f)}.ba .ba-klebt :is(.ba-zw,.ba-zf,time){color:#5b4c14}
+
+/* Das Armaturenbrett. Wartet eine Frage, leuchtet seine Kante gelb */
+.ba-pult{grid-area:pult;position:relative;z-index:6;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;max-height:var(--pult);padding:16px 16px 8px;background:var(--panel);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px -12px rgb(0 0 0/.5)}
+.ba[data-phase=frage] .ba-pult{box-shadow:inset 0 3px 0 #ffae00,0 -10px 30px -12px rgb(0 0 0/.5)}
+.ba-lies{flex:0 1 auto;min-height:0;margin:0 -10px;padding:0 10px;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:12px;scrollbar-width:thin}.ba-lies[data-mehr]{-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+/* Bei einer Frage steht die Person nah vor der Motorhaube, man sieht sie bis zur Hüfte. Das Schild hängt unter dem Gesicht */
+.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]){--tief:86px}
+.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]) .ba-f{--tag:calc(var(--tief) - 6px)}.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]) .ba-f:is([data-platz=links],[data-platz=rechts]){--g:.9;--tag:calc(var(--tief) - 26px)}.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]) .ba-ki{bottom:calc(var(--tief) - 32px)}
+/* Vom ersten bis zum letzten Wort gleich hoch: Der Hof bleibt ruhig, und die Knöpfe bleiben, wo sie sind */
+.ba[data-form=hoch]:not([data-lage=geht]):is([data-phase=frage],[data-phase=liegt],[data-phase=hinaus],[data-phase=pause],[data-phase=stehen]) .ba-pult{height:var(--pult)}.ba[data-form=hoch]:not([data-lage=geht]):is([data-phase=frage],[data-phase=liegt],[data-phase=hinaus],[data-phase=pause],[data-phase=stehen]) .ba-lies{flex:1 1 auto}
+.ba-h{font:600 var(--t-kopf)/1.2 var(--f);letter-spacing:-.01em;text-wrap:balance;color:var(--ink)}.ba-h>span{display:block;margin-bottom:4px;font:500 var(--t-gross)/1.3 var(--f);letter-spacing:0}
+.ba-wer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:500 var(--t-text)/1.3 var(--f);color:var(--mute)}.ba-plan{padding:2px 10px;border-radius:99px;background:var(--soft);font-size:var(--t-klein);font-weight:400}
+.ba-text{line-height:1.45;text-wrap:pretty}.ba-klein{font-size:var(--t-klein);line-height:1.4;color:var(--mute)}
+.ba .wortlaut{max-height:none;overflow:visible}.ba .wortlaut small{display:block;font-size:var(--t-klein);line-height:1.4;color:var(--mute)}
+.ba-rat{line-height:1.45;text-wrap:pretty}.ba-rat b,.ba-n1{font-weight:500}
+.ba-fakt{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--t-klein);line-height:1.4}.ba-fakt div{display:flex;flex-wrap:wrap;gap:0 5px}.ba-fakt .ganz{display:block;flex:1 1 100%}.ba-fakt .ganz>*{display:inline}.ba-fakt .ganz dt{margin-right:5px}.ba-fakt dt{color:var(--mute)}.ba-fakt dt::after{content:":"}.ba-fakt dd{min-width:0}
+.ba-saetze{display:grid;gap:4px;font-size:var(--t-gross);line-height:1.4}.ba-saetze p{padding:3px 10px;margin:0 -10px;border-radius:8px}.ba-saetze [data-jetzt],.ba-buendel [data-jetzt] .ba-satz,.ba-stellen li[data-jetzt]{background:var(--okbg);color:var(--ink)}
+.ba-buendel{display:grid;gap:8px}.ba-buendel li{padding:8px 8px 12px 14px;border-radius:12px;background:var(--soft)}.ba-an{display:flex;align-items:center;justify-content:space-between;gap:8px}.ba-an b{font-weight:500}.ba .ba-satz{padding:2px 6px;margin:0 -6px;border-radius:8px;line-height:1.45}
+.ba-stellen{display:grid;gap:8px}.ba-stellen li{display:flex;gap:12px;padding:12px 14px;border-radius:12px;background:var(--soft)}.ba-stellen li[data-jetzt]{box-shadow:inset 0 0 0 2px var(--ok)}.ba-stellen li.fehlt{box-shadow:inset 0 0 0 2px var(--bad)}.ba-stellen .ic{width:22px;height:22px;flex:none;margin-top:2px;color:var(--ok)}.ba-stellen .fehlt .ic{color:var(--redink)}.ba-stellen span{display:grid;min-width:0;line-height:1.4}.ba-stellen b{font-weight:500}.ba-stellen small{font-size:var(--t-klein);color:var(--mute)}.ba-stellen .fehlt small{color:var(--redink);font-weight:500}
+
+/* Was gerade gesagt wurde: du, KIRA, und zehn Sekunden lang der Weg zurück */
+.ba-gesagt{display:grid;gap:8px}.ba-gesagt:not(:has(>:not([hidden]))){display:none}
+.ba-du,.ba-sagt{line-height:1.45}.ba-du{color:var(--mute)}.ba .ba-sagt{padding:8px 14px;border-radius:12px;background:var(--okbg);font-weight:500}
+.ba-eben{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-klein);line-height:1.35;color:var(--mute)}.ba-eben .ba-c{flex:none;color:var(--ink)}
+/* Wenn KIRA antwortet, steht ihr Satz statt deinem da. Sonst bliebe vom Text nichts übrig */
+.ba:is([data-form=quer],[data-stufe=heikel],[data-lage=geht]) .ba-du:has(+.ba-sagt:not([hidden])),.ba-sagt:not([hidden])~.ba-eben,.ba:not([data-phase=schluss]) .meins{display:none}
+
+/* Knöpfe. Ja und Nein kommen aus .janein, alles andere ist heller und kleiner */
+.ba-raus,.ba-c{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tipp);padding:4px 14px;border:1px solid var(--edge);border-radius:99px;background:var(--paper);color:var(--ink);font:500 var(--t-text)/1.15 var(--f);white-space:nowrap}.ba-c .ic,.ba-t .ic,.ba .janein .ic{width:20px;height:20px;flex:none}
+.ba-zwei{display:grid;text-align:center}.ba-zwei small{font:400 var(--t-klein)/1.2 var(--f);white-space:nowrap}
+.ba .rat{box-shadow:inset 0 0 0 2px var(--ink)}
+.ba-chips{display:flex;flex-wrap:wrap;gap:8px}.ba-chips:empty,.ba-tun:empty{display:none}
+.ba-tun{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px}.ba-tun[data-n="3"]{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:12px 20px}.ba-tun[data-n="3"] .haupt{grid-column:1/-1;grid-row:1}
+.ba-t{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;min-width:0;min-height:var(--tipp-haupt);padding:8px 12px;border:0;border-radius:24px;background:var(--soft);color:var(--ink);font:500 var(--t-text)/1.2 var(--f);text-align:center;overflow-wrap:break-word;transition:opacity .2s}
+.ba-t:is(.haupt,.halt){background:var(--key);color:var(--onkey);font-weight:600}.ba .janein .btn{gap:4px 10px;flex-wrap:nowrap}.ba .janein .matt{opacity:.6}.ba .janein [data-lesen] :is(.ic,small,kbd){display:none!important}
+/* Nach jeder Antwort nimmt eine Sekunde lang nichts einen Tipp an */
+.ba[data-sperre] :is(.ba-tun,.ba-chips,.ba-eben){opacity:.35;pointer-events:none}.ba :is(.ba-tun,.ba-chips,.ba-eben){transition:opacity .2s}
+.ba-wort{display:grid;gap:12px}.ba-wort label{line-height:1.3}.ba-wort label b{font:600 var(--t-titel)/1.2 var(--f);white-space:nowrap}
+.ba kbd{display:none}.ba[data-form=breit] :is(.janein,.ba-tun) kbd{display:grid;place-items:center;min-width:28px;height:28px;border:1px solid;border-radius:8px;font:500 var(--t-klein)/1 var(--f);opacity:.7}
+.ba input:not([type=range]){min-width:0;width:100%;height:56px;padding:0 16px;border:1px solid var(--edge);border-radius:16px;background:var(--paper);color:var(--ink);font:400 var(--t-gross)/1.2 var(--f)}.ba input::placeholder{color:var(--mute);opacity:1}
+.ba-uhr{font-size:var(--t-gross);line-height:1.2}.ba-sek{font-size:calc(44px*var(--lupe,1));font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.ba-balken{height:8px;border-radius:8px;background:var(--soft);overflow:hidden}.ba-balken i{display:block;height:100%;border-radius:8px;background:var(--rk2,#ffae00);transform-origin:0 50%}
+.ba-wartet{display:grid;gap:8px;line-height:1.4}.ba-sehen{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:var(--soft)}.ba-sehen small{font-size:var(--t-klein);color:var(--mute)}.ba-sehen p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+
+/* Ganz unten in jeder Lage: das Feld zum Schreiben, darunter KIRA in der Mitte. Bleibt auch unter einem offenen Blatt stehen */
+.ba-unten{grid-area:2/1;position:relative;z-index:14;display:grid;gap:8px;padding:0 16px calc(8px + var(--bot));background:var(--panel)}.ba-unten .fuss-kira{width:100%;max-width:560px;margin-inline:auto}.ba-unten .fuss-b{background:var(--soft);border-color:transparent}
+.ba-feld{display:flex;align-items:center;gap:8px;width:100%;max-width:560px;margin:4px auto 0}.ba-los{flex:none;width:56px;height:56px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--key);color:var(--onkey)}
+
+/* Heikles füllt den Bildschirm, bei großer Schrift auf kleinem Schirm auch jede andere Frage */
+.ba:is([data-stufe=heikel],[data-eng])[data-form=hoch] .ba-innen{grid-template-rows:calc(74px + var(--top)) minmax(0,1fr)}.ba:is([data-stufe=heikel],[data-eng])[data-form=hoch] :is(.ba-hof,.ba-lenk){visibility:hidden}.ba:is([data-stufe=heikel],[data-eng])[data-form=hoch] .ba-pult{height:auto!important;max-height:none}.ba:is([data-stufe=heikel],[data-eng])[data-form=hoch] .ba-lies{flex:1 1 auto}
+
+/* Gehen: dunkler Schirm, die ganze Fläche nimmt den Tipp an */
+.ba-flaeche{grid-area:scheibe;display:none;place-content:center;justify-items:center;gap:16px;color:#fff;font:500 var(--t-riesig)/1.2 var(--f);cursor:pointer}.ba-flaeche .ic{width:56px;height:56px}
+.ba[data-lage=geht]{color-scheme:dark;background:#0a0c11;color:#fff;--ink:#fff;--mute:#c3c9d6;--soft:#1c212c;--panel:#0a0c11;--paper:#1c212c;--edge:#5a6377;--key:#fff;--onkey:#10141d;--okbg:#2b3345}.ba[data-lage=geht] .ba-scheibe{display:none}.ba[data-lage=geht] .ba-flaeche{display:grid}.ba[data-lage=geht] .ba-pult{box-shadow:none}.ba[data-lage=geht] .ba-fakt{display:none}.ba[data-lage=geht] .ba-h{font-size:var(--t-riesig)}
+.ba[data-lage=geht][data-z=hoert] .ba-flaeche{background:#ffae00;color:#211500}
+/* Fahren: Ruhe */
+.ba-fahrt{position:absolute;inset:0;z-index:20;display:grid;align-content:end;justify-items:center;gap:26vh;padding:24px 20px calc(40px + var(--bot));background:#000;color:#c3c9d6;text-align:center;font-size:var(--t-kopf)}.ba-fahrt .ba-t{width:min(100%,460px);min-height:132px;background:#1c212c;color:#fff;font-size:var(--t-kopf)}
+
+/* Blätter. Sie stehen auf der Fußzeile: links „Schließen“, in der Mitte hört KIRA weiter zu */
+.ba-blatt{grid-area:1/1;align-self:end;position:relative;z-index:12;display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100% - 66px - var(--top));padding:16px 16px 8px;border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 0 0 100vmax rgb(6 9 16/.62)}.ba-blatt header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.ba-blatt h2,.ba-seite h2{font:600 var(--t-titel)/1.2 var(--f)}.ba-bb{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:16px}
+.ba .ba-horcht{display:none;padding:6px 14px;border-radius:12px;background:var(--okbg);font-size:var(--t-klein);line-height:1.4}.ba[data-z=hoert] .ba-horcht{display:block}
+.ba-band{display:grid;gap:12px;min-width:0}.ba-bt{font:500 var(--t-klein)/1.4 var(--f);color:var(--mute)}.ba-band .ks{width:100%;border-radius:12px}.ba-regler{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:12px}.ba-regler input{width:100%;height:var(--tipp);accent-color:var(--key)}.ba-band .ba-text{min-height:2.9em}
+.ba-liste{display:grid;gap:12px}.ba-liste li{display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--line)}.ba-liste li:first-child{border:0;padding-top:0}.ba-liste .ba-c{justify-self:start;margin-top:4px}.ba-klebt .ba-liste li{border-color:rgb(90 70 0/.22)}
+.ba-zk{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.ba-zk time{color:var(--mute);font-variant-numeric:tabular-nums}.ba-st{margin-left:auto;font-size:var(--t-klein)}.ba-zw,.ba-zf{font-size:var(--t-klein);line-height:1.4;color:var(--mute)}.ba-zw{color:inherit}
+.ba-jetzt{display:grid;gap:2px;padding:12px 14px;border-radius:12px;background:var(--okbg)}.ba-jetzt small{font-size:var(--t-klein);color:var(--mute)}
+.ba-seite{display:none}
+
+/* Computer: Hof links, Zettel rechts, KIRA unten in der Mitte über die ganze Breite */
+.ba[data-form=breit] .ba-innen{grid-template:"scheibe seite" minmax(0,1fr) "pult seite" auto/minmax(0,1fr) 348px}.ba[data-form=breit] .ba-seite{grid-area:seite;display:grid;align-content:start;gap:16px;overflow:auto;padding:calc(78px + var(--top)) 20px 20px;background:var(--paper);border-left:1px solid var(--line)}
+.ba[data-form=breit] .ba-pult{display:grid;grid-template:"lies gesagt" minmax(0,1fr) "lies chips" auto "lies tun" auto/minmax(0,1.1fr) minmax(320px,1fr);gap:16px 24px;max-height:62vh;padding:24px 24px 16px}.ba[data-form=breit] .ba-klebt{display:none}
+.ba:is([data-form=breit],[data-form=quer]) .ba-lies{grid-area:lies}.ba:is([data-form=breit],[data-form=quer]) .ba-gesagt{grid-area:gesagt;align-self:end}.ba:is([data-form=breit],[data-form=quer]) .ba-chips{grid-area:chips}.ba:is([data-form=breit],[data-form=quer]) .ba-tun{grid-area:tun}
+.ba[data-form=breit] .janein .ic{display:none}
+.ba[data-form=breit] .ba-unten{border-top:1px solid var(--line);padding-top:4px}
+/* Gleich hoch bei jeder Frage: Links läuft der Text bis unten durch */
+.ba[data-form=breit]:not([data-phase=start],[data-phase=lage],[data-phase=schluss]) .ba-pult{height:min(56vh,calc(350px*var(--lupe,1)))}
+.ba[data-form=breit] .ba-blatt{justify-self:center;width:min(780px,calc(100% - 48px))}.ba[data-form=breit] .ba-blatt:is([data-art=zeig],[data-art=nacht]){width:min(720px,100% - 48px,(100dvh - 470px)*1.6)}.ba[data-form=breit] .ba-hof{inset:0 14px 0}.ba[data-form=breit] .ba-spiegel{left:26px}
+@media(min-width:1000px){body[data-sicht=briefing-a].wide #sicht{right:438px}}
+
+/* Handy quer: Hof, daneben der Text, ganz rechts alles zum Tippen */
+.ba[data-form=quer] .ba-innen{grid-template:"scheibe pult" minmax(0,1fr)/minmax(0,26%) minmax(0,1fr)}
+.ba[data-form=quer] .ba-pult{display:grid;grid-template:"lies ." calc(46px + var(--top)) "lies gesagt" minmax(0,1fr) "lies chips" auto "lies tun" auto/minmax(0,1fr) 288px;gap:8px 16px;max-height:none;height:100%!important;padding:calc(12px + var(--top)) max(14px,env(safe-area-inset-right)) 4px 16px;border-radius:0}
+.ba[data-form=quer] .ba-unten{padding:0 16px calc(5px + var(--bot))}.ba[data-form=quer] .ba-chips{gap:6px}.ba[data-form=quer] .ba-c{padding:4px 9px}.ba[data-form=quer] .ba-flaeche{padding:0 12px;font-size:var(--t-titel);text-align:center}.ba[data-form=quer] .ba-f:not([data-platz=vorn]) .ba-name{opacity:0}.ba[data-form=quer] :is(.ba-t,.janein .btn){min-height:60px;padding:6px 8px}.ba[data-form=quer] :is(.ba-t,.janein) .ic{display:none}
+.ba[data-form=quer] .ba-wort{gap:8px}.ba[data-form=quer] .ba-wort input{height:48px}.ba[data-form=quer] .ba-wort .btn{min-height:52px}.ba[data-form=quer] .ba-fahrt{gap:6vh}.ba[data-form=quer] .ba-spiegel{max-width:calc(100% - 20px)}.ba[data-form=quer] .ba-h{font-size:var(--t-titel)}.ba[data-form=quer] :is(.ba-saetze,.ba-uhr,.ba-h>span){font-size:var(--t-text)}.ba[data-form=quer] .ba-sek{font-size:calc(34px*var(--lupe,1))}
+@media(max-width:380px){.ba-c{padding:4px 11px}.ba-uhr{font-size:var(--t-text)}}
+/* Niedriger Schirm: Der Hof rückt tiefer, damit die hellen Fenster unter den Grundknöpfen frei bleiben */
+@media(max-height:700px){.ba[data-form=hoch] .ba-flaeche{grid-auto-flow:column;align-items:center;padding-top:calc(62px + var(--top))}.ba[data-form=hoch] .ba-flaeche .ic{width:40px;height:40px}.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]) .ba-tag svg{transform:translateY(40px)}.ba{--pult:calc(100dvh - 142px - var(--fuss) - var(--top))}.ba[data-form=hoch]:not([data-phase=start],[data-phase=schluss]){--tief:60px}.ba[data-phase=lage]{--pult:calc(100dvh - 116px - var(--fuss) - var(--top))}.ba[data-form=hoch] .ba-saetze{gap:0;font-size:var(--t-text)}.ba[data-form=hoch] .ba-pult{gap:8px;padding-top:14px}.ba[data-form=hoch] .ba-t{min-height:60px}.ba[data-form=hoch] .ba-h{font-size:var(--t-titel)}.ba[data-form=hoch] .ba-h>span{font-size:var(--t-text)}.ba[data-form=hoch] .ba-lies{gap:8px}}
+@media(prefers-reduced-motion:reduce){.ba *{transition:none!important}}
+@media(forced-colors:active){.ba :is(.ba-t,.ba-c,.ba-pult,.btn){border:2px solid CanvasText}}

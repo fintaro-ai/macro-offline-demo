@@ -23,7 +23,7 @@
       sheet.replaceChildren(...parts); build(body); U.streifen(name); document.body.classList.add('sheet'); U.fit(); V.leiste?.neu(); body.scrollTop = 0; if (!same) sheet.focus({ preventScroll: true });
     },
     close() { U.unring(); if (sheet.hidden) return; cleanup && cleanup(); cleanup = null; sheet.hidden = true; sheet.replaceChildren(); view = null; ticks = []; sizes = []; document.body.classList.remove('sheet', 'wide'); U.fit(); last && last.isConnected && last.focus({ preventScroll: true }); V.game && V.game.closed(); V.leiste?.neu(); },
-    fit() { const w = innerWidth, h = innerHeight, wide = !klein.matches, open = !sheet.hidden, titel = document.body.classList.contains('title'), schmal = w <= 1100 || open && w < 1320; document.body.classList.toggle('wide', open && wide); document.body.classList.toggle('rail', wide && schmal); V.leiste?.breit?.(); if (V.w) { V.w.inset = { l: wide && !titel ? schmal ? 96 : 236 : 0, r: open && wide ? 452 : 0, b: open ? wide ? 0 : Math.min(h * .56, sheet.offsetHeight) : titel ? 0 : Math.min(h * .4, $('dock').offsetHeight) }; V.w.bounds(); V.w.neuFassen(); } sizes.forEach(f => f()); V.stage && V.stage.fit(); },
+    fit() { const w = innerWidth, h = innerHeight, wide = !klein.matches, open = !sheet.hidden, titel = document.body.classList.contains('title'), schmal = w <= 1100 || open && w < 1320; document.body.classList.toggle('wide', open && wide); document.body.classList.toggle('rail', wide && schmal); V.leiste?.breit?.(); if (V.w) { V.w.inset = { l: wide && !titel ? schmal ? 96 : 236 : 0, r: open && wide ? 452 : 0, b: open ? wide ? 0 : Math.min(h * .56, sheet.offsetHeight) : titel ? 0 : Math.min(h * .5, $('dock').offsetHeight) }; V.w.bounds(); V.w.neuFassen(); } sizes.forEach(f => f()); V.stage && V.stage.fit(); },
     toast(t, big) { const e = el('div', 'toast'); if (big) e.append(el('b', '', big + ' ')); e.append(t); $('toasts').append(e); while ($('toasts').children.length > 2) $('toasts').firstChild.remove(); setTimeout(() => e.remove(), 4600); },
 
     // Gesicht einer Person: Bild aus der 3D-Welt, sonst die Anfangsbuchstaben
@@ -64,12 +64,16 @@
       }, { title: 'Suche', sub: 'Alles, was Macro kann, und was noch kommt' });
     },
 
+    // Eine Zeile zum Antippen: vorn ein Zeichen oder eine Figur, dann ein Name und ein Satz
+    zeile(vorn, name, satz, tun, farbe = '#4757b8') { const b = btn('', 'ag', () => { V.sfx.tap(); tun(); }), t = el('span'), h = typeof vorn === 'string' ? el('span', 'hi') : vorn; if (h !== vorn) { h.style.setProperty('--c', farbe); h.append(ic(vorn)); } b.s = el('span', 's', satz); t.append(el('b', '', name), b.s); b.append(h, t, el('span')); return b; },
+    // Die fünf KI-Kollegen und was sie gerade tun. Wer eine Frage hat, steht oben. Eingestellte aus älteren Spielständen folgen darunter
     team() {
-      U.open('team', '#4757b8', b => {
-        const w = S.agents.filter(a => V.game.run(a).st === 'block').length; if (w) b.append(btn(w === 1 ? 'Eine Rückfrage für dich' : `${w} Rückfragen für dich`, 'btn', () => U.desk()));
+      let ab; const A = V.arbeit, satz = id => `${A.stand(id) === 'fragt' ? 'Wartet auf dein Ja. ' : A.stand(id) === 'pause' ? 'Angehalten. ' : ''}${A.satz(id)}`; U.open('team', '#4757b8', b => {
+        const l5 = el('div', 'list'), z = [...V.kollegen].sort((x, y) => (A.stand(y.id) === 'fragt') - (A.stand(x.id) === 'fragt')).map(k => { const r = U.zeile(V.avatar.bau(k.id, { vor: 'robo' }), `${k.name}, ${k.macht}`, '', () => A.blatt(k.id)); r.neu = () => { r.s.textContent = satz(k.id); r.dataset.st = A.stand(k.id); }; r.neu(); return r; }); l5.append(...z); b.append(l5); ab = A.auf(was => { if (was !== 'tipp') for (const r of z) r.neu(); });
+        if (!S.agents.length) return; b.append(el('h3', '', 'Von dir eingestellt')); const w = S.agents.filter(a => V.game.run(a).st === 'block').length; if (w) b.append(btn(w === 1 ? 'Eine Rückfrage für dich' : `${w} Rückfragen für dich`, 'btn', () => U.desk()));
         const m = el('div', 'meter'), i = el('i'), box = el('div', 'glassy'); i.style.width = S.quota + '%'; m.append(i); box.append(el('b', '', `KI-Guthaben: ${Math.round(S.quota)} von 100`), m, el('p', 'small', 'Jede Aufgabe kostet 4. Das Guthaben füllt sich von selbst wieder auf, schneller, wenn du unter Einstellungen mehr ausprobierst.')); b.append(box);
-        const l = el('div', 'list'); l.append(...S.agents.map(a => U.agRow(a))); if (!S.agents.length) l.append(el('p', 'quote', 'Noch machst du alles selbst. Ein KI-Kollege übernimmt, was du schon einmal ausprobiert hast, auch wenn du nicht da bist.')); const c = btn(`Einstellen für ${G.hireCost()} Punkte`, 'btn', () => U.hire()); c.id = 'hire'; c.disabled = S.agents.length >= G.maxAgents(); b.append(el('h3', '', `${one(S.agents.length, 'KI-Kollege', 'KI-Kollegen')}, ${G.maxAgents() - S.agents.length} Plätze frei`), l, c);
-      }, { title: 'KI-Kollegen', sub: 'Sie übernehmen, was du schon ausprobiert hast' });
+        const l = el('div', 'list'); l.append(...S.agents.map(a => U.agRow(a))); const c = btn(`Einstellen für ${G.hireCost()} Punkte`, 'btn', () => U.hire()); c.id = 'hire'; c.disabled = S.agents.length >= G.maxAgents(); b.append(l, c);
+      }, { title: 'KI-Kollegen', sub: 'Das machen sie gerade', leave: () => ab?.() });
     },
     hire(house) {
       let role = 'worker'; const at = house && G.freeDesk(house) ? house : V.houses.find(h => S.built[h.id] && G.freeDesk(h.id))?.id; U.open('hire', '#4757b8', b => {
@@ -89,13 +93,21 @@
     },
     desk() {
       const w = S.agents.filter(a => V.game.run(a).st === 'block'); V.w && V.w.desk(); U.open('desk', '#a64a00', b => {
-        if (!w.length) { b.append(el('p', 'quote', 'Gerade wartet niemand. Kommt ein KI-Kollege nicht weiter, fragt er dich hier, bevor er etwas tut.'), el('p', 'small', `Bisher richtig entschieden: ${S.stat.yes}. Danebengelegen: ${S.stat.wrong}.`)); return; }
-        const a = w[0], k = V.game.run(a).ask, box = el('div', 'judge'), c = el('div', 'case in'), row = el('div', 'two'), out = el('p', 'msg'); out.setAttribute('aria-live', 'polite'); c.append(el('b', '', k.t), el('p', '', k.d)); const go = v => { const good = v === k.ok; V.game.decide(a, good); row.remove(); out.className = 'quote'; out.textContent = `${good ? 'Richtig entschieden.' : 'Das hätte schiefgehen können.'} ${k.why}`; const n = btn(w.length > 1 ? 'Nächste Rückfrage' : 'Fertig', 'btn', () => w.length > 1 ? U.desk() : U.close()); b.append(n); n.focus({ preventScroll: true }); }; const y = btn('Freigeben', 'yes', () => go(true)), n = btn('Ablehnen', 'nope', () => go(false)); y.id = 'yes'; n.id = 'no'; row.append(n, y); box.append(c, row, out); b.append(el('p', 'quote', `${a.name} fragt: Darf ich das?`), box);
+        if (!w.length) { b.append(el('p', 'quote', 'Gerade wartet niemand. Kommt ein KI-Kollege nicht weiter, fragt er dich hier, bevor er etwas tut.'), el('p', 'small', `Bisher richtig entschieden: ${S.stat.yes}. Anders entschieden: ${S.stat.wrong}.`)); return; }
+        const a = w[0], k = V.game.run(a).ask, box = el('div', 'judge'), c = el('div', 'case in'), row = el('div', 'two'), out = el('p', 'msg'); out.setAttribute('aria-live', 'polite'); c.append(el('b', '', k.t), el('p', '', k.d)); const go = v => { const good = v === k.ok; V.game.decide(a, good); row.remove(); out.className = 'quote'; out.textContent = `${good ? 'Richtig entschieden.' : 'Das war heikel.'} ${k.why}`; const n = btn(w.length > 1 ? 'Nächste Rückfrage' : 'Fertig', 'btn', () => w.length > 1 ? U.desk() : U.close()); b.append(n); n.focus({ preventScroll: true }); }; const y = btn('Ja, darf er', 'yes', () => go(true)), n = btn('Nein, darf er nicht', 'nope', () => go(false)); y.id = 'yes'; n.id = 'no'; row.append(n, y); box.append(c, row, out); b.append(el('p', 'quote', `${a.name} fragt: Darf ich das?`), box);
       }, { title: 'Deine Entscheidung', sub: w.length ? one(w.length, 'Rückfrage wartet', 'Rückfragen warten') : 'Hier bestimmst du, was KI-Kollegen dürfen' });
     },
-    report(off) {
+    // Nach einer Pause: höchstens drei fertige Dinge und die offenen Fragen, jede Zeile zum Antippen. Gab es nichts, geht auch kein Blatt auf
+    pause(off) {
+      const A = V.arbeit, fragen = A.fragen(), neu = A.ergebnisse().filter(x => !x.gesehen && Date.now() - x.t < 864e5), gut = neu.slice(0, off?.runs ? 2 : 3); if (!fragen.length && !gut.length && !off?.runs) return;
+      for (const x of S.ki.fertig) x.gesehen = true; G.save(true); const name = id => A.von(id)?.name || 'KI-Kollege'; U.open('pause', '#a64a00', b => {
+        const teil = (t, z) => { if (!z.length) return; const l = el('div', 'list'); l.append(...z); b.append(el('h3', '', t), l); };
+        teil('Wartet auf dich', fragen.map(l => U.zeile('hand', l.r.frag.text, `${name(l.wer)}, ${A.kurz(l.r)}`, () => V.leiste.frage(l.wer), '#a64a00')));
+        teil('Fertig', [...gut.map(x => U.zeile('check', A.kurz(x.r), `${name(x.wer)}: ${x.r.ergebnis}`, () => A.ergebnis(x), '#1f7a35')), ...off?.runs ? [U.zeile('check', one(off.runs, 'Aufgabe erledigt', 'Aufgaben erledigt'), 'Von deinen eingestellten KI-Kollegen', () => U.team(), '#1f7a35')] : []]);
+      }, { title: 'Schön, dass du da bist', sub: fragen.length ? `${fragen.length === 1 ? 'Eine Frage wartet' : `${fragen.length} Fragen warten`} auf dich` : 'Das ist inzwischen fertig' });
+    },
+    report() {
       const by = k => V.fns.filter(f => f.status === k), got = l => l.filter(f => S.learned[f.id]).length; U.open('report', '#a64a00', b => {
-        if (off) b.append(el('p', 'quote', off.runs ? `Während du weg warst, haben deine KI-Kollegen ${one(off.runs, 'Aufgabe', 'Aufgaben')} erledigt und ${off.gain} Punkte verdient.` : 'Schön, dass du wieder da bist. Das KI-Guthaben ist wieder voll.'));
         const f = el('div', 'figs'); for (const [n, t] of [[`${G.count()} / ${V.fns.length}`, 'Funktionen ausprobiert'], [S.stat.orders, 'Bitten erledigt'], [S.stat.auto, 'Aufgaben der KI-Kollegen'], [S.stat.talks, 'Fragen gestellt']]) { const d = el('div'); d.append(el('b', '', n), el('span', '', t)); f.append(d); } const bars = rows => { const w = el('div', 'bars'); for (const [t, a, n, c] of rows) { const d = el('div'), m = el('div', 'meter'), i = el('i'); i.style.width = a / n * 100 + '%'; d.style.setProperty('--c', c); m.append(i); d.append(el('span', '', t), m, el('span', '', `${a} / ${n}`)); w.append(d); } return w; };
         b.append(f, el('h3', '', 'Nach Abteilung'), bars(V.houses.map(h => [h.app, got(G.fnsOf(h.id)), G.fnsOf(h.id).length, h.color])), el('h3', '', 'Was es schon gibt'), bars(Object.keys(V.status).map(k => [V.status[k][0].toUpperCase() + V.status[k].slice(1), got(by(k)), by(k).length, { da: '#1f7a35', bau: '#c06d00', plan: '#2f72c4', idee: '#7a4fb0' }[k]])));
         if (S.log.length) { const u = el('ul', 'plain'); u.append(...S.log.slice(-6).reverse().map(t => el('li', '', t))); b.append(el('h3', '', 'Zuletzt'), u); }

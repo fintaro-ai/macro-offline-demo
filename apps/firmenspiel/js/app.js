@@ -134,9 +134,9 @@ if (document.querySelector('link[rel=manifest]')) {
   }, { title: 'Für unterwegs', sub: 'Auch ohne Netz weiterspielen', leave: () => ab?.() }); };
 
   /* ---------- Ohne Netz ---------- */
-  const macroDa = async () => navigator.onLine || !!(await lies())?.macroStartet && (stand.p.macro.da || M.macroLief === stand.liste['macro/index.html'][0]), oeffnen = V.live?.oeffnen;
+  const macroDa = async () => navigator.onLine || !!(await lies())?.macroStartet && (stand.p.macro.da || M.macroLief === stand.liste['macro/index.html'][0]) || /* onLine irrt manchmal, darum einmal wirklich fragen */ fetch('macro/index.html', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(3000) }).then(r => r.ok, () => false), oeffnen = V.live?.oeffnen;
   // Das laufende Macro braucht beim ersten Mal Netz. Fehlt beides, gehen die Klickwege sofort in Bildern weiter statt nach langem Warten
-  if (oeffnen) V.live.oeffnen = async (...a) => { if (!V.live.fremd && sw?.controller && !await macroDa()) { U.toast('Ohne Netz läuft Macro hier erst, wenn du es unter „Für unterwegs“ geladen hast.'); return false; } const ok = await oeffnen(...a); if (ok && !V.live.fremd && sw?.controller) lies().then(s => { if (s) merke({ macroLief: s.liste['macro/index.html'][0] }); }); return ok; };
+  if (oeffnen) V.live.rat = 'Ohne Netz läuft Macro erst, wenn du es unter „Für unterwegs“ geladen hast.', V.live.oeffnen = async (...a) => { if (!V.live.fremd && sw?.controller && !await macroDa()) { if (a[4]) U.toast(V.live.rat); /* sonst sagt es die Bühne selbst */ return false; } const ok = await oeffnen(...a); if (ok && !V.live.fremd && sw?.controller) lies().then(s => { if (s) merke({ macroLief: s.liste['macro/index.html'][0] }); }); return ok; };
   addEventListener('offline', () => zeig({ id: 'netz', ic: 'pause', titel: 'Kein Netz', satz: 'Das Spiel läuft weiter. Bilder, die du noch nie gesehen hast, fehlen, bis du wieder Netz hast.', tun: [['Gut', 'btn']], dauer: 9000 }));
 
   /* ---------- Zurück: schließt erst, was offen ist. Android-Taste, Wischen vom Rand und Zurück im Browser ---------- */

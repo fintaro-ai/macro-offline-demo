@@ -15,11 +15,21 @@ V.rede.kann(def)                // eine Ansicht meldet eigene Sätze an: { worte
 V.rede.auf(f)                   // 'hoert' | 'denkt' | 'spricht' | 'tut' | 'aus', dazu Mitschrift
 V.rede.anbieter(def)            // austauschbare Echtzeitstimme { id, start(host), stopp(), sende(text) }
 ```
-Zeigt eine Ansicht keine eigene Taste mit `data-rede`, schwebt sie unten rechts im Daumenbereich und weicht Leisten aus.
+Zeigt eine Ansicht keine eigene Taste mit `data-rede`, schwebt sie im Daumenbereich und weicht Leisten aus. Sie kommt erst, wenn die eigene eine Sekunde lang fehlt oder verdeckt ist, und geht sofort, wenn die eigene wieder zu sehen ist. Über einem Blatt, einem Dialog oder Macro schwebt sie nie.
+
+**Der erste Tipp hört sofort zu.** Es gibt keine Vorführung davor. Beim allerersten Öffnen steht da: „Das ist eine Übungsfirma. Du kannst nichts kaputt machen.“ Die Vorführung ist ein Vorschlag („Zeig mir, wie es geht“). Läuft sie, beendet jeder Tipp sie sofort: „Reden“ hört zu, „Schreiben“ öffnet das Feld.
+
+**„Halt“ liegt immer an derselben Stelle:** unten in der Mitte, auf der KIRA-Taste. Weicht die Tafel nach oben aus, geht nur der Text nach oben. Das Wort ist überall „Halt“, auch solange sie spricht.
+
+**Eigener Weg zurück:** Hat eine Ansicht eine eigene Zurück-Taste, gibt sie bei `V.sicht.reg` die Funktion `zurueck()` mit. „Zurück“ ruft sie, sobald kein Blatt, kein Dialog und kein Macro mehr offen ist. Rückgabe `false`: Hier geht es nicht weiter zurück, KIRA geht dann in die vorige Ansicht. Ein Element: KIRA drückt es sichtbar. Ein Text: KIRA sagt ihn. Alles andere: erledigt.
+
+**Zwei Namen je Ansicht** stehen in `data/rede.js` unter `namen`, der alte und der neue. Beide gehen immer. Wird eine Ansicht umbenannt, kommt der alte Name dort dazu.
 
 **Was sie versteht, ohne Netz und ohne KI-Dienst:** wohin („Zeig mir die Buchhaltung“, „Was macht Luma?“, „Mach es größer“, „Zurück“, „Andere Ansicht“), Aufträge (`V.arbeit.sag`), Entscheidungen („Ja, schick ab“, „So nicht“), Zeit („Was war vor zehn Minuten?“, „Wieder live“), Auskunft („Was braucht mich?“, „Was ist heute fertig geworden?“), Hilfe („Wie geht das?“ öffnet den Klickweg). Jeden sichtbaren Knopf kann man beim Namen nennen. Mit Sprachmodell (`V.talk.sample`) auch freie Sätze, die auf dieselben Handlungen abgebildet werden.
 
-**Sicherheit:** Was etwas nach außen schickt, löscht oder Geld kostet, wird vorgelesen und braucht ein klares Ja. Nur im Spiel und mit Beispieldaten, echte Aufgaben weiterhin nur über `V.echt` nach einem Tipp.
+**Sicherheit:** Was etwas nach außen schickt, löscht oder Geld kostet, wird vorgelesen und braucht ein klares Ja. Nur im Spiel und mit Beispieldaten, echte Aufgaben weiterhin nur über `V.echt` nach einem Tipp. Heikles (risiko 3 in `data/runde.js`, dazu jeder Knopf mit der Klasse `halten`) verlangt mit dem Finger langes Halten. Gesprochen und getippt reicht dort ein „Ja“ nicht: KIRA liest vor und bittet um den ganzen Satz mit dem Wort vom Knopf („Sag bitte: Ja, Liste senden“). Erst der gilt. Im Zweifel gilt nichts als Ja: „Ja, ich mach das schon“, „Ja und dann“, „Gut gemacht“ oder „Ja, morgen“ geben nichts frei, KIRA fragt noch einmal. Wer auflegt, bekommt jede Frage vor dem nächsten Ja neu vorgelesen. Geht eine Frage von selbst auf, zählt ein Tipp in den ersten 0,8 Sekunden nicht. Die Fangsätze stehen in `tools/pruefen/rede.js` (HALB), die klaren Jas daneben (KLAR).
+
+**Muster ohne Rückblick:** `(?<=` und `(?<!` versteht ein iPhone vor iOS 16.4 nicht, es lädt dann die ganze Datei nicht. `node tools/pruefen/rede.js` schlägt an, wenn eines in den Sprachdateien steht.
 
 **Anbieter der Reihe nach:** 1. Spracheingabe und Vorlesen der Umgebung (Claude-Seite), 2. Spracherkennung und Stimmen des Browsers (öffentliche App), eigene Tonaufnahmen aus `V.stimme`, 3. wahlweise ein Echtzeitdienst, der nur eingeschaltet wird, wenn eine öffentliche Agentenkennung eingetragen ist. Niemals ein Schlüssel in der Seite. Fehlt das Mikrofon, wird aus der Taste ein Textfeld mit drei Vorschlägen.
 
@@ -44,7 +54,7 @@ Seit dem 14.12.2026 gibt es mit **Skydive** von OpenAI genau dieses Gefühl als 
 - Ein Knopf tauscht seinen Platz, und die KI drückt den falschen [6 N]. Bei uns zielt der Zeiger auf das Element, nie auf eine Stelle im Bild, und schaut vor dem Drücken noch einmal nach.
 - „Freihändig“ versprochen, aber man soll genau aufpassen: ein Widerspruch [7 B]. Also sagt KIRA selbst, wann man hinsehen muss, und sonst nicht.
 - Eine Dauererlaubnis per Geste („ab jetzt bei jedem Schnipsen senden“) gilt als der heikelste Punkt [8 B]. Bei uns gilt ein Ja immer nur für **eine** Sache.
-- Zu schnell zum Mitlesen. Der Rat einer Fachseite: erst langsam stellen, erst das Anhalten üben [8 B]. Darum übt man „Halt“ bei uns gleich im ersten Gespräch.
+- Zu schnell zum Mitlesen. Der Rat einer Fachseite: erst langsam stellen, erst das Anhalten üben [8 B]. Darum kommt „Halt“ in der Vorführung vor und liegt immer an derselben Stelle.
 
 ### 2. Zeiten, die sich richtig anfühlen
 - Zwischen Menschen liegen beim Sprecherwechsel rund **0,2 Sekunden** [9 B, nach Stivers u. a. 2009].
@@ -71,7 +81,7 @@ Unsere Werte [E]: Taste reagiert unter 0,1 s. Mitschrift ab dem ersten Wort. Zei
 
 **Pflicht für `V.rede` im Browser** [E]
 1. **Wächter:** Kommt 6 Sekunden nach dem Start weder `speechstart` noch Text, das Textfeld mit drei Vorschlägen **dazu** zeigen: „Ich höre dich gerade nicht. Du kannst es auch tippen.“ Die Aufnahme dabei laufen lassen, nicht abbrechen. Passiert es zweimal hintereinander, beginnt die Taste für 90 Sekunden gleich mit dem Textfeld. Viele Handytastaturen haben ein eigenes Mikrofon, das reicht dann auch.
-2. **iPhone ist Wechselrede:** ein Tipp, ein Satz, eine Antwort. KIRA wird dort per Tipp unterbrochen, nicht per Stimme. Die Taste sagt das: „Antippen und reden“, beim Antworten „Antippen zum Unterbrechen“.
+2. **iPhone ist Wechselrede:** ein Tipp, ein Satz, eine Antwort. KIRA wird dort per Tipp angehalten, nicht per Stimme. Auf der Taste steht das: „Reden“, beim Antworten „Halt“.
 3. **Android** nach jedem Ende selbst neu starten, solange das Gespräch offen ist.
 4. **Computer:** Mikrofon mit `echoCancellation: 'all'` anfragen, sonst `true` [15 D]. Wörter verwerfen, die KIRA gerade selbst sagt.
 5. Vorhandensein ist kein Beweis. Erst wenn einmal Text kam, gilt das Zuhören auf diesem Gerät als geprüft (in `localStorage`, mit try/catch).
@@ -138,7 +148,7 @@ Die Adressliste schützt vor fremden Webseiten, nicht vor eigenen Programmen, di
 ### 6. Was offen ist
 - Auf echten iPhones mit iOS 26 und 27 prüfen: zweites Diktat, App auf dem Home-Bildschirm, Lautstärke bei offenem Mikrofon.
 - Ob ein WebSocket-Gespräch auf dem iPhone den Erkennungsfehler umgeht. Wahrscheinlich, weil die Erkennung dann beim Dienst liegt [E]. Nicht geprüft.
-- Mit fünf Leuten über 55 prüfen: Reichen 1,5 Sekunden Stille? Verstehen sie „Antippen zum Unterbrechen“?
+- Mit fünf Leuten über 55 prüfen: Reichen 1,5 Sekunden Stille? Verstehen sie „Halt“, während KIRA spricht?
 
 ### Quellen
 1 techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use · 2 help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows · 3 macstories.net/stories/openais-skydive-redefines-computer-use-again · 4 openai.com/index/meet-skydive · 5 support.microsoft.com, „Using Copilot Vision with Microsoft Copilot“ · 6 community.openai.com/t/skydive-feels-magical-but-it-still-has-problems/1442215 · 7 engadget.com/2348384/risks-giving-chatgpt-computer-access · 8 vanja.io/chatgpt-skydive (nicht selbst getestet, sammelt Quellen) · 9 picovoice.ai/guide/voice-agents/voice-ux-latency-turn-taking · 10 arxiv.org/html/2507.22352v1 · 11 github.com/mdn/browser-compat-data, api/SpeechRecognition.json · 12 bugs.webkit.org 225298 · 13 bugs.webkit.org 321436 · 14 developer.mozilla.org, „Using the Web Speech API“ · 15 developer.mozilla.org, MediaTrackConstraints/echoCancellation · 16 bugs.webkit.org 327237 · 17 bugs.webkit.org 326286 · 18 developer.mozilla.org, AudioSession · 19 bugs.webkit.org 239816 · 20 elevenlabs.io/docs/eleven-agents/api-reference/eleven-agents/websocket · 21 elevenlabs.io/docs/eleven-agents/libraries/java-script · 22 elevenlabs.io/docs/eleven-agents/customization/authentication · 23 elevenlabs.io/docs/eleven-agents/customization/personalization/overrides · 24 elevenlabs.io/docs/eleven-agents/customization/tools/client-tools · 25 elevenlabs.io/docs/api-reference/agents/create · 26 elevenlabs.io/docs/eleven-agents/customization/conversation-flow

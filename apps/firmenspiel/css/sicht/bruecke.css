@@ -41,8 +41,7 @@ body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sic
 .bk-platz{grid-area:platz;align-self:center;max-height:100%;min-width:0;padding:2px;margin:-2px;position:relative;z-index:3;display:flex;flex-direction:column}
 .bk-k{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:var(--paper);border:1px solid var(--line);outline:0;animation:bk-rein .3s cubic-bezier(.2,.9,.3,1)}@keyframes bk-rein{from{opacity:0;transform:translateY(10px)}}.bk-k.wartend{border-color:#ffae00;box-shadow:0 0 0 1px #ffae00}
 .bk-kz{display:flex;align-items:center;gap:12px;min-height:48px}.bk-kz>:is(.face,.hi){flex:none;width:44px;height:44px}.bk-kz>.av{flex:none;width:52px;margin:-4px 0}.bk-kz>div{flex:1;min-width:0;display:grid;gap:1px}.bk-kz b{font:500 var(--t-text)/1.3 var(--f)}.bk-kz small{font:400 var(--t-klein)/1.35 var(--f);color:var(--mute)}.heikel .bk-kz small{color:var(--redink);font-weight:500}.bk .bk-mehr[hidden]{display:none}.bk .bk-mehr{flex:none;min-height:48px;padding:0 16px;font-size:var(--t-klein);white-space:nowrap}
-.bk-k h2{font:600 var(--t-gross)/1.3 var(--f);text-wrap:pretty}.bk-k>p:not(.wortlaut){font:400 var(--t-text)/1.45 var(--f);text-wrap:pretty}.bk-k .bk-h{font-size:var(--t-klein);color:var(--mute);text-align:center}.bk-k>.btn{min-height:52px;font-size:var(--t-text)}.bk-k>.fk{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.bk-k>.fk[hidden],.bk-k .fk>[hidden]{display:none}.bk-k .fk>*{flex:none}.bk-k .fk>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k>*{flex:none}.bk-k>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k .wortlaut{overscroll-behavior:auto;background:linear-gradient(transparent,var(--bk-w) 60%) 0 100%/100% 40px no-repeat local,linear-gradient(transparent,light-dark(rgb(0 0 0/.15),rgb(0 0 0/.6))) 0 100%/100% 16px no-repeat,var(--bk-w)}.bk .janein.eins{grid-template-columns:minmax(0,1fr)}
-:where(body[data-sicht=bruecke]) .halten{position:relative;overflow:hidden;touch-action:none!important;-webkit-touch-callout:none}:where(body[data-sicht=bruecke]) .halten::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,currentColor 32%,transparent);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s}:where(body[data-sicht=bruecke]) .halten.haelt::before{transform:none;transition:transform .95s linear}:where(body[data-sicht=bruecke]) .halten.kurz span{animation:shake .32s}:where(body[data-sicht=bruecke]) .halten span{position:relative}.bk-k:has(.kurz) .bk-h{color:var(--ink);font-weight:600}
+.bk-k h2{font:600 var(--t-gross)/1.3 var(--f);text-wrap:pretty}.bk-k>p:not(.wortlaut){font:400 var(--t-text)/1.45 var(--f);text-wrap:pretty}.bk-k .bk-h{font-size:var(--t-klein);color:var(--mute);text-align:center}.bk-k>.btn{min-height:52px;font-size:var(--t-text)}.bk-k>.fk{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.bk-k>.fk[hidden],.bk-k .fk>[hidden]{display:none}.bk-k .fk>*{flex:none}.bk-k .fk>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k>*{flex:none}.bk-k>.wl{--wl-h:var(--bk-w);flex:0 1 auto;min-height:calc(24px + 3em);display:flex;flex-direction:column;align-items:flex-start}.bk-k>.wl>.wortlaut{flex:0 1 auto;min-height:50px}.bk-k>.wl>.wl-m{flex:none}.bk-platz>.meins{flex:none;margin-top:10px}.bk-k .wortlaut{overscroll-behavior:auto;background:linear-gradient(transparent,var(--bk-w) 60%) 0 100%/100% 40px no-repeat local,linear-gradient(transparent,light-dark(rgb(0 0 0/.15),rgb(0 0 0/.6))) 0 100%/100% 16px no-repeat,var(--bk-w)}.bk-k .wl.kurz>.wortlaut{background:var(--bk-w)}.bk .janein.eins{grid-template-columns:minmax(0,1fr)}
 
 /* ---------------------------------------------------------------- Unten: Feld und KIRA in der Mitte */
 .bk-fuss{grid-area:fuss;position:relative;z-index:3;display:grid;justify-items:center;gap:8px;padding:12px 0 4px;pointer-events:none}.bk-fuss>*{width:min(600px,100%)}.bk-fuss>.bk-f,.bk-fuss .fuss-kira>*{pointer-events:auto}.bk-ber{display:none}
@@ -63,9 +62,8 @@ body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sic
   .spricht:not(.arbeit) :is(.bk-platz,.bk-f){visibility:hidden}.redet .bk-fuss{visibility:hidden}
 }
 
-/* ---------------------------------------------------------------- Blätter „Deine Woche“ und „Wartet auf dich“ */
+/* ---------------------------------------------------------------- Blatt „Deine Woche“ */
 .bk-tag{border-radius:20px;border:1px solid var(--line);background:var(--paper);padding:16px;display:grid;gap:6px}.bk-tag.an{border-color:#ffae00;box-shadow:0 0 0 1px #ffae00}.bk-tag>small{font:500 var(--t-klein)/1.35 var(--f);color:var(--mute)}.bk-tag.da:not(.an)>small{color:var(--ok)}.bk-tag ol{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:8px}.bk-tag li{display:flex;align-items:center;gap:12px;font-size:var(--t-klein);color:var(--mute)}.bk-tag li .ic{flex:none;width:20px;height:20px}.bk-tag li.on{color:var(--ok)}.bk-tag li.jetzt{color:var(--ink);font-weight:600}.bk-tag .btn{justify-self:start}
-.bk-alt:empty{display:none}.bk-az{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--soft)}.bk-az>span{flex:1;min-width:0}.bk-az b,.bk-az small{display:block;font:500 var(--t-text)/1.3 var(--f)}.bk-az small{font:400 var(--t-klein)/1.35 var(--f);color:var(--mute)}.bk-az .btn{flex:none;background:var(--paper)}
 
 /* ---------------------------------------------------------------- Schmal und hoch: oben die Scheibe, darunter die Karte, unten KIRA */
 @media(max-width:760px),(orientation:portrait){
@@ -78,11 +76,16 @@ body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sic
 /* Handy: die Leiste unten hat KIRA in der Mitte, dazu „Wartet“ und „Bereiche“ */
 @media(max-width:760px){
   .staged .bk{visibility:hidden}.bk{--fuss:calc(82px + 8px*var(--lupe) + var(--bot));padding:0 12px var(--fuss);row-gap:8px}.bk-fuss{display:none}
-  .bk-kopf{padding:calc(12px + var(--top)) 158px 0 4px}.bk-kopf h1{font-size:min(var(--t-gross),5.6cqw)}
+  .bk-kopf{padding:calc(12px + var(--top)) 158px 0 4px}.bk-kopf h1{font-size:min(var(--t-gross),5.6cqw)}:root[data-schrift=riesig] .bk-woche{margin-top:-4px;white-space:normal;line-height:1.25}
   .bk-mitte{--sq:100cqw;--pl:62px}.bk-wand{inset:0 -12px -40px}.bk-ring{--R:calc(var(--sb)*2.6)}.bk-s{--w:calc((var(--k) + var(--zug))*-23deg)}.bk-pf{top:calc(var(--oben) + 6px + var(--sh) + 8px)}
   .bk-k{padding:16px;gap:12px}
 }
 @media(max-width:760px){.bk-platz{max-height:calc(100dvh - var(--bk-oben) - var(--fuss) - 80px)}:root[data-schrift=riesig] .bk .bk-mehr{display:none}}
+/* Wenig Höhe: Wer den Wortlaut ganz liest, bekommt dafür den Platz der Beschreibung */
+@media(max-height:760px){.bk-k:has(>.wl:not(.kurz))>p:not(.bk-h){display:none}:root[data-schrift=riesig] .bk-k:has(>.wl:not(.kurz))>.bk-kz{display:none}}
+/* Ganz wenig Höhe (quer, oder klein mit sehr großer Schrift): Die Beschreibung bekommt zwei Zeilen, damit der Wortlaut und beide Antworten zu sehen sind */
+@media(max-height:480px){.bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+@media(max-width:760px) and (max-height:760px){:root[data-schrift=riesig] .bk-k:has(>.wl.kurz)>p:not(.bk-h){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
 @media(max-width:760px) and (max-height:760px){.bk-k{gap:10px;padding:14px}.bk-folge .bk-kz small{display:none}:root[data-schrift=riesig] .bk-mitte{display:none}:root[data-schrift=riesig] .bk{grid-template-rows:var(--bk-oben) 0 minmax(0,1fr) auto}:root[data-schrift=riesig] .bk-platz{max-height:100%}}
 /* Wenig Platz über der Karte: Vom Bereich bleibt eine Zeile, gewechselt wird mit dem Finger oder über „Bereiche“ */
 @container mitte (max-height:230px){.bk-ring,.bk-start{--sb:100cqw;--sh:62px;--oben:-5px}.bk .bk-start{top:8px}.bk-bi,.bk-pf,.bk-sag{display:none}.bk-s{border-radius:32px}.bk-s:not([data-k="0"]){opacity:0}.zieht .bk-s:not(.weg){opacity:1}}
@@ -94,7 +97,7 @@ body[data-sicht=bruecke] #sicht{container:bk/inline-size;z-index:2}body[data-sic
   .bk-kopf{display:flex;align-items:center;gap:12px;padding:var(--top) 0 0 4px}.bk-kopf h1{flex:none;font-size:min(var(--t-gross),2.6cqw)}.bk-woche{margin:0;align-items:center;padding:0;font-size:min(var(--t-klein),1.9cqw)}.spricht .bk-fuss{visibility:hidden}
   .bk-mitte{--sq:100cqw;--pl:8px}.bk-wand{inset:0 -8px -40px -12px}#sicht .bk-sag,.bk-pf{display:none!important}
   .bk-platz{justify-self:stretch;width:auto;margin:6px -2px;max-height:calc(100% - 12px);align-self:center}.bk-k{padding:14px 16px;gap:10px}.bk-k .wortlaut{max-height:none}.bk-folge .bk-kz small{display:none}
-  .bk-f{display:none}.bk-fuss{position:static;padding:0;height:78px}.bk-fuss>.fuss-kira{position:absolute;left:0;right:0;bottom:var(--bot);width:auto;padding:0 12px}.bk-ber{display:flex;justify-self:start;padding-inline:18px}
+  .bk-f{display:none}.bk-fuss{position:static;padding:0;height:78px}.bk-fuss>.fuss-kira{position:absolute;left:0;right:0;bottom:calc(6px + var(--bot));width:auto;padding:0 12px}.bk-ber{display:flex;justify-self:start;padding-inline:18px}
   body[data-sicht=bruecke] #sheet#sheet{left:6px;right:6px;width:auto;max-width:none;top:calc(6px + var(--top));bottom:calc(6px + var(--bot));z-index:8}body[data-sicht=bruecke] #sheet .list{grid-template-columns:repeat(2,minmax(0,1fr))}
   .arbeit .bk-kopf{visibility:hidden}
 }

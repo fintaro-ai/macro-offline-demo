@@ -50,7 +50,7 @@
 .ks{position:relative;overflow:hidden;aspect-ratio:1.6;background:var(--panel);border-radius:inherit}.ks-b{position:absolute;inset:0;transition:transform .6s cubic-bezier(.4,.1,.2,1)}.ks-b img{width:100%;height:100%;display:block;object-fit:fill}.ks-b.wechsel img{animation:ksNeu .28s ease-out}@keyframes ksNeu{from{opacity:.35}}
 .ks-z{position:absolute;left:62%;top:58%;width:0;height:0;transition:left .6s cubic-bezier(.4,.05,.2,1),top .6s cubic-bezier(.4,.05,.2,1);z-index:2;pointer-events:none}.ks-z svg{position:absolute;left:-5px;top:-4px;width:26px;height:26px;fill:var(--k);stroke:#fff;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 2px 4px rgb(0 0 0/.35))}.ks-z span{position:absolute;left:16px;top:18px;padding:2px 9px;border-radius:11px;background:color-mix(in srgb,var(--k) 72%,#000);color:#fff;font:650 13px/1.45 var(--f);white-space:nowrap}.ks-z.still{opacity:.0}
 .ks-r{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid var(--k);animation:ksRing .6s ease-out both;pointer-events:none}@keyframes ksRing{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
-.ks-t{position:absolute;background:light-dark(#fff,#1a1a1a);color:light-dark(#111,#fff);font:500 clamp(9px,1.5cqw,14px)/1.4 var(--f);padding:.3em .7em;border-radius:6px;box-shadow:0 0 0 2px var(--k);overflow:hidden;white-space:pre-wrap;z-index:1}.ks-t::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:1px;vertical-align:-.15em;background:var(--k);animation:ksStrich .8s steps(2) infinite}@keyframes ksStrich{50%{opacity:0}}
+.ks-t{position:absolute;background:#fff;color:#111;font:500 clamp(9px,1.5cqw,14px)/1.4 var(--f);padding:.3em .7em;border-radius:6px;box-shadow:0 0 0 2px var(--k);overflow:hidden;white-space:pre-wrap;z-index:1}.ks-t::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:1px;vertical-align:-.15em;background:var(--k);animation:ksStrich .8s steps(2) infinite}@keyframes ksStrich{50%{opacity:0}}
 .ks{container-type:inline-size}.ks-l{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--mute);font-size:15px}
 .ks-b:has(>img:not([src])) .ks-z{visibility:hidden}.ks[data-st=pause] .ks-b img{filter:grayscale(.6) brightness(.93)}
 @media(prefers-reduced-motion:reduce){.ks-b,.ks-z{transition:none}.ks-r,.ks-b.wechsel img,.ks-t::after{animation:none}}
@@ -73,7 +73,13 @@
 /* „Luma arbeitet daran“: die eine Zeile für deinen eigenen Auftrag (A.meins). Gelb umrandet nur bei einer Frage, sonst ein ruhiger Balken in der Farbe des Kollegen */
 .meins{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:1px solid var(--edge);border-radius:16px;background:var(--paper);color:var(--ink);font:500 var(--t-text)/1.25 var(--f)}.meins[hidden]{display:none}.meins .ic{width:20px;height:20px;flex:none}.meins[data-art=fragt]{border-color:#ffae00}
 .meins[data-art=arbeitet]::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:var(--k);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .6s}
-.bl-ks{border:1px solid var(--line);border-radius:14px}.bl-ks[hidden]{display:none}
+.bl-ks{border:1px solid var(--line);border-radius:14px}.bl-ks[hidden]{display:none}#sheet .reihe[hidden]{display:none}
+/* Liste „KI-Kollegen“: Wer auf dein Ja wartet, hat den gelben Rand */
+.ag .av{width:42px}.ag[data-st=fragt]{border-color:#ffae00}
+/* Es bewegt sich nur, wen man gerade ansieht: Kleine Figuren in einer Auswahl stehen still, solange sie nicht gewählt sind. Ihre Haltung bleibt lesbar */
+:where([aria-pressed=false],[aria-selected=false],.ag) .av :is(svg,svg *){animation:none!important;transition:none!important}:where([aria-pressed=false],[aria-selected=false],.ag) .av .hof{opacity:0}
+/* Der Name am Zeiger verdeckt nach dem Klick nichts mehr. Er kommt mit der nächsten Bewegung wieder */
+.ks-z span{transition:opacity .35s}.ks-z.leise span{opacity:0}@media(prefers-reduced-motion:reduce){.ks-z span{transition:none}.ks-z.leise span{opacity:1}}
 body[data-fragt] .av :not(.d-frage,.d-frage *,.d-hand,.d-hand *){animation-play-state:paused}
 
 /* ---------- Farbwelten: dieselbe Oberfläche, andere Stimmung. Die Vorgabe ist Macro ---------- */
@@ -84,8 +90,12 @@ body[data-fragt] .av :not(.d-frage,.d-frage *,.d-hand,.d-hand *){animation-play-
 /* Aus dem Spiel ins eigene Macro */
 #echtk{position:fixed;z-index:70;top:calc(68px + var(--top));left:calc(var(--l) + (100% - var(--l))/2);translate:-50% 0;width:min(440px,calc(100% - var(--l) - 24px));padding:18px 20px;border-radius:22px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow),0 24px 60px -16px rgb(0 0 0/.35);display:grid;gap:8px;color:var(--ink)}#echtk p{font:600 16px/1.35 var(--f)}#echtk .q{font-weight:450;color:var(--mute)}#echtk .small:empty{display:none}#echtk .z{display:flex;gap:8px;margin-top:4px}#echtk .z .btn{flex:1;min-height:46px;display:grid;place-items:center;text-decoration:none}.echtt{display:grid;gap:10px}
 /* Was aus der Frage geworden ist, steht als Schild auf dem Bildschirm: Das Bild allein sagt nicht, ob es hinausging */
-.ks-e{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:3;padding:6px 14px;border-radius:18px;background:light-dark(#1d7a4e,#2f9d69);color:#fff;font:500 15px/1.3 var(--f);white-space:nowrap;pointer-events:none}.ks-e.nicht{background:light-dark(#3b4252,#565f73)}.ks-e[hidden]{display:none}@container (max-width:250px){.ks-e{display:none}}
+.ks-e{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:3;padding:6px 14px;border-radius:18px;background:light-dark(#1d7a4e,#2f9d69);color:#fff;font:500 15px/1.3 var(--f);width:max-content;max-width:calc(100% - 20px);text-align:center;pointer-events:none}.ks-e.neu{background:light-dark(#3b4252,#565f73)}.ks-e.nicht{background:light-dark(#3b4252,#565f73)}.ks-e[hidden]{display:none}@container (max-width:250px){.ks-e{display:none}}
 /* Solange das Bild unterwegs ist, steht dort ein ruhiges leeres Fenster, kein Loch */
 .ks-b:has(>img:not([src])){background:linear-gradient(var(--line),var(--line)) 0 9%/100% 1px no-repeat,linear-gradient(90deg,var(--soft) 21%,transparent 0),var(--panel)}.ks-b>img:not([src]){visibility:hidden}@container (min-width:300px){.ks-b:has(>img:not([src]))::after{content:"Das Bild kommt gleich";position:absolute;inset:0 0 0 21%;display:grid;place-items:center;color:var(--mute);font:500 var(--t-text)/1.4 var(--f)}}
 /* Blatt „Ergebnis“: erst der Text zum Lesen, dann das Bild zum Schieben */
 .eg-s{font:500 var(--t-text)/1.45 var(--f)}.eg-w{max-height:none}.eg-w p{white-space:pre-line}.eg-b{height:min(46vh,420px);overflow:auto;border-radius:14px;border:1px solid var(--line);background:var(--panel);overscroll-behavior:contain}.eg-b img{display:block;width:max(100%,960px);height:auto}
+/* Diese Ansichten schreiben ihren eigenen Hinweis („Der Bildschirm wird geholt.“). Zwei Sätze lägen übereinander */
+:is(.zs-schirm,.hs-bild,.na,.zk-sch,.ez-sch2) .ks-b:has(>img:not([src]))::after{content:none}
+/* Noch kein Bild da: der Hinweis „Das Bild kommt gleich“ wird nicht mitvergrößert */
+.ks-b:has(>img:not([src])){transform:none!important}

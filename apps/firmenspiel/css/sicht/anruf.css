@@ -47,7 +47,7 @@ body[data-sicht=anruf] #sicht{container:ag/size;background:radial-gradient(75% 6
 .ag-raum .av .augen{translate:var(--bx,0) var(--by,0);transition:translate .35s}.ag-k .av:not(.av-gesicht){--bx:0px;--by:0px}.ag-k[data-blick=vor]{--bx:-6px;--by:0px}.ag-k[data-blick=nach]{--bx:6px;--by:0px}.ag-k[data-blick=du]{--bx:0px;--by:6px}.ag-k[data-blick=""]{--bx:0px;--by:0px}
 
 /* Untertitel oder Karte, immer an derselben Stelle */
-.ag-wort{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}.ag-wort>.wartet{flex:none}:is([data-karte=fertig],[data-runde]) .wartet{display:none}
+.ag-wort{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}.ag-wort>.wartet{flex:none}.ag-raum:is([data-karte=fertig],[data-runde]) .wartet{display:none}
 .ag-unter{flex:none;min-height:76px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding-inline:4px;text-align:center}.ag-z{font:500 var(--t-gross)/1.32 var(--f);text-wrap:balance}.ag-z b{font-weight:600;margin-right:9px;color:color-mix(in oklab,var(--k) 38%,#fff)}.ag-z.du b{color:var(--mute)}.ag-z.leise span{color:var(--mute)}
 .ag-unter .ag-z:last-child{animation:agZeile .3s ease-out}@keyframes agZeile{from{opacity:0;transform:translateY(8px)}}.ag-unter .ag-z:not(:last-child){font-size:var(--t-text);font-weight:400;color:var(--mute)}
 .ag-karte{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:24px;background:var(--panel);box-shadow:0 26px 60px -10px rgb(0 0 0/.7),0 0 0 1px rgb(255 255 255/.2);animation:agAuf .32s cubic-bezier(.2,1.2,.4,1)}@keyframes agAuf{from{transform:translateY(22px);opacity:0}}

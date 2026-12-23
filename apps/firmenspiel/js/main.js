@@ -46,7 +46,8 @@
     finished(f, stars, order) { const r = G.finish(f, stars, !!order); if (order) drop(order, true); for (const k in orders) if (orders[k].f === f) drop(k, true); B?.L.gelernt(f.id); r.weg = V.weg.pruefe(f); U.hud(); if (r.all && !S.finale) setTimeout(finale, 1500); return r; },
     next(f) { if (V.weg.an || V.weg.fest) return V.weg.naechster(); const id = orders[f.house] ? f.house : null, n = V.fns.find(x => x.house === f.house && !S.learned[x.id] && V.isReal(x)) || V.fns.find(x => x.house === f.house && !S.learned[x.id]); if (id) return { label: 'Nächste Bitte', go: () => game.play(orders[id].f) }; if (n) return { label: `Weiter mit „${n.name}“`, go: () => game.play(n) }; const o = Object.keys(orders)[0]; return o ? { label: `Zu ${first(headId(o))}, ${G.house(o).name}`, go: () => { Z.close(); T.open(o); } } : null; },
     decide(a, good) { const r = runs.get(a.id); S.stat[good ? 'yes' : 'wrong']++; if (good) { G.earn(6); V.sfx.win(2); G.log(`Rückfrage von ${a.name} entschieden`); } else V.sfx.no(); if (r) back(a, r); G.quest(); G.save(); U.hud(); },
-    closed() { if (!Z.open) V.arbeit.zurueck(); if (V.weg.fest && !Z.open) V.weg.fertig(); },
+    // Die Bühne meldet sich mit der Funktion, die darauf lief, ein Blatt ohne alles. Nur wer die Bühne verlässt, gibt den Auftrag an den KI-Kollegen zurück
+    closed(...buehne) { if (buehne.length && !Z.open) V.arbeit.zurueck(); if (V.weg.fest && !Z.open) V.weg.fertig(); },
     quality(v) { Q.setze(v === 'auto' ? 'auto' : +v); }, qualityInfo: () => W ? `Gerade: ${Q.w.name}. Das Spiel misst mit und passt Schärfe, Schatten und Glanz laufend an dein Gerät an.` : document.createElement('canvas').getContext('webgl2') ? '' : 'Dieses Gerät zeigt kein 3D. Alles andere funktioniert trotzdem.',
     welt: () => W, leben: () => B, weltAuf: a => weltAuf(a), weltZu: () => weltZu(), firmaNeu: () => firmaNeu(),
   };
@@ -135,11 +136,11 @@
   // Andere Firma: Schilder, Räume und Leute tragen andere Namen, also Leiste und Welt neu beschriften
   const firmaNeu = async () => { body.classList.add('laedt'); T.abort?.(); T.vergiss?.(); U.close(); V.leiste.namen(); const a = V.sicht.an, art = weltArt; if (W || rast) { weltZu(); weltWeg(); } if (art) { V.sicht.def.stopp?.(); if (!await weltAuf(art)) { body.classList.remove('laedt'); return V.sicht.tausche('bruecke'); } } V.sicht.frisch(a); U.hud(); body.classList.remove('laedt'); };
   const start = async data => {
-    if (started) return; if (data && data.s) Object.assign(S, data.s); else G.load(); V.schrift.anwenden(); mkPins(); const off = S.intro ? G.offline() : null; V.sfx.mute(S.set.mute); V.Sound?.arm();
+    if (started) return; if (data && data.s) Object.assign(S, data.s); else G.load(); V.schrift.anwenden(); mkPins(); const off = S.intro ? G.offline() : null; V.arbeit.fortsetzen(); V.sfx.mute(S.set.mute); V.Sound?.arm();
     const w = await Q.start({ anwenden: (w, g) => { body.classList.toggle('plain', w.stufe < 3); W && W.stufe(w); void g; }, speichern: true }); if (S.set.q !== 'auto') Q.setze(+S.set.q);
     stufe0 = w; for (const p in V.people) if (p !== 'kira') V.faces[p] ||= `img/leute/${p}.webp`;
     V.thema.setze(S.set.thema, true); await V.sicht.wechsle(V.sicht.wahl(), true);
-    if (S.intro) { body.classList.remove('title'); $('intro').hidden = true; } else showTitle(); flat(); started = true; V.flug.init(); V.alarm.init(); V.leiste.init(); U.hud(); U.voiceUi(); U.fit(); requestAnimationFrame(loop); if (off && (off.runs || off.min > 30)) setTimeout(() => U.report(off), 900); sync().catch(() => { }); setTimeout(gesichter, 400); los();
+    if (S.intro) { body.classList.remove('title'); $('intro').hidden = true; } else showTitle(); flat(); started = true; V.flug.init(); V.alarm.init(); V.leiste.init(); U.hud(); U.voiceUi(); U.fit(); requestAnimationFrame(loop); if (off?.min > 30) setTimeout(() => { if (!U.view && !Z.open && !title()) U.pause(off); }, 900); sync().catch(() => { }); setTimeout(gesichter, 400); los();
     new MutationObserver(mood).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', mood); addEventListener('resize', () => Q.neuGross()); addEventListener('pagehide', () => G.sofort()); document.addEventListener('visibilitychange', () => { V.sfx.sleep(document.hidden); if (document.hidden) G.sofort(); });
   };
   // Porträts entstehen aus den Figuren, eins nach dem anderen, damit kein Bild hängt

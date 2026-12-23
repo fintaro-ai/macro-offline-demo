@@ -77,7 +77,7 @@ V.levelwelten = [
       { id: 'post-1', titel: 'Zwei Fächer, ein Blick', wer: 'tobias', lage: 'Du springst zwischen zwei Postfächern hin und her. Dazwischen verstopfen die Rundmails einer Messe alles.', ziel: 'Hol beide Postfächer zusammen und lass aufräumen.',
         tun: [
           { fn: 'post-mailboxes', satz: 'Das zweite Postfach dazuholen' },
-          { fn: 'post-mail-triage', satz: 'Den Posteingang aufräumen', ki: { bei: 3, beleg: ['Lisa und Thomas haben einen Stern.', 'Sperren: Messe Digital Business, dort kommen nur Rundmails.'], frage: 'Soll ich diesen Absender sperren?', ja: 'Ja, sperren', nein: 'Nein, lassen', gut: true, warum: 'Von der Messe kommen nur Rundmails. Da geht dir nichts verloren.' } }],
+          { fn: 'post-mail-triage', satz: 'Den Posteingang aufräumen', ki: { bei: 3, beleg: ['Lisa und Thomas haben einen Stern.', 'Sperren: Messe Digital Business, dort kommen nur Rundmails.'], frage: 'Soll ich diesen Absender sperren?', ja: 'Absender sperren', nein: 'Nicht sperren', gut: true, warum: 'Von der Messe kommen nur Rundmails. Da geht dir nichts verloren.' } }],
         nutzen: 'Ein Posteingang statt zwei. Und oben liegt, was wirklich zählt.' },
       { id: 'post-2', titel: 'Die falsche Rechnung', wer: 'tobias', lage: 'Frau Aigner hat eine falsche Rechnung bekommen. Richtig sind 52 Lizenzen, nicht 45. Anna aus der Buchhaltung muss sie ändern.', ziel: 'Beruhige die Kundin und bring die Rechnung zu Anna.',
         tun: [
@@ -161,7 +161,7 @@ V.levelwelten = [
   { id: 'plan', name: 'Termine und Aufgaben', satz: 'Wer macht was, bis wann, und wer ruft wen an.', ort: 'Am Uhrturm', farbe: '#7a4fb0', wer: 'lukas',
     gaben: [
       { ab: 4, art: 'kollege', was: 'kiwi', name: 'Kiwi hält den Uhrturm am Laufen', satz: 'Termine und Aufgaben sind bei ihr gut aufgehoben.' },
-      { ab: 10, art: 'ansicht', was: 'tafel', name: 'Ansicht „Die Tafel“', satz: 'Jede Arbeit ist ein Zettel. Du siehst, wer daran sitzt.' },
+      { ab: 10, art: 'ansicht', was: 'tafel', name: 'Ansicht „Pinnwand“', satz: 'Jede Arbeit ist ein Zettel. Du siehst, wer daran sitzt.' },
       { ab: 16, art: 'zimmer', was: 'werk', moebel: 'tische', name: 'Bessere Schreibtische für die Projektleitung', satz: 'Lukas steht jetzt auch einmal auf. Sie stehen auch im Büro.' }],
     einstufung: [
       { frage: 'Eine Aufgabe kann erst starten, wenn eine andere fertig ist. Was machst du?', opts: [['Beide verbinden, dann sieht jeder, worauf gewartet wird', true], ['Eine rote Mail schreiben', false], ['Die zweite Aufgabe wieder löschen', false]] },
@@ -331,7 +331,7 @@ V.levelwelten = [
     gaben: [
       { ab: 4, art: 'farbe', was: 'nacht', name: 'Farben „Nacht“', satz: 'Der Leuchtturm brennt. Dazu passt eine ruhige Nacht.' },
       { ab: 9, art: 'zimmer', was: 'tor', moebel: 'teppich', name: 'Teppich für Pauls Raum', satz: 'Sicherheit darf gemütlich sein. Er liegt auch im Büro.' },
-      { ab: 14, art: 'ansicht', was: 'haus', name: 'Ansicht „Haus im Schnitt“', satz: 'Du siehst, wer in welchem Zimmer arbeitet.' }],
+      { ab: 14, art: 'ansicht', was: 'haus', name: 'Ansicht „Blick ins Haus“', satz: 'Du siehst, wer in welchem Zimmer arbeitet.' }],
     einstufung: [
       { frage: 'Tobias braucht ein Passwort. Wie bekommt er es?', opts: [['Per Zettel', false], ['Über den Passwortspeicher fürs Team', true], ['Per Mail', false]] },
       { frage: 'Eine Gehaltsrunde braucht einen Chat. Welchen?', opts: [['Den Chat für alle', false], ['Einen privaten, in den nur Eingeladene kommen', true], ['Den Chat vom Vertrieb', false]] },

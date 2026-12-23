@@ -32,7 +32,7 @@ Höchstens zehn Wörter Erklärung. Steht ein Wort zum ersten Mal da, darf die E
 
 1. **Abteilung sind Menschen, Bereich ist Macro.** „Buchhaltung“ ist eine Abteilung. „Finanzen“ ist ein Bereich. Eine Abteilung benutzt mehrere Bereiche, und ein Bereich gehört mehreren Abteilungen. Die Abteilungen kommen immer aus `V.abteilungen.alle()`, dann stimmen auch die eigenen Namen der Firma.
 2. **KI-Kollegen beim ersten Mal immer mit Aufgabe.** Nicht „Luma“, sondern „Luma, E-Mail“. Die Aufgabe steht in `V.kollegen` unter `macht`: Nova, Überblick. Luma, E-Mail. Echo, Gespräche. Kiwi, Termine und Aufgaben. Byte, Dokumente und Wissen. Beim ersten Mal heißt: je Ansicht und je Blatt.
-3. **Ein Knopf sagt, was passiert.** Ja heißt überall „Passt“, Nein heißt überall „So nicht“. Geht etwas hinaus, steht es im Knopf: „Ja, abschicken“. Selbst weitermachen heißt überall „Selbst machen“, anhalten heißt „Anhalten“, danach steht dort „Weiter“.
+3. **Ein Knopf sagt, was passiert.** Auf Ja und Nein steht die Handlung: „Abschicken“ und „Noch nicht“, „Freischalten“ und „Sperren“. Bei der Morgenrunde kommen beide aus `data/runde.js` (`ja`, `nein`) über `V.runde.wort(e, was)`, bei KI-Kollegen aus `V.arbeit.jaNein(text)`. „Passt“ und „So nicht“ stehen nur da, wo eine Firma keine eigenen Wörter mitbringt. Was wirklich hinausgeht, steht vorher im Wortlaut da. Selbst weitermachen heißt überall „Selbst machen“, anhalten heißt „Anhalten“, danach steht dort „Weiter“.
 
 ## 2. Die Ansichten
 
@@ -124,14 +124,12 @@ In `data/firma.js` tragen die Bereiche Namen von Abteilungen: E-Mail heißt „K
 
 ### Freigabe, Entscheidung, Zusehen
 
-„Freigeben“ heißt im Spiel zweierlei: einem KI-Kollegen Ja sagen und den Bildschirm zeigen. Im Blatt zum Bildschirm ist das schon gut gelöst („Deinen Bildschirm zeigen“, „Wer darf bei wem zusehen?“). Bei den Fragen fehlt es noch.
+„Freigeben“ heißt im Spiel zweierlei: einem KI-Kollegen Ja sagen und den Bildschirm zeigen. Im Blatt zum Bildschirm ist das schon gut gelöst („Deinen Bildschirm zeigen“, „Wer darf bei wem zusehen?“). Bei den Fragen steht auf dem Knopf, was dann passiert (Regel 3). Eine Stelle fehlt noch.
 
 | Wo | Steht da | Besser |
 |---|---|---|
-| `js/ui.js:93` | „Freigeben“ | Passt |
-| `js/ui.js:93` | „Ablehnen“ | So nicht |
-| `js/sicht/bruecke.js:73` | „Freigeben“ | Passt |
-| `js/sicht/bruecke.js:73` | „Ablehnen“ | So nicht |
+| `js/ui.js`, `desk()` | „Freigeben“ | die Handlung, etwa „Machen lassen“ |
+| `js/ui.js`, `desk()` | „Ablehnen“ | „Nicht machen“ |
 | `js/arbeit.js:90` | „wartet auf Freigabe“ | wartet auf dich |
 
 ### Selbst machen

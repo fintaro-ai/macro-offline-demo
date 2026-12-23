@@ -2,49 +2,43 @@
 // Jede Ansicht nennt mit kennt: '…' etwas aus dem Alltag. Belege dazu stehen in FORSCHUNG.md, Punkt 1.
 {
   const $ = id => document.getElementById(id), S = V.S, G = V.G, U = V.ui, el = V.el, R = V.sicht, body = document.body, klein = () => Math.min(innerWidth, innerHeight) < 600;
-  // Kurze Alltagswörter. Fehlt hier eine Ansicht, gilt ihr eigenes kennt
-  const WIE = {
-    zuschauen: 'Fernsehen', fern: 'Bildschirm teilen', satz: 'Kurznachricht', haus: 'Puppenhaus', anruf: 'Videoanruf', tafel: 'Pinnwand', wissen: 'Lexikon', lernen: 'Sprachlern-App', rundflug: 'Audioführung', einrichten: 'Umzug', abteilungen: 'Wegweiser',
-    nachrichten: 'Handy-Chat', schreibtisch: 'Ordner am PC', morgenblatt: 'Zeitung', stories: 'Kurzvideos', level: 'Levelspiel', 'briefing-a': 'Autoradio', 'briefing-b': 'Postmappe', 'briefing-c': 'Schlüssel', fensterraum: 'Kino', miniatur: 'Modellhaus', kloetze: 'Bauklötze', comic: 'Comicheft', brettspiel: 'Brettspiel', modellbahn: 'Eisenbahn', zeittunnel: 'Zeitreise',
-    leinwand: 'Riesen-Pinnwand', landkarte: 'Straßenkarte', eintauchen: 'Lupe', sternbild: 'Sterne', tag: 'Kartenstapel', bruecke: 'Büro am PC', buero: 'Aufbauspiel', luft: 'Flugreise',
-  };
-  // Auf der Karte steht ein Satz für Leute, die KI nicht kennen: höchstens 60 Zeichen, nie abgeschnitten. Fehlt eine Ansicht, gilt ihr eigener satz.
-  // Danach, was der Startknopf sagt, wenn „<Name> starten“ holprig klingt
-  const KURZ = {
-    zuschauen: ['Sieh KI-Kollegen live beim Arbeiten zu.'],
-    nachrichten: ['Schreib mit KI-Kollegen wie mit Bekannten.', 'Mit Nachrichten starten'],
-    morgenblatt: ['Lies in drei Minuten, was war und was wartet.'],
-    haus: ['Sieh, wer in welchem Zimmer woran arbeitet.', 'Mit dem Haus starten'],
-    schreibtisch: ['Post, Kalender und Ordner, wie du sie kennst.', 'Am Schreibtisch starten'],
-    satz: ['Sag in einem Satz, was du brauchst.', 'Mit einem Satz starten'],
-    tag: ['Geh deinen Tag durch, Karte für Karte.', 'Deinen Tag starten'],
-    fern: ['Sieh und steuere den Computer deiner KI.'],
-    anruf: ['Rede mit deinem KI-Team, während es arbeitet.', 'Gespräch starten'],
-    tafel: ['Jeder Auftrag ist ein Zettel, der weiterwandert.', 'Mit der Tafel starten'],
-    wissen: ['Frag etwas und sieh, woher die Antwort kommt.', 'Mit einer Frage starten'],
-    lernen: ['Lern Macro in kurzen Übungen von zwei Minuten.'],
-    rundflug: ['Folge einem Auftrag von der Mail bis zum Vertrag.'],
-    einrichten: ['Pack acht Kartons aus, dann ist alles eingerichtet.'],
-    abteilungen: ['Geh über den Flur und sieh, wer dich braucht.', 'Auf dem Flur starten'],
-    stories: ['Ansehen, entscheiden, weiter. In einer Minute.', 'Mit Kurzvideos starten'],
-    level: ['Löse Aufgaben aus dem Alltag, Schritt für Schritt.'],
-    'briefing-a': ['Hör kurz zu und entscheide mit einem Wort.'],
-    'briefing-b': ['Lies und unterschreib, was hinausgehen soll.', 'Mit der Mappe starten'],
-    'briefing-c': ['Sieh, wer was entscheidet, und gib es weiter.', 'Am Schlüsselbrett starten'],
-    bruecke: ['Macro groß im Bild, dazu deine nächste Frage.', 'Auf der Brücke starten'],
-    buero: ['Schau in jeden Raum und sprich mit deinen Leuten.', 'Im Büro starten'],
-    luft: ['Flieg durch deine Firma über den Wolken.'],
-    leinwand: ['Alles auf einem Tisch. Zuerst drei Dinge für heute.', 'Auf der Fläche starten'],
-    landkarte: ['Deine Firma als Stadtplan mit dem Weg jedes Auftrags.', 'Mit der Karte starten'],
-    eintauchen: ['Halte den Daumen, und du tauchst in deine Firma ein.'],
-    fensterraum: ['Alle offenen Fenster deiner Firma schweben um dich.', 'Im Fensterraum starten'],
-    miniatur: ['Deine Firma als Modell. Gelb leuchtet, was dich braucht.'],
-    kloetze: ['Jede erledigte Arbeit setzt einen Stein.'],
-    comic: ['Geh durchs Büro und frag, was gerade läuft.', 'Im Comicbüro starten'],
-    brettspiel: ['Jeder Auftrag ist eine Karte, jeder Schritt ein Feld.'],
-    modellbahn: ['Jede Anfrage ist ein Zug. Bei Rot bist du dran.'],
-    zeittunnel: ['Zieh dich durch den Tag und sieh, was wann geschah.'],
-    sternbild: ['Frag etwas. Jeder Satz zeigt, wo er steht.', 'Mit einer Frage starten'],
+  // Je Ansicht: Zeichen (steht da, wenn das Vorschaubild fehlt), Alltagswort, ein Satz für Leute, die KI nicht kennen (höchstens 60 Zeichen, nie abgeschnitten),
+  // und was der Startknopf sagt, wenn „<Name> starten“ holprig klingt. Fehlt hier eine Ansicht, gelten ihr eigenes kennt und ihr eigener satz
+  const KARTE = {
+    zuschauen: ['screen', 'Fernsehen', 'Sieh KI-Kollegen live beim Arbeiten zu.'],
+    nachrichten: ['halle', 'Handy-Chat', 'Schreib mit KI-Kollegen wie mit Bekannten.', 'Mit Nachrichten starten'],
+    morgenblatt: ['book', 'Zeitung', 'Lies in drei Minuten, was war und was wartet.'],
+    haus: ['home', 'Puppenhaus', 'Sieh, wer in welchem Zimmer woran arbeitet.', 'Mit dem Haus starten'],
+    schreibtisch: ['schreib', 'Ordner am PC', 'Post, Kalender und Ordner, wie du sie kennst.', 'Am Schreibtisch starten'],
+    satz: ['chat', 'Kurz\u00ADnachricht', 'Sag in einem Satz, was du brauchst.', 'Mit einem Satz starten'],
+    tag: ['sonne', 'Karten\u00ADstapel', 'Geh deinen Tag durch, Karte für Karte.', 'Deinen Tag starten'],
+    fern: ['hand', 'Bildschirm teilen', 'Sieh und steuere den Computer deiner KI.'],
+    anruf: ['funk', 'Videoanruf', 'Rede mit deinem KI-Team, während es arbeitet.', 'Gespräch starten'],
+    tafel: ['werk', 'Pinnwand', 'Jeder Auftrag ist ein Zettel, der weiterwandert.', 'Mit der Pinnwand starten'],
+    wissen: ['wurzel', 'Lexikon', 'Frag etwas und sieh, woher die Antwort kommt.', 'Mit einer Frage starten'],
+    lernen: ['pfeil', 'Sprachlern-App', 'Lern Macro in kurzen Übungen von zwei Minuten.'],
+    rundflug: ['sound', 'Audio\u00ADführung', 'Folge einem Auftrag von der Mail bis zum Vertrag.'],
+    einrichten: ['karton', 'Umzug', 'Pack acht Kartons aus, dann ist alles eingerichtet.'],
+    abteilungen: ['team', 'Wegweiser', 'Geh über den Flur und sieh, wer dich braucht.', 'Auf dem Flur starten'],
+    stories: ['weiter', 'Kurzvideos', 'Ansehen, entscheiden, weiter. In einer Minute.', 'Mit Kurzvideos starten'],
+    level: ['star', 'Levelspiel', 'Löse Aufgaben aus dem Alltag, Schritt für Schritt.'],
+    'briefing-a': ['mic', 'Autoradio', 'Hör kurz zu und entscheide mit einem Wort.'],
+    'briefing-b': ['post', 'Postmappe', 'Lies und unterschreib, was hinausgehen soll.', 'Mit der Mappe starten'],
+    'briefing-c': ['tor', 'Schlüssel', 'Sieh, wer was entscheidet, und gib es weiter.', 'Am Schlüsselbrett starten'],
+    bruecke: ['screen', 'Büro am PC', 'Macro groß im Bild, dazu deine nächste Frage.', 'Auf der Brücke starten'],
+    buero: ['firma', 'Aufbau\u00ADspiel', 'Schau in jeden Raum und sprich mit deinen Leuten.', 'Im Büro starten'],
+    luft: ['flug', 'Flugreise', 'Flieg durch deine Firma über den Wolken.'],
+    leinwand: ['alle', 'Riesen-Pinnwand', 'Alles auf einem Tisch. Zuerst drei Dinge für heute.', 'Auf der Fläche starten'],
+    landkarte: ['markt', 'Straßen\u00ADkarte', 'Deine Firma als Stadtplan mit dem Weg jedes Auftrags.', 'Mit der Karte starten'],
+    eintauchen: ['suche', 'Lupe', 'Halte den Daumen, und du tauchst in deine Firma ein.'],
+    fensterraum: ['screen', 'Kino', 'Alle offenen Fenster deiner Firma schweben um dich.', 'Im Fensterraum starten'],
+    miniatur: ['home', 'Modellhaus', 'Deine Firma als Modell. Gelb leuchtet, was dich braucht.'],
+    kloetze: ['karton', 'Bauklötze', 'Jede erledigte Arbeit setzt einen Stein.'],
+    comic: ['halle', 'Comicheft', 'Geh durchs Büro und frag, was gerade läuft.', 'Im Comicbüro starten'],
+    brettspiel: ['star', 'Brettspiel', 'Jeder Auftrag ist eine Karte, jeder Schritt ein Feld.'],
+    modellbahn: ['stand', 'Eisenbahn', 'Jede Anfrage ist ein Zug. Bei Rot bist du dran.'],
+    zeittunnel: ['uhr', 'Zeitreise', 'Zieh dich durch den Tag und sieh, was wann geschah.'],
+    sternbild: ['spark', 'Sterne', 'Frag etwas. Jeder Satz zeigt, wo er steht.', 'Mit einer Frage starten'],
   };
   const GRUPPEN = [
     ['', 'Alle', ''],
@@ -55,7 +49,7 @@
     ['welt', 'Firma als Spiel', 'Alle Abteilungen, Aufträge und Menschen.'],
   ];
   const gr = d => GRUPPEN.some(g => g[0] === d.gruppe) ? d.gruppe : 'welt'; let filter = '';
-  R.wie = id => WIE[id] || R.alle().find(d => d.id === id)?.kennt || '';
+  R.wie = id => KARTE[id]?.[1] || R.alle().find(d => d.id === id)?.kennt || '';
   // Was jemand zuletzt offen hatte, steht beim nächsten Mal vorn
   const merke = id => { S.set.zuletzt = [id, ...(S.set.zuletzt || []).filter(x => x !== id)].slice(0, 4); };
   const wechsle = R.wechsle; R.wechsle = (id, still) => { merke(id); return wechsle(id, still); };
@@ -63,12 +57,12 @@
   const vorn = () => klein() ? ['zuschauen', 'nachrichten', 'morgenblatt', 'haus', 'satz', 'tag'] : ['zuschauen', 'schreibtisch', 'morgenblatt', 'haus', 'satz', 'bruecke'];
   const erste = (start, gewaehlt) => { const f = vorn(); return [...new Set([...(start ? [gewaehlt, ...f] : [...f.slice(0, 4), ...(S.set.zuletzt || []), ...f]), ...R.alle().map(d => d.id)])].filter(R.kann).slice(0, start ? 4 : 6); };
   // Der Startknopf sagt, was gleich aufgeht
-  const GO = document.querySelector('#go-voice span'), startwort = id => { if (GO) GO.textContent = KURZ[id]?.[1] || `${R.alle().find(d => d.id === id)?.name} starten`; };
+  const GO = document.querySelector('#go-voice span'), startwort = id => { if (GO) GO.textContent = KARTE[id]?.[3] || `${R.alle().find(d => d.id === id)?.name} starten`; };
 
   const karte = (d, name, gewaehlt, beiWahl) => {
     const l = el('label', 'sk'), i = el('input'), b = el('span', 'sb'), t = el('span', 'st2'), ok = R.kann(d.id), w = R.wie(d.id), da = el('span', 'sda'); i.type = 'radio'; i.name = name; i.value = d.id; i.id = `${name}-${d.id}`; i.checked = d.id === gewaehlt; i.disabled = !ok; l.htmlFor = i.id;
-    if (d.bild) { const m = el('img'); m.src = d.bild; m.alt = ''; m.width = 640; m.height = 360; m.loading = 'lazy'; m.decoding = 'async'; m.onerror = () => m.remove(); b.append(m); } if (w) b.append(el('span', 'swie', w)); da.append(U.ic('check'), 'Gewählt'); b.append(da);
-    t.append(el('b', '', d.name), el('span', '', ok ? (KURZ[d.id]?.[0] || d.satz).replace(/KI-(?=[KT])/g, 'KI-\u2060') : 'Braucht 3D. Das zeigt dieses Gerät gerade nicht.')); i.onchange = () => { V.sfx.tap(); beiWahl(d.id); }; l.append(i, b, t); return l;
+    b.dataset.art = gr(d); /* Fehlt das Vorschaubild, bleibt die ruhige Fläche mit dem Zeichen stehen */ b.append(U.ic(KARTE[d.id]?.[0] || 'sicht')); if (d.bild) { const m = el('img'); m.src = d.bild; m.alt = ''; m.width = 640; m.height = 360; m.loading = 'lazy'; m.decoding = 'async'; m.onerror = () => m.remove(); b.append(m); } if (w) b.append(el('span', 'swie', w)); da.append(U.ic('check'), 'Gewählt'); b.append(da);
+    t.append(el('b', '', d.name), el('span', '', ok ? (KARTE[d.id]?.[2] || d.satz).replace(/KI-(?=[KT])/g, 'KI-\u2060') : 'Braucht 3D. Das zeigt dieses Gerät gerade nicht.')); i.onchange = () => { V.sfx.tap(); beiWahl(d.id); }; l.append(i, b, t); return l;
   };
   // Erst wenige Vorschläge, der Rest mit Auswahl nach Art hinter „Mehr zeigen“. 3D steht am Ende. start: Startseite, dort nennt der Startknopf die Wahl
   R.karten = (name, gewaehlt, beiWahl, start) => {
@@ -78,7 +72,7 @@
       const da = GRUPPEN.filter(([g]) => !g || rest.some(d => gr(d) === g)), leiste = el('div', 'skf'), kopf = el('p', 'sks'), k = liste('Weitere Ansichten', rest); if (!da.some(g => g[0] === filter)) filter = ''; leiste.setAttribute('role', 'group'); leiste.setAttribute('aria-label', 'Art der Ansicht'); kopf.setAttribute('aria-live', 'polite');
       const zeig = () => { rest.forEach((d, i) => { k.children[i].hidden = !!filter && gr(d) !== filter; }); kopf.textContent = da.find(g => g[0] === filter)[2]; kopf.hidden = !filter; for (const b of leiste.children) b.setAttribute('aria-pressed', b.dataset.g === filter); };
       for (const [g, n] of da) { const b = el('button', 'chip', n); b.type = 'button'; b.dataset.g = g; b.id = `${name}-art-${g || 'alle'}`; b.onclick = () => { V.sfx.tap(); filter = g; zeig(); b.scrollIntoView({ block: 'nearest', inline: 'center' }); }; leiste.append(b); }
-      w.replaceChildren(oben, leiste, kopf, k); zeig(); leiste.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      w.replaceChildren(oben, leiste, kopf, k); if (wink) w.append(wink); zeig(); leiste.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
       // Das Neue rückt nach oben ins Bild, sonst sieht es aus, als sei nichts geschehen
       let r = w; while (r && !(r.scrollHeight > r.clientHeight + 4 && getComputedStyle(r).overflowY === 'auto')) r = r.parentElement; r?.scrollTo({ top: r.scrollTop + leiste.getBoundingClientRect().top - r.getBoundingClientRect().top - 12, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     };
@@ -86,7 +80,10 @@
     if (!start) w.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], x = [...w.querySelectorAll('.sk:not([hidden]) input:enabled')], n = x.indexOf(e.target); if (n < 0) return; if (d) { e.preventDefault(); x[(n + d + x.length) % x.length].focus(); } else if (e.key === 'Enter') { e.preventDefault(); /* sonst trifft dieselbe Taste noch den Knopf, zu dem das Blatt zurückführt */ e.target.click(); } };
     // Wer im Blatt die gewählte Ansicht antippt, will dorthin zurück: Das Blatt geht zu
     if (!start) w.addEventListener('click', e => { if (e.target.type === 'radio' && e.target.value === gewaehlt) { V.sfx.tap(); beiWahl(gewaehlt); } });
-    w.append(oben); if (rest.length) { const m = U.btn('Mehr zeigen', 'btn alt skm', () => { V.sfx.tap(); alle(); }); m.id = name + '-mehr'; w.append(m); } if (start) startwort(gewaehlt); return w;
+    // Startseite: Solange unter dem Rand noch Karten liegen, steht dort „Weiter unten gibt es mehr“
+    const wink = start && el('div', 'skw'), sieh = () => { if (!w.isConnected) return; const go = document.querySelector('#intro .go'), z = getComputedStyle(go); wink.style.setProperty('--wb', z.position === 'sticky' && z.top === 'auto' ? go.offsetHeight + 'px' : '0px'); wink.toggleAttribute('data-an', wink.previousElementSibling.getBoundingClientRect().bottom - wink.getBoundingClientRect().bottom > 40); };
+    if (wink) { const s = el('span', '', 'Weiter unten gibt es mehr'); s.append(U.ic('hoch')); wink.append(s); wink.setAttribute('aria-hidden', 'true'); document.querySelector('#intro .card0').addEventListener('scroll', sieh, { passive: true, capture: true }); new ResizeObserver(sieh).observe(w); addEventListener('resize', sieh); }
+    w.append(oben); if (rest.length) { const m = U.btn('Mehr zeigen', 'btn alt skm', () => { V.sfx.tap(); alle(); }); m.id = name + '-mehr'; w.append(m); } if (start) { w.append(wink); startwort(gewaehlt); } return w;
   };
 
   // Blatt „Ansicht wechseln“: zuerst der Weg zurück zur Startseite, dann die Ansichten, daneben das Aussehen. Das eigene Macro steht im Menü

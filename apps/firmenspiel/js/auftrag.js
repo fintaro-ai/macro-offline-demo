@@ -5,19 +5,19 @@
 
   const A = V.weg = {
     get an() { return S.weg < V.auftrag.length; }, get schritt() { return V.auftrag[S.weg]; }, get film() { return film > 0; }, get kap() { return V.kapitel[S.kap] || V.kapitel[0]; }, get kapNeu() { return V.kapitel.findIndex(k => !S.kapFertig[k.id]); }, fn: () => V.byId[V.auftrag[S.weg]?.fn] || null,
-    // Erste Minute: Clara erklärt, was man sieht, dann kommt der Auftrag herein. Ein Tipp irgendwohin überspringt das.
+    // Erste Minute: Clara erklärt, was man sieht, dann kommt der Auftrag herein. „Los geht es“ oder ein Tipp auf den Satz führt gleich weiter.
     async anfang(say) {
-      const W = V.w, nr = ++A.lauf, an = () => film && nr === A.lauf; film = 1; body.classList.add('film'); const skip = btn('Überspringen', 'btn alt', () => A.frei()); skip.id = 'skip'; $('over').append(skip); A.karte();
+      const W = V.w, nr = ++A.lauf, an = () => film && nr === A.lauf; film = 1; body.classList.add('film'); const skip = btn('Los geht es', 'btn alt', () => A.frei()); $('cap').onclick = () => A.frei(); skip.id = 'skip'; $('over').append(skip); A.karte();
       const satz = async t => { if (an()) await wait(say('clara', t) * 1000 + 500); };
-      await wait(700); const g = V.firmen.jetzt.gruss || ['Guten Morgen, ich bin Clara vom Empfang.', 'Das ist deine Firma. Jede Abteilung ist ein Bereich von Macro.', 'Gerade kommt ein Auftrag herein. Geh mit ihm durch die Firma!']; await satz(g[0]); await satz(g[1]); if (!an()) return; V.sfx.pop(); if (W && !W.calm) W.paket('garten', 'post', '#ffb54a', null, false); await satz(g[2]); if (an()) A.frei();
+      await wait(700); const g = V.firmen.jetzt.gruss || ['Guten Morgen, ich bin Clara vom Empfang.', 'Das ist deine Firma. In jedem Bereich von Macro arbeitet jemand für dich.', 'Gerade bestellt ein Kunde etwas. Geh mit durch die Firma.']; await satz(g[0]); await satz(g[1]); if (!an()) return; V.sfx.pop(); if (W && !W.calm) W.paket('garten', 'post', '#ffb54a', null, false); await satz(g[2]); if (an()) A.frei();
     },
-    lauf: 0, frei() { if (!film) return; film = 0; A.lauf++; body.classList.remove('film'); $('skip')?.remove(); $('cap').hidden = true; V.voice.hush(); A.karte(); $('aw-los')?.classList.add('puls'); },
+    lauf: 0, frei() { if (!film) return; film = 0; A.lauf++; body.classList.remove('film'); $('skip')?.remove(); $('cap').hidden = true; $('cap').onclick = null; V.voice.hush(); A.karte(); $('aw-los')?.classList.add('puls'); },
 
     // Karte unten: Wo steht der Auftrag, was kommt jetzt, ein Knopf
     karte() {
       const k = $('auftrag'), a = A.schritt; k.hidden = !S.intro || film > 0; if (!a) { const nr = `${V.firmen.an}.${S.kap}.fertig.${A.danach}`; if (k.dataset.nr === nr && k.childElementCount) return; k.dataset.nr = nr; const n = V.kapitel[A.danach], b = btn('', 'btn', () => { V.sfx.start(); A.weiter(); }), t = el('div', 'aw-t'); b.id = 'aw-los'; b.append(el('span', '', n.tag), ic('pfeil')); b.setAttribute('aria-label', `Weiter mit ${n.tag}: ${n.titel}`); t.append(el('b', '', `${A.kap.tag} ist geschafft`), el('span', '', `Als Nächstes: ${n.titel}`)); k.style.setProperty('--h', '#1f7a35'); k.replaceChildren(U.face('clara'), t, b); return; } if ( k.dataset.nr === `${V.firmen.an}.${S.kap}.${S.weg}` && k.childElementCount) return; k.dataset.nr = `${V.firmen.an}.${S.kap}.${S.weg}`; const h = G.house(a.haus), kopf = el('div', 'aw-k'), pips = el('span', 'aw-p'), tx = el('div', 'aw-t'), los = btn('', 'btn', () => { V.sfx.start(); A.hin(); });
       kopf.append(el('b', '', S.weg ? `Auftrag ${A.kap.kurz}` : A.kap.titel), el('span', '', `Schritt ${S.weg + 1} von ${N()}`)); pips.setAttribute('aria-hidden', 'true'); pips.append(...V.auftrag.map((x, i) => { const p = el('i', i < S.weg ? 'on' : i === S.weg ? 'jetzt' : ''); p.style.setProperty('--h', G.house(x.haus).color); return p; }));
-      tx.append(el('b', '', a.titel), el('span', '', `${h.app} · ${vor(h.head)}, ${h.name}`)); los.id = 'aw-los'; los.append(el('span', '', S.weg ? 'Weiter' : 'Los geht’s'), ic('pfeil')); los.setAttribute('aria-label', `${S.weg ? 'Weiter' : 'Los geht’s'}: ${a.titel}, ${h.app}`); k.style.setProperty('--h', h.color); k.replaceChildren(kopf, pips, U.face(h.head), tx, los);
+      tx.append(el('b', '', a.titel), el('span', '', `${h.app} · ${vor(h.head)}, ${h.name}`)); los.id = 'aw-los'; los.append(el('span', '', S.weg ? 'Weiter' : 'Los geht es'), ic('pfeil')); los.setAttribute('aria-label', `${S.weg ? 'Weiter' : 'Los geht es'}: ${a.titel}, ${h.app}`); k.style.setProperty('--h', h.color); k.replaceChildren(kopf, pips, U.face(h.head), tx, los);
     },
     // Zur nächsten Station: der Auftrag fliegt als Brief voraus, die Kamera fliegt mit
     hin() {

@@ -84,7 +84,7 @@
     });
   };
   const kopf = () => {
-    const l = A.lauf(an), st = A.stand(an), zu = !l || st === 'fertig', leer = !l; text(D.sub, rede?.nr ? `Kurze Runde, ${rede.nr} von ${V.kollegen.length}: ${name(an)}` : l ? `${name(an)} teilt den Bildschirm` : A.von(an).macht);
+    const l = A.lauf(an), st = A.stand(an), zu = !l || st === 'fertig', leer = !l; const nr = rede ? rede.nr : warte[0]?.art === 'runde' ? (warte[0].nr || V.kollegen.length + 1) - 1 : 0; /* auch in der Atempause zwischen zweien */ text(D.sub, nr ? `Kurze Runde, ${nr} von ${V.kollegen.length}: ${name(an)}` : l ? `${name(an)} teilt den Bildschirm` : A.von(an).macht);
     D.selbst.hidden = zu; D.halt.hidden = zu || !istGross() && !l.pause; D.gross.hidden = (leer || l.pause) && !istGross(); /* steht die Arbeit, ist „Weiter“ wichtiger */ D.leiste.hidden = D.selbst.hidden && D.gross.hidden; setz(D.halt, l?.pause ? 'weiter' : 'pause', l?.pause ? 'Weiter' : 'Anhalten', l?.pause ? `${name(an)} weitermachen lassen` : `${name(an)} anhalten`);
     D.leer.hidden = !leer; D.auf.hidden = leer; D.fort.style.transform = `scaleX(${l ? Math.max(.03, A.prozent(l) / 100) : 0})`; D.w.toggleAttribute('data-leer', leer); D.w.toggleAttribute('data-ideen', leer || ideen); D.w.toggleAttribute('data-runde', !!runde()); D.w.toggleAttribute('data-wartet', !D.wartet.el.hidden);
     // Passt der ganze Titel nicht in eine Zeile, steht der kurze da

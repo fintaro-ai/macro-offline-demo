@@ -105,7 +105,7 @@
     },
   };
   // Haltung nachziehen, sobald sich bei jemandem etwas ändert. Nicht mehr eingebaute Figuren fallen heraus
-  V.arbeit.avatare = nur => { for (const e of lebt) if (!e.isConnected && e.war) lebt.delete(e); else { if (e.isConnected) e.war = true; if (!Array.isArray(nur) || nur.includes(e.dataset.wer)) zieh(e); } };
+  V.arbeit.avatare = nur => { for (const e of lebt) if (!e.isConnected && (e.war || Date.now() - (e.seit ||= Date.now()) > 6e4)) lebt.delete(e); else { if (e.isConnected) e.war = true; if (!Array.isArray(nur) || nur.includes(e.dataset.wer)) zieh(e); } };
   V.status?.auf?.(ids => V.arbeit.avatare(ids));
   V.voice?.on?.((s, w) => { if (s !== 'speak') for (const k of V.kollegen) V.avatar.redet(k.id, false); void w; });
 }

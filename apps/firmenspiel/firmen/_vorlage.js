@@ -13,6 +13,6 @@ V.firmen.neu({
   kapitel: { kunde: { titel: 'Ein neuer Kunde meldet sich', sagt: [null, null, null, null] } },
   // Je Tag Entscheidungen, die in dieser Firma wirklich vorkommen. Sie ersetzen die ersten Punkte der Morgenrunde
   entscheidungen: [
-    [{ id: '@@ID@@-1', art: 'team', von: 'lukas', haus: 'werk', risiko: 1, titel: 'Kurze Frage, höchstens 45 Zeichen', text: 'Was man wissen muss, um zu entscheiden.', klug: 'passt', grund: 'Warum das klug ist.', passt: 'Was dann passiert.', aendern: 'Was sonst passiert.', zeig: null, stand: 'plan' }],
+    [{ id: '@@ID@@-1', art: 'team', von: 'lukas', haus: 'werk', risiko: 1, titel: 'Kurze Frage, höchstens 45 Zeichen', text: 'Was man wissen muss, um zu entscheiden.', ja: 'Was beim Ja passiert', nein: 'Was beim Nein passiert', wortlaut: 'Nur wenn etwas hinausgeht: der ganze Text. Sonst weglassen.', klug: 'passt', grund: 'Warum das klug ist.', passt: 'Was dann passiert.', aendern: 'Was sonst passiert.', zeig: null, stand: 'plan' }],
   ],
 });

@@ -59,10 +59,11 @@ body.lv-spielt #stage .coach :is(#zeig,#jetzt-du){display:flex}
 /* Kleines Handy: etwas enger, der Text bleibt gleich groß */
 @media(max-width:759px) and (max-height:700px){.lv-kopf{padding-top:calc(10px + var(--top));padding-bottom:6px}.lv-unten{gap:10px;padding-top:14px}.lv-tun{gap:10px}.lv-tun .janein .btn{min-height:60px}.lv-tun .btn{min-height:54px}.lv-fuss.fuss-kira{min-height:84px}.lv-sterne .ic{width:36px;height:36px}.lv-karte .lv-dauer{display:none}}
 /* Ist es eng, steht auf dem Brett nur, was gerade zählt: beim Zusehen der kleine Bildschirm und wer daran sitzt, bei einer Frage die Lage dazu */
-@media(max-width:759px),(max-height:520px) and (orientation:landscape){.lv-mitte:has(.lv-schirm) .lv-p.fertig{display:none}}
+@media(max-width:759px),(max-height:900px){.lv-mitte:has(.lv-schirm) .lv-p.fertig{display:none}}
 @media(max-width:759px) and (max-height:700px),(max-height:520px) and (orientation:landscape){.lv-mitte:has(.lv-schirm) .lv-lage,.fragt .lv-p.fertig{display:none}}
+@media(max-height:520px) and (orientation:landscape){.lv-mitte:has(.lv-schirm){align-content:center}.lv-mitte:has(.lv-schirm) .lv-punkte{display:none}}
 @media(max-width:759px){:root[data-schrift=riesig] :is(.lv-mitte:has(.lv-schirm) .lv-lage,.fragt .lv-p.fertig){display:none}}
-@media(max-width:759px) and (max-height:700px){:root[data-schrift=riesig] :is(.lv-sterne small,.lv-ergebnis .lv-dauer,.lv-rb h2){display:none}:root[data-schrift=riesig] .lv-rb .lv-kn{grid-auto-flow:column}:root[data-schrift=riesig] .lv-rb{--mm:150px}}
+@media(max-width:759px) and (max-height:700px){:root[data-schrift=riesig] :is(.lv-sterne small,.lv-ergebnis .lv-dauer,.lv-rb h2,.lv-mitte:has(.lv-schirm) .lv-punkte){display:none}:root[data-schrift=riesig] .lv-rb .lv-kn{grid-auto-flow:column}:root[data-schrift=riesig] .lv-rb{--mm:150px}}
 /* Computer: ein großes Glasblatt, links schauen, rechts handeln, unten in der Mitte KIRA */
 @media(min-width:860px) and (min-height:521px){
   .lv{display:grid;place-items:center}.lv-r{position:relative;inset:auto;width:min(1080px,calc(100vw - 72px));height:min(700px,calc(100dvh - 48px));grid-template:"kopf kopf" auto "mitte unten" minmax(0,1fr) "fuss fuss" auto/minmax(0,1.08fr) minmax(0,1fr);border-radius:34px;overflow:hidden;background:var(--glas);border:var(--glas-r);box-shadow:var(--glas-s),0 40px 90px -40px rgb(10 20 50/.6);-webkit-backdrop-filter:var(--glas-u);backdrop-filter:var(--glas-u)}.plain .lv-r{background:var(--panel)}
