@@ -19,7 +19,7 @@ def alle(w):
 soll = [f for f in os.listdir(VON) if re.match(EINZELN, f) and f not in BLEIBT] + [f'{o}/{f}' for o in ORDNER if os.path.isdir(f'{VON}/{o}') for f in alle(f'{VON}/{o}')]
 soll = {f for f in soll if not OHNE.search(f)}; neu = 0
 for f in list(alle(Z)) if os.path.isdir(Z) else []:
-    if f not in soll and f not in BLEIBT: os.remove(f'{Z}/{f}')
+    if f not in soll and f not in BLEIBT and 'node_modules/' not in f: os.remove(f'{Z}/{f}')
 for f in sorted(soll):
     a, b = f'{VON}/{f}', f'{Z}/{f}'
     if os.path.isfile(b) and os.path.getsize(a) == os.path.getsize(b) and open(a, 'rb').read() == open(b, 'rb').read(): continue

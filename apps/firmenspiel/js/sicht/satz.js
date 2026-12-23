@@ -99,7 +99,6 @@
     V.sfx.tap(); const k = A.von(id), d = dialog('st-gr', `Bildschirm von ${k.name}`), t = el('b'), s = el('p'), zu = btn('', 'st-zu', () => d.close()), g = box('st-gs'), fu = box('st-gf'), zk = z ? null : V.zeit.fuer(id), sch = z ? null : A.schirm(id, { quelle: zk.quelle }); let war = ''; zu.append(ic('close')); zu.setAttribute('aria-label', 'Schließen'); d.style.setProperty('--k', k.farbe);
     if (z) { const im = el('img'); im.alt = 'Das Ergebnis in Macro'; V.bild(ende(z.r)).then(a => { im.src = a; }); g.append(im); g.classList.add('roll'); g.tabIndex = 0; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Bild zum Verschieben'); } else {
       g.append(sch.el); zk.neu = () => { sch.neu(); gross?.neu(); }; zk.probieren.onclick = () => { V.sfx.start(); V.sfx.tap(); const e = zk.eintrag; d.close(); V.zeit.kopie(e); }; d.onkeydown = e => { if (!e.target.closest('.zk')) zk.taste(e); }; // in der Leiste hört sie selbst zu
-     
     }
     d.append(box('st-gk', kugel(id), box('', t, s), zu), g, ...(zk ? [zk.el] : []), fu);
     gross = { d, id, get alt() { return zk?.lage === 'rueckblick'; }, neu() {

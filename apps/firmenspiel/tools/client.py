@@ -23,7 +23,8 @@ tausch('start-Bzza9cT_.js', [(r' Im Team auch Frida, Head of Woof\.', '', 'Secur
 h = lese('index.html')
 h = re.sub(r'<!-- Macro-Webclient \(AGPL v3\).*?-->', '<!-- Macro-Webclient, GNU AGPL v3, aus https://github.com/fintaro-ai/macro-offline-demo. Verändert am 22. Dezember 2026: siehe kira/AENDERUNGEN.txt, Lizenz: LICENSE.txt -->', h)
 if 'kira/spiel.js' not in h: h = h.replace('<script src="./kira/bruecke.js" data-hilft data-eigen></script>', '<script src="./kira/bruecke.js" data-hilft data-eigen></script>\n    <script src="./kira/spiel.js"></script>', 1)
-assert 'kira/spiel.js' in h and 'AENDERUNGEN' in h; schreibe('index.html', h)
+if 'kira/idb-ersatz.js' not in h: h = h.replace('<script src="./kira/bruecke.js"', '<script src="./kira/idb-ersatz.js" data-eigen></script>\n    <script src="./kira/bruecke.js"', 1)
+assert 'kira/spiel.js' in h and os.path.isfile(os.path.join(D, 'kira/idb-ersatz.js')) and 'AENDERUNGEN' in h; schreibe('index.html', h)
 schreibe('kira/spiel.js', """// Zusatz für das Spiel: Eine Abmeldung führt nicht zur Anmeldeseite, die hier ohnehin nur nachgestellt wäre, sondern zurück an den Anfang der Übung.
 (() => { const zurueck = () => { if (/^#\\/login/.test(location.hash)) { history.replaceState(null, '', '#/home'); location.reload(); } }; addEventListener('hashchange', zurueck); setInterval(zurueck, 400); zurueck(); })();
 """)
@@ -36,6 +37,7 @@ Veraendert am 22. Dezember 2026 fuer dieses Spiel:
 - Logo ausgetauscht (kira/logo.css, kira/*.svg)
 - Vornamen der Beispielpersonen durch erfundene ersetzt, zwei Beispieladressen auf .example gestellt
 - Verbindung zum Spiel ergaenzt (kira/bruecke.js, kira/spiel.js)
+- Eigener Speicher nur im Arbeitsspeicher, damit das Zuruecksetzen keine anderen Seiten derselben Adresse trifft (kira/idb-ersatz.js, aus fake-indexeddb, Apache-2.0)
 - Schluessel fuer die GIF-Suche entfernt, Abmeldung fuehrt zurueck zum Anfang (quelle/client.py)
 - Marke in der Oberflaeche auf KIRA umgestellt: Texte in Deutsch, Englisch und Chinesisch, Name der KI-Figur, Auswahllisten, Linkvorlagen und Name der CSV-Datei (quelle/kira.py)
 """)

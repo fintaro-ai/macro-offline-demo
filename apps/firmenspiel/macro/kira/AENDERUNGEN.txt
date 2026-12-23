@@ -7,5 +7,6 @@ Veraendert am 22. Dezember 2026 fuer dieses Spiel:
 - Logo ausgetauscht (kira/logo.css, kira/*.svg)
 - Vornamen der Beispielpersonen durch erfundene ersetzt, zwei Beispieladressen auf .example gestellt
 - Verbindung zum Spiel ergaenzt (kira/bruecke.js, kira/spiel.js)
+- Eigener Speicher nur im Arbeitsspeicher, damit das Zuruecksetzen keine anderen Seiten derselben Adresse trifft (kira/idb-ersatz.js, aus fake-indexeddb, Apache-2.0)
 - Schluessel fuer die GIF-Suche entfernt, Abmeldung fuehrt zurueck zum Anfang (quelle/client.py)
 - Marke in der Oberflaeche auf KIRA umgestellt: Texte in Deutsch, Englisch und Chinesisch, Name der KI-Figur, Auswahllisten, Linkvorlagen und Name der CSV-Datei (quelle/kira.py)

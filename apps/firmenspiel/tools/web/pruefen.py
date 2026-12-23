@@ -51,5 +51,7 @@ print('Angaben in Dokumenten und Bildern: ' + ('; '.join(f'{n} × {a} „{w}“'
 # Bilder, die das Spiel nennt, die es aber nicht gibt
 s = ''.join(open(f'{Z}/{f}', encoding='utf8').read() for f in groesse if f.startswith('js/')); fehlt = sorted({x for x in re.findall(r"['\"`](img/[\w/-]+\.(?:webp|png|jpg))['\"`]", s) if x not in groesse})
 if fehlt: print('Bilder fehlen noch (Karte bleibt ohne Bild): ' + ', '.join(fehlt))
+tot = sorted({x for x in re.findall(r'''(?<!console\.error\()['"`]((?:data|js|css|firmen|vendor|packs|stimme)/[\w/.-]+\.(?:js|css|json|webp|mp3))(?:\?[^'"`]*)?['"`]''', s) if x not in groesse})
+if tot: stopp.append('Das Spiel lädt Dateien, die es hier nicht gibt: ' + ', '.join(tot))
 fremd = collections.Counter(re.findall(r'https?://[\w.-]+', s)); print('Adressen im Spielcode (nur Verweise und Beispiele): ' + ', '.join(sorted(fremd)))
 if stopp: print('STOPP: ' + '; '.join(stopp)); sys.exit(1)

@@ -45,6 +45,7 @@ const PLAN = {
 const spiele = async (p, id, art, abgeben, weg) => {
   const wo = `${id} (${art})`, t0 = Date.now(), bis = t0 + 45000; await weg(); await p.waitForSelector('#lv[data-ort=karte] #lv-los'); const l = await p.evaluate(id => V.level.level(id), id);
   if (await p.textContent('#lv-titel') !== l.titel) return sagt(`${wo}: falsche Karte offen: ${await p.textContent('#lv-titel')}`); await p.click(`#lv .lv-arten [data-art=${art}]`); await p.click('#lv-los'); let gab = false, sah = '';
+  const tipp = q => p.click(q, { timeout: 2500 }).then(() => true, () => false); // kommt eine Frage der KI dazwischen, sieht der Prüfer eben noch einmal hin
   for (;;) {
     if (Date.now() > bis) return sagt(`${wo}: kommt nicht zum Ende, zuletzt ${sah}`);
     const s = await p.evaluate(() => {
@@ -52,11 +53,11 @@ const spiele = async (p, id, art, abgeben, weg) => {
       return { ort: V.level.laeuft?.ort || lv?.dataset.ort, buehne: V.stage.open, fertig: da('#stage .lv-fertig #next'), frage: da('#lv .lv-ja') ? text('#lv .lv-f') : '', wahl: [...document.querySelectorAll('#lv .lv-wahl .lv-o:not([disabled])')].map(b => b.textContent), bitte: text('#lv .lv-bitte'), ab: da('#lv .lv-ab'), haupt: da('#lv .lv-haupt'), leute: document.querySelectorAll('#lv button.lv-p').length };
     }); sah = JSON.stringify(s).slice(0, 160);
     if (s.ort === 'ergebnis') break;
-    if (s.buehne) { if (s.fertig) await p.click('#stage .lv-fertig #next'); else if (art !== 'zeig') { await p.evaluate(() => V.solver?.solve?.()); await p.waitForTimeout(160); } else await p.waitForTimeout(300); continue; }
-    if (s.frage) { const t = l.tun.find(t => t.ki?.frage === s.frage); if (!t) return sagt(`${wo}: Frage steht nicht in den Daten: ${s.frage}`); await p.click(t.ki.gut ? '#lv .lv-ja' : '#lv .lv-nein'); }
+    if (s.buehne) { if (s.fertig) await tipp('#stage .lv-fertig #next'); else if (art !== 'zeig') { await p.evaluate(() => V.solver?.solve?.()); await p.waitForTimeout(160); } else await p.waitForTimeout(300); continue; }
+    if (s.frage) { const t = l.tun.find(t => t.ki?.frage === s.frage); if (!t) return sagt(`${wo}: Frage steht nicht in den Daten: ${s.frage}`); await tipp(t.ki.gut ? '#lv .lv-ja' : '#lv .lv-nein'); }
     else if (s.wahl.length) { const t = s.bitte ? l.tun.find(t => s.bitte.includes(t.bitte)) : l.tun.find(t => t.opts?.some(o => o[0] === s.wahl[0])), gut = s.bitte ? await p.evaluate(fn => V.byId[fn].name, t.fn) : t.opts.find(o => o[1])[0]; await p.evaluate(g => [...document.querySelectorAll('#lv .lv-o')].find(b => b.textContent === g).click(), gut); }
-    else if (s.ab && abgeben && !gab) { gab = true; await p.click('#lv .lv-ab'); }
-    else if (s.haupt) await p.click('#lv .lv-haupt'); else if (s.leute) await p.click('#lv button.lv-p'); else await p.waitForTimeout(200);
+    else if (s.ab && abgeben && !gab) gab = await tipp('#lv .lv-ab');
+    else if (s.haupt) await tipp('#lv .lv-haupt'); else if (s.leute) await tipp('#lv button.lv-p'); else await p.waitForTimeout(200);
   }
   const soll = 1 | (art === 'allein' ? 2 : 0) | (gab ? 4 : 0), ist = await p.evaluate(id => ({ b: V.level.bits(id), an: document.querySelectorAll('#lv .lv-sterne .an').length, nutzen: document.querySelector('#lv .lv-nutzen')?.textContent, weiter: document.querySelector('#lv .lv-haupt')?.textContent, zeit: V.zeit.alle(e => e.art === 'level' && e.lv === id).length }), id);
   if (ist.b !== soll) sagt(`${wo}: Sterne ${ist.b}, erwartet ${soll}`); if (ist.an !== [1, 2, 4].filter(x => soll & x).length) sagt(`${wo}: ${ist.an} Sterne im Ergebnis zu sehen`); if (ist.nutzen !== l.nutzen) sagt(`${wo}: Nutzen fehlt im Ergebnis`); if (!/Nächstes Level|Weiter zu|Zur Karte/.test(ist.weiter)) sagt(`${wo}: kein Knopf zum nächsten Level`); if (!ist.zeit) sagt(`${wo}: kein Eintrag für den Rückblick`);

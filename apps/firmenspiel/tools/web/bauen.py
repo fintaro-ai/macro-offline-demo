@@ -44,6 +44,10 @@ for f in list(dateien(Z)):
 # ---------- 2. Skripte: ein Bündel für die 3D-Bibliothek, eins für die Inhalte, eins für das Spiel, dazu je Ansicht eine Datei
 skripte = re.findall(r'<script src="([^"]+)"></script>', seite) + ['js/app.js']
 if not os.path.isfile(f'{Z}/js/app.js'): sys.exit('js/app.js fehlt')
+# Inhalte, die ein Skript sonst erst zur Laufzeit nachlädt (js/fenster.js holt data/fenster.js), kommen gleich mit. Die Datei selbst bleibt zusätzlich liegen, falls doch jemand danach fragt
+nach = sorted({d for s in skripte if os.path.isfile(f'{Z}/{s}') for d in re.findall(r'''['"`](data/[\w-]+\.js)['"`]''', lese(f'{Z}/{s}')) if d not in skripte and os.path.isfile(f'{Z}/{d}')})
+k = max(i for i, s in enumerate(skripte) if s.startswith('data/')) + 1; skripte[k:k] = nach; lose = {d: lese(f'{Z}/{d}') for d in nach}
+if nach: print('Nachgeladene Inhalte mit im Bündel:', ', '.join(nach))
 def heil(p):  # Mitten in der Arbeit gespeicherte Dateien nicht veröffentlichen
     r = subprocess.run(['node', '--check', p], capture_output=True, text=True)
     if r.returncode: sys.exit(f'Skriptfehler in {os.path.relpath(p, Z)}:\n{r.stderr[:600]}')
@@ -102,7 +106,7 @@ if QUELLE:
     fertig['js/spiel.js'] = t
 # Von den Einzeldateien bleibt nichts, auch keine, die nirgends eingebunden waren
 for o in ('js', 'data', 'firmen', 'vendor'): shutil.rmtree(f'{Z}/{o}', ignore_errors=True)
-for ziel, t in [*((z, klein(t) if z != 'js/bibliothek.js' else t) for z, t in fertig.items()), *((s, t) for s, (d, t) in einzeln.items())]: schreibe(f'{Z}/{ziel}', t); heil(f'{Z}/{ziel}')
+for ziel, t in [*((z, klein(t) if z != 'js/bibliothek.js' else t) for z, t in fertig.items()), *((s, t) for s, (d, t) in einzeln.items()), *((d, klein(t)) for d, t in lose.items())]: schreibe(f'{Z}/{ziel}', t); heil(f'{Z}/{ziel}')
 if einzeln and 'V.sicht.vormerken([' not in fertig['js/spiel.js']: sys.exit('js/sicht.js liegt nicht im Spiel')
 
 # ---------- 3. Stile: ein Bündel in css/, Bildadressen umgerechnet

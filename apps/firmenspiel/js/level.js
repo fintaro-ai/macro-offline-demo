@@ -94,12 +94,15 @@
   const eile = () => { if (!lauf || document.hidden) return; for (const s of lauf.tun) { if (s.st !== 'ki') continue; const x = A.lauf(s.wer); if (!x || x.pause) continue; if (x.nr !== s.nr) { if (x.phase !== 'fragt') x.t -= x.phase === 'fertig' ? 2 : .22; continue; } if (x.phase !== 'fragt' && x.phase !== 'fertig') x.t -= .22; if (x.phase === 'schaut' && x.t <= 0 && x.r.frag?.bei === x.schritt && !x.gefragt && A.fragen().length >= 3) { x.phase = 'fragt'; x.satz = x.r.frag.text; hoer('frage', x); } } };
   const hoer = (was, x) => {
     if (!lauf || !x) return; const i = lauf.tun.findIndex(s => s.nr === x.nr && /^(ki|fragt|frei)$/.test(s.st)), s = lauf.tun[i]; if (!s) return;
-    if (was === 'frage') { s.st = 'fragt'; lauf.fragt = i; V.sfx.pop(); if (D0?.ort === 'buehne') winken(); else if (D0?.ort === 'brett') { V.voice.say([['nova', `${vor(s.wer)}: ${s.t.ki.frage}`]]); zeichne(); } }
+    if (was === 'frage') { s.st = 'fragt'; lauf.fragt = i; V.sfx.pop(); if (D0?.ort === 'buehne') winken(); else if (D0?.ort === 'brett') { if (mitten()) return punkte(); V.voice.say([['nova', `${vor(s.wer)}: ${s.t.ki.frage}`]]); zeichne(); } }
     else if (was === 'antwort') draussen(i, x.ja);
-    else if (was === 'fertig') { s.satz = x.satz; if (s.st === 'ki') s.st = 'offen'; else if (s.st === 'frei') s.st = 'fertig'; if (D0?.ort === 'brett') zeichne(); }
+    else if (was === 'fertig') { s.satz = x.satz; if (s.st === 'ki') s.st = 'offen'; else if (s.st === 'frei') s.st = 'fertig'; if (D0?.ort === 'brett') mitten() ? punkte() : zeichne(); }
     else if (D0?.ort === 'brett') punkte();
   };
+  // Wer gerade auswählt, wird nicht unterbrochen. Die Frage wartet gelb in der Liste und kommt danach, oder sofort mit einem Tipp darauf
+  const mitten = () => lauf?.mitten >= 0 && lauf.tun[lauf.mitten].st === 'offen' && !lauf.lob;
   const uebergib = i => {
+    lauf.mitten = -1;
     const s = schritt(i), r = auftrag(lauf.l, i), g = A.gib(r, werMacht(s.t)); if (!g) return; const x = A.lauf(g.wer); Object.assign(s, { st: 'ki', wer: g.wer, nr: g.nr, satz: g.sofort ? '' : `${vor(g.wer)} macht erst noch etwas anderes fertig.` }); lauf.i = -1; s.film = { k: 'ki', i, wer: g.wer, nein: 0 }; V.voice.say([['nova', `${vor(g.wer)} fängt an.`]]); void x; zeichne();
   };
   const entscheide = (i, ja) => {
@@ -125,7 +128,7 @@
   const geschafft = gesehen => { const s = schritt(lauf.i); if (!s || s.st === 'fertig') return; s.st = 'fertig'; s.gesehen = gesehen; if (gesehen || s.film.hilfe) s.allein = false; s.film.sek.push(Math.round((Date.now() - s.film.t) / 1000)); delete s.film.t; s.film.art = gesehen ? 'zeig' : s.film.art; lauf.film.push(s.film); merke(); melde('schritt', { level: lauf.l.id, schritt: lauf.i }); };
   // Was kommt nach einem Handgriff? Erst eine wartende Frage, dann der nächste offene Punkt
   const weiter = () => {
-    const f = lauf.tun.findIndex(s => s.st === 'fragt'), n = offen(); if (f < 0 && n >= 0 && !lauf.l.pruefung && lauf.tun[n].t.fn && !lauf.tun[n].t.ki) { lauf.i = n; return los(n); }
+    lauf.mitten = -1; const f = lauf.tun.findIndex(s => s.st === 'fragt'), n = offen(); if (f < 0 && n >= 0 && !lauf.l.pruefung && lauf.tun[n].t.fn && !lauf.tun[n].t.ki) { lauf.i = n; return los(n); }
     lauf.i = -1; still = true; Z.close(); still = false; if (f < 0 && n < 0 && lauf.tun.every(s => s.st === 'fertig' || s.st === 'frei')) return ende(); ort('brett');
   };
   const ende = () => {
@@ -194,7 +197,7 @@
   // ---------- Während des Levels ----------
   const knoepfe = (...b) => { const r = el('div', 'lv-kn'); r.append(...b.filter(Boolean)); return r; };
   const punkt = (s, i) => {
-    const pr = lauf.l.pruefung, waehlbar = pr && s.st === 'offen', e = el(waehlbar ? 'button' : 'div', `lv-p ${s.st}${lauf.wahl === i ? ' an' : ''}`), t = el('span', 'lv-pt'), x = (s.st === 'ki' || s.st === 'fragt' || s.st === 'frei') && A.lauf(s.wer), v = el('span', 'lv-pv'); if (waehlbar) { e.type = 'button'; e.onclick = () => { V.sfx.tap(); lauf.wahl = i; lauf.womit = ''; zeichne(); fokus('.lv-unten button'); }; }
+    const pr = lauf.l.pruefung, waehlbar = pr && s.st === 'offen', ruft = s.st === 'fragt' && mitten(), e = el(waehlbar || ruft ? 'button' : 'div', `lv-p ${s.st}${lauf.wahl === i ? ' an' : ''}`), t = el('span', 'lv-pt'), x = (s.st === 'ki' || s.st === 'fragt' || s.st === 'frei') && A.lauf(s.wer), v = el('span', 'lv-pv'); if (ruft) { e.type = 'button'; e.onclick = () => { V.sfx.tap(); lauf.mitten = -1; zeichne(); }; } if (waehlbar) { e.type = 'button'; e.onclick = () => { V.sfx.tap(); lauf.wahl = i; lauf.womit = ''; zeichne(); fokus('.lv-unten button'); }; }
     if (s.st === 'fertig' || s.st === 'frei') v.append(ic('check')); else if (s.st === 'ki' || s.st === 'fragt') v.append(V.avatar.bau(s.wer, { vor: 'robo' })); else if (pr) v.append(U.face(s.t.wer)); else v.textContent = i + 1;
     const stand = s.st === 'ki' ? x && x.nr === s.nr ? `${vor(s.wer)}: ${x.satz}` : s.satz : s.st === 'fragt' ? `${vor(s.wer)} fragt dich` : s.st === 'frei' ? `${vor(s.wer)} macht es fertig` : s.st === 'fertig' ? s.wer === 'du' ? s.gesehen ? 'Angesehen' : 'Von dir erledigt' : `Von ${vor(s.wer)} erledigt` : pr ? s.t.bitte : s.t.fn ? '' : 'Du entscheidest';
     t.append(el('b', '', s.t.satz ? pr ? V.people[s.t.wer].name : s.t.satz : 'Eine Entscheidung'), stand ? el('small', '', stand) : ''); e.append(v, t); return e;
@@ -202,11 +205,11 @@
   const punkte = () => { const l = box?.querySelector('.lv-punkte'); if (l) l.replaceChildren(...lauf.tun.map((s, i) => { const li = el('li'); li.append(punkt(s, i)); return li; })); const x = D0.warten && A.lauf(D0.warten), z = box?.querySelector('.lv-sagt'); if (x && z) z.textContent = x.satz; };
   const schirmVon = wer => { D0.schirm = A.schirm(wer, { lupe: innerWidth < 760 }); const d = el('div', 'lv-schirm'); d.append(D0.schirm.el); return d; };
   const brett = () => {
-    const l = lauf.l, fr = lauf.tun.findIndex(s => s.st === 'fragt'), n = l.pruefung ? lauf.wahl ?? -1 : offen(), ol = el('ol', 'lv-punkte'), lage = el('div', 'lv-lage'), h2 = el('h2', '', l.titel); h2.id = 'lv-titel'; const lt = el('div'); lt.append(el('p', '', l.lage), el('p', 'lv-z', l.ziel)); lage.append(U.face(l.wer), lt); D0.warten = '';
+    const l = lauf.l, fr = mitten() ? -1 : lauf.tun.findIndex(s => s.st === 'fragt'), n = l.pruefung ? lauf.wahl ?? -1 : offen(), ol = el('ol', 'lv-punkte'), lage = el('div', 'lv-lage'), h2 = el('h2', '', l.titel); h2.id = 'lv-titel'; const lt = el('div'); lt.append(el('p', '', l.lage), el('p', 'lv-z', l.ziel)); lage.append(U.face(l.wer), lt); D0.warten = '';
     let unten = [], oben = null, ziel = ''; const lob = lauf.lob;
     if (lob) { const s = lob.s; unten = [el('p', 'lv-gut', lob.titel), el('p', 'lv-text', lob.text), knoepfe(btn('Weiter', 'btn lv-haupt', () => { lauf.lob = null; weiter(); }, 'pfeil'))]; if (s?.nr && s.st !== 'fertig') oben = schirmVon(s.wer); ziel = '.lv-haupt'; }
     else if (fr >= 0) { unten = frage(fr); ziel = '.lv-unten'; }
-    else if (n >= 0 && lauf.tun[n].st === 'offen') { unten = lauf.tun[n].t.frage ? wahl(n) : l.pruefung && lauf.womit !== lauf.tun[n].t.fn ? womit(n) : wer(n); ziel = '.lv-unten .btn'; }
+    else if (n >= 0 && lauf.tun[n].st === 'offen') { lauf.mitten = n; unten = lauf.tun[n].t.frage ? wahl(n) : l.pruefung && lauf.womit !== lauf.tun[n].t.fn ? womit(n) : wer(n); ziel = '.lv-unten .btn'; }
     else if (l.pruefung && offen() >= 0) unten = [el('p', 'lv-gut', offen() === 0 && !lauf.film.length ? 'Wem hilfst du zuerst?' : 'Wer kommt als Nächstes?'), el('p', 'lv-text', 'Tipp auf eine Person. Die Reihenfolge ist egal.')];
     else { const s = lauf.tun.find(x => x.st === 'ki'); if (!s) return void setTimeout(() => lauf && D0?.ort === 'brett' && ende()); const x = A.lauf(s.wer); D0.warten = s.wer; oben = schirmVon(s.wer); unten = [kiZeile(s.wer, `${vor(s.wer)} arbeitet`), el('p', 'lv-text lv-sagt', x?.nr === s.nr ? x.satz : s.satz), el('p', 'lv-klein2', 'Du bekommst gleich eine Frage. Bis dahin kannst du zusehen.')]; }
     setz(kopf(l.titel, schliess, 'Level unterbrechen'), [lage, oben, ol], unten, `lv-brett${l.pruefung ? ' pr' : ''}${fr >= 0 && !lob ? ' fragt' : ''}`); punkte(); const u = box.querySelector('.lv-unten'); u.setAttribute('aria-live', 'polite'); u.tabIndex = -1; if (ziel) fokus(ziel);
