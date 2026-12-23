@@ -112,7 +112,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...posted.first([
         say(t('demo.agentChannelsPost')),
         ...explainSteps(
-          postMessageSteps(answer, {
+          postMessageSteps(context, answer, {
             send: say(t('demo.agentChannelsSend')),
           }),
           { 'write the message': t('demo.agentCalloutChannelsWrite') }
@@ -134,7 +134,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...openChannelSteps(context, channel),
       thumbed.look,
       // Leaves a reaction that is there alone: the button would take it back.
-      ...reactSteps(question, '👍', {
+      ...reactSteps(context, question, '👍', {
         react: say(t('demo.agentChannelsReact')),
       }),
       ...thumbed.first([recap(t('demo.agentChannelsRecapReacted'))]),

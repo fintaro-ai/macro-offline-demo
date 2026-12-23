@@ -43,16 +43,15 @@ const REPLY_SHEET = byRole('dialog', 'Reply composer', { contains: true });
 
 /**
  * The reply composer: under the open thread on desktop, in its own sheet on
- * a phone. Neither name is translated.
+ * a phone.
  */
 function replyEditor(context: ScriptContext): TargetSpec {
   return context.touch
-    ? byRole('textbox', /^Use `@`/, { within: REPLY_SHEET })
-    : byRole('textbox', /^Reply\b/);
+    ? byRole('textbox', context.t('emailCompose.mentionFiles'), {
+        within: REPLY_SHEET,
+      })
+    : byRole('textbox', context.t('emailCompose.replyPlaceholder'));
 }
-
-/** The composer's send button; its name is not translated. */
-const SEND = byRole('button', 'Send email');
 
 /** The button that opens the folders on a phone; its name is not translated. */
 export const SHOW_FOLDERS = byRole('button', 'Show sidebar');
@@ -283,7 +282,9 @@ export function replySteps(
       type(paragraph, { label: 'write the reply' }),
     ]),
     ...(narrate.send ? [narrate.send] : []),
-    click(SEND, { label: 'send' }),
+    click(byRole('button', context.t('emailCompose.sendEmail')), {
+      label: 'send',
+    }),
     waitFor({ gone: editor, idle: true, label: 'the reply is sent' }),
     assert({
       target: byText(first, { contains: true }),

@@ -1,6 +1,12 @@
 /** The autopilot tour's chapters, in tour order: one file per chapter. */
+import { DEMO_PACK } from '../../seed/world';
 import { demoChapterOffered } from '../../settings/access';
-import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
+import type {
+  AgentChapter,
+  AgentScene,
+  AgentScript,
+  ScriptContext,
+} from '../core/script';
 import { withChapterCards } from '../fx/steps';
 import { DEFAULT_PERSONA, personaParams } from '../persona/persona';
 import { AGENT_SCREEN_CHAPTER } from './agent-bildschirm';
@@ -23,6 +29,7 @@ import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
 import { CALENDAR_CHAPTER } from './kalender';
 import { CHANNELS_CHAPTER } from './kanaele';
 import { AI_CHAPTER } from './ki-assistent';
+import { KIRA_DAY_SHOW } from './kira-tag';
 import { ONBOARDING_CHAPTER } from './onboarding';
 import { PROJECTS_CHAPTER } from './projekte-und-board';
 import { ROUTINES_CHAPTER } from './routinen';
@@ -64,13 +71,54 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   DEMO_WORLD_CHAPTER,
   TAILOR_CHAPTER,
   ONBOARDING_CHAPTER,
+  KIRA_DAY_SHOW,
 ];
 
 /** The chapters this layout can play. */
 export function chaptersFor(touch: boolean): AgentChapter[] {
   // A chapter that shows a part the demo hides (../../settings) is not offered.
   return AGENT_CHAPTERS.filter(
-    (chapter) => (chapter.touch || !touch) && demoChapterOffered(chapter.id)
+    (chapter) =>
+      (chapter.touch || !touch) &&
+      (chapter.world === undefined || chapter.world === DEMO_PACK.id) &&
+      demoChapterOffered(chapter.id)
+  );
+}
+
+/** The chapter this layout and world offer as a tutorial, to see and to do. */
+export function lessonChapter(touch: boolean): AgentChapter | undefined {
+  return chaptersFor(touch).find((chapter) => chapter.lesson !== undefined);
+}
+
+/** A scene as the run knows it: which chapter it is of, and its id there. */
+function chapterScene(
+  { id, titleKey }: AgentChapter,
+  context: ScriptContext,
+  entry: AgentScene
+): AgentScene {
+  // Titles name the persona ("Kira lernt: …").
+  const named = personaParams(context.persona ?? DEFAULT_PERSONA);
+  return {
+    ...entry,
+    id: `${id}:${entry.id}`,
+    chapterId: id,
+    chapterTitle: context.t(titleKey, named),
+  };
+}
+
+/** A chapter as a tutorial, for one that has it. */
+export function lessonScript(
+  chapter: AgentChapter,
+  context: ScriptContext
+): Pick<AgentScript, 'scenes' | 'after'> | undefined {
+  const lesson = chapter.lesson?.(context);
+  return (
+    lesson && {
+      scenes: lesson.scenes.map((entry) =>
+        chapterScene(chapter, context, entry)
+      ),
+      after: lesson.after,
+    }
   );
 }
 
@@ -89,16 +137,13 @@ export function tourScenes(
       : chapter.id === chapterId
   );
 
-  // Titles name the persona ("Kira lernt: …").
   const named = personaParams(context.persona ?? DEFAULT_PERSONA);
   return chapters.flatMap((chapter, index) => {
     const title = context.t(chapter.titleKey, named);
-    const scenes = chapter.build(context).map((entry) => ({
-      ...entry,
-      id: `${chapter.id}:${entry.id}`,
-      chapterId: chapter.id,
-      chapterTitle: title,
-    }));
+    const scenes = chapter
+      .build(context)
+      .map((entry) => chapterScene(chapter, context, entry));
+    if (chapter.ownCards) return scenes;
     const next = chapters[index + 1];
 
     // Each chapter opens with a card, and closes with one before the next.

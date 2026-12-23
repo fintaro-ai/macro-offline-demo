@@ -53,10 +53,7 @@ export function openDocumentSteps(document: {
   ];
 }
 
-/**
- * The header's Share button, the dialog and its field are not translated in
- * the app; the dialog's title starts with "Share:".
- */
+/** The header's Share button and its dialog, whose title starts with "Share:". */
 const SHARE = byRole('button', /^(Share|Teilen|Freigeben)$/, { nth: 0 });
 const DIALOG = byRole('dialog', /^(Share|Teilen|Freigeben):/);
 const TITLE = byRole('heading', /^(Share|Teilen|Freigeben):/, {

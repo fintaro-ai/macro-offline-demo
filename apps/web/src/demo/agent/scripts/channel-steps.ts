@@ -25,18 +25,28 @@ export type ChannelRef = {
   name: string;
 };
 
-/** The channel composer; its name is not translated and names the channel. */
-const COMPOSER = byRole('textbox', /^Type @ to share with /);
+/** The channel composer; its name names the channel. */
+export const COMPOSER = byRole(
+  'textbox',
+  /^(Type @ to share with |Tippen Sie @, um mit )/
+);
 
-/** The composer in a thread: its name is not translated either. */
-const THREAD_COMPOSER = byRole('textbox', /^Send a reply/);
+/** The composer in a thread. */
+export const THREAD_COMPOSER = byRole(
+  'textbox',
+  /^(Send a reply|Antwort schreiben)/
+);
 
 /** Leaves a thread reply, so that the channel composer is the one on screen. */
-const STOP_REPLYING = byRole('button', /^Stop replying/);
+function stopReplying({ t }: ScriptContext): TargetSpec {
+  return byRole('button', t('channelView.stopReplying'), { contains: true });
+}
 
-/** The hover toolbar's own buttons carry untranslated names. */
-function quickReaction(emoji: string): TargetSpec {
-  return byRole('button', new RegExp(`^React ${emoji}`));
+/** A reaction in the message's hover toolbar. */
+function quickReaction({ t }: ScriptContext, emoji: string): TargetSpec {
+  return byRole('button', t('channelView.react', { emoji }), {
+    contains: true,
+  });
 }
 
 const REPLY_ACTION = byData('message-action', 'reply');
@@ -107,13 +117,15 @@ export function openChannelSteps(
 
 /** Writes `text` in the channel's composer and sends it with Enter. */
 export function postMessageSteps(
+  context: ScriptContext,
   text: string,
   narrate: { send?: AgentStep } = {}
 ): AgentStep[] {
+  const leave = stopReplying(context);
   return [
-    click(STOP_REPLYING, {
+    click(leave, {
       label: 'leave the thread',
-      when: (screen) => Boolean(screen.find(STOP_REPLYING)),
+      when: (screen) => Boolean(screen.find(leave)),
     }),
     type(text, { target: COMPOSER, clear: true, label: 'write the message' }),
     ...(narrate.send ? [narrate.send] : []),
@@ -130,7 +142,7 @@ export function postMessageSteps(
  * synthetic pointer events cannot set, but it also shows while focus is
  * inside the message (the keyboard route), so the message takes focus.
  */
-function revealActionsStep(
+export function revealActionsStep(
   message: TargetSpec,
   when?: (screen: CallContext) => boolean
 ): AgentStep {
@@ -167,6 +179,7 @@ export function reacted(
  * would take it back.
  */
 export function reactSteps(
+  context: ScriptContext,
   message: TargetSpec,
   emoji: string,
   narrate: { react?: AgentStep } = {}
@@ -176,7 +189,10 @@ export function reactSteps(
     moveTo(message, { label: 'point at the message', when: todo }),
     revealActionsStep(message, todo),
     ...(narrate.react ? [narrate.react] : []),
-    click(quickReaction(emoji), { label: `react ${emoji}`, when: todo }),
+    click(quickReaction(context, emoji), {
+      label: `react ${emoji}`,
+      when: todo,
+    }),
     // True after the click and when an earlier run had reacted already.
     assert({
       check: (screen) =>

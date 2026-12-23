@@ -190,7 +190,7 @@ export function showInboxSteps(context: ScriptContext): AgentStep[] {
   ];
 }
 
-/** The thread header's button that puts a thread away; its name is not translated. */
+/** The thread header's button that puts a thread away. */
 const MARK_DONE = byRole(
   'button',
   /^(mark done|erledigt|als erledigt markieren)$/i

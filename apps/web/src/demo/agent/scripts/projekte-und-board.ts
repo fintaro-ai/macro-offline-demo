@@ -110,7 +110,7 @@ function build(context: ScriptContext): AgentScene[] {
   const pill = byRole('button', context.text({ de: 'Status', en: 'Status' }), {
     within: card,
   });
-  const board = byRole('region', 'Task board', { within: MAIN });
+  const board = byRole('region', t('docEditor.board'), { within: MAIN });
   const bar = byData('gantt-bar', undefined, { within: MAIN });
   const openProject = [
     navigate('/tasks'),

@@ -30,7 +30,7 @@ export function minutesName(context: ScriptContext): string {
   });
 }
 
-/** The agent composer's name is not translated to the interface language. */
+/** The agent composer. */
 const COMPOSER = byRole(
   'textbox',
   /Nachricht an den Agenten|Message the agent/

@@ -14,7 +14,7 @@ import {
   scene,
   waitFor,
 } from '../core/script';
-import { byRole } from '../core/target';
+import { byRole, type TargetSpec } from '../core/target';
 import { recap } from '../fx/steps';
 import { openAgentsSteps, sendRequestSteps } from './agent-request-steps';
 import { replayOf } from './replay';
@@ -22,12 +22,21 @@ import { replayOf } from './replay';
 /** The customer the new request is about; its name is the same in both worlds. */
 const CUSTOMER = 'Hofmann Maschinenbau';
 
-/** "Used 1 tool" opens the tool steps of an answer; not translated in the app. */
-const TOOL_STEPS = byRole('button', /^Used \d+ tools?$/, { nth: 0 });
-const TOOL_CALLS = byRole('region', 'Tool calls', { nth: 0 });
+/** Numbers that take each plural form of the app's languages. */
+const PLURAL_SAMPLES = [1, 2, 5];
+
+/** "Used 1 tool" opens the tool steps of an answer, whatever the number. */
+function toolStepsButton({ t }: ScriptContext): TargetSpec {
+  const names = PLURAL_SAMPLES.map((count) =>
+    t('agentChat.usedTools', { count }).replace(String(count), '\\d+')
+  );
+  return byRole('button', new RegExp(`^(?:${names.join('|')})$`), { nth: 0 });
+}
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
+  const toolSteps = toolStepsButton(context);
+  const toolCalls = byRole('region', t('agentChat.toolCalls'), { nth: 0 });
   // The session the seeded sales assistant ran, as the demo world names it.
   const session = byRole(
     'button',
@@ -56,12 +65,12 @@ function build(context: ScriptContext): AgentScene[] {
     scene('session', t('demo.agentAgentsSceneSession'), [
       ...openSession,
       say(t('demo.agentAgentsSession')),
-      click(TOOL_STEPS, {
+      click(toolSteps, {
         label: 'show the tool steps',
         when: (screen) =>
-          screen.find(TOOL_STEPS)?.getAttribute('aria-expanded') !== 'true',
+          screen.find(toolSteps)?.getAttribute('aria-expanded') !== 'true',
       }),
-      moveTo(TOOL_CALLS),
+      moveTo(toolCalls),
       say(t('demo.agentAgentsTools')),
     ]),
     scene('ask', t('demo.agentAgentsSceneAsk'), [
