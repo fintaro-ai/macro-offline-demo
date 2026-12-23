@@ -1884,7 +1884,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   through `calmly()`) types slower still (every pause 2.25 times longer, a
   thought before about every third word) and never slips. `pace: 'quick'`
   types a word that opens a menu in one go, so its whole list does not flash
-  by first. All paces follow the speed; the intro card estimates them with `expectedTypingMs`.
+  by first, and `pace: 'swift'` writes a sentence in a show in less than half
+  the time. All paces follow the speed; the intro card estimates them with `expectedTypingMs`.
 - **Small mistakes**, seeded per chapter or command (`agent.motion({ seed })`,
   default 2027: the same run plays the same way): now and then the pointer
   lands beside a small target or at the end of a long flight, rests, and

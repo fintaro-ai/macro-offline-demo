@@ -54,6 +54,7 @@ import {
   ASSISTANT,
   ASSISTANT_ROUTE,
   ask,
+  COMPOSER_START,
   LOOK_MS,
   light,
   mentionSteps,
@@ -357,6 +358,7 @@ const PASS_IT_ON: ShowAct = {
       en: 'Yes, with an up-to-date browser',
     });
     return [
+      closer(COMPOSER_START, { zoom: 1.35 }),
       ...mentionSteps('technik', 'Technik'),
       // The menu leaves no space behind the name.
       type(
@@ -364,7 +366,11 @@ const PASS_IT_ON: ShowAct = {
           de: ' Läuft der Assistent auch auf den Tablets der Rösterei? Schaust du bitte nach? Danke!',
           en: ' Does the assistant also run on the roastery’s tablets? Could you check, please? Thanks!',
         }),
-        { target: CHANNEL_COMPOSER, label: 'write the question' }
+        {
+          target: CHANNEL_COMPOSER,
+          pace: 'swift',
+          label: 'write the question',
+        }
       ),
       press('Enter', { label: 'send the question' }),
       waitFor({ target: question }),
@@ -607,11 +613,16 @@ const THE_CALL: ShowAct = {
       ...point(aside),
       wide(),
       cut([open(ROUTES.channel, CHANNEL_COMPOSER)]),
+      closer(COMPOSER_START, { zoom: 1.35 }),
       say({
         de: 'Im Kanal bittest du mich: *Fass das kurz zusammen.*',
         en: 'In the channel, you ask me: *Sum this up, please.*',
       }),
-      type(request, { target: CHANNEL_COMPOSER, label: 'write the request' }),
+      type(request, {
+        target: CHANNEL_COMPOSER,
+        pace: 'swift',
+        label: 'write the request',
+      }),
       press('Enter', { label: 'send the request' }),
       pause(TYPING_MS),
       call(({ store }) => assistantSumsUp(store), { label: 'Kira sums up' }),
@@ -703,7 +714,11 @@ const DOES_THIS_FIT: ShowAct = {
       ),
       click(comment, { label: 'open the comment' }),
       click(byRole('button', /^(Reply|Antworten)$/), { label: 'answer it' }),
-      type(reply, { target: THREAD_COMPOSER, label: 'write the answer' }),
+      type(reply, {
+        target: THREAD_COMPOSER,
+        pace: 'swift',
+        label: 'write the answer',
+      }),
       press('Enter', { label: 'send the answer' }),
       waitFor({ target: byText(reply, { contains: true }) }),
       pause(500),

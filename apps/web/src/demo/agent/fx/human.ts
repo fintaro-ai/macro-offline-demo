@@ -172,10 +172,11 @@ export type KeyboardLayout = 'qwertz' | 'qwerty';
  * How fast the hand types. `calm` is for a walkthrough the visitor reads
  * along with: slower than the usual pace, more pauses to think, and no wrong
  * key. `quick` is for a word that opens a menu, whose whole list would flash
- * by before the word narrows it: in one go, and no wrong key either. All
- * follow the run's speed.
+ * by before the word narrows it: in one go, and no wrong key either. `swift` is
+ * for a show, where nobody waits for the last word: twice as fast as the usual
+ * pace and without slips. All follow the run's speed.
  */
-export type TypingPace = 'calm' | 'quick';
+export type TypingPace = 'calm' | 'swift' | 'quick';
 
 export type TypingOptions = {
   random: () => number;
@@ -220,6 +221,8 @@ export const USUAL_TYPING_FACTOR = 1.45;
 export const CALM_TYPING_FACTOR = 2.25;
 /** The quick pace is one press after the other. */
 const QUICK_TYPING_FACTOR = 0.1;
+/** The swift pace still has its rhythm, with shorter pauses. */
+const SWIFT_TYPING_FACTOR = 0.6;
 /** The calm pace thinks before about every third word. */
 const CALM_THOUGHT_CHANCE = 0.3;
 const BACKSPACE_MS = { from: 60, span: 40 };
@@ -269,9 +272,14 @@ function brisk(
   return character === previous ? within * REPEAT_FACTOR : within;
 }
 
+const TYPING_FACTORS: Record<TypingPace, number> = {
+  calm: CALM_TYPING_FACTOR,
+  swift: SWIFT_TYPING_FACTOR,
+  quick: QUICK_TYPING_FACTOR,
+};
+
 function typingFactor(pace: TypingPace | undefined): number {
-  if (pace === 'quick') return QUICK_TYPING_FACTOR;
-  return pace === 'calm' ? CALM_TYPING_FACTOR : USUAL_TYPING_FACTOR;
+  return pace ? TYPING_FACTORS[pace] : USUAL_TYPING_FACTOR;
 }
 
 function thoughtChance(pace: TypingPace | undefined): number {

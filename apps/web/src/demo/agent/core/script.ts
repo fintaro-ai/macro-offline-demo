@@ -69,8 +69,8 @@ export type TypeStep = StepBase &
     /**
      * `calm` types slower than the usual pace, with more pauses and no wrong
      * key, for a walkthrough the visitor reads along with; `quick` types a word
-     * that opens a menu in one go (`fx/human.ts`). All paces follow the run's
-     * speed.
+     * that opens a menu in one go; `swift` is for a show, where nobody waits
+     * for the last word (`fx/human.ts`). All paces follow the run's speed.
      */
     pace?: TypingPace;
   };

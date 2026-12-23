@@ -106,11 +106,18 @@ export function ask(text: string): AgentStep[] {
     type(text, {
       target: ASSISTANT,
       clear: true,
+      pace: 'swift',
       label: 'write the question',
     }),
     press('Enter', { label: 'send the question' }),
   ];
 }
+
+/**
+ * Where a composer's line begins. The camera goes there to show what is
+ * written: the composer itself is as wide as the page.
+ */
+export const COMPOSER_START = byData('composer-menu-anchor');
 
 /** The open menu of the composer; it has no role of its own. */
 const COMPOSER_MENU = byData('holds-prompts');
@@ -149,11 +156,13 @@ export function taskOfMessage(
     moveTo(message, { when: closed }),
     revealActionsStep(message, closed),
     click(MAKE_TASK, { label: 'make a task of it', when: closed }),
-    waitFor({ target: dialog, idle: true }),
+    // The camera is still at the message: it follows as soon as it can.
+    waitFor({ target: dialog }),
     tools.closer(dialog),
     type(tools.text(title), {
       target: byRole('textbox', t('docEditor.taskTitle'), { within: dialog }),
       clear: true,
+      pace: 'swift',
       label: 'write the title',
     }),
     click(create, { label: 'create the task' }),
@@ -177,6 +186,7 @@ export function rewriteSteps(
     type(tools.text(wish), {
       target: WISH,
       clear: true,
+      pace: 'swift',
       label: 'say what is missing',
     }),
     press('Enter', { label: 'hand it over' }),

@@ -355,6 +355,20 @@ describe('planTyping at the quick pace', () => {
   });
 });
 
+describe('planTyping at the swift pace', () => {
+  it('writes a sentence in less than half the usual time, without a slip', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const options = { random: createRandom(seed), slips: true };
+      const plan = planTyping(REPLY, { ...options, pace: 'swift' });
+      expect(slipsOf(plan)).toHaveLength(0);
+      expect(typedText(plan)).toBe(REPLY);
+    }
+    expect(expectedTypingMs(REPLY, 'swift')).toBeLessThan(
+      expectedTypingMs(REPLY) / 2
+    );
+  });
+});
+
 describe('planTyping at the calm pace', () => {
   const calm = (seed: number, slips = true) =>
     planTyping(REPLY, { random: createRandom(seed), slips, pace: 'calm' });
