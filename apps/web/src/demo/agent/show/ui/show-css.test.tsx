@@ -57,3 +57,28 @@ describe('the page while a show has the stage', () => {
     expect(animation('pane')).toBe('');
   });
 });
+
+describe('the page beside the coach', () => {
+  const styleRules = (rules: CSSRuleList | undefined): CSSStyleRule[] =>
+    [...(rules ?? [])].flatMap((rule) => {
+      if (rule instanceof CSSMediaRule) return styleRules(rule.cssRules);
+      return rule instanceof CSSStyleRule ? [rule] : [];
+    });
+  const styleOf = (selector: string) =>
+    styleRules(sheet.sheet?.cssRules).filter(
+      ({ selectorText }) => selectorText === selector
+    );
+
+  it('keeps its width when a dialog pads it for a scroll bar', () => {
+    // The padding is the body's own style, which jsdom lets win always.
+    const important = styleOf('html[data-demo-show-column] > body').filter(
+      ({ style }) => style.getPropertyPriority('padding-right') === 'important'
+    );
+    expect(important).toHaveLength(1);
+  });
+
+  it('has its dialogs in its middle, not in the window’s', () => {
+    const [dialog] = styleOf('html[data-demo-show-column] .z-modal.inset-x-0');
+    expect(dialog?.style.right).toBe('calc(280 * var(--show-unit))');
+  });
+});

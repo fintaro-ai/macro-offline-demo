@@ -29,7 +29,7 @@ import { lookupMessage } from '../../lib/i18n/dictionary';
 import de from '../../lib/i18n/locales/de';
 import en from '../../lib/i18n/locales/en';
 import { LONGEST_OVERVIEW_MS } from '../agent/show/core/quality';
-import { OWN_TRY } from '../agent/show/practice/scene-ids';
+import { CHOICE_ID, OWN_TRY } from '../agent/show/practice/scene-ids';
 import { followHint } from './play-tutorial/hand';
 import {
   type Coach,
@@ -302,10 +302,11 @@ class TutorialPlayer {
     id: string,
     { practised, twice }: { practised: boolean; twice: boolean }
   ): Promise<void> {
-    await this.watch(id, this.page.locator(`[data-demo-case="${id}"]`));
+    const next = practised ? id + OWN_TRY : CHOICE_ID;
+    await this.watch(id, next, this.page.locator(`[data-demo-case="${id}"]`));
     if (practised) await this.ownTry(id, 'approve');
     if (practised && twice) {
-      await this.watch(id, this.button('demo.learnAgain'));
+      await this.watch(id, next, this.button('demo.learnAgain'));
       await this.ownTry(id, 'decline');
     }
     await this.toTiles();
@@ -323,16 +324,18 @@ class TutorialPlayer {
     await this.page.waitForTimeout(SETTLE_MS);
   }
 
-  private async watch(id: string, begin: Locator): Promise<void> {
+  /** A case that breaks off goes back to the tiles, not on to `next`. */
+  private async watch(id: string, next: string, begin: Locator): Promise<void> {
     this.news(`${id}:`);
     await this.press(begin);
     await this.until(`${id} begins`, ({ scene }) => scene === id, 15_000);
     const began = Date.now();
-    await this.until(
+    const { scene } = await this.until(
       `${id} is shown`,
       ({ scene }) => scene !== id,
       SHOWN_TIMEOUT_MS
     );
+    if (scene !== next) throw new Stuck(`${id} broke off, scene ${scene}`);
     const shownSeconds = (Date.now() - began) / 1000;
     this.cases.push({ id, shownSeconds, tasks: [] });
     this.news(`  shown in ${shownSeconds.toFixed(1)} s`);

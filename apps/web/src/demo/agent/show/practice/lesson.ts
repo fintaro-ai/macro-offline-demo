@@ -32,7 +32,12 @@ import {
   type OverviewKind,
   openOverview,
 } from './overview';
-import { lessonProgress, rememberCase } from './progress';
+import {
+  lessonProgress,
+  rememberCase,
+  rememberSeen,
+  setSeenActs,
+} from './progress';
 import { CHOICE_ID, OVERVIEW_ID, OWN_TRY } from './scene-ids';
 import {
   closeTurns,
@@ -62,6 +67,12 @@ const WORDS = {
     en: 'This is not the place right now. *Want to go back?*',
   },
 } as const satisfies Record<string, Localized>;
+
+/** Written over the tiles after a case that could not go on. */
+const BROKE_OFF: Localized = {
+  de: 'Das hat eben nicht geklappt. *Probier es noch einmal.*',
+  en: 'That did not work just now. *Give it another try.*',
+};
 
 export type Lesson = {
   scenes: AgentScene[];
@@ -112,6 +123,15 @@ class LessonWriter {
     return this.texts.lines.said;
   }
 
+  /** The strip ticks what this viewer has watched, whatever they began with. */
+  private tickSeen(): void {
+    const { seen } = lessonProgress(this.show.id);
+    const acts = this.show.acts.filter(isLessonAct);
+    setSeenActs(
+      acts.flatMap(({ id }, at) => (seen.includes(id) ? [at + 1] : []))
+    );
+  }
+
   /**
    * The act as the show plays it, up to what a tutorial leaves out. A clip of
    * it stands on its own: it says what it is about, where the act does not say
@@ -131,6 +151,7 @@ class LessonWriter {
     const begin = call(
       () => {
         closeTurns(this.sceneId(CHOICE_ID));
+        if (!clip) this.tickSeen();
         return this.example.begin(() => act.lesson.given(this.context));
       },
       { label: `begin ${act.id}` }
@@ -160,6 +181,7 @@ class LessonWriter {
       call(
         () => {
           this.seen = index;
+          if (!clip) rememberSeen(this.show.id, act.id);
         },
         { label: `${act.id} was shown` }
       ),
@@ -217,7 +239,9 @@ class LessonWriter {
       act: {
         ...infoOf(act, index),
         cardTitle: lines.text(WORDS.yourTurn),
-        benefit: lines.text(act.lesson.can).replaceAll('*', ''),
+        benefit: lines
+          .text(practice.card ?? act.lesson.can)
+          .replaceAll('*', ''),
         clock: undefined,
         picture: undefined,
         points: undefined,
@@ -294,6 +318,7 @@ class LessonWriter {
         : [],
       cases,
       choose: lines.under(`${id}.waehlen`, first ? choose : chooseAgain),
+      brokeOff: lines.text(BROKE_OFF),
       voice,
     };
     return scene(id, title, [openOverview(overview, kind)]);
@@ -302,6 +327,7 @@ class LessonWriter {
   after = async (): Promise<void> => {
     this.endSpan('left');
     closeTurns();
+    setSeenActs(undefined);
     try {
       await this.example.leave();
     } finally {

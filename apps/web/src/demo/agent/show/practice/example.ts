@@ -31,20 +31,16 @@ export function createExample(store: DemoStore, fresh?: FreshRows): Example {
   let turns = 0;
   let latest: Promise<void> = Promise.resolve();
 
-  const back = async (mark: WorldMark) => {
+  const endCase = () => {
     // An answer still on its way belongs to the case that is over.
     dropDemoEvents();
     releaseAgents();
-    await restoreWorld(store, mark);
   };
 
   const setUp = async (): Promise<WorldMark> => {
     own = await markWorld(store);
     save = store.holdSaves();
-    if (!fresh) return own;
-    const mark = { ...own, tables: await fresh(store, own.tables) };
-    await restoreWorld(store, mark);
-    return mark;
+    return fresh ? { ...own, tables: await fresh(store, own.tables) } : own;
   };
 
   /**
@@ -67,15 +63,20 @@ export function createExample(store: DemoStore, fresh?: FreshRows): Example {
   return {
     begin: (given) =>
       inTurn(async (isLatest) => {
-        if (start) await back(start);
-        else start = await setUp();
-        if (isLatest()) await given();
+        if (start) endCase();
+        start ??= await setUp();
+        await restoreWorld(store, start, async () => {
+          if (isLatest()) await given();
+        });
       }),
     leave: () =>
       inTurn(async () => {
         // Should this fail, nothing is saved: a reload then opens the
         // visitor's own data, not what is left of the example.
-        if (own) await back(own);
+        if (own) {
+          endCase();
+          await restoreWorld(store, own);
+        }
         save?.();
         own = undefined;
         start = undefined;

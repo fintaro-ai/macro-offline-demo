@@ -3,6 +3,7 @@
  * its own, so the viewer knows what there is to learn; then all of them as
  * tiles to choose from (`../ui/board.tsx`).
  */
+import { batch } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { type AgentStep, type CallContext, call } from '../../core/script';
 import { clearMarks } from '../../fx/cues';
@@ -13,6 +14,7 @@ import { arrangePage } from '../stage';
 import {
   type ActInfo,
   clearLine,
+  finishLine,
   gesture,
   mark,
   moveCard,
@@ -62,6 +64,8 @@ export type Overview = {
   hello: readonly SpokenLine[];
   cases: readonly OverviewCase[];
   choose: SpokenLine;
+  /** Instead of `choose` after a case that broke off: to read, not said. */
+  brokeOff: string;
   voice: string;
 };
 
@@ -87,6 +91,26 @@ const none = (): BoardState => ({ cases: [], heading: '', tried: {} });
 const [state, setState] = createStore<BoardState>(none());
 
 export const boardState: BoardState = state;
+
+let brokeOff = false;
+
+/** A step of a case could not be done: the overview opens next, and says so. */
+export function caseBrokeOff(): void {
+  brokeOff = true;
+}
+
+/** What stands over the tiles; a written line is over before a voice begins. */
+function askToChoose({ act, choose, brokeOff: sorry }: Overview): void {
+  if (!brokeOff) {
+    startLine(choose.id, choose.text);
+    return;
+  }
+  brokeOff = false;
+  batch(() => {
+    startLine(`${act.id}.abgebrochen`, sorry);
+    finishLine();
+  });
+}
 
 async function showCard(
   screen: CallContext,
@@ -117,7 +141,7 @@ export function openOverview(
   overview: Overview,
   kind: OverviewKind
 ): AgentStep {
-  const { showId, act, hello, cases, choose, voice } = overview;
+  const { showId, act, hello, cases, voice } = overview;
   return call(
     async (screen) => {
       closeTurns();
@@ -155,7 +179,7 @@ export function openOverview(
           mark('end', act.id);
           return;
         }
-        startLine(choose.id, choose.text);
+        askToChoose(overview);
         await untilChosen(screen);
       } finally {
         setState(none());

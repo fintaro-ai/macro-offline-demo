@@ -1,7 +1,8 @@
 /**
  * "Jetzt du": the visitor does on the real page what the figure has just
  * shown, with a case of their own. A task ends when its result is there,
- * however it came about; nothing is blocked and nothing is called wrong.
+ * however it came about; nothing is blocked and nothing is called wrong. A
+ * task gone around stays open among the steps, and the end may say so.
  * Help is a ladder the visitor climbs with one button: where it is in words,
  * a ring around it, and the figure doing it (`../ui/coach.tsx`).
  */
@@ -19,7 +20,7 @@ import { nextFrame, prefersReducedMotion } from '../../runtime/stage';
 import { findTargets, resolveLazy } from '../../runtime/targets';
 import { finishLine, gesture, mark, showState, startLine } from '../state';
 import { untilHeard } from '../steps';
-import { isDone, type TaskDone } from './done';
+import { isDone, isEarly, type TaskDone } from './done';
 
 /** A line the figure says, with the id its recorded voice goes by. */
 export type SpokenLine = { id: string; text: string };
@@ -28,6 +29,8 @@ export type SpokenLine = { id: string; text: string };
 export type TurnHint = {
   where: string;
   at: Target;
+  /** Counts only then and stands there unasked: what was done does not help. */
+  when?: TaskDone;
   /** From then on the next hint counts. */
   until?: TaskDone;
 };
@@ -89,6 +92,8 @@ export type TurnState = {
   /** The case's tasks by name, and which one is on. */
   names: readonly string[];
   at: number;
+  /** Tasks the visitor went around: they stay open. */
+  leftOut: readonly number[];
   ask: SpokenLine | undefined;
   canHelp: boolean;
   /** More than one way of doing it is right. */
@@ -130,6 +135,7 @@ const none = (): TurnState => ({
   phase: undefined,
   names: [],
   at: 0,
+  leftOut: [],
   ask: undefined,
   canHelp: false,
   open: false,
@@ -216,13 +222,35 @@ function sayAside(line: SpokenLine): void {
   sayLine(line);
 }
 
-/** The first hint that still counts and whose place is on screen. */
+function applies({ when }: TurnHint, screen: CallContext): boolean {
+  return !when || isDone(when, screen);
+}
+
+/** The first hint that counts and whose place is on screen. */
 function hintFrom(hints: readonly TurnHint[], screen: CallContext): number {
   return hints.findIndex(
     (hint) =>
+      applies(hint, screen) &&
       !(hint.until && isDone(hint.until, screen)) &&
       screen.find(resolveLazy(hint.at)) !== undefined
   );
+}
+
+/** The hint on the card after `before`, which stays until another one counts. */
+function nextHint(
+  hints: readonly TurnHint[],
+  before: number,
+  found: number,
+  screen: CallContext
+): number {
+  if (found !== -1) return found;
+  const last = hints[before];
+  return last && !applies(last, screen) ? firstPlace(hints) : before;
+}
+
+/** Where the task begins, as long as nothing went another way. */
+function firstPlace(hints: readonly TurnHint[]): number {
+  return hints.findIndex(({ when }) => when === undefined);
 }
 
 function belongsTo(control: Element, hints: readonly TurnHint[]): boolean {
@@ -269,16 +297,24 @@ function isElsewhere(hint: number, home: string, screen: CallContext): boolean {
   return hint === -1 && pathOf(screen.route()) !== pathOf(home);
 }
 
-/** The end reached by this task or a later one, if one is. */
+function isReached({ ends }: TurnTask, screen: CallContext): boolean {
+  return ends.some(({ when }) => isDone(when, screen));
+}
+
+/**
+ * The end reached by the last of these tasks that is done. Without a task
+ * before it, an end that says so comes first.
+ */
 function endOf(
   tasks: readonly TurnTask[],
   screen: CallContext
 ): TurnEnd | undefined {
-  // The last one first: who got there another way has done the others too.
-  return tasks
-    .toReversed()
-    .flatMap(({ ends }) => ends)
-    .find(({ when }) => isDone(when, screen));
+  const at = tasks.findLastIndex((task) => isReached(task, screen));
+  const ends = tasks[at]?.ends.filter(({ when }) => isDone(when, screen)) ?? [];
+  const early =
+    state.leftOut.length > 0 ||
+    tasks.slice(0, at).some((task) => !isReached(task, screen));
+  return ends.find(({ when }) => isEarly(when) === early) ?? ends[0];
 }
 
 /** Where the work is, in the middle of the page. */
@@ -293,11 +329,12 @@ function show(target: Target | undefined, screen: CallContext): void {
 /** The figure does the task, from wherever the visitor has got to. */
 async function doIt(
   screen: CallContext,
-  { id, hints, steps, ends }: TurnTask,
+  task: TurnTask,
   words: TurnWords,
   home: string
 ): Promise<void> {
-  const reached = () => ends.some(({ when }) => isDone(when, screen));
+  const { id, hints, steps } = task;
+  const reached = () => isReached(task, screen);
   setState({ phase: 'helping', ring: false, away: false });
   helped('shown');
   gesture('nod');
@@ -343,7 +380,7 @@ function climb(words: TurnWords): void {
 
 /**
  * The visitor's own task. `later` are the case's tasks after it: who has done
- * one of them another way has done this one too.
+ * one of them already need not come back to this one.
  */
 export function yourTurn(
   task: TurnTask,
@@ -358,16 +395,18 @@ export function yourTurn(
       const starts = help();
       wish = undefined;
       const home = screen.route();
-      let hintAt = 0;
+      const at = Math.max(state.names.length - tasks.length, 0);
+      let hintAt = hintFrom(hints, screen);
+      if (hintAt === -1) hintAt = firstPlace(hints);
       let offered = false;
       let awayMs = 0;
       setState({
         phase: 'doing',
-        at: Math.max(state.names.length - tasks.length, 0),
+        at,
         ask: task.ask,
         canHelp: task.steps !== undefined,
-        open: task.ends.length > 1,
-        hint: hints[0],
+        open: task.ends.filter(({ when }) => !isEarly(when)).length > 1,
+        hint: hints[hintAt],
         words: starts !== 'none',
         ring: starts === 'ring',
         aside: undefined,
@@ -390,14 +429,19 @@ export function yourTurn(
           if (wished === 'hint') climb(words);
           if (wished === 'back') await screen.perform(navigate(home));
 
-          const now = hintFrom(hints, screen);
-          if (now !== -1 && now !== hintAt) {
+          const found = hintFrom(hints, screen);
+          const now = nextHint(hints, hintAt, found, screen);
+          if (now !== hintAt) {
             hintAt = now;
             setState({ hint: hints[now] });
+            if (hints[now]?.when) {
+              setState({ aside: undefined });
+              gesture('point');
+            }
           }
 
           const was = awayMs;
-          awayMs = isElsewhere(now, home, screen) ? awayMs + POLL_MS : 0;
+          awayMs = isElsewhere(found, home, screen) ? awayMs + POLL_MS : 0;
           if (was < AWAY_MS && awayMs >= AWAY_MS) {
             setState({ away: true });
             sayAside(words.elsewhere);
@@ -405,7 +449,8 @@ export function yourTurn(
             setState({ away: false, aside: undefined });
           }
 
-          if (!offered && !state.ring && watch.idleMs() > STUCK_MS) {
+          const helps = state.ring || state.hint?.when !== undefined;
+          if (!offered && !helps && watch.idleMs() > STUCK_MS) {
             offered = true;
             sayAside(words.offer);
           }
@@ -414,6 +459,9 @@ export function yourTurn(
           await nextFrame();
         }
         const end = endOf(tasks, screen);
+        if (!isReached(task, screen)) {
+          setState('leftOut', (tasksBefore) => [...tasksBefore, at]);
+        }
         // Whoever has done it needs to hear no more of what to do.
         finishLine();
         setState({
@@ -465,7 +513,8 @@ export function yourResult(finished: () => void): AgentStep {
       finished();
       setState({ at: state.names.length, hint: undefined });
       await untilHeard(screen);
-      gesture('cheer');
+      // Cheers are for the whole way.
+      gesture(state.leftOut.length > 0 ? 'nod' : 'cheer');
       mark('tick', showState.act?.id ?? '');
       if (state.ask) sayLine(state.ask);
       await untilGoOn(screen, 'done');

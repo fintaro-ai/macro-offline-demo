@@ -2,12 +2,14 @@
  * What the viewer of the example day does alone, act by act: the way just
  * seen, with something not seen before (`../show/practice/`).
  */
+import { tabletsAreChecked } from '../../seed/kira-day/own-list';
 import {
   ASK_ASSISTANT,
   ASK_COLLEAGUE,
   beginOwnTry,
   ownMailLonger,
   ownMailSent,
+  ownQuestionMissed,
   ownTask,
 } from '../../seed/kira-day/own-try';
 import { KIRA_DAY_ROUTES as ROUTES } from '../../seed/kira-day/routes';
@@ -20,7 +22,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byHref, byRole } from '../core/target';
+import { byData, byHref, byRole, type TargetSpec } from '../core/target';
 import type { Practice } from '../show/define';
 import { COMPOSER as CHANNEL_COMPOSER } from './channel-steps';
 import {
@@ -42,11 +44,18 @@ import {
 const onScreen = (route: string) => (screen: CallContext) =>
   screen.route().includes(route);
 
+const isTicked = (item: TargetSpec, ticked: boolean) => (screen: CallContext) =>
+  screen.find(item)?.getAttribute('aria-checked') === String(ticked);
+
 /** Another customer: ask about them, and open their mail. */
 export const ASK_ABOUT_A_CUSTOMER: Practice = {
   handOver: {
     de: 'Jetzt du. Frag mich nach *einer anderen Kundin*.',
     en: 'Your turn. Ask me about *another customer*.',
+  },
+  card: {
+    de: 'Frag mich, was bei einer Kundin offen ist.',
+    en: 'Ask me what is open with a customer.',
   },
   coach: 'right',
   prepare: () => openAlone(ASSISTANT_ROUTE, ASSISTANT),
@@ -209,6 +218,13 @@ export const ANSWER_A_MAIL: Practice = {
               en: 'Two questions, *two answers*. Done.',
             },
           },
+          {
+            when: { early: { holds: ({ store }) => ownMailSent(store) } },
+            say: {
+              de: 'Schon unterwegs, *ohne den Satz*. Beide Antworten sind drin.',
+              en: 'On its way, *without the sentence*. Both answers are in.',
+            },
+          },
         ],
       },
     ];
@@ -229,6 +245,7 @@ export const ASK_A_COLLEAGUE: Practice = {
     }),
   ],
   tasks: (tools) => {
+    const { t } = tools.context;
     // Words of the answer alone: the viewer's question may say the others, and
     // what stands in the composer or was just sent is no answer.
     const answer = shows(tools, {
@@ -244,6 +261,22 @@ export const ASK_A_COLLEAGUE: Practice = {
           en: 'Ask Betreuung whether the *training* is ready.',
         },
         hints: [
+          {
+            when: { holds: () => ownQuestionMissed('person') },
+            where: {
+              de: 'Das weiß die Betreuung. Frag sie, mit @Betreuung davor.',
+              en: 'Betreuung knows that. Ask them, with @Betreuung in front.',
+            },
+            at: CHANNEL_COMPOSER,
+          },
+          {
+            when: { holds: () => ownQuestionMissed('subject') },
+            where: {
+              de: 'Frag nach der Schulung, etwa: „Steht die Schulung schon?“',
+              en: 'Ask about the training: “Is the training ready yet?”',
+            },
+            at: CHANNEL_COMPOSER,
+          },
           {
             where: {
               de: 'Schreib unten @Betreuung und deine Frage. Dann Enter.',
@@ -283,10 +316,10 @@ export const ASK_A_COLLEAGUE: Practice = {
         hints: [
           {
             where: {
-              de: 'Trag kurz ein, was zu tun ist. Dann anlegen.',
-              en: 'Say briefly what is to be done. Then create it.',
+              de: `Trag kurz ein, was zu tun ist. Dann „${t('create.taskCreate')}“.`,
+              en: `Say briefly what is to be done. Then “${t('create.taskCreate')}”.`,
             },
-            at: byRole('button', tools.context.t('create.taskCreate')),
+            at: byRole('button', t('create.taskCreate')),
           },
           {
             where: {
@@ -392,6 +425,17 @@ export const DECIDE_YOURSELF: Practice = {
               en: 'Declined. It stays at *three branches*.',
             },
           },
+          {
+            when: {
+              early: {
+                holds: ({ store }) => ownDecision(store) !== undefined,
+              },
+            },
+            say: {
+              de: 'Geht auch gleich auf der Karte. *Die Details stehen dahinter.*',
+              en: 'The card will do, too. *The details are on its page.*',
+            },
+          },
         ],
       },
     ];
@@ -403,6 +447,10 @@ export const ASK_WHOSE_TURN: Practice = {
   handOver: {
     de: 'Jetzt du. *Wer macht was* nach dem Anruf?',
     en: 'Your turn. *Who does what* after the call?',
+  },
+  card: {
+    de: 'Frag im Kanal, wer was macht.',
+    en: 'Ask in the channel who does what.',
   },
   coach: 'right',
   prepare: () => [
@@ -425,6 +473,14 @@ export const ASK_WHOSE_TURN: Practice = {
           en: 'Ask me in the channel *whose turn it is*.',
         },
         hints: [
+          {
+            when: { holds: () => ownQuestionMissed('person') },
+            where: {
+              de: `Frag mich selbst, ohne @: „${question.de}“`,
+              en: `Ask me myself, without @: “${question.en}”`,
+            },
+            at: CHANNEL_COMPOSER,
+          },
           {
             where: {
               de: `Schreib unten: „${question.de}“ Dann Enter.`,
@@ -465,6 +521,10 @@ export const ASK_LIKE_A_BRANCH: Practice = {
   handOver: {
     de: 'Jetzt du. Frag mich wie jemand *in der Filiale*.',
     en: 'Your turn. Ask me like someone *in a branch*.',
+  },
+  card: {
+    de: 'Frag mich etwas. Du siehst auch, wo es steht.',
+    en: 'Ask me something. You also see where it says so.',
   },
   coach: 'right',
   prepare: () => openAlone(ASSISTANT_ROUTE, ASSISTANT),
@@ -551,21 +611,57 @@ export const TICK_THE_NEXT: Practice = {
     de: 'Jetzt du. Die *Tablets* sind geprüft, sagt die Technik.',
     en: 'Your turn. The *tablets* are checked, says the technical team.',
   },
+  card: {
+    de: 'Hak ab, was fertig ist. Der Rest bleibt sichtbar offen.',
+    en: 'Tick off what is done. The rest stays open for all to see.',
+  },
   coach: 'right',
-  prepare: () => [
-    open(ROUTES.start, byRole('checkbox', /Filialliste|Branch list/)),
+  prepare: (tools) => [
+    call(({ store }) => tabletsAreChecked(store), {
+      label: 'the tablets are checked',
+    }),
+    open(
+      ROUTES.start,
+      shows(tools, {
+        de: 'Die drei Tablets sind geprüft',
+        en: 'The three tablets are checked',
+      })
+    ),
   ],
   tasks: () => {
+    const before = [
+      /Was Kira darf|What Kira may/,
+      /Anleitung für|Instructions for/,
+      /Filialliste|Branch list/,
+    ].map((name) => byRole('checkbox', name));
     const tablets = byRole('checkbox', /älteste Tablets|oldest tablets/);
+    const contacts = byRole('checkbox', /Ansprechperson|Contact for each/);
+    const done = [...before, tablets];
     return [
       {
         id: 'abhaken',
         name: { de: 'Abhaken', en: 'Tick it off' },
         ask: {
-          de: '*Hak ab*, was erledigt ist.',
-          en: '*Tick off* what is done.',
+          de: 'Die *Tablets* sind geprüft. *Hak ab*, was fertig ist.',
+          en: 'The *tablets* are checked. *Tick off* what is done.',
         },
         hints: [
+          {
+            when: { holds: isTicked(contacts, true) },
+            where: {
+              de: 'Die Ansprechpersonen fehlen noch. Nimm den Haken wieder weg.',
+              en: 'The contacts are still missing. Take that tick away again.',
+            },
+            at: contacts,
+          },
+          ...before.map((item) => ({
+            when: { holds: isTicked(item, false) },
+            where: {
+              de: 'Das war schon fertig. Setz den Haken wieder.',
+              en: 'That was done already. Tick it again.',
+            },
+            at: item,
+          })),
           {
             where: {
               de: 'Der vierte Punkt: „Drei älteste Tablets prüfen“.',
@@ -574,12 +670,21 @@ export const TICK_THE_NEXT: Practice = {
             at: tablets,
           },
         ],
-        steps: [click(tablets, { label: 'tick the item' })],
+        steps: [
+          click(contacts, {
+            label: 'take the tick away',
+            when: isTicked(contacts, true),
+          }),
+          ...done.map((item) =>
+            click(item, { label: 'tick the item', when: isTicked(item, false) })
+          ),
+        ],
         ends: [
           {
             when: {
-              holds: ({ find }) =>
-                find(tablets)?.getAttribute('aria-checked') === 'true',
+              holds: (screen) =>
+                done.every((item) => isTicked(item, true)(screen)) &&
+                isTicked(contacts, false)(screen),
             },
             say: {
               de: 'Vier von fünf. *Nur die Ansprechpersonen fehlen noch.*',

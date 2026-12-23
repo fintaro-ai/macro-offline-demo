@@ -14,14 +14,12 @@ import { closeStage } from '../state';
 import { createExample } from './example';
 
 // The refresh reaches app modules; here nothing is on screen.
+const told = vi.hoisted(() => vi.fn());
 vi.mock('../../../variants/bridge-refresh', () => ({
-  refreshAfterRemoteWrites: () => undefined,
+  refreshAfterRewind: told,
 }));
 vi.mock('../../../variants/soup-patches', () => ({
-  createRemovalRecorder: () => ({
-    beforeApply: () => undefined,
-    take: () => [],
-  }),
+  soupTypes: () => new Map(),
 }));
 vi.mock('../sidebars', () => ({ foldSidebars: () => () => undefined }));
 
@@ -115,6 +113,26 @@ describe('an example', () => {
     await example.leave();
     expect(story()).toBeUndefined();
     expect(mine()).toBe('own');
+  });
+
+  it('tells the app once, when the case has begun and not on the way', async () => {
+    const example = createExample(store);
+    await example.begin(() => write('first'));
+    write('done by the visitor');
+    notes().upsert({ id: 'theirs', text: 'written in the case' });
+    const seen: (string | undefined)[] = [];
+    told.mockReset().mockImplementation(() => seen.push(mine()));
+
+    await example.begin(async () => {
+      await Promise.resolve();
+      write('second');
+    });
+    expect(seen).toEqual(['second']);
+    expect(told.mock.calls[0]?.[1]).toEqual([
+      expect.objectContaining({ op: 'update', id: 'mine' }),
+      expect.objectContaining({ op: 'remove', id: 'theirs' }),
+    ]);
+    await example.leave();
   });
 
   it('begins only the case chosen last', async () => {

@@ -231,8 +231,10 @@ workspace theme, on the same view (the view and its splits live in the hash,
   sidebar widths and list filters or sorts, which have no stored key a link
   could restore cleanly.
 - **Actions** (`ONE_SHOT_KEYS`): `demo-reset`, `demo-start`, `demo-return`,
-  `demo-tour`, `demo-tour-speed`, `demo-live*`, `demo-dashboard-builder`,
-  `demo-connect`, `wt-intro`. Applied once and removed; never written back.
+  `demo-tour`, `demo-tour-mode`, `demo-tour-act`, `demo-tour-speed`,
+  `demo-live*`, `demo-dashboard-builder`, `demo-connect`, `wt-intro`. Applied
+  once and removed; never written back, but for an open tutorial's
+  (`demo-tour-mode`, below).
 
 The presenter's copied link (`settings/link.ts`, `demoLink`) writes the same
 state keys with the same encoders (`serialize(…, 'link')`), plus the actions
@@ -254,7 +256,7 @@ Ansicht teilen“ copies the page's own address with its code
 | `?demo-light-theme=<id>`, `?demo-dark-theme=<id>` | The built-in theme for light and dark mode (Settings > Appearance), by id or its slug (`macro-light`, `macro-dark`, …; `themeIdFromParam`), read in `studio/engine/theme-request.ts` (`applyAppearanceParams`) into `macro-light-theme` and `macro-dark-theme`. State: written for a built-in theme other than Macro's default; a kit's or a custom theme writes none. |
 | `?demo-mono=1\|0` | Monochrome icons (`enable-monochrome-icons`, Settings > Appearance; `switchParam` words). State: written while they are on. |
 | `?demo-tour[=<chapter>]` | `?demo-tour` or `?demo-tour=tour` starts the full tour on load. A known chapter ID starts that chapter. A tour enables tools for this page only. An invalid or repeated tour parameter, or a tour paired with `demo-tools=off`, cancels pending tours and ignores the accompanying speed. A valid link waits up to five minutes for the agent to load (`agent/runtime/tour-link.ts`). `?demo-tour-speed=slow\|normal\|fast\|turbo` also works alone. |
-| `?demo-tour-mode=lernen` | With `?demo-tour=<chapter>`: a show as a tutorial, to see and then to do (*Make a tutorial* under [Live agent](#live-agent)). Any other value, or a chapter that is no show, plays the chapter. |
+| `?demo-tour-mode=lernen` | With `?demo-tour=<chapter>`: a show as a tutorial, to see and then to do (*Make a tutorial* under [Live agent](#live-agent)). Any other value, or a chapter that is no show, plays the chapter. While the tutorial is open, however it was started, the address keeps `demo-tour`, `demo-tour-mode` and `demo-tour-act=auswahl` (the tiles to choose from), so a reload opens it again; they go once it is left (`openLesson` in `agent/runtime/tour-link.ts`). |
 | `?demo-tour-act=<act>` | With `?demo-tour=<chapter>&demo-tour-mode=lernen`: begins the tutorial with that act, on the act's own example. Without the mode the show begins there, too, on the same example, and everything is taken back at the end. |
 | `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read after the boot wipe and remembered under the world prefix (`macro-demo:world:ui-kit`). Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. State (`variants/ui-request.ts`): read on every load and kept in the address; a page without a route is put on the kit's route, one that shows a route keeps it, so a reload or a copied address stays on its view. `macro` and an unknown value go from the address. The kit's theme from `?demo-theme` is handed over only when the link names another kit than the remembered one. Warmthunder keeps its own arrangement in its route's hash query (`#/variants/warmthunder?wt-tab=…&wt-split=…&wt-windows=…&wt-layout=…&wt-reveal=…&wt-focus=…&wt-theme=…`, `variants/warmthunder/intro.ts`), each written only when it differs from the kit's default; parameters before the hash move there once read, and `wt-intro` is one-shot. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`; with `?demo-theme` the kit's own theme setting opens in that mode too (`system` is the kit's Auto), kept under `macro-demo:world:ui-kit-theme` until the kit takes it (`takeUiKitTheme`). |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. State: written when it is not `classic`. Works without `?demo-tools`. |
@@ -964,7 +966,7 @@ everything else.
 | `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
 | `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
-| `macro-demo:lesson:<show id>` | Which acts of a tutorial this browser's viewer has done, and the least help it took: `{ done: { [act]: 'none' \| 'words' \| 'ring' \| 'shown' } }` (`agent/show/practice/progress.ts`). |
+| `macro-demo:lesson:<show id>` | Which acts of a tutorial this browser's viewer has done, with the least help it took, and which they have watched to the end: `{ done: { [act]: 'none' \| 'words' \| 'ring' \| 'shown' }, seen: [act] }` (`agent/show/practice/progress.ts`). |
 | `macro-demo:world:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. Under the world prefix, like the boot snapshot: a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“) clears them with the brand state, a language switch keeps them. |
 | `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
 | `macro-demo:world:variant-warmthunder` | Warmthunder's arrangement and settings (`variants/warmthunder/state.ts`), a per-viewer convenience. Kept by a language or start switch, cleared by a full reset. |
@@ -1771,11 +1773,14 @@ entry point must do the same or check `DEMO_TOOLS`.
     then puts the rows its story needs back to their seeds, so it plays whatever
     the visitor did with them before; a tutorial goes back to that beginning
     before every act it shows. When it ends, or is stopped, tables and documents
-    go back to the mark (`show/practice/rewind.ts`). This takes back everything
-    done meanwhile, the visitor's own changes as well: what is to stay is done
-    before or after it. A reload meanwhile opens the data as it was, with the
-    visitor's own columns. `kira-tag` has its two customers' mails fresh, takes
-    the day's later messages back and lets them arrive at their moment
+    go back to the mark (`show/practice/rewind.ts`), and only then the app reads
+    them again: what it keeps by itself of messages and requests begins anew
+    (`refreshAfterRewind` in `variants/bridge-refresh.ts`), or a message posted
+    a second time would not show. This takes back everything done meanwhile,
+    the visitor's own changes as well: what is to stay is done before or after
+    it. A reload meanwhile opens the data as it was, with the visitor's own
+    columns. `kira-tag` has its two customers' mails fresh, takes the day's
+    later messages back and lets them arrive at their moment
     (`seed/kira-day/story.ts`). While the tab is hidden the show waits. Out of
     sight, the page is out of the keyboard's reach (`inert`), except while the
     agent opens the next screen behind an act's card; Escape leaves the overview.
@@ -1836,11 +1841,16 @@ entry point must do the same or check `DEMO_TOOLS`.
        in 8 to 50 seconds, the overview takes less than 60. One to three tasks
        per act, each with a hint for every place on the way, the steps with
        which the figure does it (none for a decision or for sending), and an
-       end that is a result in the app, never the press. The hints go from the
-       last place to the first: the ring goes around the first one in the list
-       that is on screen, and the button that opened a dialog still is.
-       Another way is no mistake, and nothing is promised
+       end that is a result in the app, never the press. If a step fails all
+       the same, the tutorial goes back to its tiles and says so there. The
+       hints go from the last place to the first: the ring goes around the
+       first one in the list that is on screen, and the button that opened a
+       dialog still is. Another way is no mistake, and nothing is promised
        ([`show/core/quality.ts`](agent/show/core/quality.ts)).
+       A hint with `when` answers what does not help: it comes first in the
+       list and appears unasked. An `early` end is for who got there without
+       the task before, which then is not ticked. `card` is the line on the
+       card before the try, where it differs from the act.
     4. *Check it*: `bunx vitest run --project demo
        src/demo/agent/scripts/<id>.test.ts src/demo/agent/runtime/tour-link.test.ts`,
        then play it as a viewer does, on the static build of [Run it](#run-it)

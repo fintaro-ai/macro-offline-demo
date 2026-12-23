@@ -59,13 +59,22 @@ export type Task = {
    * Where it is, one hint for each place on the way, the last place first:
    * the first one in the list that is on screen counts. In words, with the
    * control's own name from the app's texts, and as a ring around it.
+   *
+   * One with `when` answers what the viewer did and what does not help: it
+   * counts only then, and stands there unasked. It goes first in the list.
    */
-  hints: readonly { where: Localized; at: Target; until?: TaskDone }[];
+  hints: readonly {
+    where: Localized;
+    at: Target;
+    when?: TaskDone;
+    until?: TaskDone;
+  }[];
   /** How the figure does it for the viewer; none for the viewer's decision. */
   steps?: readonly AgentStep[];
   /**
    * How it can end well, and what the figure says to each end: what the app
-   * then holds or shows, never the press that led to it.
+   * then holds or shows, never the press that led to it. An `early` end is for
+   * who got there without the task before, which then is not ticked.
    */
   ends: readonly { when: TaskDone; say: Localized }[];
 };
@@ -74,6 +83,8 @@ export type Task = {
 export type Practice = {
   /** Said as the page goes over to the viewer: what is different now. */
   handOver: Localized;
+  /** On the card before it, where the try is about more or less than the act. */
+  card?: Localized;
   /** `top` where the work is at the window's foot; else the figure is there. */
   coach?: CoachSide;
   /** Brings the new case, and opens the screen it starts on. */

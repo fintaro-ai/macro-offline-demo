@@ -30,9 +30,9 @@ import type { DemoRows, DemoWorld } from '../../../store/types';
 const LEFT_ALONE: ReadonlySet<string> = new Set(['session', DOCS_TABLES.sync]);
 
 /** The rows by table, as they were. A write replaces a row, never changes it. */
-export type WorldMark = {
-  tables: DemoRows;
-  kv: Readonly<DemoWorld['kv']>;
+type Rows = { tables: DemoRows; kv: Readonly<DemoWorld['kv']> };
+
+export type WorldMark = Rows & {
   /** What the documents held that were open by then, by id. */
   documents: ReadonlyMap<string, RoomMoment>;
 };
@@ -47,17 +47,16 @@ const loadRefresh = () =>
 export async function markWorld(store: DemoStore): Promise<WorldMark> {
   // Loaded before anything changes: the way back must not fail for it.
   await loadRefresh();
-  const { world } = store;
   const rooms = await loadedRooms(store);
   const documents = new Map(rooms.map((room) => [room.id, room.at]));
+  return { ...rowsOf(store), documents };
+}
+
+function rowsOf({ world }: DemoStore): Rows {
   const tables = Object.entries(world.tables)
     .filter(([name]) => !LEFT_ALONE.has(name))
     .map(([name, rows]) => [name, { ...rows }]);
-  return {
-    tables: Object.fromEntries(tables),
-    kv: { ...world.kv },
-    documents,
-  };
+  return { tables: Object.fromEntries(tables), kv: { ...world.kv } };
 }
 
 /** The keys whose values are not the same in both. */
@@ -68,31 +67,28 @@ function differing(then: object, now: object): string[] {
   return [...keys].filter((key) => before.get(key) !== after.get(key));
 }
 
-/** What brings the world back to `then`, compared row by row. */
-export function changesBack(
-  then: WorldMark,
-  { world }: DemoStore
-): WorldBridgeChange[] {
+/** What makes `from` into `to`, compared row by row. */
+function changesTo(to: Rows, from: Rows): WorldBridgeChange[] {
   const names = new Set([
-    ...Object.keys(then.tables),
-    ...Object.keys(world.tables),
+    ...Object.keys(to.tables),
+    ...Object.keys(from.tables),
   ]);
   const rows = [...names]
     .filter((name) => !LEFT_ALONE.has(name))
     .flatMap((table) => {
-      const before = then.tables[table] ?? {};
-      const now = world.tables[table] ?? {};
-      return differing(before, now).map((id): WorldBridgeChange => {
-        const row = before[id];
+      const wanted = to.tables[table] ?? {};
+      const found = from.tables[table] ?? {};
+      return differing(wanted, found).map((id): WorldBridgeChange => {
+        const row = wanted[id];
         return row
           ? { kind: 'row', table, op: 'update', id, row }
           : { kind: 'row', table, op: 'remove', id };
       });
     });
-  const kv = differing(then.kv, world.kv).map(
+  const kv = differing(to.kv, from.kv).map(
     (id): WorldBridgeChange =>
-      id in then.kv
-        ? { kind: 'kv', op: 'update', id, value: then.kv[id] }
+      id in to.kv
+        ? { kind: 'kv', op: 'update', id, value: to.kv[id] }
         : { kind: 'kv', op: 'remove', id }
   );
   return [...rows, ...kv];
@@ -134,21 +130,28 @@ async function restoreDocuments(
   (await loadedRooms(store)).forEach(goBack);
 }
 
+/**
+ * `given` changes the restored rows further before the app reads any of them:
+ * told in between, it would keep what `given` takes away.
+ */
 export async function restoreWorld(
   store: DemoStore,
-  then: WorldMark
+  then: WorldMark,
+  given?: () => void | Promise<void>
 ): Promise<void> {
+  const [{ refreshAfterRewind }, { soupTypes }] = await loadRefresh();
+  const before = rowsOf(store);
+  const types = soupTypes(store);
   await restoreDocuments(store, then);
-  const changes = changesBack(then, store);
-  if (changes.length === 0) return;
-  const [{ refreshAfterRemoteWrites }, { createRemovalRecorder }] =
-    await loadRefresh();
-  const drafts = draftIds(changes, store);
-  const removals = createRemovalRecorder(store);
-  for (const change of changes) {
-    removals.beforeApply(change);
-    applyBridgeChange(store, change);
-  }
+  // Compared only now: rows may have changed while the documents went back.
+  const back = changesTo(then, rowsOf(store));
+  const drafts = draftIds(back, store);
+  for (const change of back) applyBridgeChange(store, change);
   await Promise.all(drafts.map(forgetDeviceDraft));
-  refreshAfterRemoteWrites(store, changes, removals.take());
+  try {
+    await given?.();
+  } finally {
+    const changes = changesTo(rowsOf(store), before);
+    if (changes.length > 0) refreshAfterRewind(store, changes, types);
+  }
 }

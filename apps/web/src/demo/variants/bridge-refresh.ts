@@ -7,6 +7,8 @@
  * app modules.
  */
 import { queryClient } from '@app/lib/queries/client';
+import { messageKeys } from '@app/lib/queries/messages/keys';
+import { agentRequestKeys } from '../../features/agent-requests/queries/keys';
 import { publish } from '../graphql/pubsub';
 import { nudgeCalendar } from '../handlers/calendar-contacts-crm/calendar/store';
 import type { WorldBridgeChange } from '../runtime/world-bridge';
@@ -27,4 +29,20 @@ export function refreshAfterRemoteWrites(
   if (patches.length) publish('soupUpdates', patches);
   queryClient.invalidateQueries({ refetchType: 'active' });
   nudgeCalendar(store);
+}
+
+/**
+ * After the data went back to an earlier moment, which no server does. The app
+ * keeps every message it was told of: one that is posted again under its id
+ * would only change the copy, and a discussion read again only grows. So these
+ * caches begin anew, like the answers to requests.
+ */
+export function refreshAfterRewind(
+  store: DemoStore,
+  changes: readonly WorldBridgeChange[],
+  types: ReadonlyMap<string, string>
+): void {
+  queryClient.resetQueries({ queryKey: messageKeys._def });
+  queryClient.resetQueries({ queryKey: agentRequestKeys.approval._def });
+  refreshAfterRemoteWrites(store, changes, types);
 }

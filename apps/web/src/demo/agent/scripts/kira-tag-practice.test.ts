@@ -10,8 +10,8 @@ import type { CallContext } from '../core/script';
 import { findTarget, resolveLazy } from '../runtime/targets';
 import { builtShow } from '../show/built-show';
 import { plainLine } from '../show/core/speech';
-import { isDone } from '../show/practice/done';
-import type { TurnTask } from '../show/practice/turn';
+import { isDone, isEarly } from '../show/practice/done';
+import type { TurnEnd, TurnTask } from '../show/practice/turn';
 import { KIRA_DAY } from './kira-tag';
 
 vi.mock('../persona/current', async () => {
@@ -64,25 +64,30 @@ describe.each(LANGUAGES)('the tasks in %s', (language) => {
   });
 });
 
-describe('the question to the colleague', () => {
-  const screen = { find: findTarget } as unknown as CallContext;
+/** All that a task reads of the running demo here: what is on the page. */
+const screen = { find: findTarget } as unknown as CallContext;
 
+function drawnPage(): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(10, 10, 100, 20)
+  );
+  document.elementsFromPoint = () => [];
+}
+
+function cleanPage(): void {
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(document, 'elementsFromPoint');
+  document.body.innerHTML = '';
+}
+
+describe('the question to the colleague', () => {
   function show(sent: readonly string[], typed: string): void {
     const messages = sent.map((text) => `<div><p>${text}</p></div>`).join('');
     document.body.innerHTML = `<main>${messages}<div contenteditable="true" role="textbox"><p>@Betreuung ${typed}</p></div></main>`;
   }
 
-  beforeEach(() => {
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
-      () => new DOMRect(10, 10, 100, 20)
-    );
-    document.elementsFromPoint = () => [];
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    Reflect.deleteProperty(document, 'elementsFromPoint');
-    document.body.innerHTML = '';
-  });
+  beforeEach(drawnPage);
+  afterEach(cleanPage);
 
   it.each([
     ['de', 'weißt du, ob die Schulung steht?'],
@@ -104,4 +109,76 @@ describe('the question to the colleague', () => {
     expect(isOver()).toBe(true);
     expect(pointedAt()?.textContent).toBe(answer);
   });
+});
+
+describe('the list to tick off', () => {
+  const ITEMS = [
+    'Was Kira darf und was nicht',
+    'Anleitung für die Kaffeemühle',
+    'Filialliste',
+    'Drei älteste Tablets prüfen',
+    'Ansprechperson je Filiale',
+  ];
+
+  function show(ticks: readonly boolean[]): void {
+    const items = ITEMS.map(
+      (item, at) =>
+        `<li role="checkbox" aria-checked="${ticks[at]}" tabindex="-1">${item}</li>`
+    );
+    document.body.innerHTML = `<main><ul>${items.join('')}</ul></main>`;
+  }
+
+  beforeEach(drawnPage);
+  afterEach(cleanPage);
+
+  it.each([
+    ['as it begins', [true, true, true, false, false], false, undefined],
+    ['the right four', [true, true, true, true, false], true, undefined],
+    [
+      'the contacts instead',
+      [true, true, true, false, true],
+      false,
+      'Die Ansprechpersonen fehlen noch.',
+    ],
+    [
+      'all of them',
+      [true, true, true, true, true],
+      false,
+      'Die Ansprechpersonen fehlen noch.',
+    ],
+    [
+      'one that was done, taken away',
+      [true, false, true, true, false],
+      false,
+      'Das war schon fertig.',
+    ],
+  ])('with %s', (_, ticks, isOver, why) => {
+    const [{ ends, hints }] = tasksOf('de', 'was-fehlt') as [TurnTask];
+    show(ticks);
+
+    expect(ends.some(({ when }) => isDone(when, screen))).toBe(isOver);
+    const answer = hints.find(({ when }) => when && isDone(when, screen));
+    if (why) expect(answer?.where).toContain(why);
+    else expect(answer).toBeUndefined();
+  });
+});
+
+describe('a task left out', () => {
+  const early = ({ ends }: TurnTask): TurnEnd[] =>
+    ends.filter(({ when }) => isEarly(when));
+
+  it.each([
+    ['punkt-fuer-punkt', 'ohne den Satz'],
+    ['dein-ja', 'auf der Karte'],
+  ])('is said so at the end, in %s', (caseId, words) => {
+    const said = tasksOf('de', caseId).flatMap(early);
+    expect(said.map(({ say }) => plainLine(say.text))).toEqual([
+      expect.stringContaining(words),
+    ]);
+  });
+});
+
+it('names the button that makes the task as the app does', () => {
+  const [, task] = tasksOf('de', 'weitergeben');
+  expect(task!.hints[0]!.where).toContain('„Aufgabe erstellen“');
 });

@@ -4,6 +4,7 @@
  * happen at its moment, so nobody sees the answer before the question.
  */
 
+import { askForApproval } from '../../handlers/channels-calls-notifications/agent-approvals';
 import {
   holdAnswers,
   typing,
@@ -242,14 +243,13 @@ function request(
   const now = new Date();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + HOURS_20_MS).toISOString();
-  const { agentApprovals, activities } = commsTables(store);
-  agentApprovals.upsert({ ...approval, createdAt, expiresAt });
+  askForApproval(store, { ...approval, createdAt, expiresAt });
   const row: ActivityRow = {
     ...activity,
     occurredAt: createdAt,
     payload: { ...activity.payload, expires_at: expiresAt },
   };
-  activities.upsert(row);
+  commsTables(store).activities.upsert(row);
   emitActivity(row);
 }
 

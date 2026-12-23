@@ -22,12 +22,14 @@ import { DemoStore } from '../../store/store';
 import { loadDemoSeeds, seedWorld } from '..';
 import { activateWorldPackById, demoPerson } from '../world';
 import { KIRA_PACK } from '../world/kira';
+import { tabletsAreChecked } from './own-list';
 import {
   ASK_ASSISTANT,
   ASK_COLLEAGUE,
   beginOwnTry,
   ownMailLonger,
   ownMailSent,
+  ownQuestionMissed,
   ownTask,
 } from './own-try';
 import { dayChannelId, endDay, startDay, withFreshMails } from './story';
@@ -161,38 +163,111 @@ describe('the viewer’s own try', () => {
     }
   );
 
-  it('counts only a task made since it began', async () => {
+  it('finds the sentence in a mail that is gone already, too', async () => {
     await begin();
     beginOwnTry(store);
+    const { id, bodyText } = ownDraft();
+    const send = () => {
+      const now = new Date().toISOString();
+      emailTables(store).messages.update(id, {
+        isDraft: false,
+        isSent: true,
+        sentAt: now,
+      });
+    };
+    send();
+    expect(ownMailLonger(store)).toBe(false);
+
+    emailTables(store).messages.update(id, { isDraft: true, isSent: false });
+    saveOwnDraft(above('Wir freuen uns.')(bodyText!));
+    send();
+    expect(ownMailLonger(store)).toBe(true);
+  });
+
+  const makeTask = (key: string) => {
+    const seeded = tasksTable(store).get(DAY_TASK)!;
+    const id = ids.uuid(key);
+    const createdAt = new Date().toISOString();
+    tasksTable(store).upsert({ ...seeded, id, createdAt });
+    return id;
+  };
+
+  it('counts only a task made of the answer', async () => {
+    await begin();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    beginOwnTry(store, ASK_COLLEAGUE);
+    makeTask('own-try:before');
     expect(ownTask(store)).toBeUndefined();
 
-    const seeded = tasksTable(store).get(DAY_TASK)!;
-    tasksTable(store).upsert({
-      ...seeded,
-      id: ids.uuid('own-try:task'),
-      createdAt: new Date(Date.now() + 1000).toISOString(),
-    });
-    expect(ownTask(store)?.id).toBe(ids.uuid('own-try:task'));
+    await postAsViewer('Steht die Schulung?');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(ownTask(store)).toBeUndefined();
+    const made = makeTask('own-try:task');
+    expect(ownTask(store)?.id).toBe(made);
   });
 
   it.each([
-    ['the colleague', ASK_COLLEAGUE, 'die Schulung steht'],
-    ['the assistant', ASK_ASSISTANT, 'Wer ist jetzt dran?'],
-  ])('is answered once by %s', async (_, asked, answer) => {
+    [
+      'the colleague',
+      ASK_COLLEAGUE,
+      'Steht die Schulung?',
+      'die Schulung steht',
+    ],
+    ['the assistant', ASK_ASSISTANT, 'Wer ist dran?', 'Wer ist jetzt dran?'],
+  ])('is answered once by %s', async (_, asked, question, answer) => {
     await begin();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     beginOwnTry(store, asked);
     const answers = () =>
       channelTexts().filter((text) => text.includes(answer)).length;
 
-    await postAsViewer('Steht das schon?');
+    await postAsViewer(question);
     expect(answers()).toBe(0);
     await vi.advanceTimersByTimeAsync(5000);
     expect(answers()).toBe(1);
 
-    await postAsViewer('Danke!');
+    await postAsViewer(question);
     await vi.advanceTimersByTimeAsync(5000);
     expect(answers()).toBe(1);
+  });
+
+  it.each([
+    [ASK_COLLEAGUE, 'steht die schuhlung schon', true],
+    [ASK_COLLEAGUE, 'IST DAS TRAINING FERTIG', true],
+    [ASK_COLLEAGUE, 'Wann werden die Leute geschult?', true],
+    [ASK_COLLEAGUE, 'is the training ready?', true],
+    [ASK_COLLEAGUE, 'asdf qwer', false],
+    [ASK_COLLEAGUE, 'Wie geht es dir?', false],
+    [ASK_ASSISTANT, 'wer is jetz drann', true],
+    [ASK_ASSISTANT, 'Wer macht was?', true],
+    [ASK_ASSISTANT, 'Was sind die nächsten Schritte?', true],
+    [ASK_ASSISTANT, 'Welche Aufgabn gibt es noch?', true],
+    [ASK_ASSISTANT, 'Was steht noch an?', true],
+    [ASK_ASSISTANT, 'whose turn is it', true],
+    [ASK_ASSISTANT, 'asdf qwer', false],
+    [ASK_ASSISTANT, 'Wer bist du?', false],
+    [ASK_ASSISTANT, 'Danke!', false],
+  ])('only what fits is answered: %#', async (asked, question, fits) => {
+    await begin();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    beginOwnTry(store, asked);
+    await postAsViewer(question);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(channelTexts().includes(asked.answer.de)).toBe(fits);
+    expect(ownQuestionMissed('subject')).toBe(!fits);
+  });
+
+  it('says what to ask instead, and answers that', async () => {
+    await begin();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    beginOwnTry(store, ASK_ASSISTANT);
+    await postAsViewer('asdf qwer');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(channelTexts().at(-1)).toBe(ASK_ASSISTANT.otherwise!.de);
+
+    await postAsViewer('Wer ist jetzt dran?');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(channelTexts().at(-1)).toBe(ASK_ASSISTANT.answer.de);
   });
 
   it('leaves a question alone that names somebody else', async () => {
@@ -206,6 +281,10 @@ describe('the viewer’s own try', () => {
     );
     await vi.advanceTimersByTimeAsync(5000);
     expect(channelTexts().join()).not.toContain('die Schulung steht');
+    expect(ownQuestionMissed('person')).toBe(true);
+
+    beginOwnTry(store, ASK_COLLEAGUE);
+    expect(ownQuestionMissed('person')).toBe(false);
   });
 
   it.each([
@@ -220,6 +299,28 @@ describe('the viewer’s own try', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(channelTexts().join()).not.toContain('die Schulung steht');
     endDay();
+  });
+});
+
+describe('the list to tick', () => {
+  it('has the tablets as its news, until the example goes back', async () => {
+    const begun = await begin();
+    const room = await openRoom(DAY_TASK, store);
+    const text = () => JSON.stringify(room.doc.toJSON());
+    const ticks = () =>
+      [...text().matchAll(/"checked":(true|false)/g)].map(([, on]) => on);
+    const before = text();
+    expect(before).toContain('Die Filialliste ist da.');
+    const sent = vi.spyOn(room, 'broadcastUpdates');
+
+    await tabletsAreChecked(store);
+    expect(text()).toContain('Die drei Tablets sind geprüft.');
+    expect(text()).not.toContain('Die Filialliste ist da.');
+    expect(ticks()).toEqual(['true', 'true', 'true', 'false', 'false']);
+    expect(sent).toHaveBeenCalledOnce();
+
+    await begun.begin(() => undefined);
+    expect(text()).toBe(before);
   });
 });
 

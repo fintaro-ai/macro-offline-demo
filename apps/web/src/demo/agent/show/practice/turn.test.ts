@@ -136,6 +136,71 @@ describe('a turn', () => {
     expect(turnState.ask?.id).toBe('two.end');
   });
 
+  /** Both tasks and the result, as a lesson plays them. */
+  async function play(one: TurnTask, two: TurnTask): Promise<void> {
+    await run(yourTurn(one, [two], WORDS, () => 'none'));
+    await run(yourTurn(two, [], WORDS, () => 'none'));
+    const result = run(yourResult(() => undefined));
+    await vi.waitFor(() => expect(turnState.phase).toBe('done'));
+    goOn();
+    await result;
+  }
+
+  const sent = { holds: () => world.has('sent') };
+  const send = task('send', {
+    steps: undefined,
+    ends: [
+      { when: sent, say: line('send.end') },
+      { when: { early: sent }, say: line('send.early') },
+    ],
+  });
+
+  it('leaves a task open that the visitor went around, and says so', async () => {
+    begin(task('add'), send);
+    world.add('sent');
+    await play(task('add'), send);
+    expect(turnState.leftOut).toEqual([0]);
+    expect(turnState.ask?.id).toBe('send.early');
+    expect(showState.gesture).toBe('nod');
+  });
+
+  it('ticks every task of who did them all', async () => {
+    begin(task('add'), send);
+    world.add('add').add('sent');
+    await play(task('add'), send);
+    expect(turnState.leftOut).toEqual([]);
+    expect(turnState.ask?.id).toBe('send.end');
+    expect(turnState.open).toBe(false);
+    expect(showState.gesture).toBe('cheer');
+  });
+
+  it('answers what does not help, unasked, until it is put right', async () => {
+    const one = task('one', {
+      hints: [
+        {
+          when: { holds: () => world.has('astray') },
+          where: 'one.astray',
+          at: NEVER,
+        },
+        { where: 'one.where', at: NEVER },
+      ],
+    });
+    begin(one);
+    const there = { ...screen(), find: () => document.body };
+    const step = yourTurn(one, [], WORDS, () => 'none');
+    if (step.kind !== 'call') throw new Error('a turn is one call');
+    const turn = Promise.resolve(step.run(there));
+    await vi.waitFor(() => expect(turnState.phase).toBe('doing'));
+    expect(turnState.hint?.where).toBe('one.where');
+
+    world.add('astray');
+    await vi.waitFor(() => expect(turnState.hint?.where).toBe('one.astray'));
+    world.delete('astray');
+    await vi.waitFor(() => expect(turnState.hint?.where).toBe('one.where'));
+    world.add('one');
+    await turn;
+  });
+
   it('says what the way taken means, when there is more than one', async () => {
     const decide = task('decide', {
       steps: undefined,

@@ -12,6 +12,7 @@ import { detach } from '../../../runtime/timing';
 import { BrandWordmark } from '../../../studio/engine/brand-mark';
 import { useLiveAgent } from '../../ui/context';
 import { STAGE_POSE } from '../core/world-pose';
+import { seenActs } from '../practice/progress';
 import { canGoOn, turnState } from '../practice/turn';
 import { RECORDING } from '../recording';
 import { showState } from '../state';
@@ -114,7 +115,9 @@ export function ShowBar() {
   const stepState = (at: number) => {
     const now = act()?.index ?? 0;
     if (at === now) return 'now';
-    return at < now ? 'done' : 'next';
+    // In a tutorial the viewer picks the acts, in any order.
+    const seen = seenActs();
+    return (seen ? seen.includes(at) : at < now) ? 'done' : 'next';
   };
   // Close by, the app reaches under the strip: it then needs a ground.
   const over = () => showState.world.scale > STAGE_POSE.scale + 0.02;

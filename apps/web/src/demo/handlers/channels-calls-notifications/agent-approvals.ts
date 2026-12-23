@@ -9,6 +9,8 @@
  * agent says so in the channel, and the open point of a mail draft gets the
  * sentence that fits the answer.
  */
+import { queryClient } from '@app/lib/queries/client';
+import { agentRequestKeys } from '../../../features/agent-requests/queries/keys';
 import { json, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
@@ -55,6 +57,18 @@ export function approvedUntil(row: AgentApprovalRow): number | undefined {
   return row.windowMinutes === null || row.answeredAt === null
     ? undefined
     : timeOf(row.answeredAt) + row.windowMinutes * MINUTE_MS;
+}
+
+/**
+ * Files an open request. Asked under the same id once before, its card must
+ * not come with the answer it got then.
+ */
+export function askForApproval(store: DemoStore, row: AgentApprovalRow): void {
+  commsTables(store).agentApprovals.upsert(row);
+  queryClient.resetQueries({
+    queryKey: agentRequestKeys.approval._def,
+    predicate: ({ queryKey }) => queryKey.includes(row.id),
+  });
 }
 
 /** Whether the emergency stop or a block of its own holds the request's agent. */

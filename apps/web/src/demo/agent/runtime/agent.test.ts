@@ -10,6 +10,7 @@ import { loadGermanPhrases } from '../commands/phrases';
 import { type AgentStep, call, pause } from '../core/script';
 import { closeStage, isSpeaking, startLine } from '../show/state';
 import { createLiveAgent, type LiveAgent } from './agent';
+import { openLesson, setOpenLesson } from './tour-link';
 
 const lesson = vi.hoisted(() => ({
   build: vi.fn(),
@@ -114,6 +115,87 @@ describe('another part of a tutorial', () => {
     expect((await played).status).toBe('done');
     expect(speaking).toBe(false);
     closeStage();
+  });
+});
+
+describe('a tutorial’s case that cannot go on', () => {
+  const sceneOf = (id: string, steps: AgentStep[]) => ({
+    id: `kira-tag:${id}`,
+    title: id,
+    steps,
+  });
+  const missing = call(
+    () => {
+      throw new Error('not on this page');
+    },
+    { retries: 0 }
+  );
+
+  beforeEach(() => {
+    activateWorldPackById('kira');
+    vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  });
+  afterEach(() => void vi.mocked(console.warn).mockRestore());
+
+  it('goes back to the overview instead of ending', async () => {
+    const seen: unknown[] = [];
+    const look = call(() => {
+      const { run } = agent.state;
+      seen.push(run?.status, lesson.after.mock.calls.length);
+      seen.push(run?.outcomes.map(({ status }) => status));
+    });
+    lesson.build.mockReturnValue({
+      scenes: [
+        sceneOf('one', [missing]),
+        sceneOf('two', [pause(60_000)]),
+        sceneOf('auswahl', [look]),
+      ],
+      after: lesson.after,
+    });
+
+    agent.stage.say('left behind by the run before');
+    const result = await agent.runChapter('kira-tag', { learn: true });
+    expect(seen).toEqual(['running', 0, ['failed']]);
+    expect(agent.stage.state.bubble).toBeUndefined();
+    expect(result.status).toBe('done');
+    expect(lesson.after).toHaveBeenCalledOnce();
+  });
+
+  it('ends where the overview itself cannot be shown', async () => {
+    lesson.build.mockReturnValue({
+      scenes: [sceneOf('one', [missing]), sceneOf('auswahl', [missing])],
+      after: lesson.after,
+    });
+    const result = await agent.runChapter('kira-tag', { learn: true });
+    expect(result.status).toBe('failed');
+    expect(result.outcomes).toHaveLength(2);
+    expect(agent.state.run?.status).toBe('failed');
+  });
+});
+
+describe('the address of a tutorial', () => {
+  it('names it while it is open, and not after it was left', async () => {
+    activateWorldPackById('kira');
+    lesson.build.mockReturnValue({
+      scenes: [{ id: 'kira-tag:one', title: 'One', steps: [pause(60_000)] }],
+      after: lesson.after,
+    });
+    const played = agent.runChapter('kira-tag', { learn: true });
+    await vi.waitFor(() => expect(openLesson()).toBe('kira-tag'));
+
+    lesson.after.mockImplementationOnce(async () => {
+      // A reload while the data goes back must not open it again.
+      expect(openLesson()).toBeUndefined();
+    });
+    await agent.stop();
+    await played;
+    expect(openLesson()).toBeUndefined();
+  });
+
+  it('forgets one that this page cannot play', async () => {
+    setOpenLesson('kira-tag');
+    await agent.runChapter('no-such-chapter', { learn: true });
+    expect(openLesson()).toBeUndefined();
   });
 });
 

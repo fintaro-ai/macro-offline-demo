@@ -39,7 +39,12 @@ import {
   commandAnswerSchema,
   readModelAnswer,
 } from '../core/model';
-import { type RunResult, type RunSnapshot, ScriptRunner } from '../core/runner';
+import {
+  type RunResult,
+  type RunSnapshot,
+  ScriptRunner,
+  type StepOutcome,
+} from '../core/runner';
 import {
   type AgentScene,
   type AgentScript,
@@ -64,6 +69,8 @@ import {
   tourScenes,
 } from '../scripts';
 import { areaChoices } from '../scripts/areas';
+import { caseBrokeOff } from '../show/practice/overview';
+import { CHOICE_ID } from '../show/practice/scene-ids';
 import { goOn, isPractising } from '../show/practice/turn';
 import { finishLine } from '../show/state';
 import { type Awaited, createDriver, type Driver } from './driver';
@@ -79,6 +86,7 @@ import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberAgentSpeed, rememberedAgentSpeed } from './speed';
 import { createStage, prefersReducedMotion, type Stage } from './stage';
 import { watchTakeover } from './takeover';
+import { setOpenLesson } from './tour-link';
 
 /** The cursor leaves a moment after the last step, so its end is seen. */
 const LEAVE_AFTER_MS = 1400;
@@ -424,18 +432,6 @@ export function createLiveAgent(options: {
       skippedNote: (label) => t('demo.agentStepSkipped', { step: label }),
       waitingNote,
     });
-    const current = new ScriptRunner(script, driver, {
-      speed: speed ?? state.speed,
-      onChange: (snapshot) => {
-        if (runner !== current) return;
-        // Whenever the agent stops working (done, stopped, failed, paused,
-        // taken over) what marked its work leaves the page with it.
-        if (snapshot.status !== 'running') clearMarks();
-        setState('run', reconcile(snapshot));
-      },
-    });
-    runner = current;
-
     // A new run starts with no card, recap or highlight left from the last.
     resetCues();
     setState({
@@ -457,13 +453,50 @@ export function createLiveAgent(options: {
     // close it) talks to the agent; it does not take the run over.
     // In a tutorial the page is the visitor's to work on.
     const unwatch = watchTakeover(() => {
-      if (!state.panelOpen && !isPractising()) current.pause('takeover');
+      if (!state.panelOpen && !isPractising()) runner?.pause('takeover');
     });
 
-    const wholeRun = async () => {
+    // A step that cannot be done ends a tutorial's case, not the tutorial: it
+    // goes on where the visitor chooses the next one.
+    const choice =
+      mode === 'lesson'
+        ? script.scenes.findIndex(({ id }) => id.endsWith(`:${CHOICE_ID}`))
+        : -1;
+    const goesBack = ({ status, sceneIndex }: RunSnapshot) =>
+      status === 'failed' && choice !== -1 && sceneIndex !== choice;
+    /** Of the runs before the tutorial went back. */
+    const earlier: StepOutcome[] = [];
+
+    const runFrom = async (sceneIndex: number): Promise<RunResult> => {
+      const current = new ScriptRunner(script, driver, {
+        speed: state.speed,
+        onChange: (snapshot) => {
+          if (runner !== current) return;
+          // Whenever the agent stops working (done, stopped, failed, paused,
+          // taken over) what marked its work leaves the page with it.
+          if (snapshot.status !== 'running') clearMarks();
+          if (goesBack(snapshot)) return;
+          const outcomes = [...earlier, ...snapshot.outcomes];
+          setState('run', reconcile({ ...snapshot, outcomes }));
+        },
+      });
+      runner = current;
+      // Nor does the bubble of a run before stay beside this one.
+      stage.say(undefined);
       const played = current.start();
-      if (startAt > 0) current.goToScene(startAt);
+      if (sceneIndex > 0) current.goToScene(sceneIndex);
       const outcome = await played;
+      if (goesBack(current.snapshot())) {
+        console.warn('[demo] a tutorial’s case broke off:', outcome.error);
+        earlier.push(...outcome.outcomes);
+        caseBrokeOff();
+        return runFrom(choice);
+      }
+      return { ...outcome, outcomes: [...earlier, ...outcome.outcomes] };
+    };
+
+    const wholeRun = async () => {
+      const outcome = await runFrom(startAt);
       try {
         await script.after?.();
       } catch (error) {
@@ -480,7 +513,7 @@ export function createLiveAgent(options: {
     // pane or open menu behind; one that ran to its end is only forgotten.
     settleShow(result.status);
     if (result.status === 'failed') {
-      const failedScene = script.scenes[current.snapshot().sceneIndex];
+      const failedScene = script.scenes[state.run?.sceneIndex ?? 0];
       stage.say(t('demo.agentFailed', { step: failedScene?.title ?? '' }));
       console.warn('[demo] the live agent stopped:', result.error);
     } else if (result.status === 'stopped') {
@@ -518,6 +551,7 @@ export function createLiveAgent(options: {
       (entry) => entry.id === chapterId
     );
     if (!chapter) {
+      setOpenLesson(undefined);
       const error = `no chapter "${chapterId}" on this layout`;
       return { status: 'failed' as const, outcomes: [], error };
     }
@@ -525,17 +559,21 @@ export function createLiveAgent(options: {
     // back as it ends, and it may be the one that starts again.
     await stop();
     const lessonPlayed = run.learn ? lessonScript(chapter, context) : undefined;
-    const script = lessonPlayed ?? {
-      scenes: tourScenes(context, chapter.id),
-      after: () => chapter.after?.(context),
+    // A reload opens a tutorial again, unless it has been left.
+    setOpenLesson(lessonPlayed && chapter.id);
+    const after = async () => {
+      setOpenLesson(undefined);
+      if (lessonPlayed) await lessonPlayed.after?.();
+      else await chapter.after?.(context);
     };
+    const scenes = lessonPlayed?.scenes ?? tourScenes(context, chapter.id);
     const first = `${chapter.id}:${run.act}`;
     return play(
-      { id: chapter.id, title: t(chapter.titleKey, named()), ...script },
+      { id: chapter.id, title: t(chapter.titleKey, named()), scenes, after },
       lessonPlayed ? 'lesson' : 'chapter',
       run.speed,
       Math.max(
-        script.scenes.findIndex(({ id }) => id === first),
+        scenes.findIndex(({ id }) => id === first),
         0
       )
     );

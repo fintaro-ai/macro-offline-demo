@@ -4,10 +4,11 @@
  *   bunx vitest run --project demo src/demo/agent/show/practice/lesson.test.ts
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CallContext, ScriptContext } from '../../core/script';
+import type { AgentStep, CallContext, ScriptContext } from '../../core/script';
 import type { Show, ShowAct } from '../define';
 import { closeStage, showMoments, showState } from '../state';
 import { buildLesson } from './lesson';
+import { lessonProgress, rememberCase, seenActs } from './progress';
 
 vi.mock('./example', () => ({
   createExample: () => ({
@@ -56,8 +57,9 @@ async function opened(show: Show, id: string) {
       frame?.(1);
       if (showState.card) titles.add(showState.card.cardTitle);
     },
-    perform: async (step: { kind: string }) => {
+    perform: async (step: AgentStep) => {
       if (step.kind !== 'call') throw new Error(`no ${step.kind} expected`);
+      await step.run(screen);
     },
     unmark: () => undefined,
   } as unknown as CallContext;
@@ -70,10 +72,12 @@ async function opened(show: Show, id: string) {
   const said = showMoments().flatMap((moment) =>
     moment.kind === 'line' ? [moment.id] : []
   );
-  return { titles: [...titles], said, lines: lesson?.lines ?? [] };
+  const { lines = [], after } = lesson ?? {};
+  return { titles: [...titles], said, lines, after };
 }
 
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
 });
 afterEach(() => {
@@ -101,5 +105,39 @@ describe('an act that opens in a tutorial', () => {
     };
     const { titles } = await opened(showOf(first), 'eins');
     expect(titles).toEqual(['Akt eins']);
+  });
+});
+
+describe('what a tutorial ticks', () => {
+  const show = showOf(act('eins'), act('zwei'), act('drei'));
+
+  it('is what was watched, whichever act came first', async () => {
+    await opened(show, 'drei');
+    expect(seenActs()).toEqual([]);
+
+    const { after } = await opened(show, 'zwei');
+    expect(seenActs()).toEqual([3]);
+
+    await after?.();
+    expect(seenActs()).toBeUndefined();
+  });
+
+  it('is no act done that was only watched', async () => {
+    await opened(show, 'eins');
+    expect(lessonProgress('probe')).toEqual({ done: {}, seen: ['eins'] });
+
+    rememberCase('probe', 'eins', 'ring');
+    expect(lessonProgress('probe').done).toEqual({ eins: 'ring' });
+  });
+
+  it('is kept from before there was anything to watch for', () => {
+    localStorage.setItem(
+      'macro-demo:lesson:probe',
+      JSON.stringify({ done: { eins: 'none' } })
+    );
+    expect(lessonProgress('probe')).toEqual({
+      done: { eins: 'none' },
+      seen: [],
+    });
   });
 });

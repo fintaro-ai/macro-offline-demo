@@ -21,6 +21,7 @@ import { prefersReducedMotion } from '../../runtime/stage';
 import { findTarget, resolveLazy } from '../../runtime/targets';
 import { useLiveAgent } from '../../ui/context';
 import { plainLine } from '../core/speech';
+import { easeTheirPage } from '../practice/their-page';
 import { askFor, turnState } from '../practice/turn';
 import { showState } from '../state';
 import { MarkedWords } from './marked-words';
@@ -28,6 +29,13 @@ import { SoundButton } from './sound-button';
 
 /** The ring stands this far off what it goes around. */
 const RING_GAP_PX = 7;
+
+/** A list item's box to tick is drawn before the item: this far. */
+function boxBefore(element: Element): number {
+  if (!element.matches('li[role="checkbox"]')) return 0;
+  const left = Number.parseFloat(getComputedStyle(element, '::before').left);
+  return Math.max(0, -left || 0);
+}
 
 /** Goes around the place the hint means, wherever the page moves it. */
 function HintRing() {
@@ -45,6 +53,7 @@ function HintRing() {
     ring.style.transform = `translate(${left - RING_GAP_PX}px, ${top - RING_GAP_PX}px)`;
     ring.style.width = `${width + 2 * RING_GAP_PX}px`;
     ring.style.height = `${height + 2 * RING_GAP_PX}px`;
+    ring.style.setProperty('--ring-before', `${boxBefore(element)}px`);
   };
 
   onMount(() => {
@@ -74,11 +83,12 @@ function HintRing() {
   );
 }
 
-/** The case's steps by name, as far as they are done. */
+/** The case's steps by name, ticked as far as the visitor has done them. */
 function Steps() {
   const stateOf = (at: number) => {
     if (at === turnState.at) return 'now';
-    return at < turnState.at ? 'done' : 'next';
+    const done = at < turnState.at && !turnState.leftOut.includes(at);
+    return done ? 'done' : 'next';
   };
   return (
     <ol class="demo-coach-steps">
@@ -197,11 +207,16 @@ function Actions() {
   );
 }
 
+/** What was done does not help: the hint says why, without being asked. */
+function isAnswering(): boolean {
+  return turnState.phase === 'doing' && turnState.hint?.when !== undefined;
+}
+
 /** What the figure adds, else where it is in words. */
 function beside(): string | undefined {
   const { aside, words, hint } = turnState;
   if (aside) return aside.text;
-  return words ? hint?.where : undefined;
+  return words || isAnswering() ? hint?.where : undefined;
 }
 
 /** The card in words, for a screen reader. */
@@ -213,6 +228,7 @@ export function coachText(): string {
 
 function Card() {
   const persona = usePersona();
+  onMount(() => onCleanup(easeTheirPage()));
   return (
     <aside
       class="demo-coach"
@@ -245,7 +261,7 @@ export function Coach() {
     turnState.ask !== undefined;
   return (
     <Show when={shown()}>
-      <Show when={turnState.ring}>
+      <Show when={turnState.ring || isAnswering()}>
         <HintRing />
       </Show>
       <Card />

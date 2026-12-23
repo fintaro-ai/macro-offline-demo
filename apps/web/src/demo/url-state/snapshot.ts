@@ -16,6 +16,7 @@ import {
   themeMode,
 } from '@theme/signals/themeSignals';
 import { monochromeIcons } from '@ui/signals/signals';
+import { openLesson } from '../agent/runtime/tour-link';
 import { demoDesktopTabsRequested } from '../desktop-tabs/state';
 import { demoFocusMode } from '../focus/state';
 import { choiceParams, kitDefaultHidden } from '../settings/choice';
@@ -122,6 +123,7 @@ export function readLiveUrlState(): LiveUrlState {
     workspaceShell: shellOn
       ? { on: true, name: demoWorkspaceThemeName() || undefined }
       : undefined,
+    lesson: openLesson(),
   };
   // A painted kit's own themes are its defaults (they never travel), so
   // Macro's, picked by hand there, are written. A kit still waiting for the
