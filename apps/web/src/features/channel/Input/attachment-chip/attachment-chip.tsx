@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { EntityIcon } from '@core/component/EntityIcon';
 import Spinner from '@icon/system/regular/spinner-gap.svg';
 import Close from '@icon/system/regular/x.svg';
@@ -50,7 +51,9 @@ export function AttachmentChip(props: AttachmentChipProps) {
         variant="ghost"
         size="icon-xs"
         class="-my-0.5"
-        aria-label={`Remove ${props.attachment.name}`}
+        aria-label={t('channelView.removeNamed', {
+          name: props.attachment.name,
+        })}
         onClick={(event) => {
           event.stopPropagation();
           props.onRemove(props.attachment);

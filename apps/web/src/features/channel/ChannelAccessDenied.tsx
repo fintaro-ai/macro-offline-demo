@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useIsAuthenticated } from '@core/auth';
 import Unauthorized from '@core/component/AccessErrorViews/Unauthorized';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -83,7 +84,7 @@ export function ChannelAccessDenied(props: {
           <Switch>
             <Match when={state.read().status === 'loading'}>
               <span role="status" class="mt-6 text-sm text-ink-muted">
-                Loading access request…
+                {t('channelView.loadingRequest')}
               </span>
             </Match>
             <Match when={state.read().status === 'error'}>
@@ -91,14 +92,14 @@ export function ChannelAccessDenied(props: {
                 role="alert"
                 class="mt-6 flex items-center gap-2 text-sm text-ink-muted"
               >
-                <span>Could not load your request to join.</span>
+                <span>{t('channelView.loadRequestFailed')}</span>
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={state.refreshing()}
                   onClick={retry}
                 >
-                  Retry
+                  {t('channelView.retry')}
                 </Button>
               </div>
             </Match>

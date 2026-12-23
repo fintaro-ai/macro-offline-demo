@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useChannelTab } from '@channel/Channel/ChannelTabContext';
 import { SplitHeaderRight } from '@components/app/split-layout/components/SplitHeader';
 import { UserGroup } from '@core/component/UserGroup';
@@ -23,13 +24,11 @@ import { callDiscussionOf } from './discussion/call-discussion';
 import { useCall } from './use-call';
 import { ActiveCallHeader } from './views/ActiveCallHeader';
 
-function ParticipantFirstName(props: { id: string }) {
-  const name = createMemo(() => {
-    const fullName = getDisplayName(tryMacroId(props.id));
-    return fullName.trim().split(/\s+/)[0] || fullName || 'Someone';
-  });
-
-  return <>{name()}</>;
+function participantFirstName(id: string): string {
+  const fullName = getDisplayName(tryMacroId(id));
+  return (
+    fullName.trim().split(/\s+/)[0] || fullName || t('channelView.someone')
+  );
 }
 
 function ParticipantNamesLine(props: { ids: string[] }) {
@@ -40,16 +39,22 @@ function ParticipantNamesLine(props: { ids: string[] }) {
     <Show when={count() > 0}>
       <p class="max-w-sm text-sm text-ink-muted">
         <Show when={count() === 1}>
-          <ParticipantFirstName id={props.ids[0]} /> is in this call.
+          {t('channelView.inThisCall', {
+            name: participantFirstName(props.ids[0]),
+          })}
         </Show>
         <Show when={count() === 2}>
-          <ParticipantFirstName id={props.ids[0]} /> and{' '}
-          <ParticipantFirstName id={props.ids[1]} /> are in this call.
+          {t('channelView.twoInThisCall', {
+            first: participantFirstName(props.ids[0]),
+            second: participantFirstName(props.ids[1]),
+          })}
         </Show>
         <Show when={count() > 2}>
-          <ParticipantFirstName id={props.ids[0]} />,{' '}
-          <ParticipantFirstName id={props.ids[1]} />, and {remaining()} other
-          {remaining() === 1 ? '' : 's'} are in this call.
+          {t('channelView.manyInThisCall', {
+            count: remaining(),
+            first: participantFirstName(props.ids[0]),
+            second: participantFirstName(props.ids[1]),
+          })}
         </Show>
       </p>
     </Show>
@@ -83,7 +88,9 @@ function JoinCallEmptyState(props: {
           showTooltip
         />
         <div class="flex flex-col items-center gap-1">
-          <h2 class="text-lg font-semibold">Call in progress</h2>
+          <h2 class="text-lg font-semibold">
+            {t('channelView.callInProgress')}
+          </h2>
           <ParticipantNamesLine ids={participantIds()} />
         </div>
       </div>
@@ -96,7 +103,9 @@ function JoinCallEmptyState(props: {
         disabled={props.isJoining}
       >
         <PhoneIcon class="size-5" />
-        {props.isJoining ? 'Connecting...' : 'Join call'}
+        {props.isJoining
+          ? t('channelView.connecting')
+          : t('channelView.joinCall')}
       </Button>
     </div>
   );
@@ -209,7 +218,7 @@ export function ChannelCallTab(props: {
           <p class="text-center">{call.joinError()}</p>
           <Show when={call.isJoining()}>
             <p class="text-xs text-ink-extra-muted animate-pulse">
-              Connecting…
+              {t('channelView.connectingNow')}
             </p>
           </Show>
           <button
@@ -218,13 +227,13 @@ export function ChannelCallTab(props: {
             disabled={call.isJoining()}
             class="rounded-lg bg-surface-2 px-4 py-2 text-sm text-ink hover:bg-surface-3 transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
-            Try again
+            {t('channelView.tryAgain')}
           </button>
         </div>
       </Match>
       <Match when={props.pendingJoin?.()}>
         <div class="flex size-full items-center justify-center text-ink-muted">
-          Joining call...
+          {t('channelView.joiningCall')}
         </div>
       </Match>
     </Switch>

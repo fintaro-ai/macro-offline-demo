@@ -3,6 +3,7 @@ import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
 import PencilIcon from '@icon/system/regular/pencil-simple.svg';
+import RobotIcon from '@icon/system/regular/robot.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { cn, Tooltip } from '@ui';
 import { Show } from 'solid-js';
@@ -21,6 +22,7 @@ const ACTIVITY_ICONS = {
   participant_removed: ArrowLeftIcon,
   call_ended: PhoneIcon,
   access_requested: UserPlusIcon,
+  agent_requested: RobotIcon,
   unknown: PencilIcon,
 } satisfies Record<SystemActivity['action']['kind'], typeof PencilIcon>;
 

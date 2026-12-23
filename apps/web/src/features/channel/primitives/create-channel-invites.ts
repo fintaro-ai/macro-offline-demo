@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type Accessor, createSignal } from 'solid-js';
 
 export function createChannelInvites(props: {
@@ -28,7 +29,7 @@ export function createChannelInvites(props: {
     try {
       await props.add(ids);
     } catch {
-      setError('Could not add people to this channel. Try again.');
+      setError(t('channelView.addFailed'));
       setPending(false);
       return;
     }

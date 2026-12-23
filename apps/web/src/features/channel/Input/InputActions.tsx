@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { pickPhotoLibraryMediaOrFiles } from '@core/mobile/nativePhotoLibrary';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
@@ -76,7 +77,7 @@ export function AttachFilesAction(
         )
       ) : (
         <InputActionButton
-          label="Attach files"
+          label={t('channelView.attachFiles')}
           disabled={props.disabled}
           onClick={() => fileInputRef?.click()}
         >
@@ -129,7 +130,7 @@ export function AttachNativeMediaAction() {
         data-input-attach-media-picker
       />
       <InputActionButton
-        label="Attach photos or videos"
+        label={t('channelView.attachMedia')}
         onClick={() => fireAndForget(onAttachMedia(), 'channel-input')}
       >
         <PaperclipIcon class="size-5 touch:size-6 shrink-0 pointer-events-none" />
@@ -144,7 +145,7 @@ export function ToggleFormatAction() {
 
   return (
     <InputActionButton
-      label="Format"
+      label={t('channelView.format')}
       active={input().showFormatRibbon}
       onClick={() => commands.toggleFormatRibbon()}
     >
@@ -157,7 +158,10 @@ export function CloseReplyAction() {
   const commands = useInputCommands();
 
   return (
-    <InputActionButton label="Delete reply" onClick={() => commands.close()}>
+    <InputActionButton
+      label={t('channelView.deleteReply')}
+      onClick={() => commands.close()}
+    >
       <TrashIcon class="size-5 touch:size-6 shrink-0 pointer-events-none" />
     </InputActionButton>
   );
@@ -167,7 +171,10 @@ export function DiscardDraftAction() {
   const commands = useInputCommands();
 
   return (
-    <InputActionButton label="Discard Edit" onClick={() => commands.close()}>
+    <InputActionButton
+      label={t('channelView.discardEditTitle')}
+      onClick={() => commands.close()}
+    >
       <TrashIcon class="size-5 touch:size-6 shrink-0 pointer-events-none" />
     </InputActionButton>
   );

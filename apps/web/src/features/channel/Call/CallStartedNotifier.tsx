@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { loadedChannel, useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
@@ -365,7 +366,7 @@ async function joinFromNotification(channelId: string, callId: string) {
     await joinChannelCall(channelId, { kind: 'join', callId });
   } catch (error) {
     Telemetry.error(error, { surface: 'channel-call' });
-    toast.failure('Failed to join call');
+    toast.failure(t('channelView.joinFailed'));
   }
 }
 
@@ -401,18 +402,18 @@ async function emitCallStartedNotification(args: {
   try {
     const callerName =
       (createdBy ? await DefaultUserNameResolver(createdBy) : undefined) ??
-      'Someone';
+      t('channelView.someone');
 
     // Name lookup can outlive an answer. Do not emit even a short-lived OS
     // alert after resolution, since creating the alert can itself make sound.
     if (pending.cancelled || isJoined()) return;
 
-    const target = channelName ? ` in ${channelName}` : '';
-
     const handle = await notif.showNotification({
-      title: `Incoming call${target}`,
+      title: channelName
+        ? t('channelView.incomingCallIn', { channel: channelName })
+        : t('channelView.incomingCall'),
       options: {
-        body: `${callerName} started a call`,
+        body: t('channelView.callerStarted', { name: callerName }),
         // Keep the toast visible until the user answers or dismisses it,
         // instead of the browser's default few-second auto-dismiss.
         requireInteraction: true,

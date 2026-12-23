@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import { children, type JSX, Show, splitProps } from 'solid-js';
 import { useInput } from './context';
@@ -22,9 +23,7 @@ export function DropOverlay(props: DropOverlayProps) {
         {...rest}
       >
         <div class="max-w-[min(28rem,calc(100%-3rem))] min-w-0 bg-surface border border-edge rounded-full px-4 py-2 font-sans text-xs text-ink-muted shadow-md">
-          {resolved() ??
-            local.hint ??
-            'Drop any file here to add it to the conversation'}
+          {resolved() ?? local.hint ?? t('channelView.dropFiles')}
         </div>
       </div>
     </Show>

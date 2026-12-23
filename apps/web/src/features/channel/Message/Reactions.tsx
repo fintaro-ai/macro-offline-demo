@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { useMessageViewerOverride } from '@core/messages/message-transport';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -78,10 +79,10 @@ export function Reactions(props: ReactionsProps) {
             trigger={renderIcon(SmileyIcon)}
             triggerProps={{
               size: 'icon-sm',
-              tooltip: 'Add reaction',
+              tooltip: t('channelView.addReaction'),
               variant: 'secondary',
               class: 'rounded-full h-7 min-w-7',
-              'aria-label': 'Add reaction',
+              'aria-label': t('channelView.addReaction'),
               onClick: (e: MouseEvent) => e.stopPropagation(),
             }}
           />

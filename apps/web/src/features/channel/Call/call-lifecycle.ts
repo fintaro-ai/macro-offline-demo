@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isResponseFreeNetworkError } from '@core/util/request-error';
 import { ThrownResultError, thrownResultErrorHasCode } from '@core/util/result';
@@ -29,10 +30,6 @@ export const LEAVE_TIMEOUT_MS = 10_000;
  * reports the end cannot spin the leave loop.
  */
 const MAX_ENDED_CALL_RELEASES = 2;
-const ALREADY_IN_CALL_MESSAGE =
-  "You're already in another call. Leave your current call before joining a new one.";
-const MICROPHONE_BLOCKED_MESSAGE =
-  'Microphone access is off. Allow it in Settings to join the call.';
 export type CallIdentity = { channelId: string; callId: string | null };
 
 /** Only an explicit Start action is allowed to create a session. */
@@ -202,10 +199,9 @@ function changeIntent(event: Event) {
 
 function joinFailureMessage(error: unknown, intent: CallJoinIntent) {
   if (thrownResultErrorHasCode(error, 'CONFLICT'))
-    return ALREADY_IN_CALL_MESSAGE;
-  if (thrownResultErrorHasCode(error, 'GONE'))
-    return 'This call has ended. Start a new call to continue.';
-  if (isMicrophoneAccessError(error)) return MICROPHONE_BLOCKED_MESSAGE;
+    return t('channelView.alreadyInCall');
+  if (thrownResultErrorHasCode(error, 'GONE')) return t('channelView.callGone');
+  if (isMicrophoneAccessError(error)) return t('channelView.microphoneBlocked');
 
   // The call service answered, so the user's connection is fine. Timeouts and
   // media connection failures are untyped and stay on the connection copy.
@@ -213,11 +209,11 @@ function joinFailureMessage(error: unknown, intent: CallJoinIntent) {
     error instanceof ThrownResultError && !isResponseFreeNetworkError(error);
   if (serverAnswered) {
     return intent.kind === 'start'
-      ? "Couldn't start the call. Try again."
-      : "Couldn't join the call. Try again.";
+      ? t('channelView.startCallFailed')
+      : t('channelView.joinCallFailed');
   }
 
-  return 'Unable to join the call. Please check your connection.';
+  return t('channelView.joinCallConnection');
 }
 
 function shouldRejoin(reason?: DisconnectReason) {
@@ -415,7 +411,7 @@ export function createCallLifecycle(options: {
               }
               if (!callId) {
                 throw new ThrownResultError([
-                  { code: 'GONE', message: 'The call has ended' },
+                  { code: 'GONE', message: t('channelView.callEnded') },
                 ]);
               }
               request.intent = { kind: 'join', callId };
@@ -501,7 +497,7 @@ export function createCallLifecycle(options: {
                 })
               ) {
                 const error = new ThrownResultError([
-                  { code: 'GONE', message: 'The call has ended' },
+                  { code: 'GONE', message: t('channelView.callEnded') },
                 ]);
                 if (!call) throw error;
                 // Keep the native session intact, but refuse to report it as
@@ -575,7 +571,7 @@ export function createCallLifecycle(options: {
         };
       },
       'retry-wait': ({ attempt }, dispatch) => {
-        options.setError('Call disconnected. Reconnecting…');
+        options.setError(t('channelView.reconnecting'));
         const timer = setTimeout(() => {
           // The session owns this channel even if the initiating view navigates.
           // A new join or leave exits the scope and cancels the recovery.
@@ -773,15 +769,15 @@ export function createCallLifecycle(options: {
       ) {
         return Promise.reject(
           new ThrownResultError([
-            { code: 'GONE', message: 'The call has ended' },
+            { code: 'GONE', message: t('channelView.callEnded') },
           ])
         );
       }
       try {
         onJoin?.();
         if (state.call.channelId !== channelId) {
-          options.setError(ALREADY_IN_CALL_MESSAGE);
-          return Promise.reject(new Error(ALREADY_IN_CALL_MESSAGE));
+          options.setError(t('channelView.alreadyInCall'));
+          return Promise.reject(new Error(t('channelView.alreadyInCall')));
         }
         options.setError(null);
         return Promise.resolve();

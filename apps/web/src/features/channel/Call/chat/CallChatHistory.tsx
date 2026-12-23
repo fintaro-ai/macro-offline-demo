@@ -30,9 +30,18 @@ type CallChatHistoryProps = {
 export function CallChatHistory(props: CallChatHistoryProps) {
   if (props.render) return <CallChatHistoryContent {...props} />;
   return (
-    <section class="flex min-w-0 flex-col gap-3" aria-label="Call chat">
-      <h3 class="text-sm font-semibold text-ink">Call chat</h3>
-      <Suspense fallback={<p class="text-sm text-ink-muted">Loading chat…</p>}>
+    <section
+      class="flex min-w-0 flex-col gap-3"
+      aria-label={t('channelView.callChat')}
+    >
+      <h3 class="text-sm font-semibold text-ink">
+        {t('channelView.callChat')}
+      </h3>
+      <Suspense
+        fallback={
+          <p class="text-sm text-ink-muted">{t('channelView.loadingChat')}</p>
+        }
+      >
         <CallChatHistoryContent {...props} />
       </Suspense>
     </section>
@@ -69,9 +78,14 @@ function ChannelThreadHistory(props: {
   return (
     <Show when={thread.isSuccess && thread.data}>
       {(data) => (
-        <section class="flex min-w-0 flex-col gap-3" aria-label="Call chat">
+        <section
+          class="flex min-w-0 flex-col gap-3"
+          aria-label={t('channelView.callChat')}
+        >
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-ink">Call chat</h3>
+            <h3 class="text-sm font-semibold text-ink">
+              {t('channelView.callChat')}
+            </h3>
             <a
               class="text-xs text-ink-muted hover:text-ink"
               href={buildMessageLink(props.channelId, props.rootId)}
@@ -141,25 +155,23 @@ function CallChatHistoryContent(props: CallChatHistoryProps) {
     <StaticMarkdownContext>
       <Show when={chat.loading()}>
         <p role="status" class="text-sm text-ink-muted">
-          Loading chat…
+          {t('channelView.loadingChat')}
         </p>
       </Show>
       <Show when={chat.empty()}>
-        <p class="text-sm text-ink-muted">
-          No messages were sent during this call.
-        </p>
+        <p class="text-sm text-ink-muted">{t('channelView.noCallMessages')}</p>
       </Show>
       <Show when={chat.failed()}>
         <div>
           <p role="alert" class="text-sm text-ink-muted">
-            Could not load chat.
+            {t('channelView.loadChatFailed')}
           </p>
           <button
             type="button"
             class="mt-2 text-sm text-accent"
             onClick={() => fireAndForget(chat.refresh(), 'channel-call')}
           >
-            Retry
+            {t('channelView.retry')}
           </button>
         </div>
       </Show>

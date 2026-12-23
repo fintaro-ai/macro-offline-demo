@@ -5,6 +5,7 @@ import {
   queryStateFrom,
 } from '@app/features/next-soup/filters/filter-store';
 import { ProjectAttachment } from '@app/features/projects/project-attachment';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import type { EntityData } from '@entity';
 import Spinner from '@icon/system/bold/spinner-gap-bold.svg?component-solid';
@@ -160,7 +161,7 @@ export function ChannelAttachmentEntitySection(props: { channelId: string }) {
   return (
     <>
       <Show when={projectAttachments().length > 0}>
-        <AttachmentSection label="Projects">
+        <AttachmentSection label={t('channelView.projects')}>
           <div class="flex flex-wrap gap-2 p-4">
             <For each={projectAttachments()}>
               {(id) => <ProjectAttachment id={id} />}
@@ -183,11 +184,11 @@ export function ChannelAttachmentEntitySection(props: { channelId: string }) {
       <Show
         when={!attachmentsQuery.isPending && !soupPending()}
         fallback={
-          <AttachmentSection label="Documents">
+          <AttachmentSection label={t('channelView.documents')}>
             <div class="grid place-items-center py-3 text-ink-muted">
               <Spinner
                 aria-hidden={false}
-                aria-label="Loading documents"
+                aria-label={t('channelView.loadingDocuments')}
                 class="size-5 animate-spin"
               />
             </div>

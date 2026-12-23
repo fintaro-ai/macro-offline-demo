@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import '@entity/composed/ListEntity.css';
 import {
@@ -205,7 +206,7 @@ function ChannelCallsList(props: { channelId: string }) {
     },
     activation: {
       createMetadata: (intent) => ({ newSplit: intent === 'alternate' }),
-      alternateDescription: 'Open in new split',
+      alternateDescription: t('channelView.openInSplit'),
     },
   });
 
@@ -253,8 +254,8 @@ function ChannelCallsList(props: { channelId: string }) {
       <div class="flex size-full min-h-0 min-w-0 flex-col">
         <div class="shrink-0 pb-2">
           <SearchBar
-            label="Search calls"
-            placeholder="Search calls"
+            label={t('channelView.searchCalls')}
+            placeholder={t('channelView.searchCalls')}
             value={searchText()}
             onValueChange={setSearchText}
             onEscape={() => grid()?.focus()}
@@ -263,7 +264,7 @@ function ChannelCallsList(props: { channelId: string }) {
         <div
           ref={setGrid}
           role="grid"
-          aria-label="Calls"
+          aria-label={t('channelView.tabCalls')}
           aria-multiselectable="true"
           aria-activedescendant={list.focus.key()}
           tabIndex={0}
@@ -281,7 +282,7 @@ function ChannelCallsList(props: { channelId: string }) {
                 <div class="grid min-h-0 flex-1 place-items-center text-ink-muted">
                   <SpinnerIcon
                     aria-hidden={false}
-                    aria-label="Loading calls"
+                    aria-label={t('channelView.loadingCalls')}
                     class="size-5 animate-spin"
                   />
                 </div>
@@ -291,8 +292,8 @@ function ChannelCallsList(props: { channelId: string }) {
                 <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-sm text-ink-muted">
                   <span>
                     {searchQuery()
-                      ? 'Search couldn’t be completed.'
-                      : 'Calls couldn’t be loaded.'}
+                      ? t('channelView.searchIncomplete')
+                      : t('channelView.loadCallsFailed')}
                   </span>
                   <Button
                     variant="secondary"
@@ -301,7 +302,7 @@ function ChannelCallsList(props: { channelId: string }) {
                       fireAndForget(source.refresh(), 'channel-calls')
                     }
                   >
-                    Try again
+                    {t('channelView.tryAgain')}
                   </Button>
                 </div>
               </Match>
@@ -316,13 +317,13 @@ function ChannelCallsList(props: { channelId: string }) {
                     }
                     title={
                       searchQuery()
-                        ? `No results for "${searchQuery()}"`
-                        : 'No calls in this channel'
+                        ? t('channelView.noResults', { query: searchQuery() })
+                        : t('channelView.noCalls')
                     }
                     description={
                       searchQuery()
-                        ? 'Search matches call names and transcripts in this channel.'
-                        : 'Recordings, transcriptions, and summaries of calls in this channel will appear here.'
+                        ? t('channelView.searchCallsHint')
+                        : t('channelView.callsHint')
                     }
                     documentationUrl={LIST_VIEW_DOCS_URL.calls}
                   />
@@ -437,8 +438,8 @@ function ChannelCallsList(props: { channelId: string }) {
                                       <CaretDownIcon class="size-2.5" />
                                     </Show>
                                     {loadMore().isLoading
-                                      ? 'Loading...'
-                                      : 'Load More'}
+                                      ? t('channelView.loading')
+                                      : t('channelView.loadMore')}
                                   </Button>
                                 </div>
                               </div>

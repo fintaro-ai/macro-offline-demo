@@ -88,7 +88,7 @@ export function SenderName(props: { message: MessageData }) {
       when={unverifiedClient()}
       fallback={
         props.message.guest_name
-          ? `${props.message.guest_name} (Guest)`
+          ? t('channelView.guest', { name: props.message.guest_name })
           : (importedName() ?? agentName() ?? displayName())
       }
     >

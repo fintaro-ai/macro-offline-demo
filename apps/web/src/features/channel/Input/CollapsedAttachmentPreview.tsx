@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MediaImage } from '@channel/Media/MediaImage';
 import { MediaVideo } from '@channel/Media/MediaVideo';
 import { EntityIcon } from '@core/component/EntityIcon';
@@ -79,7 +80,7 @@ export function CollapsedAttachmentPreview(props: {
       {(first) => (
         <div
           role="img"
-          aria-label={`${count()} attachment${count() === 1 ? '' : 's'}`}
+          aria-label={t('channelView.attachmentCount', { count: count() })}
           // The tap belongs to the collapsed input, which opens the composer.
           class="ph-no-capture pointer-events-none relative size-7 shrink-0 overflow-hidden rounded-md border border-edge bg-surface"
           data-collapsed-input-attachment-preview

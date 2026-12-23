@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { FileDownloadButton } from '@core/component/FileDownload';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { createFileDownload } from '@core/util/createFileDownload';
@@ -45,7 +46,7 @@ function MessageImageTile(props: {
           'max-width': '100%',
         }}
         onClick={props.onOpen}
-        aria-label="Open image viewer"
+        aria-label={t('channelView.openImageViewer')}
       >
         <MediaImage.Image
           src={props.item.src}
@@ -119,7 +120,7 @@ function MessageVideoTile(props: {
                 type="button"
                 class="block max-w-full"
                 onClick={props.onOpen}
-                aria-label="Open video viewer"
+                aria-label={t('channelView.openVideoViewer')}
               >
                 <MediaVideo.Preview
                   src={props.item.src}
@@ -138,7 +139,7 @@ function MessageVideoTile(props: {
                   setIsInlinePlaying(true);
                 }}
               >
-                Play inline
+                {t('channelView.playInline')}
               </button>
             </>
           }
@@ -164,8 +165,8 @@ function MessageVideoTile(props: {
           <Button
             variant="ghost"
             size="icon-md"
-            aria-label="Open video viewer"
-            tooltip="Open video viewer"
+            aria-label={t('channelView.openVideoViewer')}
+            tooltip={t('channelView.openVideoViewer')}
             onClick={(event) => {
               event.stopPropagation();
               props.onOpen();

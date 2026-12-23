@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Item } from '@ui';
 
 export function ParticipantsEmptyState(props: { searchQuery: string }) {
@@ -6,8 +7,8 @@ export function ParticipantsEmptyState(props: { searchQuery: string }) {
       <Item.Content>
         <Item.Description>
           {props.searchQuery.trim().length > 0
-            ? `No participants match "${props.searchQuery}".`
-            : 'No participants found.'}
+            ? t('channelView.noMatch', { query: props.searchQuery })
+            : t('channelView.noneFound')}
         </Item.Description>
       </Item.Content>
     </Item>

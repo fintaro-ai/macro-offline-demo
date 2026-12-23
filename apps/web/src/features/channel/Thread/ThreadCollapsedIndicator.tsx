@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { useCurrentDay } from '@core/signal/currentDay';
 import { formatConversationDay } from '@core/util/time';
@@ -38,7 +39,7 @@ export function ThreadCollapsedIndicator(props: ThreadCollapsedIndicatorProps) {
   return (
     <button
       type="button"
-      title="Expand thread"
+      title={t('channelView.expandThread')}
       class={cn(
         'flex items-center gap-2 text-xs w-fit h-8 touch:min-h-(--user-icon-width) border hover:bg-hover py-1 pr-2 pl-1.5 mb-2 select-none outline-none focus-visible:bg-active rounded-full',
         local.hasNewMessages || local.hasUnreadNotifications
@@ -87,12 +88,14 @@ export function ThreadCollapsedIndicator(props: ThreadCollapsedIndicatorProps) {
         )}
       </span>
       <Show when={local.hasUnreadNotifications}>
-        <span class="sr-only">Unread</span>
+        <span class="sr-only">{t('channelView.unread')}</span>
       </Show>
       <Show when={local.latestReplyAt}>
         {(latestReplyAt) => (
           <span class="text-ink-muted whitespace-nowrap @max-[40rem]:hidden">
-            Last reply {formatConversationDay(latestReplyAt(), currentDay())}
+            {t('channelView.lastReply', {
+              when: formatConversationDay(latestReplyAt(), currentDay()),
+            })}
           </span>
         )}
       </Show>
