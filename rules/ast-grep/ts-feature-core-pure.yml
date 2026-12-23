@@ -37,6 +37,8 @@ files:
   - apps/web/src/features/agent-interactions/core/**
   - apps/web/src/features/billing-lab/core/**
   - apps/web/src/features/calendar-team/core/**
+  - apps/web/src/features/calendar-time-layer/core/**
+  - apps/web/src/features/activity-watch/core/**
   - apps/web/src/features/tasks-view/core/task-board*
   - apps/web/src/features/sharing/share-delivery/core/**
   - apps/web/src/features/routines/core/**

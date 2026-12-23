@@ -50,6 +50,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_TASK_TEMPLATES?: string;
   readonly VITE_ENABLE_TASK_START_DATE?: string;
   readonly VITE_ENABLE_TIME_TRACKING?: string;
+  readonly VITE_ENABLE_CALENDAR_TIME_LAYER?: string;
+  readonly VITE_ENABLE_ACTIVITY_WATCH?: string;
   readonly VITE_ENABLE_FUSION_IMPORT?: string;
   readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
   readonly VITE_ENABLE_AGENT_DASHBOARDS?: string;
