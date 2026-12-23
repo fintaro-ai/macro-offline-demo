@@ -153,6 +153,24 @@ it('draws its footer under its own drafts and the host’s under any other', asy
   expect(screen.getByText('Session draft')).toBeDefined();
 });
 
+it('keeps its footer when reading the origins again fails', async () => {
+  answer(['draft'], () => undefined);
+  mount();
+  await screen.findByText('Rewrite');
+
+  mocks.request.mockResolvedValue(
+    err([{ code: 'SERVER_ERROR', message: 'failed' }])
+  );
+  await queryClient.refetchQueries();
+  // Observers are told in a later task.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(screen.getByText('Rewrite')).toBeDefined();
+  expect(screen.queryByText('Session draft')).toBeNull();
+  // The failed read is not asked again by the footer itself.
+  expect(mocks.request).toHaveBeenCalledTimes(2);
+});
+
 it('does nothing with the flag off or in a thread that is not one’s own', () => {
   mocks.enabled = false;
   mount();

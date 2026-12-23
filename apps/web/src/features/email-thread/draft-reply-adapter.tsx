@@ -8,6 +8,7 @@ import { useUserId } from '@core/context/user';
 import { createBrowserOfflineSignal } from '@core/util/connectivity';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { catchToResult } from '@core/util/result';
+import { queryReadyGate } from '@queries/gate';
 import {
   type Accessor,
   createEffect,
@@ -55,7 +56,7 @@ export function createDraftReplyAdapter(options: {
   const ready = () => available() && !writing() && !offline();
 
   const origin = (draftId: string) =>
-    origins.isSuccess
+    queryReadyGate(origins)
       ? origins.data.find((found) => found.draft_id === draftId)
       : undefined;
 
