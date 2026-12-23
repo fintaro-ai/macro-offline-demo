@@ -153,7 +153,9 @@ export function ShowBar() {
               )}
             </For>
           </span>
-          <span class="truncate font-semibold text-ink">{act()?.title}</span>
+          <span class="demo-show-act-title truncate font-semibold text-ink">
+            {act()?.title}
+          </span>
           <Show when={act()?.status}>
             {(status) => <StatusChip status={status()} />}
           </Show>

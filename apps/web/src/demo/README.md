@@ -3282,7 +3282,7 @@ steps under `pageCrashes`.
 | `vite.base.ts`, `tsconfig.json` | `@app/demo-install` alias (`install.ts` / `noop.ts`); demo HTML plugin (CSP, no gateway preconnect). |
 | `vite.base.ts`, `src/vite-env.d.ts` | Demo builds only: `VITE_DEMO_BASE` (the base, `./` for static hosts; default `/app`), `VITE_DEMO_SOURCEMAP=false`, `VITE_DEMO_MODELS_URL`. |
 | `src/vite-env.d.ts`, `.env.demo` | `VITE_DEMO_MODE`; the demo build's env. |
-| `index.html` | The boot shell's script, demo builds only: the workspace shell's ground (`features/workspace-shell/request.ts`), and the wide sidebar's 256px held (`data-sidebar`) instead of the rail's 56px unless the sidebar is folded, so the content does not move once the app draws. `studio/engine/boot.ts` settles the width after a link's parameters. |
+| `index.html` | The boot shell's script, demo builds only: the workspace shell's ground (`features/workspace-shell/request.ts`), no Macro mark under a link that names a brand (`?demo-brand`), and the wide sidebar's 256px held (`data-sidebar`) instead of the rail's 56px unless the sidebar is folded, so the content does not move once the app draws. `studio/engine/boot.ts` settles the width after a link's parameters. |
 | `src/lib/core/constant/servers.ts` | Demo hosts for every service and the sync service. |
 | `src/lib/core/constant/featureFlags.ts` | `defineFlag` takes its value from `flags.ts`. |
 | `src/lib/analytics/analytics.ts`, `src/observability/browser.ts` | No analytics providers, no telemetry export. |

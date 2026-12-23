@@ -16,9 +16,9 @@ const storedTheme = (key: string): unknown =>
 
 const INDEX_HTML = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
 
-/** The boot shell as index.html paints it for a signed-in visitor of a demo build. */
-function paintBootShell(demo = true): HTMLElement {
-  localStorage.setItem('macro:login', 'true');
+/** The boot shell as index.html paints it, in a demo build for a signed-in visitor. */
+function paintBootShell(demo = true, signedIn = true): HTMLElement {
+  localStorage.setItem('macro:login', String(signedIn));
   const script = Array.from(
     INDEX_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g),
     ([, body]) => body ?? ''
@@ -79,6 +79,20 @@ describe('bootBrand', () => {
     history.replaceState(null, '', '/?demo-dark-theme=macro-dark');
     bootBrand();
     expect(storedTheme('macro-dark-mode-theme')).toBe(ORIGINAL_THEME_IDS.dark);
+  });
+
+  it("shows no Macro mark before a link's brand draws its own", async () => {
+    const mark = () => paintBootShell(true, false).querySelector('.bs-mark');
+    expect(mark()?.innerHTML).toContain('<path');
+
+    history.replaceState(null, '', '/?demo-brand=kira');
+    expect(mark()?.innerHTML).toBe('');
+
+    const kit = await loadPreset('kira');
+    if (!kit) throw new Error('The bundled preset Kira is missing.');
+    writeBootSnapshot({ kind: 'kit', kit });
+    bootBrand();
+    expect(document.querySelector('.bs-mark')?.innerHTML).toContain('<path');
   });
 
   it('does not paint a snapshot of an older revision of a preset', async () => {

@@ -70,6 +70,12 @@ html[data-demo-show]
   display: none;
 }
 
+/* In a page that is moved closer, a blurred ground is cut off at the window's
+   edge and mirrors its text there. The dimming alone does. */
+html[data-demo-show] .scrim-glass {
+  backdrop-filter: none;
+}
+
 /* What a composer's menu lists changes with every key while a name is being
    typed. It comes in once that is over: in opacity alone, so that the agent
    finds and presses it as ever. The class tells these menus from the panes
@@ -158,6 +164,15 @@ html[data-demo-show] .z-modal-content[data-holds-prompts] {
 
 .demo-show-bar-act {
   flex: 1;
+  container-type: inline-size;
+}
+
+/* A name cut to its first letter says less than none: beside the goals and
+   the controls of a tutorial there is no room for it on a small screen. */
+@container (width < 32em) {
+  .demo-show-act-title {
+    display: none;
+  }
 }
 
 .demo-show-bar-act,

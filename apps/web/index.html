@@ -307,7 +307,11 @@
           shell.replaceChildren(side);
         } else if (localStorage.getItem("macro:login") !== "true") {
           shell.style.background = "var(--bs-page)";
-          shell.innerHTML = `<svg class="bs-mark" viewBox="0 0 24 24"><path d="m6.25 4.038-2.242.879v5.818l-1.756-1.658-2.242.879v6.677c0 .257.106.502.292.678l2.794 2.642 2.244-.879v-5.818l7.084 6.697 2.244-.879v-5.818l7.086 6.698 2.24-.879v-6.677c0-.257-.104-.502-.292-.678l-8.124-7.682-2.244.879v5.818z"/></svg>`;
+          // A demo link that names a brand holds the mark's place until
+          // `demo/studio/engine/boot.ts` draws that brand's own there.
+          const branded = demo && new URLSearchParams(location.search).has("demo-brand");
+          const mark = branded ? "" : `<path d="m6.25 4.038-2.242.879v5.818l-1.756-1.658-2.242.879v6.677c0 .257.106.502.292.678l2.794 2.642 2.244-.879v-5.818l7.084 6.697 2.244-.879v-5.818l7.086 6.698 2.24-.879v-6.677c0-.257-.104-.502-.292-.678l-8.124-7.682-2.244.879v5.818z"/>`;
+          shell.innerHTML = `<svg class="bs-mark" viewBox="0 0 24 24">${mark}</svg>`;
         } else {
           // Settings → Dock (`dock-prefs.ts`): the rail's edge and size.
           let dock = null;
