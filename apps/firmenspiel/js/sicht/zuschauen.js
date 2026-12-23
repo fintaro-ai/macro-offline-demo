@@ -1,0 +1,53 @@
+// „Zuschauen“: ein großer Bildschirm, auf dem ein KI-Kollege wirklich in Macro arbeitet. Daneben das Team, darunter ein Satz an ihn.
+// Vier Dinge gehen immer: zuschauen, etwas sagen, entscheiden, zurückspulen. Mehr gibt es hier nicht.
+// Zurückspulen macht der Baustein js/zeit.js. Im Rückblick verschwindet alles, was nur live gilt, damit niemand eine Aufnahme für jetzt hält.
+{
+  const S = V.S, U = V.ui, el = V.el, ic = U.ic, A = V.arbeit, btn = (t, c, f) => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; };
+  let D = null, an = '', ab = null, schirm = null, zk = null, gespraech = {}, beob = null;
+  const vor = id => A.von(id).name, sag = (id, t) => { V.avatar.redet(id, S.set.voice); V.voice.say([['nova', t]]); }, damals = () => zk?.lage === 'rueckblick';
+
+  const zeile = k => { const l = A.lauf(k.id), st = A.stand(k.id); return st === 'fragt' ? 'Braucht dein Ja' : st === 'pause' ? l.du ? 'Du machst das gerade' : 'Angehalten' : st === 'fertig' ? 'Fertig' : l ? l.r.titel : 'Hat gerade Zeit'; };
+  const team = () => { for (const k of V.kollegen) { const b = D.k[k.id], l = A.lauf(k.id), st = A.stand(k.id); b.dataset.st = st; b.setAttribute('aria-pressed', k.id === an); b.zeile.textContent = zeile(k); b.balken.style.transform = `scaleX(${l ? A.prozent(l) / 100 : 0})`; const n = A.schlange(k.id).filter(x => x.vonDir).length; b.nr.textContent = st === 'fragt' ? '?' : n; b.nr.hidden = !n && st !== 'fragt'; } };
+  const knopf = (b, i, t, an2) => { if (b.key === i + t) return; b.key = i + t; b.replaceChildren(ic(i), el('span', '', t)); b.setAttribute('aria-label', an2 || t); };
+  const kopf = () => {
+    const l = A.lauf(an), k = A.von(an), st = A.stand(an), alt = damals(), e = alt ? zk.eintrag : null, r = e ? V.zeit.lauf(e)?.r : l?.r; D.host.dataset.lage = alt ? 'rueckblick' : 'live'; D.titel.textContent = r ? r.titel : `${k.name} hat gerade Zeit`; D.macht.textContent = alt ? `${k.name}, Aufnahme${e.bsp ? ', Beispiel' : ''}` : `${k.name}, ${k.macht}`; D.satz.textContent = alt ? `Jetzt gerade: ${A.satz(an)}` : A.satz(an);
+    const zu = !l || st === 'fertig'; D.pause.hidden = D.selbst.hidden = zu || alt; knopf(D.pause, l?.pause ? 'weiter' : 'pause', l?.pause ? 'Weiter' : 'Anhalten', l?.pause ? `${k.name} weitermachen lassen` : `${k.name} anhalten`);
+    D.punkte.hidden = alt; D.punkte.replaceChildren(...(l ? Array.from({ length: l.von }, (_, i) => el('i', i < l.schritt ? 'da' : i === l.schritt && st !== 'fertig' ? 'jetzt' : '')) : [])); D.punkte.setAttribute('aria-label', l ? `Schritt ${Math.min(l.von, l.schritt + 1)} von ${l.von}` : '');
+    // Bisher: live der laufende Auftrag, im Rückblick derselbe Verlauf bis zu diesem Moment
+    let log = l ? l.log.slice(0, -1).map(x => x.t) : []; if (e) { log = []; for (const x of zk.eintraege) if (x.nr === e.nr && x.t < e.t && x.satz && log.at(-1) !== x.satz) log.push(x.satz); if (log.at(-1) === e.satz) log.pop(); } D.log.replaceChildren(...log.slice(-4).map(t => el('li', '', t)));
+    D.frage.hidden = st !== 'fragt' || alt; if (st === 'fragt') { D.ftext.textContent = l.r.frag.text; D.ja.textContent = l.r.frag.ja; D.nein.textContent = l.r.frag.nein; } D.fertig.hidden = st !== 'fertig' || alt; if (st === 'fertig') D.fsatz.textContent = l.satz; D.blase.hidden = !alt && (st === 'fragt' || st === 'fertig');
+  };
+  const reden = () => { const g = gespraech[an] ||= []; D.reden.replaceChildren(...g.slice(-3).map(m => el('p', m.ich ? 'zs-ich' : 'zs-ki', m.text))); D.reden.hidden = !g.length; D.reden.scrollTop = D.reden.scrollHeight; D.host.toggleAttribute('data-redet', !!g.length); };
+  const chips = l => { D.chips.replaceChildren(...(l || A.vorschlaege(an)).map(r => btn(r.bitte, 'chip', () => { V.sfx.start(); V.sfx.tap(); senden(r.bitte); }))); D.chips.scrollLeft = 0; };
+  const zeig = (id, laut) => {
+    if (an === id && schirm) { if (laut && damals()) zk.stelle(null); return; } an = id; schirm?.weg(); zk?.weg(); zk = V.zeit.fuer(id); schirm = A.schirm(id, { lupe: innerWidth < 700 ? 1.8 : false, quelle: zk.quelle }); zk.neu = () => { if (!D) return; schirm.neu(); kopf(); };
+    D.schirm.replaceChildren(schirm.el); D.zeit.replaceChildren(zk.el); D.host.style.setProperty('--k', A.von(id).farbe); D.gross.replaceChildren(V.avatar.bau(id, { vor: 'robo' })); D.in.placeholder = `Sag ${vor(id)}, was du brauchst`; D.in.setAttribute('aria-label', D.in.placeholder); kopf(); team(); reden(); chips(); if (laut) V.sfx.tap();
+  };
+  const senden = async t => {
+    t = t.trim(); if (!t) return D.in.focus(); if (damals()) zk.stelle(null); const id = an, g = gespraech[id] ||= []; g.push({ ich: 1, text: t }); const m = { text: '…' }; g.push(m); D.in.value = ''; reden(); const r = await A.sag(id, t, x => { m.text = x; if (D && an === id) reden(); }); m.text = r.text; if (!D) return;
+    if (r.wer && r.wer !== id) { (gespraech[r.wer] ||= []).push({ ich: 1, text: t }, { text: `Das ist etwas für mich. ${r.auftrag.ich[0]}` }); if (an === id) zeig(r.wer); } reden(); chips(r.vorschlaege); sag(id, r.text); if (r.auftrag) V.sfx.ok();
+  };
+  const hoeren = () => { const X = V.voice; V.sfx.start(); if (X.state === 'listen') return X.sent(); if (!X.canHear) return D.in.focus(); D.mic.classList.add('listen'); X.hear(t => { D && (D.in.value = t || ''); }, (t, err) => { if (!D) return; D.mic.classList.remove('listen'); if (t) senden(t); else if (err && err !== 'dismissed') U.toast('Das Mikrofon ist hier nicht freigegeben. Tippen geht immer.'); }); };
+  // Pfeile, Leertaste, Pos1 und Ende spulen, auch wenn gerade nichts angetippt ist. In Feldern, Blättern und im Klickweg gehören sie dorthin
+  const taste = e => { if (!D || !zk || e.defaultPrevented || U.view || !document.getElementById('stage').hidden || !document.getElementById('intro').hidden || e.target.closest?.('input,textarea,select,[contenteditable],dialog,.zk') || e.target.closest?.('button') && e.key === ' ') return; zk.taste(e); };
+  // Am Handy steht die Frage unten beim Daumen, am Computer auf dem Bildschirm
+  const form = () => { if (!D) return; const eng = D.host.clientWidth < 700 || D.host.clientHeight <= 480; if (D.eng === eng) return; D.eng = eng; if (eng) D.griff.prepend(D.frage, D.fertig); else D.rahmen.append(D.frage, D.fertig); (eng ? D.griff : D.leiste).insertBefore(D.tun, eng ? D.chips : null); (eng ? D.griff : D.fenster).insertBefore(D.zeit, eng ? D.tun : null); };
+
+  V.sicht.reg({
+    id: 'zuschauen', gruppe: 'ki', name: 'Zuschauen', satz: 'Schau KI-Kollegen über die Schulter. Ein Satz genügt, und sie legen los.', bild: 'img/sicht/zuschauen.webp', welt: false,
+    start(h) {
+      const w = el('div', 'zs'), t = el('nav', 'zs-team'), m = el('section', 'zs-mitte'), wer = el('div', 'zs-wer'); t.setAttribute('aria-label', 'KI-Kollegen'); D = { host: w, k: {}, fenster: el('div', 'zs-fenster'), leiste: el('div', 'zs-leiste'), rahmen: el('div', 'zs-rahmen'), zeit: el('div', 'zs-zeit'), tun: el('div', 'zs-kn'), griff: el('div', 'zs-griff') };
+      for (const k of V.kollegen) { const b = btn('', 'zs-k', () => zeig(k.id, true)), x = el('span', 'zs-kt'), b2 = el('span', 'zs-bal'); b.style.setProperty('--k', k.farbe); b.zeile = el('small'); b.balken = el('i'); b.nr = el('em'); b2.append(b.balken); x.append(el('b', '', k.name), b.zeile, b2); b.append(V.avatar.bau(k.id, { vor: 'robo' }), x, b.nr); D.k[k.id] = b; t.append(b); }
+      D.titel = el('h1'); D.macht = el('p'); wer.append(D.titel, D.macht); D.pause = btn('', 'zs-b', () => { V.sfx.tap(); A.pause(an); }); D.selbst = btn('', 'zs-b', () => A.uebernimm(an)); knopf(D.selbst, 'hand', 'Übernehmen', 'Selbst übernehmen'); D.tun.append(D.pause, D.selbst, V.zeit.knopf({ klasse: 'zs-b' })); D.leiste.append(wer); D.schirm = el('div', 'zs-schirm');
+      D.frage = el('div', 'zs-frage'); D.frage.setAttribute('role', 'alert'); D.ftext = el('p'); D.ja = btn('', 'btn', () => { V.sfx.ok(); A.antworte(an, true); }); D.nein = btn('', 'btn alt', () => { V.sfx.tap(); A.antworte(an, false); }); const fk = el('div', 'zs-fk'); fk.append(D.nein, D.ja); D.frage.append(D.ftext, fk);
+      D.fertig = el('div', 'zs-frage gut'); D.fsatz = el('p'); const gk = el('div', 'zs-fk'); gk.append(btn('In Macro ansehen', 'btn alt', () => { const l = A.lauf(an); if (l) V.stage.frei(V.byId[l.r.fn].house); }), btn('Danke', 'btn', () => { V.sfx.ok(); A.raeum(an); })); D.fertig.append(D.fsatz, gk);
+      D.rahmen.append(D.schirm); D.fenster.append(D.leiste, D.rahmen); const unten = el('div', 'zs-unten'); D.gross = el('div', 'zs-gross'); D.blase = el('div', 'zs-blase'); D.satz = el('p'); D.satz.setAttribute('aria-live', 'polite'); D.punkte = el('div', 'zs-punkte'); D.punkte.setAttribute('role', 'img'); D.blase.append(D.satz, D.punkte);
+      const f = el('form', 'zs-f'); D.log = el('ul', 'zs-log'); D.log.setAttribute('aria-label', 'Was bisher geschah'); D.reden = el('div', 'zs-reden'); D.reden.setAttribute('aria-live', 'polite'); D.chips = el('div', 'zs-chips'); D.in = el('input'); D.in.id = 'zs-in'; D.in.autocomplete = 'off'; D.in.maxLength = 300; D.in.enterKeyHint = 'send'; D.mic = V.rede?.knopf?.({ text: 'Reden' }) || btn('', 'mic', hoeren); if (D.mic.matches('.mic')) { D.mic.append(ic('mic')); D.mic.setAttribute('aria-label', 'Sprechen'); } else D.mic.classList.add('zs-kira'); const los = el('button', 'zs-los'); los.append(ic('pfeil')); los.setAttribute('aria-label', 'Auftrag geben'); f.append(D.mic, D.in, los); f.onsubmit = e => { e.preventDefault(); V.sfx.start(); senden(D.in.value); };
+      D.griff.append(D.chips, f); unten.append(D.gross, D.blase, D.log, D.reden, D.griff); m.append(D.fenster, unten); w.append(t, m); h.append(w); form(); beob = new ResizeObserver(form); beob.observe(w); addEventListener('keydown', taste);
+      ab = A.auf((was, l) => { if (!D || was === 'tipp') return; if (l && l.phase !== 'fertig') V.bild(A.bild(l).img); /* schon laden, damit der Wechsel zu jedem sofort ein Bild zeigt */ A.avatare(); team(); kopf(); if (was === 'neu' || was === 'fertig') chips(); if (was === 'frage') { V.sfx.pop(); const q = A.fragen(); if (q.length === 1 && q[0].wer !== an && A.stand(an) !== 'arbeitet' && !damals()) zeig(q[0].wer); } });
+      an ||= 'luma'; if (!A.alle().length) { A.gib('antwort', 0, false); A.gib('freiezeit', 0, false); A.gib('zusage', 0, false); } schirm = null; zeig(an);
+    },
+    stopp() { ab?.(); ab = null; beob?.disconnect(); beob = null; removeEventListener('keydown', taste); schirm?.weg(); schirm = null; zk?.weg(); zk = null; D = null; V.voice.hush(); },
+    anfang(neu) { if (neu) V.voice.say([['nova', 'Hier siehst du deine KI-Kollegen bei der Arbeit. Sag einfach, was du brauchst.']]); },
+  });
+}

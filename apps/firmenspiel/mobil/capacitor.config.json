@@ -1,0 +1,14 @@
+{
+  "appId": "example.kira.firmenspiel",
+  "appName": "KIRA",
+  "webDir": "www",
+  "backgroundColor": "#f5f5f5",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

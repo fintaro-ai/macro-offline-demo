@@ -1,0 +1,38 @@
+{
+ "name": "KIRA Firmenspiel",
+ "short_name": "KIRA",
+ "description": "Schau Menschen und KI-Kollegen beim Arbeiten zu, gib Aufträge und probier das Programm Macro selbst aus. Mit erfundenen Daten.",
+ "id": "kira-firmenspiel",
+ "start_url": "./",
+ "scope": "./",
+ "lang": "de",
+ "dir": "ltr",
+ "display": "standalone",
+ "display_override": ["standalone", "minimal-ui"],
+ "orientation": "any",
+ "theme_color": "#f5f5f5",
+ "background_color": "#f5f5f5",
+ "user_preferences": { "color_scheme": { "dark": { "theme_color": "#0e0e0e", "background_color": "#0e0e0e" } } },
+ "categories": ["games", "business", "education"],
+ "prefer_related_applications": false,
+ "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+ "icons": [
+  { "src": "app/zeichen/zeichen-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "app/zeichen/zeichen-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "app/zeichen/maske-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+  { "src": "app/zeichen/maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+  { "src": "app/zeichen/einfarbig-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+ ],
+ "shortcuts": [
+  { "name": "Fernbedienung", "description": "Einem KI-Kollegen am Computer zusehen und eingreifen", "url": "./?sicht=fern", "icons": [{ "src": "app/zeichen/kurz-fern.png", "sizes": "96x96", "type": "image/png" }] },
+  { "name": "Zuschauen", "description": "Ein großer Bildschirm, du schaust über die Schulter", "url": "./?sicht=zuschauen", "icons": [{ "src": "app/zeichen/kurz-zuschauen.png", "sizes": "96x96", "type": "image/png" }] },
+  { "name": "Nachrichten", "description": "Mit KI-Kollegen und Abteilungen schreiben", "url": "./?sicht=nachrichten", "icons": [{ "src": "app/zeichen/kurz-nachrichten.png", "sizes": "96x96", "type": "image/png" }] }
+ ],
+ "screenshots": [
+  { "src": "app/bilder/schmal-1.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Einem KI-Kollegen über die Schulter schauen" },
+  { "src": "app/bilder/schmal-2.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Die Fernbedienung am Handy" },
+  { "src": "app/bilder/schmal-3.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Das Firmenhaus im Schnitt" },
+  { "src": "app/bilder/breit-1.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Zuschauen am Computer" },
+  { "src": "app/bilder/breit-2.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Das Firmenhaus am Computer" }
+ ]
+}

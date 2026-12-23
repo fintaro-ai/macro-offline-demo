@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alle Fenster</title>
+<!-- Probeseite: jedes Fenster als DOM und als Leinwand, in jedem Aussehen, an jeder Stelle der Arbeit. Dazu Prüfungen aus dem Browser: probe.alles()
+     ?art=tabelle · ?stueck=rechnung · ?q=0.6 · ?thema=nacht · ?breite=160 · ?ansicht=dom|leinwand|beide · ?schreibtisch=luma · ?maler=1 -->
+<base href="../../">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/glas.css"><link rel="stylesheet" href="css/arbeit.css"><link rel="stylesheet" href="css/zeit.css"><link rel="stylesheet" href="css/fenster.css">
+<style>
+  html,body{height:auto;overflow:auto;overscroll-behavior:auto}body{padding:14px}
+  .pr-l{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;background:var(--page)}.pr-l label{display:flex;align-items:center;gap:6px}.pr-l :is(select,button){min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}.pr-l input[type=range]{width:min(340px,60vw)}
+  .pr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--b,420px)),1fr));gap:20px 14px}.pr-g figure{margin:0;width:min(100%,var(--b,420px))}.pr-g figcaption{padding-top:4px;color:var(--mute);font-size:13px}.pr-g canvas{display:block;width:100%;aspect-ratio:1.6;border-radius:8px;margin-top:8px}.pr-s{max-width:1100px;margin:0 auto 30px}
+</style>
+<body>
+<section id="stage" hidden></section><!-- js/zeit.js beobachtet die Bühne der Klickwege -->
+<script>window.V = {};</script>
+<script src="data/firma.js"></script><script src="data/runde.js"></script><script src="data/kollegen.js"></script><script src="js/firmen.js"></script><script src="js/state.js"></script>
+<script src="data/halle.js"></script><script src="data/werk.js"></script><script src="data/wurzel.js"></script><script src="data/post.js"></script><script src="data/funk.js"></script><script src="data/schreib.js"></script><script src="data/halla.js"></script><script src="data/uhr.js"></script><script src="data/markt.js"></script><script src="data/tor.js"></script><script src="data/kraft.js"></script><script src="data/werft.js"></script><script src="data/neu.js"></script>
+<script src="data/touren.js"></script><script src="data/status.js"></script><script src="data/fenster.js"></script>
+<script src="js/arbeit.js"></script><script src="js/status.js"></script><script src="js/zeit.js"></script><script src="js/fenster.js"></script>
+<script>
+{
+  const el = V.el, P = new URLSearchParams(location.search), F = V.fenster, D = V.fensterdaten, host = document.body.appendChild(el('main')), leiste = el('div', 'pr-l'), g = el('div', 'pr-g'); let q = +(P.get('q') ?? .6), alle = []; if (P.get('thema')) F.thema(P.get('thema')); g.style.setProperty('--b', (P.get('breite') || 420) + 'px'); const ansicht = P.get('ansicht') || 'beide';
+  const wahl = (n, l, w, f) => { const s = el('select'), b = el('label', '', n); for (const [a, t] of l) s.append(new Option(t, a, false, a === w)); s.onchange = () => f(s.value); b.append(s); return b; };
+  const mal = x => { const c = x.c; if (!c) return; const b = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)) || 320, h = Math.round(b / 1.6); if (c.width !== b) { c.width = b; c.height = h; } x.f.mal(c.getContext('2d'), b, h); };
+  const zeig = () => { for (const x of alle) { x.f.stand(q * x.f.von); mal(x); } };
+  const neu = art => { for (const x of alle) x.f.weg(); g.replaceChildren(); alle = []; const l = [['macro', { titel: 'Macro: Rechnungsfrage beantworten', fn: 'post-mail-drafts-ai', name: 'Luma', farbe: '#d08a12' }], ['macro', { titel: 'Macro: Vertragswert', fn: 'schreib-spreadsheets', name: 'Byte', farbe: '#b0468a' }], ...Object.entries(D.stuecke).map(([k, i]) => [i.art, i, k])];
+    for (const [a, i, k] of l) { if (art && a !== art || P.get('stueck') && P.get('stueck') !== k) continue; const f = F.bau(a, i), fig = el('figure'), x = { f, k }; if (ansicht !== 'leinwand') fig.append(f.el); if (ansicht !== 'dom') fig.append(x.c = el('canvas')); fig.append(el('figcaption', '', `${F.arten[a].name} · ${k || i.fn}`)); g.append(fig); alle.push(x); } zeig(); setTimeout(zeig, 700); setTimeout(zeig, 2000); };
+  const r = el('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = .005; r.value = q; r.setAttribute('aria-label', 'Fortschritt'); r.oninput = () => { q = +r.value; zeig(); };
+  leiste.append(wahl('Art ', [['', 'alle'], ...Object.entries(F.arten).map(([k, a]) => [k, a.name])], P.get('art') || '', neu), wahl('Aussehen ', [['', 'automatisch'], ...Object.entries(F.themen)], F.eigenesThema, t => { F.thema(t); setTimeout(zeig, 60); setTimeout(zeig, 700); }), r);
+  if (P.get('schreibtisch')) { const id = P.get('schreibtisch'), s = el('div', 'pr-s'), r2 = V.auftraege.find(x => x.id === P.get('auftrag')); if (V.arbeit.von(id)) V.arbeit.gib(r2 || V.arbeit.vorschlaege(id, 1)[0], id, false); host.append(s); window.probe = { s: F.stapel(id, { zeit: true, frage: true }) }; s.append(probe.s.el); s.append(el('h3', '', 'Aussehen'), F.wahl()); let z = performance.now(); setInterval(() => { const j = performance.now(); V.arbeit.tick(Math.min(.25, (j - z) / 1000)); z = j; }, 33); }
+  else if (P.get('maler')) { host.append(g); const alleM = [...V.auftraege.map(a => [a.titel, { quelle: () => ({ wer: a.wer, r: a, schritt: Math.min(V.tours[a.fn].steps.length, Math.floor(q * V.tours[a.fn].steps.length)), von: V.tours[a.fn].steps.length, phase: q >= 1 ? 'fertig' : 'tut', getippt: 999 }), nr: +(P.get('nr') || 0) }, a.wer])]; const l = alleM.map(([t, o, w]) => { const c = el('canvas'), f = el('figure'); f.append(c, el('figcaption', '', t)); g.append(f); return [F.maler(w, o), c]; }), m = () => { for (const [x, c] of l) { const b = Math.round(c.clientWidth * Math.min(2, devicePixelRatio)); c.width = b; c.height = Math.round(b / 1.6); x.mal(c.getContext('2d'), c.width, c.height); } }; m(); setTimeout(m, 900); setTimeout(m, 2500); window.probe = { l, m }; }
+  else { host.append(leiste, g); neu(P.get('art') || ''); window.probe = { get alle() { return alle; }, zeig(n) { q = n; r.value = n; zeig(); } }; }
+  // Prüfungen: gleiche Lage bei gleichem Schritt, echtes Leben in jedem Fenster, nichts Verbotenes im Text, Rechenzeit der Leinwand
+  probe.alles = () => {
+    const f = [], c = el('canvas'); c.width = 512; c.height = 320; const x = c.getContext('2d'), zeit = {}, ruhe = [];
+    for (const [k, i] of Object.entries(D.stuecke)) { const w = F.bau(i.art, i), l = []; for (let n = 0; n <= 40; n++) l.push(w.stand(n / 40, 1).marke()); const w2 = F.bau(i.art, i); for (const n of [31, 7, 40, 18, 0]) if (w2.stand(n / 40, 1).marke() !== l[n]) f.push(`${k}: gleicher Schritt, anderes Bild`); const a = new Set(l).size; if (a < 5 && i.art !== 'kalender' || a < 2) ruhe.push(`${k} (${a})`); w.stand(.6, 1); const t = performance.now(); for (let n = 0; n < 10; n++) w.mal(x, 512, 320); (zeit[i.art] ||= []).push((performance.now() - t) / 10); w.weg(); w2.weg(); const t2 = JSON.stringify(i); if (/[–—]|fintaro|[\u{1F300}-\u{1FAFF}]/iu.test(t2)) f.push(`${k}: Zeichen oder Wort, das nicht sein soll`); }
+    const d = l => l.split(' ').length + 1, zahl = [...Object.entries(D.auftrag), ...Object.entries(D.weg)].filter(([, l]) => d(l) < 2 || d(l) > 4 || l.split(' ').some(s => !D.stuecke[s])).map(([k]) => k); if (zahl.length) f.push('Zahl der Fenster: ' + zahl.join(', ')); for (const a of V.auftraege) if (!D.auftrag[a.id]) f.push('ohne Fenster: ' + a.id); for (const l of Object.values(V.alltag.leute)) for (const z of l) if (!D.weg[z[2]]) f.push('ohne Fenster: ' + z[2]);
+    return { fehler: [...new Set(f)], wenigBewegung: ruhe, ms: Object.fromEntries(Object.entries(zeit).map(([k, l]) => [k, +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2)])), stuecke: Object.keys(D.stuecke).length };
+  };
+}
+</script>
+</body>
+</html>

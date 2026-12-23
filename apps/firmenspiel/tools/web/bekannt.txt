@@ -1,0 +1,14 @@
+# Funde, die geprüft und erklärt sind. Aufbau: Art | Muster | warum das in Ordnung ist oder was zu wissen ist. Alles andere meldet pruefen.py als NEU.
+mail|@([\w-]+\.)*example$|erfundene Adresse
+mail|@([\w-]+\.)*(example\.com|invalid)$|erfundene Adresse, reservierte Endung
+mail|^(name|you|colleague|teammate|jane|joe|ada)@(company\.com|firma\.de|beispiel\.(at|de)|acme\.com)$|Platzhalter in Eingabefeldern von Macro
+mail|^4369955501234@s\.whatsapp\.net$|^4366455507788@s\.whatsapp\.net$|erfundene Nummern der Beispieldaten
+mail|^120363000000000077@g\.us$|erfundene Gruppe der Beispieldaten
+mail|@macro\.com$|Kontaktadressen im Original-Client
+mail|@(admixdesigns|aniakruk|astigmatic|cadsondemak|carrois|chemoelectric|cyreal|eyebytes|fontstage|gmail|htfonts|hubertfischer|iginomarini|indiantypefoundry|jmsole|jovanny|latinotype|latofonts|newtypography|oikoi|patrickwagesreiter|remolacha|rfuenzalida|scholarsfonts|sudtipos|type-together|typeco|zone38)\.[\w.]+$|Urheberangaben der freien Schriften, müssen wegen der Lizenz bleiben
+pfad|^/home/(web_user)?$|Teil von Bibliotheken im Macro-Client, kein Pfad eines Rechners
+intern|^(https?|wss?)://localhost(:\d+)?#macro/|Vorgaben für Entwickler im Original-Client, führen ins Leere und sind in der Macro-Seite gesperrt (connect-src self)
+intern|(^|\.)macroverse\.workers\.dev#macro/|Dienst des Original-Clients, in der Macro-Seite gesperrt (connect-src self)
+name|#macro/kira/|Bauskripte und Änderungsliste zum Macro-Client, von der Lizenz verlangt
+name|#macro/|Bezeichner und Verweise im Original-Client, tools/kira.py prüft, dass keiner davon in der Oberfläche steht
+name|#(LIZENZEN\.txt|lizenzen\.html|js/spiel\.js)$|Verweis auf den Quelltext, von der Lizenz verlangt

@@ -1,0 +1,98 @@
+/* „Das Büro“: Haus im Querschnitt. Alles beginnt mit body[data-sicht=buero] oder der Vorsilbe bo-. Farben und Schriften kommen aus css/style.css. */
+body[data-sicht=buero] :is(#b-flug,#p-punkte,#b-alarm,.schild,#quest),body[data-sicht=buero] #pins>.pin:not(.think,.work,.alarm){display:none}
+body[data-sicht=buero] #sicht{pointer-events:none;overflow:hidden;z-index:0;--dk:150px;-webkit-user-select:none;user-select:none}
+body[data-sicht=buero] #sicht button{pointer-events:auto}
+body[data-sicht=buero] #sicht{container:buero/inline-size}
+body[data-sicht=buero].wide #sicht{right:438px}.sheet .bo-et,.wide #bo-alle{display:none!important}
+@container buero (max-width:970px){.bo-k>span{display:none}}
+body[data-sicht=buero]:is(.film,.staged) #sicht>*{opacity:0;visibility:hidden}
+
+/* Kopf: Uhr mit Tempo, Einrichten, was wartet */
+.bo-kopf{position:absolute;left:14px;top:calc(12px + var(--top));display:flex;gap:8px;align-items:center;transition:opacity .3s}
+.bo-uhr,.bo-k{pointer-events:auto;height:48px;border-radius:24px;display:flex;align-items:center;color:var(--ink);background:var(--panel)}
+.bo-uhr{padding:0 4px 0 16px;gap:10px}.bo-t{display:grid;line-height:1.1}.bo-t b{font-size:17px;font-weight:680;font-variant-numeric:tabular-nums}.bo-t span{font-size:13px;color:var(--mute);min-width:68px}
+.bo-tempo{display:flex}.bo-tempo button{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--mute)}.bo-tempo button[aria-pressed=true]{background:var(--gold);color:var(--ongold)}.bo-z{width:20px;height:20px;fill:currentColor}
+.bo-k{gap:8px;padding:0 15px;font-weight:650;font-size:15px;border:1px solid var(--edge)}.bo-k .ic{width:22px;height:22px}.bo-k[aria-pressed=true]{background:var(--key);color:var(--onkey)}
+.bo-pk,.bo-nr{font-style:normal;font-variant-numeric:tabular-nums;font-weight:680;font-size:14px;border-radius:12px;padding:2px 9px;background:var(--gold);color:var(--ongold)}
+
+/* Stockwerke */
+.bo-et{pointer-events:auto;position:absolute;right:14px;top:calc((100% - var(--dk) + 68px)/2);translate:0 -50%;display:grid;border-radius:26px;padding:4px;background:var(--panel)}
+.bo-et button{width:46px;height:46px;border:0;border-radius:23px;background:none;color:var(--ink);font:650 15px/1 var(--f)}.bo-et button[aria-pressed=true]{background:var(--key);color:var(--onkey)}.bo-et button:not([aria-pressed=true]):hover{background:var(--soft)}
+
+/* Namen an der Balkonkante, kleine Schrift mit großer Tippfläche */
+.bo-schilder,.bo-zeichen{position:absolute;inset:0}
+.bo-sch{position:absolute;left:0;top:0;margin-top:-15px;height:30px;display:flex;align-items:center;gap:6px;border:1px solid var(--edge);border-radius:10px;padding:0 11px 0 8px;background:var(--panel);color:var(--ink);font:650 14.5px/1 var(--f);white-space:nowrap;will-change:transform;box-shadow:0 2px 6px rgb(0 0 0/.14)}
+.bo-sch::after{content:"";position:absolute;inset:-8px -4px}.bo-sch .ic{width:18px;height:18px;color:light-dark(color-mix(in srgb,var(--h) 82%,#000),color-mix(in srgb,var(--h) 55%,#fff));stroke-width:2}.bo-sch:hover{background:var(--paper)}.bo-sch.ziel{background:var(--gold);color:var(--ongold);border-color:transparent}.bo-sch.ziel .ic{color:inherit}.bo-sch.an{outline:2px solid var(--ink);outline-offset:1px}.bo-sch:disabled{opacity:.55}
+body[data-bo=bau] .bo-sch.an{background:var(--key);color:var(--onkey);outline:0}body[data-bo=bau] .bo-sch.an .ic{color:inherit}
+
+/* Zeichen über den Köpfen */
+.bo-zei{position:absolute;left:0;top:0;translate:-50% -100%;height:44px;min-width:44px;border:0;border-radius:22px;padding:0 15px 0 11px;display:flex;align-items:center;gap:7px;font:680 15px/1 var(--f);white-space:nowrap;box-shadow:0 6px 18px -4px rgb(0 0 0/.4);will-change:transform;z-index:2}
+.bo-zei::after{content:"";position:absolute;left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px;rotate:45deg;background:inherit;border-radius:0 0 3px}.bo-zei.rand::after{display:none}.bo-zei .ic{width:22px;height:22px;stroke-width:2.1}
+.bo-zei.gold{background:var(--gold);color:var(--ongold)}.bo-zei.frage{background:#c2456b;color:#fff}.bo-zei.blau{background:#4757b8;color:#fff}
+@media(prefers-reduced-motion:no-preference){.bo-zei .ic{animation:bo-wink 2.6s infinite}@keyframes bo-wink{0%,70%,100%{rotate:0deg;scale:1}76%{rotate:-14deg;scale:1.15}84%{rotate:12deg}92%{rotate:-6deg}}}
+
+/* Leiste unten, im selben Stapel wie die Auftragskarte */
+.bo-bar{width:min(760px,100%);background:var(--panel);border:1px solid var(--edge);border-radius:26px;box-shadow:var(--shadow);color:var(--ink);animation:msg .3s;pointer-events:auto;min-width:0}
+.sheet .bo-bar{display:none}
+.bo-person{display:grid;grid-template-columns:minmax(250px,1.1fr) minmax(230px,1fr) auto;gap:14px 18px;padding:14px;align-items:center}
+.bo-wer{position:relative;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;min-width:0}.bo-nav{display:flex;position:absolute;right:-6px;top:-8px}.bo-person .bo-nav{position:static;grid-column:1/-1;display:none}
+.bo-bild{width:104px;height:104px;border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--h) 34%,var(--paper));display:grid;place-items:center;flex:none;position:relative}.bo-bild img{width:100%;height:100%;object-fit:cover;display:block}.bo-bild .ic{width:62px;height:62px;stroke:none;color:#2a1a00}
+.bo-n{display:grid;gap:3px;min-width:0}.bo-n b{font:660 19px/1.22 var(--f);letter-spacing:-.015em;text-wrap:balance}.bo-n>span{font-size:14px;color:var(--mute);line-height:1.3}.bo-text{font-size:15.5px;line-height:1.4;text-wrap:pretty}
+.bo-tut{display:flex;gap:8px;align-items:baseline;font-size:14.5px;font-weight:560;line-height:1.3}.bo-tut i{flex:none;width:10px;height:14px;background:var(--m);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);translate:0 2px}
+.bo-werte{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;min-width:0}.bo-w{border:0;background:none;color:var(--ink);display:grid;grid-template-columns:1fr auto;gap:5px 6px;align-items:center;min-height:46px;padding:5px 7px;border-radius:12px;text-align:left}.bo-w:hover{background:var(--soft)}.bo-w b{font-size:14px;font-weight:620}.bo-w .meter{grid-column:1/-1;height:9px}.bo-w .meter i{background:light-dark(#2f9e5b,#58c985)}.bo-w.tief .meter i{background:light-dark(#d9772b,#f0a04b)}.bo-a{color:var(--mute);display:flex}.bo-a .ic{width:18px;height:18px}.bo-a span{display:none}
+.bo-klein{font-size:13px;color:var(--mute);line-height:1.35}.bo-werte .bo-klein{grid-column:1/-1;padding-left:7px}.bo-robo{grid-column:1/-1;font-size:14.5px;line-height:1.4;color:var(--mute)}
+.bo-tun{display:grid;gap:7px}.bo-g{position:relative;overflow:hidden;min-height:44px;border:0;border-radius:22px;background:var(--soft);color:var(--ink);display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:0 17px 0 13px;font:620 15px/1.2 var(--f);white-space:nowrap}.bo-g .ic{width:20px;height:20px;flex:none}.bo-g.haupt{background:var(--key);color:var(--onkey)}.bo-g .kurz{display:none}.bo-g:active{scale:.98}
+.bo-x{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:50%}.bo-x:hover{background:var(--soft)}.bo-x.li .ic{rotate:-90deg}.bo-x.re .ic{rotate:90deg}
+.bo-frage{padding:16px;display:grid;gap:14px}.bo-frage .bo-wer{align-items:start;padding-right:40px}.bo-frage .bo-tun{grid-auto-flow:column;grid-auto-columns:1fr}.bo-frage .bo-g{justify-content:center;min-height:48px;border-radius:24px}.bo-bild.gut{box-shadow:0 0 0 4px light-dark(#2f9e5b,#58c985)}
+#bo-ja::after{content:"";position:absolute;inset:0;background:rgb(255 255 255/.28);transform:scaleX(0);transform-origin:left}#bo-ja.haelt::after{transform:none;transition:transform 1.1s linear}
+
+/* Einrichten */
+.bo-bau{width:min(1130px,100%);padding:12px 0 14px;display:grid;gap:11px}.bo-bk{display:flex;align-items:center;gap:12px;padding:0 14px}.bo-bk .bo-n{flex:1}.bo-ri{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--h) 82%,#000);color:#fff;display:grid;place-items:center;flex:none}
+.bo-gold{display:flex;align-items:center;gap:6px;font-weight:680;font-size:15px;white-space:nowrap}.bo-gold .ic{fill:var(--gold);stroke:none;width:20px;height:20px}#bo-fertig{min-height:44px;padding:0 20px}
+.bo-karten{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(142px,1fr);gap:9px;overflow-x:auto;padding:3px 14px;scroll-snap-type:x proximity;scroll-padding:14px;overscroll-behavior-x:contain;scrollbar-width:none}
+.bo-karte{scroll-snap-align:start;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);display:grid;grid-template-rows:auto 1fr auto auto;gap:3px;padding:0 0 10px;text-align:left;overflow:hidden}.bo-karte>:not(.bo-kb){padding:0 12px}.bo-karte b{font:640 15px/1.22 var(--f);padding-top:7px!important}.bo-gut{font-size:13px;color:var(--mute)}
+.bo-kb{height:92px;background:linear-gradient(light-dark(#fff3df,#3a3128),light-dark(#f7e0c0,#2a241d));display:grid;place-items:center;overflow:hidden}.bo-kb img{width:100%;height:100%;object-fit:contain}.bo-kb img:not([src]){visibility:hidden}.bo-karte.ki .bo-kb{background:light-dark(#dfe4ff,#23294a)}.bo-karte.ki .ic{width:52px;height:52px;color:light-dark(#4757b8,#aab6ff)}
+.bo-preis{display:flex;align-items:center;gap:5px;font-weight:680;font-size:14px}.bo-preis .ic{width:17px;height:17px}.bo-karte.da{background:var(--soft)}.bo-karte.da .bo-preis{color:light-dark(#1f7a35,#6fd699)}.bo-karte.knapp .bo-preis{color:var(--mute)}.bo-karte:not(.da):hover{border-color:var(--ink)}
+
+/* Computer: Auftragskarte und KIRA nebeneinander, damit das Haus Platz hat */
+@media(min-width:1000px) and (min-height:521px){
+  body[data-sicht=buero] #dock{grid-template-columns:minmax(0,560px) minmax(300px,400px);justify-content:center;align-items:end;gap:10px}body[data-sicht=buero] #chat{width:100%}body[data-sicht=buero] #auftrag[hidden]+#chat{grid-column:1/-1;width:min(540px,100%);justify-self:center}
+  body[data-sicht=buero].wide #dock{grid-template-columns:minmax(0,560px)}
+  body[data-bo] #dock{grid-template-columns:minmax(0,1fr)!important}.bo-person{width:min(860px,100%)}
+  .bo-person .bo-nav{display:flex;position:absolute;right:0;top:-54px;background:var(--panel);border:1px solid var(--edge);border-radius:23px;box-shadow:var(--shadow)}.bo-person .bo-wer{position:static}.bo-person{position:relative}
+}
+body[data-sicht=buero][data-bo] #chat,body[data-sicht=buero][data-bo=bau] #auftrag{display:none}
+body[data-sicht=buero][data-bo] #auftrag{padding:7px 8px 7px 14px;width:min(860px,100%);border-radius:28px}body[data-sicht=buero][data-bo] #auftrag :is(.aw-k,.aw-p){display:none}body[data-sicht=buero][data-bo] #auftrag .face{width:36px;height:36px}body[data-sicht=buero][data-bo] #auftrag .btn{min-height:44px}body[data-sicht=buero][data-bo] #auftrag .aw-t b{font-size:16px}
+
+/* Schmal: alles untereinander, Knöpfe nebeneinander */
+@media(max-width:999px),(max-height:520px){
+  .bo-person{grid-template-columns:1fr;gap:9px;padding:11px}.bo-bild{width:64px;height:64px;border-radius:16px}.bo-bild .ic{width:42px;height:42px}.bo-wer{gap:11px}.bo-n b{font-size:17.5px}.bo-person .bo-wer{grid-template-columns:auto 1fr auto}.bo-person .bo-nav{display:flex;position:static;grid-column:auto;align-self:start;margin:-5px -5px 0 0}.bo-werte .bo-klein{display:none}
+  .bo-tun{grid-auto-flow:column;grid-auto-columns:1fr}.bo-g{justify-content:center;padding:0 8px;font-size:14.5px;gap:6px}.bo-g .lang{display:none}.bo-g .kurz{display:inline}.bo-frage{padding:12px;gap:10px}.bo-text{font-size:15px;line-height:1.35}
+}
+@media(max-width:760px){
+  .bo-kopf{left:10px;right:10px;top:calc(64px + var(--top));gap:6px}.bo-uhr{padding-left:13px;gap:4px}.bo-t span{min-width:0}.bo-k{padding:0 12px}.bo-k>span{display:none}#bo-alle{display:none}#bo-ein{margin-left:auto}body[data-bo] .bo-et,.bo-gold,.bo-person :is(.li,.re),.bo-tut.hin{display:none}.bo-person{padding-bottom:12px}.bo-person .bo-bild{width:58px;height:58px}.bo-et{right:8px;top:calc((100% - var(--dk) + 118px)/2)}.bo-et button{width:44px;height:44px}
+  .bo-karten{grid-auto-columns:138px}.bo-kb{height:78px}.bo-gold span{font-size:14px}.bo-bk{gap:9px;padding:0 11px}.bo-karten{padding-inline:11px}.bo-sch{font-size:14px;height:28px;margin-top:-14px}
+}
+/* Handy quer: Leiste und Auftrag nebeneinander, Stockwerke liegend oben */
+@media(max-height:520px) and (min-width:561px){
+  .bo-kopf{top:calc(8px + var(--top));left:8px;gap:6px}.bo-k>span{display:none}.bo-uhr,.bo-k{height:46px}.bo-t span{display:none}
+  .bo-et{right:8px;top:calc(62px + var(--top));translate:none;padding:3px}.bo-et button{height:44px;width:44px}
+  body[data-sicht=buero] #dock{padding:0 64px calc(8px + var(--bot)) 8px;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end}body[data-sicht=buero] #auftrag{padding:6px 7px 6px 13px;border-radius:26px;width:100%}body[data-sicht=buero] #auftrag :is(.aw-k,.aw-p){display:none}body[data-sicht=buero] #auftrag .face{width:36px;height:36px}body[data-sicht=buero] #auftrag .aw-t b{font-size:15.5px}body[data-sicht=buero] #auftrag .aw-t span{font-size:13px}body[data-sicht=buero] #auftrag .btn{min-height:44px}
+  body[data-sicht=buero] #chat{display:flex;width:auto}body[data-sicht=buero] #chat>:not(#chat-kira){display:none}
+  /* Leiste offen: der Auftrag wird zur schmalen Taste daneben */
+  body[data-sicht=buero][data-bo] .bo-et{display:none}body[data-sicht=buero][data-bo] #dock{padding-right:8px}body[data-sicht=buero][data-bo] #auftrag{width:62px;padding:8px;grid-template-columns:1fr;justify-items:center;gap:7px}body[data-sicht=buero][data-bo] #auftrag :is(.aw-t,.btn span){display:none}body[data-sicht=buero][data-bo] #auftrag .btn{padding:0;width:46px;height:46px}
+  body[data-sicht=buero][data-bo=bau] #dock,body[data-sicht=buero][data-bo] #dock:has(#auftrag[hidden]){grid-template-columns:minmax(0,1fr)}
+  .bo-bar{width:100%}.bo-person{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px}.bo-person :is(.li,.re){display:none}.bo-person .bo-tun{grid-column:1/-1}.bo-w{min-height:40px;padding-block:2px}.bo-w .meter{height:7px}.bo-person .bo-bild{width:58px;height:58px}
+  .bo-frage{grid-template-columns:minmax(0,1.5fr) minmax(150px,.7fr);padding:9px}.bo-frage .bo-tun{grid-auto-flow:row;align-content:center;gap:5px}.bo-frage .bo-g{min-height:44px}.bo-text{font-size:14.5px}
+  .bo-bau{padding:7px 0 8px;gap:6px}.bo-tut.hin{display:none}.bo-karten{grid-auto-columns:216px}.bo-karte{grid-template-columns:78px 1fr;grid-template-rows:1fr auto auto;padding:0;gap:1px 0;min-height:78px}.bo-karte>:not(.bo-kb){padding:0 8px 0 10px}.bo-kb{grid-row:1/-1;height:100%}.bo-karte b{padding-top:7px!important;font-size:14.5px}.bo-preis{padding-bottom:7px!important}.bo-karte.ki .ic{width:40px;height:40px}.bo-preis .ic{width:16px!important;height:16px!important}
+}
+/* Schmales Tablet: Uhr und Knöpfe in eine zweite Zeile, sonst liegt „Duell“ über der Glocke */
+@media(min-width:641px) and (max-width:860px) and (min-height:521px){.bo-kopf{top:calc(66px + var(--top))}}
+/* Kleines Handy quer: die Bereiche stehen links als schmale Säule, sonst lägen sie unter den Karten */
+@media(max-height:520px) and (min-width:561px) and (max-width:760px){
+  body[data-sicht=buero] #unten{left:6px;right:auto;top:6px;bottom:6px;width:52px;padding:0;flex-direction:column;justify-content:center;gap:6px}body[data-sicht=buero] #unten .up{flex-direction:column;width:52px;height:auto;min-height:0;flex:0 1 auto;padding:4px 0}body[data-sicht=buero] #unten .up button{flex:0 1 44px;min-height:38px;width:100%}body[data-sicht=buero] #unten .us{width:52px;height:46px;flex:none}body[data-sicht=buero] #unten .nr{top:1px}
+  body[data-sicht=buero] #dock{padding-left:66px}.bo-kopf{left:66px;right:auto}#bo-ein{margin-left:0}
+}
+@media(max-height:520px) and (min-width:561px) and (max-width:660px){.bo-w .bo-a{display:none}.bo-person{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.bo-person .bo-bild{width:44px;height:44px}.bo-person .bo-wer{gap:9px}}
+/* Haus weit weg: Namen ohne Symbol, Zeichen ohne Text */
+.bo-fern .bo-sch{padding:0 8px;font-size:13px;height:25px;margin-top:-12px;border-radius:8px}.bo-fern .bo-sch .ic{display:none}.bo-fern .bo-sch::after{inset:-10px 0}.bo-fern .bo-zei{padding:0;justify-content:center;width:44px}.bo-fern .bo-zei span{display:none}

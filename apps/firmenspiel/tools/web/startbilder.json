@@ -1,0 +1,20 @@
+[
+ { "b": 440, "h": 956, "x": 3, "lagen": ["portrait"] },
+ { "b": 430, "h": 932, "x": 3, "lagen": ["portrait"] },
+ { "b": 428, "h": 926, "x": 3, "lagen": ["portrait"] },
+ { "b": 420, "h": 912, "x": 3, "lagen": ["portrait"] },
+ { "b": 414, "h": 896, "x": 3, "lagen": ["portrait"] },
+ { "b": 414, "h": 896, "x": 2, "lagen": ["portrait"] },
+ { "b": 402, "h": 874, "x": 3, "lagen": ["portrait"] },
+ { "b": 393, "h": 852, "x": 3, "lagen": ["portrait"] },
+ { "b": 390, "h": 844, "x": 3, "lagen": ["portrait"] },
+ { "b": 375, "h": 812, "x": 3, "lagen": ["portrait"] },
+ { "b": 375, "h": 667, "x": 2, "lagen": ["portrait"] },
+ { "b": 744, "h": 1133, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 810, "h": 1080, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 820, "h": 1180, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 834, "h": 1194, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 834, "h": 1210, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 1024, "h": 1366, "x": 2, "lagen": ["portrait", "landscape"] },
+ { "b": 1032, "h": 1376, "x": 2, "lagen": ["portrait", "landscape"] }
+]

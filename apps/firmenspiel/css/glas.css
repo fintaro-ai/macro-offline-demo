@@ -1,0 +1,4 @@
+/* Glas, Unschärfe, Tiefe: ein Satz Variablen für alle Ansichten */
+:root{--glas:color-mix(in srgb,var(--panel) 72%,transparent);--glas-r:1px solid light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12));--glas-u:blur(18px) saturate(1.5);--glas-s:0 1px 0 light-dark(rgb(255 255 255/.8),rgb(255 255 255/.08)) inset,0 18px 40px -18px rgb(15 25 50/.35)}
+.glas{background:var(--glas);border:var(--glas-r);box-shadow:var(--glas-s);-webkit-backdrop-filter:var(--glas-u);backdrop-filter:var(--glas-u)}
+@media(prefers-reduced-transparency:reduce){:root{--glas:var(--panel);--glas-u:none}}

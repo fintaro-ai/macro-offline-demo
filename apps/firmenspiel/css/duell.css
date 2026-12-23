@@ -1,0 +1,48 @@
+/* Live-Duell: Leiste über der Bühne, Einladung, Startsignal und Ergebnis. Farben und Schatten kommen aus style.css. */
+#duell{position:fixed;inset:0;z-index:7;pointer-events:none}#duell>*{pointer-events:auto}
+
+/* Leiste: links du, rechts die anderen, in der Mitte die Zeit */
+#dl-bar{position:absolute;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:calc(6px + var(--top)) 8px 6px 14px;background:var(--panel);border-bottom:1px solid var(--edge)}
+.dl-seite{display:grid;gap:4px}.dl-p{position:relative;display:flex;align-items:center;gap:10px;min-height:48px}.dl-p .face{width:36px;height:36px;font-size:13px}.dl-p.aus{opacity:.55}
+.dl-tx{flex:1;display:grid;gap:3px}.dl-tx b{font-size:14px;line-height:1.15;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl-tx small{font-size:13px;line-height:1.15;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-segs{display:flex;gap:3px}.dl-segs i{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.dl-segs u{display:block;height:100%;width:0;border-radius:4px;background:light-dark(var(--c),color-mix(in srgb,var(--c) 60%,#fff));transition:width .25s}
+.dl-uhr{display:grid;justify-items:center;gap:1px;font-variant-numeric:tabular-nums}.dl-uhr b{font-size:22px;line-height:1.1;letter-spacing:-.02em;font-weight:700}.dl-uhr span{font-size:13px;color:var(--mute);white-space:nowrap}
+.dl-face{font-size:14px;color:#fff}
+.dl-bl{position:absolute;top:calc(100% - 2px);left:0;z-index:2;max-width:min(260px,64vw);width:max-content;padding:8px 14px;border-radius:4px 18px 18px 18px;background:var(--key);color:var(--onkey);font-size:15px;font-weight:550;line-height:1.3;overflow-wrap:anywhere;box-shadow:var(--shadow);animation:msg .25s}.dl-seite:nth-child(3) .dl-bl{left:auto;right:0;border-radius:18px 4px 18px 18px}
+
+/* Die Bühne rückt unter die Leiste */
+.duell-an #stage{top:var(--dl-h,60px)}.duell-an .coach .mic{display:none}
+#dl-chat{position:absolute;right:10px;top:calc(var(--dl-h,60px) + 8px);width:min(380px,calc(100% - 20px));padding:14px;display:grid;gap:10px;border-radius:22px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);animation:msg .2s}
+.dl-sp{display:flex;flex-wrap:wrap;gap:7px}.dl-sp .chip{font-size:15px;padding:4px 14px}.dl-log{display:grid;gap:4px;font-size:15px}.dl-log:empty{display:none}.dl-log p{overflow-wrap:anywhere}
+
+/* Zeiger der anderen: unter Blatt und Knöpfen, über der Stadt */
+#dl-zeiger{position:fixed;inset:0;overflow:hidden;pointer-events:none}#dl-zeiger[hidden],.title #dl-zeiger,.staged #dl-zeiger{display:none}
+.dl-z{position:absolute;left:0;top:0;opacity:0;transition:opacity .4s;will-change:transform}.dl-z.an{opacity:1}
+.dl-z svg{position:absolute;left:-5px;top:-3px;fill:var(--c);stroke:#fff;filter:drop-shadow(0 2px 4px rgb(10 20 50/.4))}
+.dl-z b{position:absolute;left:18px;top:20px;max-width:180px;padding:3px 11px;border-radius:4px 14px 14px 14px;background:var(--c);color:#fff;font-size:14px;line-height:1.4;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1.5px #fff,0 3px 10px rgb(10 20 50/.3)}
+.dl-n{position:absolute;left:0;top:0;max-width:180px;padding:3px 11px;border-radius:14px;background:var(--c);color:#fff;font-size:14px;line-height:1.4;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1.5px #fff,0 3px 10px rgb(10 20 50/.3);opacity:0;transition:opacity .4s}.dl-n.an{opacity:1}
+.dl-z.links b{left:auto;right:4px;border-radius:14px 4px 14px 14px}
+.dl-z i{display:none;position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 0 0 2px var(--c)}.dl-z.tipp svg{display:none}.dl-z.tipp i{display:block;scale:.5}.dl-z.puls i{animation:dlp .9s ease-out}@keyframes dlp{from{scale:.3}40%{scale:1.25;opacity:.75}to{scale:.5}}
+
+/* Einladung */
+#dl-ruf{position:absolute;left:50%;top:calc(70px + var(--top));translate:-50% 0;width:min(420px,calc(100% - 24px));padding:16px;display:grid;gap:14px;border-radius:24px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);animation:msg .3s}
+.dl-nkopf{display:flex;gap:12px;align-items:center}.dl-nkopf .face{width:48px;height:48px;font-size:16px}.dl-wer{flex:1;display:grid;gap:2px}.dl-wer b{font-weight:650;overflow-wrap:anywhere}.dl-wer small{font-size:14px;color:var(--mute);line-height:1.35}
+
+/* Lobby im Blatt */
+.dl-lobby,.dl-nova{display:grid;gap:12px;margin-top:18px}.dl-nova{border-top:1px solid var(--line);padding-top:18px}.dl-nova .tabs{margin:0}.dl-nova .tabs button{min-height:44px}
+.dl-leute{list-style:none;margin:0;padding:0;display:grid}.dl-leute li{display:flex;align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--line)}.dl-leute li:first-child{border:0}.dl-leute .btn{flex:none}
+
+/* Mitte: Warten, Startsignal, Ergebnis */
+#dl-mitte{position:absolute;inset:0;display:grid;place-items:center;padding:calc(12px + var(--dl-h,0px)) 12px calc(12px + var(--bot));overflow:auto;background:light-dark(rgb(245 245 245/.72),rgb(8 8 8/.74));animation:fade .2s}
+.dl-karte{width:min(500px,100%);padding:26px;display:grid;gap:16px;border-radius:28px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--shadow);outline:0}.dl-karte h2{font:390 clamp(28px,6vw,36px)/1.12 var(--slab);letter-spacing:-.03em}
+.dl-text{color:var(--mute);font-size:16.5px}.dl-karte.warte{justify-items:center;text-align:center}.dl-karte.zahl{background:none;border:0;box-shadow:none;justify-items:center;text-align:center}.dl-karte.zahl .dl-text{color:var(--ink);font-weight:550;font-size:18px}
+.dl-zahl{font:700 clamp(130px,34vw,220px)/1 var(--f);letter-spacing:-.05em;font-variant-numeric:tabular-nums}.dl-zahl.an{animation:dlz .8s cubic-bezier(.2,.9,.3,1)}@keyframes dlz{from{scale:1.5;opacity:0}35%{scale:1;opacity:1}}
+.dl-rang{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dl-rang li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--paper)}.dl-rang li.vorn{border-color:transparent;background:color-mix(in srgb,var(--c) 16%,var(--paper));box-shadow:inset 0 0 0 2px light-dark(var(--c),color-mix(in srgb,var(--c) 60%,#fff))}.dl-rang strong{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dl-kan{display:flex;flex-wrap:wrap;gap:7px}.dl-kan .chip{overflow-wrap:anywhere;text-align:left}#dl-post{height:auto;min-height:112px;font-size:16px;line-height:1.45;resize:vertical}
+
+@media (max-width:760px){
+  #dl-bar{gap:4px 9px;padding:calc(4px + var(--top)) 2px 4px 8px}.dl-p{gap:7px}.dl-p .face{width:30px;height:30px}.dl-uhr b{font-size:19px}#dl-bar .x{width:44px}
+  .duell-an .scr{height:100%;padding-top:0}.dl-karte{padding:22px 18px}
+}
+@media (max-width:430px){.viele .face{display:none}}
+@media (prefers-reduced-motion:reduce){.dl-z{transition:none}.dl-z.puls i{animation:none}.dl-zahl.an,.dl-bl,#dl-ruf,#dl-chat,#dl-mitte{animation:none}.dl-segs u{transition:none}}

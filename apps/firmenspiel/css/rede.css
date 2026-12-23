@@ -1,0 +1,71 @@
+/* Sprechen überall: KIRA-Taste, Tafel und Zeiger (js/rede.js). Farben aus css/style.css, das Bernstein ist KIRA */
+:root{--rk1:#ffd98a;--rk2:#ffb020;--rk3:#ff9500;--rkt:#231500}
+
+/* ---------- Die Taste. Vier Haltungen, jede auch ohne Bewegung und ohne Farbe zu unterscheiden ---------- */
+.rk{--d:64px;position:relative;display:inline-block;flex:none;width:var(--d);height:var(--d);margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);font:680 15px/1.1 var(--f);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.rk.gross{--d:88px}.rk:focus-visible{outline:3px solid var(--ring);outline-offset:5px}
+.rk-k{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 34% 24%,var(--rk1),var(--rk2) 48%,var(--rk3));color:var(--rkt);box-shadow:0 0 0 3px light-dark(rgb(255 255 255/.92),rgb(255 255 255/.16)),0 10px 26px -6px rgb(190 90 0/.55),0 2px 5px rgb(60 30 0/.25);transition:transform .16s cubic-bezier(.3,.9,.4,1.2)}
+.rk:active .rk-k,.rk[data-haelt] .rk-k{transform:scale(.93)}.rk-k>*{grid-area:1/1;transition:opacity .16s,transform .2s}
+.rk-k>.ic{width:74%;height:40%;stroke:none;fill:currentColor}.rk-z,.rk-p{width:46%;height:46%;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.rk-w,.rk-d{display:flex;align-items:center;justify-content:center;gap:calc(var(--d)*.058);height:46%}.rk-w b{width:calc(var(--d)*.07);height:100%;border-radius:9px;background:currentColor;transform:scaleY(.34)}.rk-w b:nth-child(2n){transform:scaleY(.62)}.rk-w b:nth-child(3){transform:scaleY(.95)}
+.rk-d{gap:calc(var(--d)*.09)}.rk-d b{width:calc(var(--d)*.115);height:calc(var(--d)*.115);border-radius:50%;background:currentColor}
+.rk-k::before,.rk-k::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--rk3);opacity:0;pointer-events:none}
+.rk-t{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:5px 12px;border-radius:14px;background:var(--key);color:var(--onkey);white-space:nowrap;box-shadow:0 0 0 2px var(--panel);font-size:15px}
+/* welches Zeichen gerade gilt */
+.rk[data-z=aus] :is(.rk-w,.rk-d,.rk-z,.rk-p),.rk[data-z=hoert] :is(.ic,.rk-d,.rk-z,.rk-p),.rk[data-z=spricht] :is(.ic,.rk-d,.rk-z,.rk-p),.rk[data-z=denkt] :is(.ic,.rk-w,.rk-z,.rk-p),.rk[data-z=tut] :is(.ic,.rk-w,.rk-d,.rk-p),.rk[data-z=halt] :is(.ic,.rk-w,.rk-d,.rk-z){opacity:0;transform:scale(.5)}
+/* hört: helle Scheibe, Ringe laufen nach innen */
+.rk[data-z=hoert] .rk-k{background:#fff;color:#c25f00;box-shadow:0 0 0 5px var(--rk3),0 10px 26px -6px rgb(190 90 0/.55)}.rk[data-z=hoert] .rk-w b{animation:rkLauf .9s ease-in-out infinite alternate}.rk-w b:nth-child(2n){animation-delay:-.35s!important}.rk-w b:nth-child(3){animation-delay:-.6s!important}@keyframes rkLauf{from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+.rk[data-z=hoert] .rk-k::before{animation:rkRein 1.7s ease-in infinite}@keyframes rkRein{from{transform:scale(1.5);opacity:0}60%{opacity:.7}to{transform:scale(1.06);opacity:0}}
+/* denkt: drei Punkte wandern */
+.rk[data-z=denkt] .rk-d b{animation:rkPunkt 1s ease-in-out infinite}.rk-d b:nth-child(2){animation-delay:.16s!important}.rk-d b:nth-child(3){animation-delay:.32s!important}@keyframes rkPunkt{0%,70%,to{transform:translateY(0);opacity:.55}35%{transform:translateY(-55%);opacity:1}}
+/* spricht: Balken auf Bernstein, Ringe laufen nach außen */
+.rk[data-z=spricht] .rk-w b{animation:rkLauf .42s ease-in-out infinite alternate}.rk[data-z=spricht] .rk-k::before{animation:rkRaus 1.5s ease-out infinite}.rk[data-z=spricht] .rk-k::after{animation:rkRaus 1.5s ease-out .75s infinite}@keyframes rkRaus{from{transform:scale(1);opacity:.75}to{transform:scale(1.5);opacity:0}}
+/* tut und angehalten: dunkle Scheibe */
+.rk:is([data-z=tut],[data-z=halt]) .rk-k{background:#16181f;color:#ffb020;box-shadow:0 0 0 3px #ffb020,0 10px 26px -6px rgb(0 0 0/.5)}.rk[data-z=tut] .rk-z{animation:rkTipp 1.2s ease-in-out infinite}@keyframes rkTipp{0%,55%,to{transform:none}28%{transform:translate(6%,8%) scale(.86)}}
+
+/* ---------- Schwebt, wenn die Ansicht keine eigene Taste zeigt ---------- */
+.rd-frei{position:fixed;left:0;top:0;z-index:66;width:88px;height:97px;transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+
+/* Solange die Tafel offen ist, gibt es nur ihre Taste */
+body[data-redeoffen] .rk:not(#rede .rk){visibility:hidden}
+
+/* ---------- Die Tafel ---------- */
+.rd{position:fixed;z-index:74;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-height:calc(100dvh - 40px - var(--top));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;padding:18px 18px calc(16px + var(--bot));background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-width:1px 0 0;border-radius:30px 30px 0 0;box-shadow:0 -18px 50px -20px light-dark(rgb(20 25 45/.4),#000);font:500 18px/1.35 var(--f);text-align:center;animation:rdAuf .24s cubic-bezier(.2,.8,.3,1);scrollbar-width:none}
+.rd::-webkit-scrollbar{display:none}@keyframes rdAuf{from{transform:translateY(40px);opacity:0}}
+.rd>*{grid-column:1/-1}.rd-t{display:grid;gap:8px;justify-items:center;padding:0 58px;min-height:34px;align-content:center}.rd-t p{margin:0;max-width:34em;overflow-wrap:anywhere;text-wrap:balance}
+.rd-mit{font-size:clamp(25px,7vw,32px);line-height:1.18;font-weight:720;letter-spacing:-.02em}.rd-mit.klein{font-size:16px;line-height:1.3;font-weight:560;letter-spacing:0;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.rd-satz{font-size:20px;line-height:1.32;font-weight:640}.rd-hin{font-size:16px;font-weight:500;color:var(--mute)}
+.rd-ton{position:absolute;right:10px;top:10px;display:grid;justify-items:center;align-content:center;width:52px;height:52px;padding:0;border:0;border-radius:18px;background:none;color:var(--mute);font:600 13px/1.1 var(--f);white-space:nowrap}.rd-ton span{font-size:13px}
+.rd-u{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:2px 0 8px}.rd-b{justify-self:center;display:grid;justify-items:center;gap:4px;min-width:84px;min-height:60px;padding:6px 8px;border:0;border-radius:20px;background:none;color:var(--ink);font:620 15px/1.15 var(--f);touch-action:manipulation}.rd-b .ic{width:25px;height:25px}
+@media(hover:hover){.rd-b:hover,.rd-ton:hover,.rd-v:hover{background:var(--soft)}}
+/* Ja und So nicht: groß, weit genug auseinander, ohne Uhr */
+.rd-fr{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:520px;justify-self:center}.rd-fr .btn{min-height:72px;border-radius:26px;padding:8px 12px;font-size:19px;line-height:1.15}.rd-fr .ja{background:var(--key);color:var(--onkey)}
+/* Was man sagen kann. Antippen ist dasselbe wie sagen */
+.rd-wa{display:grid;gap:8px;width:100%;max-width:520px;justify-self:center}.rd-v{min-height:50px;padding:10px 16px;border:1.5px solid var(--line);border-radius:25px;background:var(--paper);color:var(--ink);font:580 17px/1.25 var(--f);text-align:center;touch-action:manipulation}.rd-v:active{transform:scale(.98)}
+.rd-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;max-width:520px;justify-self:center;margin:0}.rd-f input{height:56px;padding:0 18px;border:2px solid var(--line);border-radius:28px;background:var(--paper);color:var(--ink);font:500 18px/1.2 var(--f);outline:0}.rd-f input:focus{border-color:var(--ring)}.rd-f input::placeholder{color:var(--mute);opacity:1}
+.rd-los{display:flex;align-items:center;gap:7px;height:56px;padding:0 19px;border:0;border-radius:28px;background:var(--key);color:var(--onkey);font:680 17px/1 var(--f)}
+/* Kleines Live-Fenster */
+.rd-fen{position:relative;display:grid;gap:8px;width:min(100%,calc(30dvh*1.6),520px);justify-self:center;text-align:left}.rd-fen .ks{border-radius:18px;box-shadow:0 0 0 1px var(--edge)}.rd-x{position:absolute;right:6px;top:6px;z-index:4;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgb(20 22 30/.78);color:#fff}
+/* Streifen: solange sie arbeitet oder spricht, nur Satz und Taste, damit man sieht, was geschieht */
+.rd[data-form=streifen]{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 18px calc(18px + var(--bot)) 20px;text-align:left}.rd[data-form=streifen]>*{grid-column:1/-1}.rd[data-form=streifen]>.rd-t{grid-column:1;grid-row:1;justify-items:start;padding:0}.rd[data-form=streifen]>.rd-u{grid-column:2;grid-row:1;display:flex;align-items:center;gap:0;padding:0 0 6px}.rd[data-form=streifen]>.rd-fen{grid-row:2}.rd[data-form=streifen] :is(.rd-b,.rd-ton){display:none}.rd[data-form=streifen]:is([data-z=hoert],[data-z=aus]) .rd-leg{display:grid}.rd[data-form=streifen] .rk{--d:76px;margin:0 20px}.rd[data-form=streifen] .rd-satz{font-size:19px;text-wrap:pretty}
+.rd[data-ort=oben]{top:0;bottom:auto;border-width:0 0 1px;border-radius:0 0 30px 30px;padding-top:calc(12px + var(--top));padding-bottom:20px;box-shadow:0 18px 50px -20px light-dark(rgb(20 25 45/.4),#000);animation:none}
+@media(min-width:700px){.rd{width:min(620px,calc(100% - 40px));bottom:20px;border-width:1px;border-radius:32px;padding-bottom:18px}.rd[data-ort=oben]{top:16px;border-width:1px;border-radius:32px;padding:14px 18px 20px 20px}.rd[data-form=streifen]{padding-bottom:20px}.rd-wa{grid-template-columns:1fr 1fr}.rd-v:first-child:nth-last-child(odd){grid-column:1/-1}}
+/* Niedrige Schirme: enger, aber nichts unter 48 Pixel */
+@media(max-height:700px){.rd{gap:10px;padding-top:14px}.rd-mit{font-size:24px}.rd-v{min-height:48px;padding:7px 14px}.rd .rk.gross{--d:78px}.rd-fen{width:min(100%,calc(24dvh*1.6))}}
+@media(max-height:480px) and (min-width:600px){.rd{width:min(760px,calc(100% - 24px));bottom:8px;gap:8px}.rd-wa{grid-template-columns:repeat(3,1fr)}.rd-v:first-child:nth-last-child(odd){grid-column:auto}.rd-fen{display:none}.rd .rk.gross{--d:64px}}
+
+/* ---------- Der Zeiger der KI ---------- */
+.rz{position:fixed;left:0;top:0;z-index:90;width:0;height:0;pointer-events:none;opacity:1;transition:opacity .22s;will-change:transform}.rz.weg{opacity:0}
+.rz>svg{position:absolute;left:-5px;top:-3px;width:42px;height:42px;fill:#ffb020;stroke:#fff;stroke-width:1.7;stroke-linejoin:round;filter:drop-shadow(0 0 1px #3a2200) drop-shadow(0 4px 7px rgb(0 0 0/.4));transform-origin:5px 3px}
+.rz-n{position:absolute;left:28px;top:33px;display:grid;gap:1px;width:max-content;max-width:min(270px,62vw);padding:7px 13px 8px;border-radius:6px 18px 18px 18px;background:#ffb020;color:var(--rkt);font:640 16px/1.25 var(--f);text-align:left;box-shadow:0 0 0 1.5px #fff,0 8px 22px -6px rgb(0 0 0/.45)}.rz-n b{font-size:13px;font-weight:800;letter-spacing:.06em}
+.rz[data-x=links] .rz-n{left:auto;right:6px;border-radius:18px 6px 18px 18px}.rz[data-y=oben] .rz-n{top:auto;bottom:10px;border-radius:18px 18px 18px 6px}
+.rz.drueckt>svg{animation:rzDruck .26s ease-out}@keyframes rzDruck{45%{transform:scale(.78)}}
+.rz-ring{position:fixed;z-index:89;display:block;pointer-events:none;border:4px solid #ffb020;box-shadow:0 0 0 2px #fff,0 0 0 5px rgb(60 34 0/.45),inset 0 0 0 1px rgb(60 34 0/.35);animation:rzRing .22s ease-out}@keyframes rzRing{from{transform:scale(1.14);opacity:0}}
+.rz-ring.druck{animation:rzWelle .34s ease-out}@keyframes rzWelle{40%{transform:scale(.97)}70%{transform:scale(1.05);opacity:.75}}.rz-ring.zeig{animation:rzRing .22s ease-out,rzPuls 1s ease-in-out .25s infinite}@keyframes rzPuls{50%{transform:scale(1.035)}}
+
+/* „Mach es größer“: Tafel, Blätter und Gespräche */
+:root[data-redegross="1"] :is(#sheet .body,.rd-t,.rd-v,.rd-fr){zoom:1.14}:root[data-redegross="2"] :is(#sheet .body,.rd-t,.rd-v,.rd-fr){zoom:1.28}
+
+/* Ohne Bewegung: Der Zeiger springt, ein Ring zeigt die Stelle, die Taste steht still */
+@media(prefers-reduced-motion:reduce){.rk-k,.rk-k *,.rk-k::before,.rk-k::after,.rd,.rd-frei,.rz,.rz>svg,.rz-ring{animation:none!important;transition:none!important}.rk[data-z=hoert] .rk-w b:nth-child(odd){transform:scaleY(.7)}.rk[data-z=spricht] .rk-k{box-shadow:0 0 0 3px #fff,0 0 0 8px var(--rk3)}}
+@media(forced-colors:active){.rk-k,.rd,.rz-n{border:2px solid CanvasText}.rz-ring{border-color:Highlight}}

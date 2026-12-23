@@ -1,0 +1,2 @@
+/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+:is([data-calendar-composer-surface],.elevated-surface:has(.calendar-composer),.mobile-sheet:has(.calendar-composer),[data-calendar-tool-composer]):where([data-theme-light=false] *){outline:1px solid var(--border-secondary);outline-offset:-1px}

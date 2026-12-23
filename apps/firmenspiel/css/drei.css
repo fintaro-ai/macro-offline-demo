@@ -1,0 +1,19 @@
+/* Die gemeinsame 3D-Bühne (js/drei.js): Zeichenfläche, Schilder, Knopf „Zurück“, Bildschirm aus der Nähe. Alle Klassen beginnen mit dr. */
+.dr{position:absolute;inset:0;overflow:hidden;isolation:isolate;contain:strict;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dr-c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;cursor:grab;opacity:0;transition:opacity .35s}.dr-c:active{cursor:grabbing}.dr-da>.dr-c{opacity:1}.dr-weg>.dr-c{opacity:0}
+.dr-c:focus-visible{box-shadow:inset 0 0 0 3px var(--ring)}
+/* Schilder liegen über der Bühne und lassen Berührungen durch. Knöpfe darin nehmen sie an */
+.dr-s{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}.dr-schild{position:absolute;left:0;top:0;width:max-content;max-width:min(260px,72vw);will-change:transform;transition:opacity .16s}.dr-schild.dr-aus{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+.dr-schild:is(button,a),.dr-schild :is(button,a){pointer-events:auto;touch-action:manipulation}
+/* Weicht ein Schild aus, führt ein feiner Strich zu seinem Ort */
+.dr-schild::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:1px;margin-left:-1px;background:var(--panel);opacity:0;transform-origin:50% 0;transform:rotate(var(--sw,0rad)) scaleY(var(--st,0))}.dr-schild[data-stiel]::after{opacity:.85}
+/* Fertiges Namensschild: <span class="dr-n" style="--k:#d08a12"><b>Luma</b> schreibt</span> */
+.dr-n{display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 12px;border:0;border-radius:15px;background:var(--panel);color:var(--ink);font:500 14px/1.25 var(--f);box-shadow:0 1px 2px rgb(10 16 40/.18),0 6px 16px -8px rgb(10 16 40/.5);text-align:left;white-space:nowrap}.dr-n b{font-weight:680}.dr-n::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--k,var(--gold));flex:none}
+.dr[data-eng] span.dr-n{min-height:22px;padding:2px 8px;gap:5px;border-radius:11px;font-size:13px}.dr[data-eng] span.dr-n::before{width:7px;height:7px}
+button.dr-n{min-height:44px;border-radius:22px;padding:6px 16px;cursor:pointer}.dr-n[data-st=wartet]{background:#ffae00;color:#1c1200;font-weight:600}.dr-n[data-st=wartet]::before{background:#1c1200}.dr-n[data-st=fertig]::before{background:#2fa866}
+.dr-comic .dr-n{border:2px solid #1b2036;box-shadow:none;border-radius:8px}.dr-comic[data-dunkel=true] .dr-n{border-color:#05070f}.dr-klotz .dr-n{border-radius:6px}.dr-glas .dr-n:not([data-st=wartet]){background:color-mix(in oklab,var(--panel) 86%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--panel) 90%,#fff),0 8px 20px -10px rgb(10 16 40/.5)}
+/* Liste für Tastatur und Vorlesen, unsichtbar, in Lesereihenfolge */
+.dr-l{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.dr-r{position:absolute;left:0;top:0;border-radius:14px;box-shadow:0 0 0 3px var(--ring),0 0 0 5px var(--panel);pointer-events:none;z-index:2}
+/* Zurück: immer unten links, im Daumenbereich */
+.dr-z{position:absolute;z-index:6;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(var(--dr-unten,14px) + env(safe-area-inset-bottom,0px));min-width:48px;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;border:1px solid var(--edge);border-radius:24px;background:var(--panel);color:var(--ink);font:600 16px/1 var(--f);box-shadow:var(--shadow);cursor:pointer;touch-action:manipulation}.dr-z svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.dr-c,.dr-schild,.dr-schild.dr-aus{transition:none}}
