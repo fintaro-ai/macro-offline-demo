@@ -2,7 +2,13 @@
  * The start's checklist as the tutorial's viewer finds it: what was ticked in
  * the scene is, and now it is the tablets that are done.
  */
-import { type Container, isContainer, type LoroMap } from 'loro-crdt';
+import {
+  isContainer,
+  type LoroList,
+  type LoroMap,
+  type LoroMovableList,
+  type LoroText,
+} from 'loro-crdt';
 import { openRoom } from '../../handlers/documents-editors/sync/rooms';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -24,13 +30,16 @@ const NEWS: DemoText = {
 const isMap = (value: unknown): value is LoroMap =>
   isContainer(value) && value.kind() === 'Map';
 
+const isList = (value: unknown): value is LoroList | LoroMovableList =>
+  isContainer(value) && ['List', 'MovableList'].includes(value.kind());
+
+const isText = (value: unknown): value is LoroText =>
+  isContainer(value) && value.kind() === 'Text';
+
 /** The document's blocks, their items and words, from top to bottom. */
 function nodesOf(node: LoroMap): LoroMap[] {
-  const children = node.get('children') as Container | undefined;
-  const nested =
-    children?.kind() === 'MovableList' || children?.kind() === 'List'
-      ? children.toArray().filter(isMap)
-      : [];
+  const children = node.get('children');
+  const nested = isList(children) ? children.toArray().filter(isMap) : [];
   return [node, ...nested.flatMap(nodesOf)];
 }
 
@@ -49,7 +58,7 @@ export async function tabletsAreChecked(store: DemoStore): Promise<void> {
     });
   for (const node of nodes) {
     const words = node.get('text');
-    if (!isContainer(words) || words.kind() !== 'Text') continue;
+    if (!isText(words)) continue;
     const text = words.toString();
     if (text.includes(NEWS_BEFORE[locale]))
       words.update(text.replace(NEWS_BEFORE[locale], NEWS[locale]));
