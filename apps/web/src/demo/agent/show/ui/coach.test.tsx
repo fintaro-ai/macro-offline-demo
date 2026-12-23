@@ -59,6 +59,7 @@ const task = (id: string, more: Partial<TurnTask> = {}): TurnTask => ({
   ask: line(`${id}.ask`),
   hints: [{ where: `${id}.where`, at: ITEM }],
   ends: [{ when: { holds: () => world.has(id) }, say: line(`${id}.end`) }],
+  steps: undefined,
   ...more,
 });
 

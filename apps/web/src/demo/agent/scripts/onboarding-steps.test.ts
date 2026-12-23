@@ -76,6 +76,8 @@ function walk(): {
     ...context(),
     find: findTarget,
     route: () => route,
+    animate: async () => {},
+    unmark: () => {},
     perform: async (step: AgentStep) => {
       if (step.kind === 'say') said.push(step.text);
       if (step.kind !== 'click') return;

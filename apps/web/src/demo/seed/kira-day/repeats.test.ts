@@ -14,10 +14,7 @@ import {
   seedThreadRepliesFromMessageTimeline,
   threadRepliesQueryOptions,
 } from '@app/lib/queries/messages/thread-replies';
-import {
-  type MessageTimelineData,
-  messageTimelineQueryOptions,
-} from '@app/lib/queries/messages/timeline';
+import { messageTimelineQueryOptions } from '@app/lib/queries/messages/timeline';
 import {
   entityMessagesClient,
   type MessageParent,
@@ -107,8 +104,7 @@ function open(parent: MessageParent) {
     messageTimelineQueryOptions(parent, null)
   );
   const shown = () => {
-    const data: MessageTimelineData | undefined =
-      timeline.getCurrentResult().data;
+    const { data } = timeline.getCurrentResult();
     const entries = data?.pages.flatMap(({ entries }) => entries) ?? [];
     return entries.flatMap((entry) =>
       entry.type === 'message' ? [entry.message] : []

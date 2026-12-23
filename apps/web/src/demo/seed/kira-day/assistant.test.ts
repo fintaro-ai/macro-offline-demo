@@ -62,8 +62,11 @@ describe('the assistant in the example day', () => {
     ['Zeig mir den Posteingang', false],
     ['Welche Aufgaben sind überfällig?', false],
   ])('says "Du" to: %s', (question, leadsOn) => {
-    // Mails are quoted as they were written.
-    const said = answer(question).replace(/: _[^\n]+_$/gm, '');
+    // Mails are quoted as they were written, and so are the subjects a
+    // linked thread carries. Which mails are newest depends on the hour.
+    const said = answer(question)
+      .replace(/<m-document-mention>.*?<\/m-document-mention>/g, '')
+      .replace(/: _[^\n]+_$/gm, '');
     expect(said).not.toMatch(FORMAL);
     expect(said).not.toContain('Workspace');
     expect(said.includes('„Was ist bei Nordlicht offen?“')).toBe(leadsOn);

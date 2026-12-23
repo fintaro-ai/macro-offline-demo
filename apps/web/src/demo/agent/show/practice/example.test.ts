@@ -32,7 +32,9 @@ let store: DemoStore;
 
 const notes = () => store.table<Note>('notes');
 const mine = () => notes().get('mine')?.text;
-const write = (text: string) => notes().upsert({ id: 'mine', text });
+const write = (text: string) => {
+  notes().upsert({ id: 'mine', text });
+};
 
 async function savesAgain(): Promise<boolean> {
   saved.mockClear();

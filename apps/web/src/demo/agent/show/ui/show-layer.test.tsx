@@ -274,6 +274,7 @@ describe('the overview to choose from', () => {
           },
         ],
         choose: line('choose'),
+        brokeOff: 'brokeOff',
         voice: 'probe.de',
       },
       'quick'
