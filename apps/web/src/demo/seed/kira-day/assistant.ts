@@ -221,9 +221,9 @@ export const DAY_STANDINGS: Readonly<
 /** What the team agreed on the day before, for the morning's answer. */
 export const DAY_TEAM_YESTERDAY: DemoText = {
   de: `1. **Betreuung:** Als Erstes kommt die Anleitung für die Kaffeemühle.
-2. **Technik:** Neue Anleitungen probieren wir zuerst in einer Filiale aus.`,
+2. **Technik:** Jede Filiale bekommt eine Ansprechperson.`,
   en: `1. **Customer care:** The instructions for the coffee grinder come first.
-2. **Technical team:** We try new instructions in one branch first.`,
+2. **Technical team:** Every branch gets one contact person.`,
 };
 
 /** What a branch may ask about the day's guide (`document.ts`). */

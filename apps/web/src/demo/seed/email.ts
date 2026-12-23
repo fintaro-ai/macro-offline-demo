@@ -78,5 +78,5 @@ registerSeed(
     }
   },
   // 3: the Kira world's example day.
-  { version: 4 }
+  { version: 5 }
 );

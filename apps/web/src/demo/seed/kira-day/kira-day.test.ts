@@ -5,6 +5,8 @@
  *
  *   bunx vitest run --project demo src/demo/seed/kira-day/kira-day.test.ts
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadDemoDomains } from '../../handlers';
 import type {
@@ -35,6 +37,7 @@ import {
   submitSend,
 } from '../../handlers/email/ops';
 import { salutation } from '../../handlers/email/scripted';
+import { similarTasks } from '../../handlers/tasks-projects-databases/tasks-rest';
 import { handleDemoRequest } from '../../runtime/router';
 import { setDemoStore } from '../../store/current';
 import { ids } from '../../store/ids';
@@ -49,14 +52,16 @@ import { activateWorldPackById, DEMO_PACK, DEMO_PEOPLE } from '../world';
 import { ALPENBLICK_PACK } from '../world/alpenblick';
 import { KIRA_PACK } from '../world/kira';
 import { kiraDay, mergeByKey } from '.';
-import { dayApprovalId, ownApprovalId } from './approval';
+import { DAY_ACTIVITY, dayApprovalId, ownApprovalId } from './approval';
 import { DAY_CALL } from './call';
 import { dayCallPage } from './call-page';
 import { DAY_DOCUMENTS } from './document';
 import {
   assistantAsks,
   assistantAsksAgain,
+  assistantComments,
   assistantSumsUp,
+  callEnds,
   dayChannelId,
   endDay,
   startDay,
@@ -164,6 +169,42 @@ describe('the example day', () => {
     expect(await response.json()).toEqual({ duplicates: [] });
   });
 
+  it.each([
+    'Tablet-Frage beantworten, bis 14 Uhr',
+    'Answer the tablet question, by 2 pm',
+    'Unterlagen für die Schulung, bis Mittwoch',
+    'Documents for the training, by Wednesday',
+  ])('has no task like the one a viewer is about to add: %s', async (name) => {
+    const [title] = name.split(',');
+    for (const locale of ['de', 'en'] as const) {
+      const world = new DemoStore(locale);
+      await world.load({ locale, version: 1, seed: seedWorld, hooks: [] });
+      expect(similarTasks(world, name)).toEqual([]);
+      expect(similarTasks(world, title!)).toEqual([]);
+    }
+  });
+
+  it.each(['de', 'en'])(
+    'has a picture of its request in the shape of the card frame (%s)',
+    (locale) => {
+      const request = commsTables(store).activities.get(ids.uuid(DAY_ACTIVITY));
+      const file = readFileSync(
+        join(
+          __dirname,
+          `../../assets/documents-editors/freigabe-steinbauer.${locale}.png`
+        )
+      );
+      // A PNG names its size after its signature and the first chunk's head.
+      const size = {
+        width: file.readUInt32BE(16),
+        height: file.readUInt32BE(20),
+      };
+      expect(request?.payload).toMatchObject({ screenshot: size });
+      // `features/agent-requests/components/approval-card.tsx`, on a desktop.
+      expect(size.width / size.height).toBeCloseTo(550 / 160, 2);
+    }
+  );
+
   it('replaces a seeded row of the same key instead of doubling it', () => {
     const merged = mergeByKey(
       [
@@ -192,6 +233,29 @@ describe('the example day', () => {
     const other = dialpadCallsSince(DAY_START, new Date(), ALPENBLICK_PACK);
     const base = other.find(({ key }) => key === 'steinbauer-filialen');
     expect(base?.withoutRoute).toBeUndefined();
+  });
+
+  it('dates the call and the comment to the moment they are shown', () => {
+    const tooOld = Date.now() - 20 * 60 * 1000;
+    const callId = dialpadCallId(ids, DAY_CALL.key);
+    const before = commsTables(store).calls.get(callId)!;
+    callEnds(store);
+    const call = commsTables(store).calls.get(callId)!;
+    expect(call.transcript).toEqual(
+      before.transcript?.map((line) => ({
+        ...line,
+        startedAt: expect.any(String),
+        endedAt: expect.any(String),
+      }))
+    );
+    expect(Date.parse(call.endedAt!)).toBeLessThan(Date.now());
+    expect(Date.parse(call.startedAt)).toBeGreaterThan(tooOld);
+
+    assistantComments(store);
+    const comment = store
+      .table<DemoDocMessage>(DOCS_TABLES.messages)
+      .get(ids.uuid('doc-comment:anleitung-kaffeemuehle:wie-oft'));
+    expect(Date.parse(comment!.created_at)).toBeGreaterThan(tooOld);
   });
 
   it('begins before the decision: the call is not held, and nobody sums it up', () => {

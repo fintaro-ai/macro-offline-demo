@@ -37,8 +37,8 @@ export const DAY_CHANNEL: SeedChannel = {
       from: 'technik',
       at: 'd-1 15:35',
       text: {
-        de: 'Passt. Neue Anleitungen probieren wir zuerst in einer Filiale aus.',
-        en: 'Good. We try new instructions in one branch first.',
+        de: 'Passt. Jede Filiale bekommt eine Ansprechperson.',
+        en: 'Good. Every branch gets one contact person.',
       },
     },
     {
@@ -46,8 +46,8 @@ export const DAY_CHANNEL: SeedChannel = {
       from: 'lena',
       at: 'm-95',
       text: {
-        de: '{@technik} Läuft der Assistent auch auf den Tablets der Rösterei? Schaust du bitte nach? Danke!',
-        en: '{@technik} Does the assistant also run on the roastery’s tablets? Could you check, please? Thanks!',
+        de: '{@technik} Läuft der Assistent auch auf den Tablets der Rösterei? Schaust du bitte bis 14 Uhr nach? Danke!',
+        en: '{@technik} Does the assistant also run on the roastery’s tablets? Could you check by 2 pm, please? Thanks!',
       },
     },
     {
@@ -73,31 +73,36 @@ export const DAY_CHANNEL: SeedChannel = {
   ],
 };
 
+/**
+ * What was planned before the day begins. None of it is about what a viewer
+ * makes a task of in the show or the tutorial (the tablets, the training's
+ * documents): the New task dialog would name it as similar.
+ */
 export const DAY_TASKS: readonly TaskSeed[] = [
   {
-    key: 'steinbauer-tablets',
+    key: 'steinbauer-zugang',
     t: {
-      de: 'Rösterei Steinbauer: Tablet-Frage beantworten',
-      en: 'Rösterei Steinbauer: answer the tablet question',
+      de: 'Rösterei Steinbauer: Kurze Anleitung für die Anmeldung schreiben',
+      en: 'Rösterei Steinbauer: write short sign-in instructions',
     },
     s: 'p',
     p: 'h',
-    a: ['technik'],
+    a: ['betreuung'],
     by: 'lena',
     due: 0,
     tags: ['kunde'],
     companies: ['steinbauer'],
     age: 0,
     md: {
-      de: '## Ziel\n\nZwei Sätze für die Antwort an die Kundin, heute bis 14:00.\n\n- [x] Welcher Browser ist nötig?\n- [ ] Drei älteste Geräte prüfen, bis Montag',
-      en: '## Goal\n\nTwo sentences for the answer to the customer, today by 2 pm.\n\n- [x] Which browser is needed?\n- [ ] Check the three oldest devices, by Monday',
+      de: '## Ziel\n\nEine halbe Seite, die mit der Antwort an die Kundin mitgeht.\n\n- [x] Anmeldung mit der Mailadresse, Schritt für Schritt\n- [ ] Von jemandem lesen lassen, der sich zum ersten Mal anmeldet',
+      en: '## Goal\n\nHalf a page that goes along with the answer to the customer.\n\n- [x] Signing in with the email address, step by step\n- [ ] Have it read by someone who signs in for the first time',
     },
   },
   {
     key: 'steinbauer-schulung',
     t: {
-      de: 'Rösterei Steinbauer: Unterlagen für die Schulung erstellen',
-      en: 'Rösterei Steinbauer: write documents for training',
+      de: 'Rösterei Steinbauer: Termin für die Schulung abstimmen',
+      en: 'Rösterei Steinbauer: agree on a date for the training',
     },
     s: 'b',
     p: 'm',

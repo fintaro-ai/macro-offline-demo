@@ -22,6 +22,7 @@ import {
   nowIso,
   viewerId,
 } from '../../handlers/channels-calls-notifications/model';
+import { DOCS_TABLES } from '../../handlers/documents-editors/model';
 import { EMAIL_TABLES } from '../../handlers/email/model';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -32,6 +33,11 @@ import type {
   DemoWorld,
 } from '../../store/types';
 import { loadDemoSeeds, seedWorld } from '..';
+import {
+  DIALPAD_DEMO_LINE,
+  dialpadCallRow,
+  dialpadCalls,
+} from '../channels-calls-notifications/dialpad';
 import { DEMO_PACK, type DemoText, demoPerson } from '../world';
 import {
   DAY_ACTIVITY,
@@ -39,7 +45,8 @@ import {
   ownApproval,
   ownApprovalId,
 } from './approval';
-import { DAY_CALL_SUMMARY } from './call';
+import { DAY_CALL, DAY_CALL_SUMMARY } from './call';
+import { DAY_DOCUMENTS } from './document';
 import { expectQuestion } from './expected';
 import { DAY_REPLIES } from './replies';
 import { DAY_CHANNEL } from './team';
@@ -50,6 +57,10 @@ type LaterMessage = (typeof LATER)[number];
 
 const MINUTE_MS = 60 * 1000;
 const HOURS_20_MS = 20 * 60 * MINUTE_MS;
+
+function minutesAgo(minutes: number, now: Date): string {
+  return new Date(now.getTime() - minutes * MINUTE_MS).toISOString();
+}
 
 export function dayChannelId(): string {
   return ids.uuid(`channel:${DAY_CHANNEL.key}`);
@@ -166,7 +177,7 @@ function say(
   senderId: string,
   key: string,
   content: string,
-  minutesAgo = 0
+  ago = 0
 ): void {
   const parent = { type: 'channel', id: dayChannelId() };
   typing(parent.id, senderId, false, null);
@@ -175,7 +186,7 @@ function say(
     senderId,
     content,
     id: messageId(key),
-    createdAt: new Date(Date.now() - minutesAgo * MINUTE_MS).toISOString(),
+    createdAt: minutesAgo(ago, new Date()),
     notificationPolicy: 'Silent',
   });
 }
@@ -184,10 +195,10 @@ function post(
   store: DemoStore,
   senderId: string,
   key: LaterMessage,
-  minutesAgo = 0
+  ago = 0
 ): void {
   const content = rows?.messages.get(key)?.content;
-  if (content) say(store, senderId, key, content, minutesAgo);
+  if (content) say(store, senderId, key, content, ago);
 }
 
 /**
@@ -274,6 +285,36 @@ export function ownDecision(
   const row = commsTables(store).agentApprovals.get(ownApprovalId(ids));
   if (row?.status === 'approved') return 'approved';
   return row?.status === 'declined' ? 'declined' : undefined;
+}
+
+/** The customer has just hung up: the call's record says when it was. */
+export function callEnds(store: DemoStore): void {
+  const spec = dialpadCalls(DEMO_PACK).find(({ key }) => key === DAY_CALL.key);
+  if (!spec) return;
+  const now = new Date();
+  const startedAt = minutesAgo(spec.minutes + 2, now);
+  commsTables(store).calls.upsert(
+    dialpadCallRow(spec, {
+      ids,
+      locale: store.locale,
+      now,
+      viewer: viewerId(store),
+      line: DIALPAD_DEMO_LINE,
+      startedAt,
+    })
+  );
+}
+
+/** The house AI has just written its comment in the guide. */
+export function assistantComments(store: DemoStore): void {
+  const [guide] = DAY_DOCUMENTS;
+  const at = minutesAgo(6, new Date());
+  const written = { created_at: at, updated_at: at };
+  for (const comment of guide?.comments ?? []) {
+    const id = ids.uuid(`doc-comment:${guide?.key}:${comment.key}`);
+    store.table(DOCS_TABLES.messages).update(id, written);
+    store.table(DOCS_TABLES.threads).update(id, written);
+  }
 }
 
 /** The house AI sums the call up for everyone in the channel. */

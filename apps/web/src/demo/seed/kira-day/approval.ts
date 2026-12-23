@@ -46,7 +46,7 @@ export const DAY_TABLETS = {
   },
 } satisfies Record<string, DemoText>;
 
-const PICTURE = { asset: 'freigabe-steinbauer', width: 1664, height: 640 };
+const PICTURE = { asset: 'freigabe-steinbauer', width: 2200, height: 640 };
 
 function addRow(world: DemoWorld, table: string, row: DemoRow): void {
   world.tables[table] ??= {};

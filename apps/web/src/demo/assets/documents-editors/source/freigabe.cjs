@@ -1,6 +1,9 @@
 // Draws the picture on the example day's approval card
-// (`seed/kira-day/approval.ts`): what goes into the reply, 416 x 160 CSS px
-// at four times the size, a card of its own on the frame's colour. Run with the repository's Playwright:
+// (`seed/kira-day/approval.ts`): what goes into the reply, at four times its
+// size. It has the shape of the card's frame, so that nothing is left over
+// beside it, and is a sheet on clear ground, so that the frame's own colour
+// shows evenly around it. A phone's frame is narrower and draws it at three
+// fifths, hence the large type. Run with the repository's Playwright:
 //
 //   node src/demo/assets/documents-editors/source/freigabe.cjs
 const path = require('node:path');
@@ -19,7 +22,7 @@ const TEXT = {
     badge: 'Punkt 3',
     changed: 'Filialen zum Start',
     rows: [
-      ['Übrige 9 Filialen', 'danach'],
+      ['Übrige 5 Filialen', 'danach'],
       ['Unterlagen, Schulung', 'unverändert'],
     ],
   },
@@ -28,29 +31,32 @@ const TEXT = {
     badge: 'Point 3',
     changed: 'Branches at the start',
     rows: [
-      ['Other 9 branches', 'after that'],
+      ['Other 5 branches', 'after that'],
       ['Documents, training', 'unchanged'],
     ],
   },
 };
+
+/** The frame on the approval card, in CSS px, on a desktop window. */
+const FRAME = { width: 550, height: 160 };
 
 const page = ({ title, badge, changed, rows }) => `<!doctype html><style>
 ${font('Instrument Sans', 'instrument-sans/instrument-sans-latin-500-normal.woff2', 500)}
 ${font('Instrument Sans', 'instrument-sans/instrument-sans-latin-600-normal.woff2', 600)}
 ${font('Wix Madefor Display', 'wix-madefor-display/wix-madefor-display-latin-700-normal.woff2', 700)}
 *{box-sizing:border-box;margin:0}
-body{width:416px;height:160px;background:transparent}
-main{height:160px;background:#fff;border-radius:12px;color:#272f3c;font:500 13px/1 'Instrument Sans';padding:14px 18px 0;display:flex;flex-direction:column}
+body{width:${FRAME.width}px;height:${FRAME.height}px;padding:8px;background:transparent}
+main{height:100%;background:#fff;border-radius:8px;color:#272f3c;font:500 15px/1 'Instrument Sans';padding:8px 16px 0;display:flex;flex-direction:column}
 header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
-header b{font-weight:600;font-size:11.5px;background:#fff1cc;border-radius:99px;padding:5px 9px}
-.change{display:flex;justify-content:space-between;align-items:center;background:#fff8e6;border-left:3px solid #ffae00;border-radius:6px;padding:0 14px 0 12px;height:46px;margin:11px 0 5px;font-weight:600;font-size:15px}
-.change span{display:flex;align-items:center;gap:10px;font:700 25px/1 'Wix Madefor Display'}
-.change s{color:#8b94a3;font-size:20px;text-decoration-thickness:2px}
-.change i{font:500 17px/1 'Instrument Sans';color:#8b94a3}
-.row{display:flex;justify-content:space-between;padding:7px 14px 7px 15px;color:#55617a}
+header b{font-weight:600;font-size:13px;background:#fff1cc;border-radius:99px;padding:5px 10px}
+.change{display:flex;justify-content:space-between;align-items:center;background:#fff8e6;border-left:3px solid #ffae00;border-radius:6px;padding:0 14px 0 12px;height:44px;margin:7px 0 2px;font-weight:600;font-size:18px}
+.change span{display:flex;align-items:center;gap:10px;font:700 29px/1 'Wix Madefor Display'}
+.change s{color:#8b94a3;font-size:23px;text-decoration-thickness:2px}
+.change i{font:500 19px/1 'Instrument Sans';color:#8b94a3}
+.row{display:flex;justify-content:space-between;padding:6px 14px 6px 15px;color:#55617a}
 .row+.row{border-top:1px solid #eceef2}
 </style><main><header>${title}<b>${badge}</b></header>
-<div class="change">${changed}<span><s>12</s><i>→</i>3</span></div>
+<div class="change">${changed}<span><s>8</s><i>→</i>3</span></div>
 ${rows.map(([label, value]) => `<div class="row">${label}<span>${value}</span></div>`).join('')}</main>`;
 
 (async () => {
@@ -58,7 +64,7 @@ ${rows.map(([label, value]) => `<div class="row">${label}<span>${value}</span></
     executablePath: process.env.CHROMIUM_PATH,
   });
   const view = await browser.newPage({
-    viewport: { width: 416, height: 160 },
+    viewport: FRAME,
     deviceScaleFactor: 4,
   });
   // A file: page, so the font files load.
