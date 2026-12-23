@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { EntityIcon as CoreEntityIcon } from '@core/component/EntityIcon';
 import { useUserId } from '@core/context/user';
 import { tryMacroId, useDisplayName } from '@core/user';
@@ -148,7 +149,7 @@ function formEntityDisplay(entityId: Accessor<string>): EntityDisplay {
   const detail = useFormDetailQuery(entityId);
   return {
     name: () => {
-      if (detail.isPending) return 'Loading...';
+      if (detail.isPending) return t('coreUi.loading');
       return detail.isSuccess ? detail.data.form.name : 'Form unavailable';
     },
     icon: () => <CoreEntityIcon targetType="form" size="xs" />,
@@ -168,7 +169,7 @@ function databaseEntityDisplay(
   return {
     name: () => {
       const list = databasesQuery();
-      if (!list || list.isPending) return 'Loading...';
+      if (!list || list.isPending) return t('coreUi.loading');
       const id = entityId();
       const listed = list.isSuccess
         ? list.data.find((entry) => entry.database.id === id)

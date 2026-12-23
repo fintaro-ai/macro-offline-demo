@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { useUnfurl } from '@core/signal/unfurl';
 import ProjectIcon from '@icon/system/regular/cube.svg';
@@ -6,6 +7,7 @@ import { usePropertyEntityDisplay } from '@property/hooks';
 import type { DateRangeProperty, Property } from '@property/types';
 import {
   extractDomain,
+  formatLocalNumber,
   formatPropertyValue,
   formatTimeRange,
   isBooleanProperty,
@@ -100,7 +102,11 @@ const TooltipWrapper = (props: PropertyTooltipProps) => {
       when={hasValue()}
       fallback={
         <div class="flex min-w-0 items-center gap-4">
-          <div class="text-xs">No {props.property.displayName} set</div>
+          <div class="text-xs">
+            {t('entityActions.valueNotSet', {
+              property: props.property.displayName,
+            })}
+          </div>
           {trailingAction()}
         </div>
       }
@@ -166,7 +172,9 @@ const NumberTooltipContent = (props: {
   property: Property & { valueType: 'NUMBER' };
 }) => {
   const displayValue = () =>
-    formatPropertyValue(props.property, props.property.value);
+    props.property.value === null
+      ? formatPropertyValue(props.property, null)
+      : formatLocalNumber(props.property.value);
 
   return (
     <div class="flex items-center gap-1.5 flex-wrap">

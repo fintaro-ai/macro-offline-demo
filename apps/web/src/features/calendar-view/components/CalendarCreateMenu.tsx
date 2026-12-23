@@ -1,4 +1,5 @@
 import { ViewCreateButton } from '@app/components/view-shell/ViewCreateButton';
+import { t } from '@app/lib/i18n';
 import { Dropdown } from '@ui';
 import type { JSX } from 'solid-js';
 
@@ -19,7 +20,7 @@ export function CalendarCreateMenu(props: {
         as={ViewCreateButton}
         presentation={props.presentation}
         menu
-        aria-label="New event, task, call, or booking link"
+        aria-label={t('calendar.createMenu')}
       />
       <Dropdown.Content
         class="w-80 max-w-[calc(100vw-2rem)]"

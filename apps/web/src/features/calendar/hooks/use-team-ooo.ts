@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, tryMacroId } from '@core/user';
 import {
@@ -37,7 +38,6 @@ import { useCalendarTeamOooFlag } from './use-calendar-ui-flag';
 const TEAM_OOO_SOURCE_PREFIX = 'team-ooo:';
 
 const TEAM_OOO_COLOR = 'var(--color-ink-muted)';
-const TEAM_OOO_FALLBACK_TITLE = 'Out of office';
 
 /** Visibility-source id for one teammate's out-of-office overlay. */
 export function teamOooSourceId(ownerId: string) {
@@ -63,10 +63,11 @@ function mapTeamOooItem(item: TeamOutOfOfficeItem): CalendarEvent {
       ? { allDay: false, start: time.startsAt, end: time.endsAt }
       : { allDay: true, start: time.startDate, end: time.endDate };
   const name = getDisplayName(tryMacroId(item.ownerId));
-  const title = item.title ?? TEAM_OOO_FALLBACK_TITLE;
+  const fallbackTitle = t('calendar.eventKindOutOfOffice');
+  const title = item.title ?? fallbackTitle;
   const calendar = {
     id: teamOooSourceId(item.ownerId),
-    name: name || TEAM_OOO_FALLBACK_TITLE,
+    name: name || fallbackTitle,
     color: TEAM_OOO_COLOR,
   };
 

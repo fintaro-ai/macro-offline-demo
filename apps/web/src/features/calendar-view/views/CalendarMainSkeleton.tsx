@@ -3,6 +3,7 @@ import { ViewSkeleton } from '@app/components/view-shell/ViewSkeleton';
 import { CALENDAR_PERIODS } from '@app/features/calendar/core/periods';
 import type { CalendarPeriodView } from '@app/features/calendar/types';
 import { calendarPeriodLabel } from '@app/features/calendar/utils/calendar-label';
+import { t } from '@app/lib/i18n';
 import { For, type ParentProps, Show } from 'solid-js';
 
 /** Match the desktop header while retaining the touch host's existing chrome. */
@@ -17,7 +18,7 @@ export function CalendarMainSkeleton(
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <ViewSkeleton.Control control={2} />
           <ViewSkeleton.Control
-            control="Today"
+            control={t('calendar.today')}
             class="hidden @min-[284px]/split-header:inline-flex"
           />
           <ViewSkeleton.Control
@@ -46,9 +47,9 @@ export function CalendarMainSkeleton(
             {props.title}
           </h1>
           <Show when={!shell.breakpoints.narrow?.()}>
-            <ViewSkeleton.Control control="Booking links ⌄" />
+            <ViewSkeleton.Control control={`${t('calendar.bookingLinks')} ⌄`} />
           </Show>
-          <ViewSkeleton.Control control="+ New ⌄" />
+          <ViewSkeleton.Control control={`+ ${t('create.new')} ⌄`} />
         </div>
       </ViewShell.TopBar>
       {props.children}

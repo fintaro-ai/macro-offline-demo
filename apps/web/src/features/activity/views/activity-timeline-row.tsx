@@ -14,6 +14,7 @@ import { createEntityOpener } from '../primitives/entity-opener';
 export function ActivityTimelineRow(props: {
   entry: FeedEntry;
   actorName?: string;
+  actorIsViewer?: boolean;
   showActor?: boolean;
   rail?: RailEnds;
   onOpen?: (target: OpenEntityTarget) => void;
@@ -35,6 +36,7 @@ export function ActivityTimelineRow(props: {
     <ActivityTimelineRowView
       entry={props.entry}
       actorName={props.actorName}
+      actorIsViewer={props.actorIsViewer}
       showActor={props.showActor}
       rail={props.rail}
       display={opener()?.display}

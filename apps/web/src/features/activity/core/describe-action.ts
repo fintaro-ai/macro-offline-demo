@@ -1,18 +1,51 @@
 import { formatLength } from '@app/features/time-tracking/core/format-length';
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import { entryAction, entrySize, type FeedEntry } from './collapse-runs';
 import type { ActivityAction } from './event';
 
 type RecordMergedAction = Extract<ActivityAction, { kind: 'record-merged' }>;
+type PropertyChangedAction = Extract<
+  ActivityAction,
+  { kind: 'property-changed' }
+>;
+
+/** Holds the place of a name the row renders itself, so a translated
+ *  sentence can be split around it. */
+const GAP = '\u0000';
+
+/** The words of a sentence before and after its `GAP`. */
+function aroundGap(sentence: string): { before: string; after: string } {
+  const [before = '', after = ''] = sentence.split(GAP);
+  return { before: before.trim(), after: after.trim() };
+}
+
+/** The phrase as the start of a line, for rows that name no actor. */
+export function capitalize(value: string): string {
+  return value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
+}
 
 /** "Old Co", "Old Co and Other", "Old Co, Other and 2 more". */
 function mergedNames(action: RecordMergedAction): string {
-  const names = action.merged.map((record) => record.name ?? 'a company');
-  if (names.length === 0) return 'a company';
+  const names = action.merged.map(
+    (record) => record.name ?? t('activity.someCompany')
+  );
+  if (names.length === 0) return t('activity.someCompany');
   if (names.length === 1) return names[0];
   if (names.length <= 3)
-    return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+    return t('activity.namesAnd', {
+      names: names.slice(0, -1).join(', '),
+      last: names[names.length - 1],
+    });
+  return t('activity.namesAndMore', {
+    names: names.slice(0, 2).join(', '),
+    count: names.length - 2,
+  });
+}
+
+/** What an action this build does not know is called: its raw tag. */
+function humanizedTag(tag: string): string {
+  return tag.replaceAll('_', ' ');
 }
 
 /**
@@ -30,9 +63,9 @@ export function describeRun(entry: FeedEntry): {
   return {
     action,
     countLabel: match(action.kind)
-      .with('property-changed', () => `${size} changes`)
-      .with('time-logged', () => `${size} entries`)
-      .otherwise(() => `${size} times`),
+      .with('property-changed', () => t('activity.changes', { count: size }))
+      .with('time-logged', () => t('activity.entries', { count: size }))
+      .otherwise(() => t('activity.times', { count: size })),
   };
 }
 
@@ -45,124 +78,130 @@ export function describeRun(entry: FeedEntry): {
  * raw tag rather than hiding the row.
  */
 export function describeAction(action: ActivityAction, count = 1): string {
-  if (count < 2) {
-    return match(action)
-      .with({ kind: 'task-added' }, () => 'added a task')
-      .with({ kind: 'task-removed' }, () => 'removed a task')
-      .with({ kind: 'created' }, () => 'created this')
-      .with({ kind: 'edited' }, () => 'made an edit')
-      .with({ kind: 'opened' }, () => 'opened this')
-      .with({ kind: 'deleted' }, () => 'deleted this')
-      .with({ kind: 'messaged' }, () => 'sent a message')
-      .with({ kind: 'email-sent' }, () => 'sent an email')
-      .with({ kind: 'property-changed' }, () => 'changed a property')
-      .with({ kind: 'participant-added' }, () => 'added a participant')
-      .with({ kind: 'participant-removed' }, () => 'removed a participant')
-      .with({ kind: 'call-started' }, () => 'started a call')
-      .with({ kind: 'responded' }, () => 'responded')
-      .with(
-        { kind: 'time-logged' },
-        (logged) => `logged ${formatLength(logged.minutes)}`
-      )
-      .with(
-        { kind: 'record-merged' },
-        (merge) => `merged ${mergedNames(merge)} into this`
-      )
-      .with({ kind: 'unknown' }, (unknown) => unknown.tag.replaceAll('_', ' '))
-      .exhaustive();
-  }
   return match(action)
-    .with({ kind: 'task-added' }, () => `added ${count} tasks`)
-    .with({ kind: 'task-removed' }, () => `removed ${count} tasks`)
-    .with({ kind: 'created' }, () => `created this ${count} times`)
-    .with({ kind: 'edited' }, () => `made ${count} edits`)
-    .with({ kind: 'opened' }, () => `opened this ${count} times`)
-    .with({ kind: 'deleted' }, () => `deleted this ${count} times`)
-    .with({ kind: 'messaged' }, () => `sent ${count} messages`)
-    .with({ kind: 'email-sent' }, () => `sent ${count} emails`)
-    .with({ kind: 'property-changed' }, () => `made ${count} property changes`)
-    .with({ kind: 'participant-added' }, () => `added ${count} participants`)
-    .with(
-      { kind: 'participant-removed' },
-      () => `removed ${count} participants`
+    .with({ kind: 'task-added' }, () => t('activity.taskAdded', { count }))
+    .with({ kind: 'task-removed' }, () => t('activity.taskRemoved', { count }))
+    .with({ kind: 'created' }, () => t('activity.created', { count }))
+    .with({ kind: 'edited' }, () => t('activity.edited', { count }))
+    .with({ kind: 'opened' }, () => t('activity.opened', { count }))
+    .with({ kind: 'deleted' }, () => t('activity.deleted', { count }))
+    .with({ kind: 'messaged' }, () => t('activity.messaged', { count }))
+    .with({ kind: 'email-sent' }, () => t('activity.emailed', { count }))
+    .with({ kind: 'property-changed' }, () =>
+      t('activity.propertyChanges', { count })
     )
-    .with({ kind: 'call-started' }, () => `started ${count} calls`)
-    .with({ kind: 'responded' }, () => `responded ${count} times`)
-    .with(
-      { kind: 'time-logged' },
-      (logged) => `logged ${formatLength(logged.minutes)} in ${count} entries`
+    .with({ kind: 'participant-added' }, () =>
+      t('activity.participantAdded', { count })
     )
-    .with({ kind: 'record-merged' }, () => `made ${count} merges`)
-    .with(
-      { kind: 'unknown' },
-      (unknown) => `${unknown.tag.replaceAll('_', ' ')} ${count} times`
+    .with({ kind: 'participant-removed' }, () =>
+      t('activity.participantRemoved', { count })
+    )
+    .with({ kind: 'call-started' }, () => t('activity.callStarted', { count }))
+    .with({ kind: 'responded' }, () => t('activity.responded', { count }))
+    .with({ kind: 'time-logged' }, (logged) =>
+      t('activity.timeLogged', { count, length: formatLength(logged.minutes) })
+    )
+    .with({ kind: 'record-merged' }, (merge) =>
+      t('activity.merged', { count, names: mergedNames(merge) })
+    )
+    .with({ kind: 'unknown' }, (unknown) =>
+      t('activity.otherAction', { count, action: humanizedTag(unknown.tag) })
+    )
+    .exhaustive();
+}
+
+/** The whole sentence for an action on a named entity, with the entity left
+ *  open as `GAP`. */
+function entitySentence(action: ActivityAction): string {
+  const entity = GAP;
+  return match(action)
+    .with({ kind: 'task-added' }, () => t('activity.taskAddedTo', { entity }))
+    .with({ kind: 'task-removed' }, () =>
+      t('activity.taskRemovedFrom', { entity })
+    )
+    .with({ kind: 'created' }, () => t('activity.createdEntity', { entity }))
+    .with({ kind: 'edited' }, () => t('activity.editedEntity', { entity }))
+    .with({ kind: 'opened' }, () => t('activity.openedEntity', { entity }))
+    .with({ kind: 'deleted' }, () => t('activity.deletedEntity', { entity }))
+    .with({ kind: 'messaged' }, () => t('activity.messagedIn', { entity }))
+    .with({ kind: 'email-sent' }, () => t('activity.emailedIn', { entity }))
+    .with({ kind: 'property-changed' }, () =>
+      t('activity.propertyChangedOn', { entity })
+    )
+    .with({ kind: 'participant-added' }, () =>
+      t('activity.participantAddedTo', { entity })
+    )
+    .with({ kind: 'participant-removed' }, () =>
+      t('activity.participantRemovedFrom', { entity })
+    )
+    .with({ kind: 'call-started' }, () =>
+      t('activity.callStartedIn', { entity })
+    )
+    .with({ kind: 'responded' }, () => t('activity.respondedTo', { entity }))
+    .with({ kind: 'time-logged' }, (logged) =>
+      t('activity.timeLoggedOn', {
+        entity,
+        length: formatLength(logged.minutes),
+      })
+    )
+    .with({ kind: 'record-merged' }, (merge) =>
+      t('activity.mergedInto', { entity, names: mergedNames(merge) })
+    )
+    .with({ kind: 'unknown' }, (unknown) =>
+      t('activity.otherActionOn', {
+        entity,
+        action: humanizedTag(unknown.tag),
+      })
     )
     .exhaustive();
 }
 
 /**
  * The verb for a row that names its entity: "<actor> <verb> [connector]
- * <entity>". Direct-object actions carry no connector ("created *Doc*");
- * located actions carry the natural preposition ("sent a message *in*
- * #general", "changed Status *on* *Doc*").
+ * <entity> [ending]". Direct-object actions carry no connector ("created
+ * *Doc*"); located actions carry the natural preposition, the last word
+ * before the entity ("sent a message *in* #general", "changed Status *on*
+ * *Doc*"). `ending` is what a language says after the entity, as German does
+ * ("eine Nachricht in *#general* gesendet"); such a language can leave `verb`
+ * empty.
  */
 export function describeActionForEntity(action: ActivityAction): {
   verb: string;
   connector?: string;
+  ending?: string;
 } {
-  return match(action)
-    .with({ kind: 'task-added' }, () => ({
-      verb: 'added a task',
-      connector: 'to',
-    }))
-    .with({ kind: 'task-removed' }, () => ({
-      verb: 'removed a task',
-      connector: 'from',
-    }))
-    .with({ kind: 'created' }, () => ({
-      verb: 'created',
-    }))
-    .with({ kind: 'edited' }, () => ({ verb: 'edited' }))
-    .with({ kind: 'opened' }, () => ({ verb: 'opened' }))
-    .with({ kind: 'deleted' }, () => ({
-      verb: 'deleted',
-    }))
-    .with({ kind: 'messaged' }, () => ({
-      verb: 'sent a message',
-      connector: 'in',
-    }))
-    .with({ kind: 'email-sent' }, () => ({
-      verb: 'sent an email',
-      connector: 'in',
-    }))
-    .with({ kind: 'property-changed' }, () => ({
-      verb: 'changed a property',
-      connector: 'on',
-    }))
-    .with({ kind: 'participant-added' }, () => ({
-      verb: 'added a participant',
-      connector: 'to',
-    }))
-    .with({ kind: 'participant-removed' }, () => ({
-      verb: 'removed a participant',
-      connector: 'from',
-    }))
-    .with({ kind: 'call-started' }, () => ({
-      verb: 'started a call',
-      connector: 'in',
-    }))
-    .with({ kind: 'responded' }, () => ({ verb: 'responded', connector: 'to' }))
-    .with({ kind: 'time-logged' }, (logged) => ({
-      verb: `logged ${formatLength(logged.minutes)}`,
-      connector: 'on',
-    }))
-    .with({ kind: 'record-merged' }, (merge) => ({
-      verb: `merged ${mergedNames(merge)}`,
-      connector: 'into',
-    }))
-    .with({ kind: 'unknown' }, (unknown) => ({
-      verb: unknown.tag.replaceAll('_', ' '),
-      connector: 'on',
-    }))
-    .exhaustive();
+  const { before, after } = aroundGap(entitySentence(action));
+  const lastSpace = before.lastIndexOf(' ');
+  const ending = after || undefined;
+  if (lastSpace === -1) return { verb: before, ending };
+  return {
+    verb: before.slice(0, lastSpace),
+    connector: before.slice(lastSpace + 1),
+    ending,
+  };
+}
+
+/**
+ * The words around the name of a changed property: "changed *Status*", and
+ * in a language that ends on the verb, "*Status* geändert".
+ */
+export function describePropertyChange(action: PropertyChangedAction): {
+  verb: string;
+  ending?: string;
+} {
+  const cleared = action.to === null || action.to === undefined;
+  const { before, after } = aroundGap(
+    t(cleared ? 'activity.propertyCleared' : 'activity.propertyChanged', {
+      property: GAP,
+    })
+  );
+  return { verb: before, ending: after || undefined };
+}
+
+/** The helper verb a language puts between the actor's name and the action:
+ *  German "hat", and "haben" for the viewer. English has none. */
+export function actorHelperVerb(isViewer: boolean): string {
+  return aroundGap(
+    t(isViewer ? 'activity.viewerActs' : 'activity.actorActs', { name: GAP })
+  ).after;
 }

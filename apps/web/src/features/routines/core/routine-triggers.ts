@@ -149,121 +149,157 @@ export const routineEvents: {
 }[] = [
   {
     value: 'channel.created',
-    label: 'Channel created',
+    get label() {
+      return t('routineSchedule.triggerChannelCreated');
+    },
     group: 'Channels',
     description: 'A channel you can access is created.',
   },
   {
     value: 'channel.message_posted',
-    label: 'Message sent in channel',
+    get label() {
+      return t('routineSchedule.triggerMessageSent');
+    },
     group: 'Channels',
     description: 'Someone sends a message in a selected channel.',
   },
   {
     value: 'channel.mentioned',
-    label: '@ mentioned in channel',
+    get label() {
+      return t('routineSchedule.triggerMentioned');
+    },
     group: 'Channels',
     description: 'You are @ mentioned in a selected channel.',
   },
   {
     value: 'document.created',
-    label: 'Document created',
+    get label() {
+      return t('routineSchedule.triggerDocumentCreated');
+    },
     group: 'Documents',
     description:
       'A document you can access is created. Tasks have their own trigger.',
   },
   {
     value: 'document.deleted',
-    label: 'Document deleted',
+    get label() {
+      return t('routineSchedule.triggerDocumentDeleted');
+    },
     group: 'Documents',
     description: 'A selected document is deleted.',
   },
   {
     value: 'task.created',
-    label: 'Task created',
+    get label() {
+      return t('routineSchedule.triggerTaskCreated');
+    },
     group: 'Tasks',
     description: 'A task you can access is created.',
   },
   {
     value: 'task.status_changed',
-    label: 'Status changed',
+    get label() {
+      return t('routineSchedule.triggerStatusChanged');
+    },
     group: 'Tasks',
     description:
       'A task’s status changes. Choose statuses like Completed to run only on those.',
   },
   {
     value: 'task.priority_changed',
-    label: 'Priority changed',
+    get label() {
+      return t('routineSchedule.triggerPriorityChanged');
+    },
     group: 'Tasks',
     description:
       'A task’s priority changes. Choose priorities like Urgent to run only on those.',
   },
   {
     value: 'task.property_changed',
-    label: 'Assignees changed',
+    get label() {
+      return t('routineSchedule.triggerAssigneesChanged');
+    },
     group: 'Tasks',
     description: 'Someone is assigned to a task, or its assignees change.',
     preset: taskProperty(SYSTEM_PROPERTY_IDS.ASSIGNEES),
   },
   {
     value: 'task.property_changed',
-    label: 'Due date changed',
+    get label() {
+      return t('routineSchedule.triggerDueDateChanged');
+    },
     group: 'Tasks',
     description: 'A task’s due date is set, moved, or cleared.',
     preset: taskProperty(SYSTEM_PROPERTY_IDS.DUE_DATE),
   },
   {
     value: 'task.property_changed',
-    label: 'Project changed',
+    get label() {
+      return t('routineSchedule.triggerProjectChanged');
+    },
     group: 'Tasks',
     description: 'A task moves to a project, or out of one.',
     preset: taskProperty(SYSTEM_PROPERTY_IDS.PROJECT),
   },
   {
     value: 'task.property_changed',
-    label: 'Effort changed',
+    get label() {
+      return t('routineSchedule.triggerEffortChanged');
+    },
     group: 'Tasks',
     description: 'A task’s effort estimate changes.',
     preset: taskProperty(SYSTEM_PROPERTY_IDS.EFFORT),
   },
   {
     value: 'task.property_changed',
-    label: 'Any property changed',
+    get label() {
+      return t('routineSchedule.triggerAnyPropertyChanged');
+    },
     group: 'Tasks',
     description:
       'Any property on a task changes, including status and priority.',
   },
   {
     value: 'email.message_received',
-    label: 'New email received',
+    get label() {
+      return t('routineSchedule.triggerEmailReceived');
+    },
     group: 'Email',
     description:
       'New mail arrives in your inbox. Excludes spam, trash, drafts and historical imports.',
   },
   {
     value: 'email.labeled',
-    label: 'Email labeled',
+    get label() {
+      return t('routineSchedule.triggerEmailLabeled');
+    },
     group: 'Email',
     description:
       'An email gets a Gmail label or an Outlook category, as it arrives or later. Choose labels to run only on those.',
   },
   {
     value: 'call.started',
-    label: 'Call started',
+    get label() {
+      return t('routineSchedule.triggerCallStarted');
+    },
     group: 'Calls',
     description:
       'A call you start begins. The routine gets the call and who has joined so far.',
   },
   {
     value: 'call.ended',
-    label: 'Call ended',
+    get label() {
+      return t('routineSchedule.triggerCallEnded');
+    },
     group: 'Calls',
     description:
       'A call you joined ends. The routine gets the call’s participants and transcript.',
   },
   {
     value: 'github',
-    label: 'Workflow failed',
+    get label() {
+      return t('routineSchedule.triggerWorkflowFailed');
+    },
     group: 'GitHub',
     description:
       'A GitHub Actions workflow finishes without passing. Test workflow_run.name to watch one workflow.',
@@ -281,21 +317,27 @@ export const routineEvents: {
   },
   {
     value: 'github',
-    label: 'Workflow finished',
+    get label() {
+      return t('routineSchedule.triggerWorkflowFinished');
+    },
     group: 'GitHub',
     description: 'A GitHub Actions workflow finishes, whatever its result.',
     preset: github(['workflow_run'], ['completed']),
   },
   {
     value: 'github',
-    label: 'Pull request opened',
+    get label() {
+      return t('routineSchedule.triggerPullRequestOpened');
+    },
     group: 'GitHub',
     description: 'Someone opens a pull request.',
     preset: github(['pull_request'], ['opened']),
   },
   {
     value: 'github',
-    label: 'Pull request merged',
+    get label() {
+      return t('routineSchedule.triggerPullRequestMerged');
+    },
     group: 'GitHub',
     description: 'A pull request is merged.',
     preset: github(
@@ -306,14 +348,18 @@ export const routineEvents: {
   },
   {
     value: 'github',
-    label: 'Review requested',
+    get label() {
+      return t('routineSchedule.triggerReviewRequested');
+    },
     group: 'GitHub',
     description: 'Someone asks for a review on a pull request.',
     preset: github(['pull_request'], ['review_requested']),
   },
   {
     value: 'github',
-    label: 'Review submitted',
+    get label() {
+      return t('routineSchedule.triggerReviewSubmitted');
+    },
     group: 'GitHub',
     description:
       'Someone approves, comments on, or requests changes to a pull request.',
@@ -321,21 +367,27 @@ export const routineEvents: {
   },
   {
     value: 'github',
-    label: 'Issue opened',
+    get label() {
+      return t('routineSchedule.triggerIssueOpened');
+    },
     group: 'GitHub',
     description: 'Someone opens an issue.',
     preset: github(['issues'], ['opened']),
   },
   {
     value: 'github',
-    label: 'Comment added',
+    get label() {
+      return t('routineSchedule.triggerCommentAdded');
+    },
     group: 'GitHub',
     description: 'Someone comments on an issue or pull request.',
     preset: github(['issue_comment'], ['created']),
   },
   {
     value: 'github',
-    label: 'Code pushed',
+    get label() {
+      return t('routineSchedule.triggerCodePushed');
+    },
     group: 'GitHub',
     description:
       'Commits are pushed. Test ref, e.g. refs/heads/main, to watch one branch.',
@@ -343,14 +395,18 @@ export const routineEvents: {
   },
   {
     value: 'github',
-    label: 'Release published',
+    get label() {
+      return t('routineSchedule.triggerReleasePublished');
+    },
     group: 'GitHub',
     description: 'A release is published.',
     preset: github(['release'], ['published']),
   },
   {
     value: 'github',
-    label: 'Any GitHub event',
+    get label() {
+      return t('routineSchedule.triggerAnyGithubEvent');
+    },
     group: 'GitHub',
     description:
       'Any event Macro’s GitHub app receives, narrowed by the event names, actions, and payload tests you choose.',
@@ -358,7 +414,9 @@ export const routineEvents: {
   },
   {
     value: 'webhook',
-    label: 'Webhook received',
+    get label() {
+      return t('routineSchedule.triggerWebhookReceived');
+    },
     group: 'Webhooks',
     description:
       'Another app or script POSTs text to this routine’s secret URL. The routine gets the text as sent.',
@@ -367,12 +425,18 @@ export const routineEvents: {
 
 // Preserve saved selectors while keeping the creation menu focused on the
 // supported product catalog. Editing another field must not drop old triggers.
-const legacyEventLabels: Partial<Record<RoutineEventName, string>> = {
-  'task.property_changed': 'Property changed',
-  'document.updated': 'Document details changed',
-  'channel.message_patched': 'Message edited',
-  'channel.message_attachment_created': 'Attachment added',
+const LEGACY_EVENT_LABELS: Partial<Record<RoutineEventName, TranslationKey>> = {
+  'task.property_changed': 'routineSchedule.triggerPropertyChanged',
+  'document.updated': 'routineSchedule.triggerDocumentUpdated',
+  'channel.message_patched': 'routineSchedule.triggerMessageEdited',
+  'channel.message_attachment_created':
+    'routineSchedule.triggerAttachmentAdded',
 };
+
+function legacyEventLabel(event: RoutineEventName): string | undefined {
+  const key = LEGACY_EVENT_LABELS[event];
+  return key && t(key);
+}
 
 /** How a trigger's panel offers the values of a task property. */
 export type TaskTriggerProperty = {
@@ -536,8 +600,11 @@ function githubTriggerLabel(selector: GithubSelectorDraft | undefined) {
       sameNames(item.preset.github.actions, selector.actions)
   );
   if (preset) return preset.label;
-  if (!selector?.events.length) return 'Any GitHub event';
-  return `GitHub ${selector.events.join(', ')}`;
+  if (!selector?.events.length)
+    return t('routineSchedule.triggerAnyGithubEvent');
+  return t('routineSchedule.triggerGithubEvents', {
+    events: selector.events.join(', '),
+  });
 }
 
 /** The menu item for one of a Macro trigger's events. */
@@ -571,7 +638,7 @@ export function eventTriggerDescription(trigger: EventTriggerDraft) {
 export function eventLabel(event: string): string {
   return (
     routineEvents.find((item) => item.value === event)?.label ??
-    legacyEventLabels[event as RoutineEventName] ??
+    legacyEventLabel(event as RoutineEventName) ??
     event
   );
 }
@@ -583,7 +650,7 @@ export function eventTriggerLabel(trigger: EventTriggerDraft) {
     .map(
       (event) =>
         routineEventItem(trigger, event)?.label ??
-        legacyEventLabels[event] ??
+        legacyEventLabel(event) ??
         event
     )
     .join(', ');
@@ -591,12 +658,42 @@ export function eventTriggerLabel(trigger: EventTriggerDraft) {
 export type TriggerFrequency = ScheduleTriggerDraft['frequency'];
 export const triggerFrequencies: { value: TriggerFrequency; label: string }[] =
   [
-    { value: 'hour', label: 'Hourly' },
-    { value: 'day', label: 'Daily' },
-    { value: 'week', label: 'Weekly' },
-    { value: 'month', label: 'Monthly' },
-    { value: 'once', label: 'Once' },
-    { value: 'custom', label: 'Custom (cron)' },
+    {
+      value: 'hour',
+      get label() {
+        return t('agentWork.routineHourly');
+      },
+    },
+    {
+      value: 'day',
+      get label() {
+        return t('agentWork.routineDaily');
+      },
+    },
+    {
+      value: 'week',
+      get label() {
+        return t('agentWork.routineWeekly');
+      },
+    },
+    {
+      value: 'month',
+      get label() {
+        return t('agentWork.routineMonthly');
+      },
+    },
+    {
+      value: 'once',
+      get label() {
+        return t('agentWork.routineOnce');
+      },
+    },
+    {
+      value: 'custom',
+      get label() {
+        return t('routineSchedule.customCron');
+      },
+    },
   ];
 export function newScheduleTrigger(
   frequency: TriggerFrequency
@@ -965,7 +1062,7 @@ export function describeTriggers(triggers: RoutineTriggerDraft[]): string {
           { kind: 'schedule' },
           (schedule) =>
             triggerFrequencies.find((f) => f.value === schedule.frequency)
-              ?.label ?? 'Scheduled'
+              ?.label ?? t('routineSchedule.scheduled')
         )
         .with({ kind: 'location' }, describeLocationTrigger)
         .exhaustive()

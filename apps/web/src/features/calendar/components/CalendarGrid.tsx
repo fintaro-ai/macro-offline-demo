@@ -63,19 +63,6 @@ import { DayDraftContent } from './DayDraftContent';
 import { EventContent } from './EventContent';
 import '../calendar.css';
 
-const formatWeekdayHeader = {
-  narrow: new Intl.DateTimeFormat(undefined, {
-    weekday: 'narrow',
-  }).format,
-  short: new Intl.DateTimeFormat(undefined, {
-    weekday: 'short',
-  }).format,
-};
-
-const formatDayNumber = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-}).format;
-
 const DAY_HEADER_FORMATS = {
   narrow: { weekday: 'narrow' },
   short: { weekday: 'short' },
@@ -461,10 +448,9 @@ export function CalendarGrid(props: CalendarGridProps) {
             view.type === 'timeGridDay' ||
             view.type === 'timeGridThreeDay'
           ) {
-            const weekday =
-              formatWeekdayHeader[
-                props.settings.useNarrowDayHeaders ? 'narrow' : 'short'
-              ](date);
+            const weekday = date.toLocaleDateString(formatLocale(), {
+              weekday: props.settings.useNarrowDayHeaders ? 'narrow' : 'short',
+            });
 
             return (
               <>
@@ -478,7 +464,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                     ),
                   }}
                 >
-                  {formatDayNumber(date)}
+                  {date.toLocaleDateString(formatLocale(), { day: 'numeric' })}
                 </span>
               </>
             );
@@ -511,7 +497,9 @@ export function CalendarGrid(props: CalendarGridProps) {
           ) {
             return (
               <div class="calendar-event-selection-preview flex h-full min-w-0 flex-col overflow-hidden px-1 py-0.5 text-xs leading-tight">
-                <span class="truncate font-semibold">New event</span>
+                <span class="truncate font-semibold">
+                  {t('calendar.newEvent')}
+                </span>
                 <Show when={renderProps.timeText}>
                   <span class="truncate">{renderProps.timeText}</span>
                 </Show>

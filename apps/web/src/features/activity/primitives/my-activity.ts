@@ -1,3 +1,4 @@
+import { homeDateLabel } from '@app/features/home/queries/home-date-label';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createMemo } from 'solid-js';
 import type { ActivityContext } from '../context/activity-context';
@@ -72,7 +73,10 @@ export function createMyActivityState(
       (feedQuery().data ?? []).filter((event) =>
         context.entityTypeShown(event.entityType)
       )
-    )
+    ).map((group) => ({
+      ...group,
+      label: homeDateLabel(group.key, group.label),
+    }))
   );
 
   const overview = createMemo<OverviewView>(() => {

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { usePropertyEditor } from '@property/hooks/usePropertyEditor';
 import { selectablePropertyOptions } from '@property/utils/select-options';
 import {
@@ -11,6 +12,7 @@ import { useProperty } from '../../core/context';
 import { PropertyEmptyIcon } from '../../extractors/PropertyEmpty';
 import type { PropertyApiValues, SelectProperty } from '../../types';
 import { formatOptionValue, isSelectProperty } from '../../utils';
+import { propertyNameInPhrase } from '../../utils/name-in-phrase';
 import { PropertyOptionSelector } from '../selectors/PropertyOptionSelector';
 import { EditorPopover } from './EditorPopover';
 
@@ -91,7 +93,12 @@ function SelectEditorBody() {
         <PropertyOptionSelector
           config={{
             isMultiSelect: property.isMultiSelect,
-            placeholder: `${property.isMultiSelect ? 'Add' : 'Change'} ${property.displayName.toLowerCase()}...`,
+            placeholder: t(
+              property.isMultiSelect
+                ? 'entityActions.addValue'
+                : 'entityActions.changeValue',
+              { property: propertyNameInPhrase(property.displayName) }
+            ),
             inputType:
               property.valueType === 'SELECT_NUMBER' ? 'number' : 'text',
             canAddOption: property.isSystemProperty ? undefined : canAddOption,
@@ -114,7 +121,9 @@ function SelectEditorBody() {
           clearOption={
             !property.isMultiSelect && !property.isRequired
               ? {
-                  label: `No ${property.displayName.toLowerCase()}`,
+                  label: t('entityActions.noValue', {
+                    property: propertyNameInPhrase(property.displayName),
+                  }),
                   icon: (
                     <PropertyEmptyIcon
                       propertyDefinitionId={property.propertyDefinitionId}

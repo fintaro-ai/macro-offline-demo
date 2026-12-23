@@ -42,6 +42,7 @@ import {
 } from '@app/features/calendar/utils/time-grid-scroller';
 import { mergeCalendarOverlays } from '@app/features/calendar-team/core/merge';
 import { useOpenEventComposer } from '@app/features/calendar-view/components/use-open-event-composer';
+import { t } from '@app/lib/i18n';
 import { beginInteraction } from '@app/observability/flow';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
@@ -185,14 +186,12 @@ function CalendarPageDataStatus(props: {
         >
           <div class="flex max-w-sm flex-col items-center gap-3">
             <div class="text-sm font-semibold text-ink">
-              Calendar unavailable
+              {t('calendar.loadFailedTitle')}
             </div>
-            <p class="text-xs text-ink-muted">
-              We couldn’t load your calendar events. Try again.
-            </p>
+            <p class="text-xs text-ink-muted">{t('calendar.loadFailedHint')}</p>
             <Button
-              aria-label="Retry loading calendar"
-              tooltip="Retry loading calendar"
+              aria-label={t('calendar.retryLoading')}
+              tooltip={t('calendar.retryLoading')}
               variant="primary"
               size="sm"
               onClick={() =>
@@ -202,7 +201,7 @@ function CalendarPageDataStatus(props: {
                 )
               }
             >
-              Retry
+              {t('calendar.retry')}
             </Button>
           </div>
         </div>
@@ -440,7 +439,7 @@ export function Page(props: {
             toast.failure(GUEST_EDITS_RESTRICTED);
             return;
           }
-          toast.failure('Failed to update event', {
+          toast.failure(t('calendar.updateFailed'), {
             subtext: error.message,
           });
         },

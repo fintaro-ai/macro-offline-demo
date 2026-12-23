@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import ExclamationIcon from '@icon/system/regular/exclamation-mark.svg';
 import SquareIcon from '@icon/system/regular/square.svg';
@@ -120,8 +121,8 @@ export function EventContent(props: EventContentProps) {
           <Show when={everyoneElseDeclined()}>
             <span
               role="img"
-              aria-label="Everyone else declined"
-              title="Everyone else declined"
+              aria-label={t('calendar.everyoneElseDeclined')}
+              title={t('calendar.everyoneElseDeclined')}
               class="calendar-event-everyone-declined-indicator flex size-2.5 shrink-0 items-center justify-center rounded-[2px]"
             >
               <ExclamationIcon aria-hidden="true" class="size-2" />

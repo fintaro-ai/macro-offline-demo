@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { PropertyDefinitionDomain } from '@property/types';
 import {
   formatBoolean,
@@ -127,9 +128,7 @@ export function propertyValueLabel(
     )
     .with('EntityReference', () =>
       Array.isArray(tagged.value) && tagged.value.length > 0
-        ? tagged.value.length === 1
-          ? 'an item'
-          : `${tagged.value.length} items`
+        ? t('activity.someItems', { count: tagged.value.length })
         : undefined
     )
     .otherwise(() => undefined);

@@ -24,6 +24,7 @@ import { useProperty } from '../../core/context';
 import { useAgentAssignees } from '../../queries/agent-assignees';
 import type { EntityProperty, PropertyApiValues } from '../../types';
 import { isEntityProperty } from '../../utils';
+import { propertyNameInPhrase } from '../../utils/name-in-phrase';
 import { useQuickAccessEntities } from '../selectors/entityUtils';
 import { PropertyEntitySelector } from '../selectors/PropertyEntitySelector';
 import { scopedUserOptions } from '../selectors/scoped-user-options';
@@ -172,7 +173,12 @@ function EntityEditorSelector(
             isMultiSelect: property.isMultiSelect,
             placeholder:
               props.entityPicker?.placeholder ??
-              `${property.isMultiSelect ? 'Add' : 'Change'} ${property.displayName.toLowerCase()}...`,
+              t(
+                property.isMultiSelect
+                  ? 'entityActions.addValue'
+                  : 'entityActions.changeValue',
+                { property: propertyNameInPhrase(property.displayName) }
+              ),
             emptyMessage: props.entityPicker?.emptyMessage,
             specificEntityType:
               props.entityPicker?.entityTypes ?? property.specificEntityType,

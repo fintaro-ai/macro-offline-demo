@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import ResetIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import CloseIcon from '@icon/system/regular/x.svg';
@@ -13,19 +14,19 @@ import {
 } from '../core/calendar-color';
 
 const SWATCHES = [
-  { name: 'Rose', color: '#ed6a86' },
-  { name: 'Tangerine', color: '#f49259' },
-  { name: 'Honey', color: '#edc35a' },
-  { name: 'Sage', color: '#8bbf96' },
-  { name: 'Seafoam', color: '#57b6b0' },
-  { name: 'Sky', color: '#75b7e5' },
-  { name: 'Blue', color: '#5c8aee' },
-  { name: 'Iris', color: '#9382e8' },
-  { name: 'Orchid', color: '#c48dd5' },
-  { name: 'Blush', color: '#dba3b3' },
-  { name: 'Clay', color: '#b39583' },
-  { name: 'Slate', color: '#8d9aa9' },
-];
+  { name: 'calendar.colorRose', color: '#ed6a86' },
+  { name: 'calendar.colorTangerine', color: '#f49259' },
+  { name: 'calendar.colorHoney', color: '#edc35a' },
+  { name: 'calendar.colorSage', color: '#8bbf96' },
+  { name: 'calendar.colorSeafoam', color: '#57b6b0' },
+  { name: 'calendar.colorSky', color: '#75b7e5' },
+  { name: 'appearance.blue', color: '#5c8aee' },
+  { name: 'calendar.colorIris', color: '#9382e8' },
+  { name: 'calendar.colorOrchid', color: '#c48dd5' },
+  { name: 'calendar.colorBlush', color: '#dba3b3' },
+  { name: 'calendar.colorClay', color: '#b39583' },
+  { name: 'calendar.colorSlate', color: '#8d9aa9' },
+] as const satisfies ReadonlyArray<{ name: TranslationKey; color: string }>;
 
 /** Keys that move a slider; the color saves once the key is released. */
 const SLIDER_KEYS = [
@@ -162,7 +163,7 @@ export function CalendarColorPicker(props: {
           <div class="mb-3 flex items-start justify-between gap-2 px-1">
             <div class="min-w-0">
               <Popover.Title class="text-sm font-medium">
-                Calendar color
+                {t('calendar.color')}
               </Popover.Title>
               <Popover.Description
                 class="mt-0.5 truncate text-xs text-ink-muted"
@@ -172,7 +173,7 @@ export function CalendarColorPicker(props: {
               </Popover.Description>
             </div>
             <Popover.CloseButton
-              aria-label="Close color picker"
+              aria-label={t('calendar.closeColorPicker')}
               class="flex size-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
             >
               <CloseIcon class="size-3.5" />
@@ -181,11 +182,14 @@ export function CalendarColorPicker(props: {
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Saturation and brightness"
+            aria-label={t('calendar.saturationAndBrightness')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(color().saturation * 100)}
-            aria-valuetext={`${Math.round(color().saturation * 100)}% saturation, ${Math.round(color().brightness * 100)}% brightness`}
+            aria-valuetext={t('calendar.saturationAndBrightnessValue', {
+              saturation: Math.round(color().saturation * 100),
+              brightness: Math.round(color().brightness * 100),
+            })}
             class="relative h-44 w-full touch-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-menu"
             style={{
               background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), ${hueColor()}`,
@@ -254,7 +258,7 @@ export function CalendarColorPicker(props: {
             maxValue={360}
             step={1}
             value={[color().hue]}
-            aria-label="Hue"
+            aria-label={t('calendar.hue')}
             onChange={([hue]) => preview({ ...color(), hue: hue ?? 0 })}
             onChangeEnd={commit}
             onKeyUp={(event) => {
@@ -270,7 +274,7 @@ export function CalendarColorPicker(props: {
               }}
             >
               <Slider.Thumb
-                aria-label="Hue"
+                aria-label={t('calendar.hue')}
                 class="top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-border-secondary shadow-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 style={{
                   'background-color': hueColor(),
@@ -287,7 +291,7 @@ export function CalendarColorPicker(props: {
             />
             <span class="text-xs text-ink-muted">HEX</span>
             <input
-              aria-label="Hex color"
+              aria-label={t('calendar.hexColor')}
               aria-invalid={invalid()}
               class="min-w-0 flex-1 bg-transparent text-right font-mono text-sm uppercase outline-none aria-invalid:text-failure"
               value={draft() ?? hex()}
@@ -308,14 +312,14 @@ export function CalendarColorPicker(props: {
           </div>
           <div
             class="mt-4 grid grid-cols-6 gap-2"
-            aria-label="Suggested colors"
+            aria-label={t('calendar.suggestedColors')}
           >
             <For each={SWATCHES}>
               {(item) => (
                 <button
                   type="button"
-                  aria-label={item.name}
-                  title={item.name}
+                  aria-label={t(item.name)}
+                  title={t(item.name)}
                   aria-pressed={hex().toLowerCase() === item.color}
                   onClick={() => changeHex(item.color)}
                   class="flex size-8 items-center justify-center justify-self-center rounded-full border border-border-secondary outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ring-offset-menu aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-2"
@@ -342,14 +346,14 @@ export function CalendarColorPicker(props: {
           <button
             type="button"
             disabled={!props.overridden}
-            aria-label={`Reset ${props.label}`}
+            aria-label={t('brandingStudio.resetBrand', { name: props.label })}
             onClick={() => {
               props.onChange(undefined);
               setOpen(false);
             }}
             class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-ink-muted hover:bg-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <ResetIcon class="size-3.5" /> Reset to default
+            <ResetIcon class="size-3.5" /> {t('calendar.resetToDefault')}
           </button>
         </Popover.Content>
       </Popover.Portal>

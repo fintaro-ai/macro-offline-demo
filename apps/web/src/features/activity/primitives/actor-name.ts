@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type Accessor, createMemo } from 'solid-js';
 import { match } from 'ts-pattern';
 import type { ActivityContext } from '../context/activity-context';
@@ -16,17 +17,17 @@ export function createActorName(
 ): Accessor<string> {
   const resolver = createMemo<Accessor<string>>(() => {
     const id = actorId();
-    if (id === context.currentUserId()) return () => 'You';
+    if (id === context.currentUserId()) return () => t('activity.you');
     return match(parseActor(id))
       .with({ kind: 'user' }, (actor) => {
         const remote = context.displayName(() => actor.id);
-        return () => remote() ?? 'Unknown';
+        return () => remote() ?? t('coreUi.unknown');
       })
       .with({ kind: 'bot' }, (actor) => {
         const remote = context.botName(() => actor.botId);
         return () => remote() ?? '';
       })
-      .with({ kind: 'unknown' }, () => () => 'Unknown')
+      .with({ kind: 'unknown' }, () => () => t('coreUi.unknown'))
       .exhaustive();
   });
   return () => resolver()();

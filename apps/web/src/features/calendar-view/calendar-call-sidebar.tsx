@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { openExternalUrl } from '@core/util/url';
 import { getWebOrigin } from '@core/util/webOrigin';
@@ -48,20 +49,20 @@ export function CalendarCallSidebar() {
     );
     let day: string;
     if (isSameDay(start, now())) {
-      day = 'Today';
+      day = t('calendar.today');
     } else if (isTomorrow(start)) {
-      day = 'Tomorrow';
+      day = t('calendar.tomorrow');
     } else {
-      day = start.toLocaleDateString([], {
+      day = start.toLocaleDateString(formatLocale(), {
         month: 'short',
         day: 'numeric',
       });
     }
     if (call.allDay) {
-      return `${day} · All day`;
+      return `${day} · ${t('calendar.allDay')}`;
     }
     if (start <= now()) {
-      return 'Now';
+      return t('meetingsUi.now');
     }
     const time = formatCompactCalendarTime(
       start,

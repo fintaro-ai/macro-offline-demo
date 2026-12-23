@@ -1,7 +1,8 @@
+import { t } from '@app/lib/i18n';
 import { type JSX, Show } from 'solid-js';
 import { useProperty } from '../../core/context';
 import { PropertyEmpty } from '../../extractors/PropertyEmpty';
-import { formatNumber } from '../../utils';
+import { formatLocalNumber } from '../../utils';
 import { useInlineEditor } from '../hooks/useInlineEditor';
 
 /**
@@ -20,7 +21,7 @@ export function InlineNumberEditor(props: { emptyValue?: JSX.Element }) {
 
   const hasValue = () => property().value != null;
   const display = () =>
-    hasValue() ? formatNumber(property().value as number) : '';
+    hasValue() ? formatLocalNumber(property().value as number) : '';
 
   return (
     <Show
@@ -37,7 +38,11 @@ export function InlineNumberEditor(props: { emptyValue?: JSX.Element }) {
         >
           <Show
             when={hasValue()}
-            fallback={props.emptyValue ?? <PropertyEmpty label="Empty" />}
+            fallback={
+              props.emptyValue ?? (
+                <PropertyEmpty label={t('crm.pipelineEntryEmpty')} />
+              )
+            }
           >
             <span class="block truncate max-w-full">{display()}</span>
           </Show>
@@ -53,7 +58,7 @@ export function InlineNumberEditor(props: { emptyValue?: JSX.Element }) {
         onBlur={editor.save}
         onKeyDown={editor.handleKeyDown}
         readOnly={editor.isSaving()}
-        placeholder="Enter number..."
+        placeholder={t('entityActions.enterNumber')}
         class="w-full text-left text-ink px-2 py-0.5 bg-transparent focus:outline-none rounded-sm"
       />
     </Show>

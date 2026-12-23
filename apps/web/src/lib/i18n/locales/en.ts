@@ -1,4 +1,5 @@
 import accountManager from './en/account-manager';
+import activity from './en/activity';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentCards from './en/agent-cards';
 import agentChat from './en/agent-chat';
@@ -147,6 +148,7 @@ import workspaceWork from './en/workspace-work';
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
+  activity,
   routineSchedule,
   connectorImport,
   settingsNotifications,

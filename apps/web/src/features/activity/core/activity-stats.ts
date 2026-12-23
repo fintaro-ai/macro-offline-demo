@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   addDays,
   eachDayOfInterval,
@@ -8,6 +9,7 @@ import {
 import {
   formatOverviewDate,
   OVERVIEW_TZ,
+  overviewDateText,
   parseOverviewDate,
 } from './activity-dates';
 
@@ -104,15 +106,17 @@ export function summarizeActivity(overview: {
 }
 
 export function formatMonthName(yearMonth: string): string {
-  return format(parseOverviewDate(`${yearMonth}-01`), 'MMMM', {
-    in: OVERVIEW_TZ,
-  });
+  return overviewDateText(`${yearMonth}-01`, 'MMMM', { month: 'long' });
 }
 
 export function formatDayLabel(date: string): string {
-  return format(parseOverviewDate(date), 'MMM d, yyyy', { in: OVERVIEW_TZ });
+  return overviewDateText(date, 'MMM d, yyyy', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export function formatStreak(days: number): string {
-  return `${days}d`;
+  return t('activity.streakDays', { count: days });
 }

@@ -5,4 +5,11 @@ export default {
   yesterdayAtShort: 'Yest at {{time}}',
   dayAt: '{{day}} at {{time}}',
   dateAt: '{{date}} at {{time}}',
+  justNow: 'just now',
+  minutesAgo: { one: '{{count}} minute ago', other: '{{count}} minutes ago' },
+  minutesAgoShort: { other: '{{count}} min ago' },
+  hoursAgo: { one: '{{count}} hour ago', other: '{{count}} hours ago' },
+  hoursAgoShort: { other: '{{count}} hr ago' },
+  timeYesterday: '{{time}} yesterday',
+  yesterdayShort: 'yest',
 };

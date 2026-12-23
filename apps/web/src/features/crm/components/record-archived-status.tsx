@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Popover } from '@kobalte/core/popover';
 import { Badge, badgeTriggerClasses, Tooltip } from '@ui';
@@ -69,7 +70,7 @@ export function RecordArchivedStatus(props: {
 export function ArchivedRecordBadge() {
   return (
     <Badge variant="outline" size="xs">
-      Archived
+      {t('viewMenus.crmArchived')}
     </Badge>
   );
 }

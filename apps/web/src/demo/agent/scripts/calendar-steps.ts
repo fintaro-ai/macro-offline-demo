@@ -3,6 +3,7 @@
  * day, times, a guest by address) and find it again in the week grid. The
  * chapter "kalender" and the command "create event" share them.
  */
+import { formatLocale } from '@app/lib/i18n';
 import {
   type AgentStep,
   assert,
@@ -15,7 +16,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byRole, byText, type TargetSpec } from '../core/target';
+import { byRole, byText, labelled, type TargetSpec } from '../core/target';
 
 export type EventDraft = {
   title: string;
@@ -28,14 +29,35 @@ export type EventDraft = {
   guest?: string;
 };
 
-/** The menu of "New" that holds the event entry; its name is not translated. */
-const NEW_MENU = byRole('button', /^New event, task/, { nth: 1 });
+/** The menu of "New" that holds the event entry. */
+const newMenu = ({ t }: ScriptContext) =>
+  byRole(
+    'button',
+    labelled([t('calendar.createMenu')], /^(New event, task|Neu: Termin)/),
+    { nth: 1 }
+  );
 
-/** The week's arrows are named "Next week" in the app's own words. */
-const NEXT_PERIOD = byRole('button', /^Next /);
+/** The arrow to the next week, day or month, as the grid's view has it. */
+const nextPeriod = ({ t }: ScriptContext) =>
+  byRole(
+    'button',
+    labelled(
+      [
+        t('calendar.nextWeek'),
+        t('calendar.nextDay'),
+        t('calendar.nextThreeDays'),
+        t('calendar.nextMonth'),
+      ],
+      /^(Next |Nächste)/
+    )
+  );
 
 /** Back to the current week, from wherever an earlier visit left the grid. */
-const TODAY = byRole('button', /^Go to today/);
+const todayButton = ({ t }: ScriptContext) =>
+  byRole(
+    'button',
+    labelled([t('calendar.goToToday')], /^(Go to today|Zu heute springen)/)
+  );
 
 /** How many weeks the grid is moved to find a day at the most. */
 const MAX_WEEKS = 10;
@@ -87,7 +109,7 @@ function composer(context: ScriptContext): TargetSpec {
 function openComposerSteps(context: ScriptContext): AgentStep[] {
   const dialog = composer(context);
   return [
-    click(NEW_MENU, {
+    click(newMenu(context), {
       label: 'open the New menu',
       when: (screen) => !screen.find(dialog),
     }),
@@ -106,9 +128,8 @@ function openComposerSteps(context: ScriptContext): AgentStep[] {
  */
 function pickDaySteps(context: ScriptContext, day: Date): AgentStep[] {
   const picker = byRole('dialog', context.t('common.chooseDateRange'));
-  // The picker writes its month in the browser's locale
-  // (`formatCalendarMonth`), whatever the interface language: read it so.
-  const month = new Intl.DateTimeFormat(undefined, {
+  // The picker (`WhenMonthGrid`) writes its month in this locale.
+  const month = new Intl.DateTimeFormat(formatLocale(), {
     month: 'long',
     year: 'numeric',
   })
@@ -350,7 +371,9 @@ async function backToThisWeek(
   const here = () => weekShows(context.now());
   await weekSettles();
   for (let attempt = 0; attempt < TODAY_ATTEMPTS && !here(); attempt++) {
-    await screen.perform(click(TODAY, { label: 'back to this week' }));
+    await screen.perform(
+      click(todayButton(context), { label: 'back to this week' })
+    );
     await untilWeek(here);
   }
 }
@@ -402,7 +425,9 @@ export function showEventSteps(
         await backToThisWeek(screen, context);
         for (let week = 0; week < MAX_WEEKS && !weekShows(draft.day); week++) {
           const [before] = shownWeek();
-          await screen.perform(click(NEXT_PERIOD, { label: 'next week' }));
+          await screen.perform(
+            click(nextPeriod(context), { label: 'next week' })
+          );
           // The headers leave while the grid slides and come back changed.
           await untilWeek(() => {
             const [first] = shownWeek();

@@ -219,7 +219,9 @@ function WorkspaceContent(props: {
   const composerPinned = () => composerHost?.leftPanelPinned() ?? false;
 
   // An inline preview keeps its host's name.
-  useSplitDisplayName(() => (panel.isInlinePreview ? undefined : 'Calendar'));
+  useSplitDisplayName(() =>
+    panel.isInlinePreview ? undefined : t('nav.calendar')
+  );
 
   return (
     <Switch>

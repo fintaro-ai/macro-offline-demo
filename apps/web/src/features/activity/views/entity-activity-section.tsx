@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SidePanel } from '@components/app/side-panel/SidePanel';
 import CaretUpDownIcon from '@icon/system/regular/caret-up-down.svg';
 import { cn } from '@ui';
@@ -68,17 +69,21 @@ export function EntityActivitySection(props: EntityActivitySectionProps) {
 
   return (
     <Show when={state.isEnabled()}>
-      <SidePanel.Section id="activity" title="Activity" order={props.order}>
+      <SidePanel.Section
+        id="activity"
+        title={t('nav.activity')}
+        order={props.order}
+      >
         <Suspense fallback={<SidePanel.Loading />}>
           <Switch>
             <Match when={state.view().t === 'loading'}>
               <SidePanel.Loading />
             </Match>
             <Match when={state.view().t === 'error'}>
-              <SidePanel.EmptyPill label="Activity is unavailable" />
+              <SidePanel.EmptyPill label={t('activity.sectionUnavailable')} />
             </Match>
             <Match when={state.view().t === 'empty'}>
-              <SidePanel.EmptyPill label="No activity yet" />
+              <SidePanel.EmptyPill label={t('home.noActivity')} />
             </Match>
             <Match when={ready()}>
               {(current) => <ReadyActivityList events={current().events} />}
@@ -132,7 +137,8 @@ function ReadyActivityList(props: { events: ActivityEvent[] }) {
 
 function PanelRow(props: { entry: FeedEntry; rail: RailEnds }) {
   const context = useActivityContext();
-  const name = createActorName(context, () => entryHead(props.entry).actorId);
+  const actorId = () => entryHead(props.entry).actorId;
+  const name = createActorName(context, actorId);
   const definition = context.propertyDefinition(() => {
     const action = entryAction(props.entry);
     return action.kind === 'property-changed' ? action.property : undefined;
@@ -148,6 +154,7 @@ function PanelRow(props: { entry: FeedEntry; rail: RailEnds }) {
       <ActivityTimelineRow
         entry={props.entry}
         actorName={name()}
+        actorIsViewer={actorId() === context.currentUserId()}
         propertyDefinition={definition()}
         rail={props.rail}
         compact
@@ -170,7 +177,7 @@ type RecordMerge = Extract<
 function MergeDropped(props: { merge: RecordMerge; railBelow: boolean }) {
   const from = (record: string) =>
     props.merge.merged.find((merged) => merged.id === record)?.name ??
-    'a merged company';
+    t('activity.mergedCompany');
   return (
     <div class="flex items-stretch gap-1.5 text-xs" data-activity-merge-dropped>
       <span class="flex w-3.5 shrink-0 justify-center">
@@ -204,12 +211,17 @@ function DroppedValue(props: {
   const label = () => propertyValueLabel(props.value, definition());
   return (
     <li class="min-w-0 truncate">
-      <span class="text-ink">{definition()?.displayName ?? 'A property'}</span>
+      <span class="text-ink">
+        {definition()?.displayName ?? t('activity.droppedProperty')}
+      </span>
       {': '}
-      <Show when={label()} fallback="a value">
+      <Show when={label()} fallback={t('activity.droppedValue')}>
         {(text) => <s>{text()}</s>}
       </Show>
-      <span class="text-ink-extra-muted"> · dropped from {props.from}</span>
+      <span class="text-ink-extra-muted">
+        {' · '}
+        {t('activity.droppedFrom', { name: props.from })}
+      </span>
     </li>
   );
 }
@@ -244,7 +256,7 @@ function FoldToggle(props: { expanded: boolean; onToggle: () => void }) {
         />
       </span>
       <span class="flex min-h-8 min-w-0 flex-1 items-center rounded-lg px-1 text-ink hover:bg-hover/30">
-        {props.expanded ? 'Show less' : 'View all activities'}
+        {props.expanded ? t('common.showLess') : t('activity.viewAll')}
       </span>
     </button>
   );

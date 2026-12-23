@@ -3,15 +3,12 @@ import { getPreferredCalendarPeriodView } from '@app/features/calendar/calendar-
 import { AgendaSkeleton } from '@app/features/calendar/components/agenda/AgendaSkeleton';
 import { CalendarGridSkeleton } from '@app/features/calendar/components/CalendarGridSkeleton';
 import type { CalendarPeriodView } from '@app/features/calendar/types';
+import { calendarMonthLabel } from '@app/features/calendar/utils/calendar-label';
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Show } from 'solid-js';
 import { CalendarMainSkeleton } from './views/CalendarMainSkeleton';
 import { MobileCalendarMainSkeleton } from './views/mobile/calendar-main-skeleton';
-
-const monthTitle = () =>
-  new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(
-    new Date()
-  );
 
 /** Calendar loading geometry follows the route or saved period. */
 export function CalendarViewSkeleton(props: { period?: CalendarPeriodView }) {
@@ -43,11 +40,17 @@ export function CalendarViewSkeleton(props: { period?: CalendarPeriodView }) {
       asidePreferenceKey="calendar"
       aside={{ preserveDuringResize: false }}
     >
-      <ViewSkeleton.Sidebar title="Calendar" createLabel="New" />
+      <ViewSkeleton.Sidebar
+        title={t('nav.calendar')}
+        createLabel={t('create.new')}
+      />
       <Show
         when={isTouchDevice()}
         fallback={
-          <CalendarMainSkeleton title={monthTitle()} period={period()}>
+          <CalendarMainSkeleton
+            title={calendarMonthLabel(new Date())}
+            period={period()}
+          >
             {content()}
           </CalendarMainSkeleton>
         }

@@ -159,7 +159,7 @@ function LiveBilling(props: { controls?: JSX.Element }) {
       toast.failure(
         error instanceof Error
           ? error.message.replace(/Premium/g, 'Pro')
-          : "Couldn't start checkout. Please try again."
+          : t('settingsBilling.checkoutFailed')
       );
     }
   };
@@ -172,7 +172,7 @@ function LiveBilling(props: { controls?: JSX.Element }) {
       toast.success(planChangeMessage(previousTier, plan));
     } catch (error) {
       console.error(error);
-      toast.failure("Couldn't change your plan. Please try again.");
+      toast.failure(t('settingsBilling.planChangeFailed'));
     }
   };
 
@@ -184,7 +184,7 @@ function LiveBilling(props: { controls?: JSX.Element }) {
       window.location.href = url;
     } catch (error) {
       console.error(error);
-      toast.failure("Couldn't open billing management. Please try again.");
+      toast.failure(t('settingsBilling.portalFailed'));
     }
   };
 

@@ -52,11 +52,13 @@ type TriggerType = {
 function eventChoices(group: RoutineEventGroup): TriggerChoice[] {
   return routineEvents
     .filter((event) => event.group === group)
-    .map((event) => ({
+    .map((event, index) => ({
       // GitHub's choices share one event and differ by their preset.
-      key: `${event.value}:${event.label}`,
+      key: `${event.value}:${index}`,
       event: event.value,
-      label: event.label,
+      get label() {
+        return event.label;
+      },
       description: event.description,
       make: () => ({
         id: crypto.randomUUID(),

@@ -6,6 +6,7 @@ import {
   type PlanTier,
   soldAt,
 } from '@app/features/paywall/plans';
+import { t } from '@app/lib/i18n';
 import type { BillingInterval } from '@service-auth/generated/schemas/billingInterval';
 
 export type BillingInput = {
@@ -88,21 +89,19 @@ export function cardInterval(
 export function describeSeatPlans(plans: readonly PaidPlanTier[]): string {
   return PLANS.flatMap((plan) => {
     if (plan.tier === 'free') return [];
-    const seats = plans.filter((seat) => seat === plan.tier).length;
-    if (!seats) return [];
-    const name = PLAN_BY_TIER[plan.tier].name;
-    return [`${seats} ${name} ${seats === 1 ? 'seat' : 'seats'}`];
+    const count = plans.filter((seat) => seat === plan.tier).length;
+    if (!count) return [];
+    return [t('settingsBilling.planSeats', { count, plan: plan.name })];
   }).join(', ');
 }
 
 /** What changing one's own plan from `from` to `to` did. */
 export function planChangeMessage(from: PlanTier, to: PaidPlanTier): string {
-  const name = PLAN_BY_TIER[to].name;
-  if (from === to) {
-    return `Keeping your ${name} plan. Your scheduled downgrade is canceled.`;
-  }
-  if (isUpgrade(from, to)) {
-    return `Upgraded to ${name}. Your larger AI allowance applies right away.`;
-  }
-  return `${name} will start at your next renewal. You keep ${PLAN_BY_TIER[from].name} until then.`;
+  const plan = PLAN_BY_TIER[to].name;
+  if (from === to) return t('settingsBilling.planKept', { plan });
+  if (isUpgrade(from, to)) return t('settingsBilling.planUpgraded', { plan });
+  return t('settingsBilling.planStartsAtRenewal', {
+    plan,
+    current: PLAN_BY_TIER[from].name,
+  });
 }

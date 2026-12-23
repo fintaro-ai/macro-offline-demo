@@ -1,5 +1,5 @@
 import { formatCompactCalendarTime } from '@app/features/calendar/utils/time-format';
-import { formatLocale } from '@app/lib/i18n';
+import { formatLocale, interfaceLanguage } from '@app/lib/i18n';
 import {
   getPropertyOptionLabel,
   getTaskOptionLabel,
@@ -14,11 +14,38 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: NUMBER_DECIMAL_PLACES,
 });
 
+const LOCAL_NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
+
+function localNumberFormat(): Intl.NumberFormat {
+  if (interfaceLanguage() === 'en') return NUMBER_FORMAT;
+  const locale = formatLocale();
+  let format = LOCAL_NUMBER_FORMATS.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: NUMBER_DECIMAL_PLACES,
+    });
+    LOCAL_NUMBER_FORMATS.set(locale, format);
+  }
+  return format;
+}
+
 /**
  * Format a number with thousands separators and up to 4 decimal places
  * Uses exponential notation for numbers beyond safe integer range
  */
 export function formatNumber(value: number): string {
+  return formatNumberWith(NUMBER_FORMAT, value);
+}
+
+/**
+ * `formatNumber` in the interface language ("1.234,5" in German), for property
+ * cells. Tables, exports and edited values keep `formatNumber`.
+ */
+export function formatLocalNumber(value: number): string {
+  return formatNumberWith(localNumberFormat(), value);
+}
+
+function formatNumberWith(format: Intl.NumberFormat, value: number): string {
   // Use exponential notation for numbers beyond 15 digits
   // 15 is the largest js can handle
   if (Math.abs(value) >= 1e15 || (value !== 0 && Math.abs(value) < 1e-15)) {
@@ -26,7 +53,7 @@ export function formatNumber(value: number): string {
   }
   // Round to 4 decimal places and remove trailing zeros
   const rounded = parseFloat(value.toFixed(NUMBER_DECIMAL_PLACES));
-  return NUMBER_FORMAT.format(rounded === 0 ? 0 : rounded);
+  return format.format(rounded === 0 ? 0 : rounded);
 }
 
 // One formatter for every date: toLocaleDateString builds one per call,

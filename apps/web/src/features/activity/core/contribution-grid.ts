@@ -2,7 +2,6 @@ import {
   addDays,
   eachDayOfInterval,
   eachWeekOfInterval,
-  format,
   getDate,
   isBefore,
   isValid,
@@ -10,6 +9,7 @@ import {
 import {
   formatOverviewDate,
   OVERVIEW_TZ,
+  overviewDateText,
   parseOverviewDate,
 } from './activity-dates';
 import { type ActivityIntensity, intensityLevel } from './intensity';
@@ -161,7 +161,7 @@ export function scrollLeftAtWeeksFromEnd(
 }
 
 function labelMonth(day: ContributionDay): string {
-  return format(parseOverviewDate(day.date), 'MMM', { in: OVERVIEW_TZ });
+  return overviewDateText(day.date, 'MMM', { month: 'short' });
 }
 
 function isInWindow(day: Date, from: Date, to: Date): boolean {

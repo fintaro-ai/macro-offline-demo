@@ -28,7 +28,7 @@ import { SidebarRoutineSuggestions } from '@app/features/routine-suggestions/rou
 import { CalendarSchedulingActions } from '@app/features/scheduling/calendar-actions';
 import { TutorialSidebarItem } from '@app/features/video-tutorials';
 import { ShowFeatureFlag } from '@app/lib/analytics/posthog';
-import { t } from '@app/lib/i18n';
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { enableCalendarTeamOoo } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -44,7 +44,7 @@ import {
   Calendar as MiniCalendar,
 } from '@ui';
 import { tourTarget } from '@ui/components/Tour';
-import { addDays, format, getDaysInMonth, startOfWeek } from 'date-fns';
+import { addDays, getDaysInMonth, startOfWeek } from 'date-fns';
 import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { CalendarCallSidebar } from '../calendar-call-sidebar';
 import { useCalendarFocus } from '../calendar-focus-target';
@@ -140,13 +140,13 @@ function UpcomingEventsSection() {
   return (
     <CollapsibleSection.Root
       sectionId="upcoming"
-      sectionLabel="Upcoming events"
+      sectionLabel={t('calendar.upcomingEvents')}
       open={open()}
       onOpenChange={setOpen}
     >
       <CollapsibleSection.Header ref={tourTarget(CALENDAR_TOUR.upcoming)}>
         <CollapsibleSection.Trigger class="min-w-0 flex-1">
-          <span class="min-w-0 truncate">Upcoming events</span>
+          <span class="min-w-0 truncate">{t('calendar.upcomingEvents')}</span>
           <CollapsibleSection.Indicator />
         </CollapsibleSection.Trigger>
         <CopyAvailabilityButton class="size-(--sidebar-control-size) rounded-lg" />
@@ -166,7 +166,7 @@ function CalendarTasksToggle() {
       size="sm"
       checked={calendarView.showDueTasks}
       onChange={calendarView.setShowDueTasks}
-      title="Show tasks with due dates"
+      title={t('calendar.showDueTasks')}
       class="flex h-(--sidebar-row-height) w-full min-w-0 gap-3 rounded-lg px-(--sidebar-item-inset) text-sm text-ink-muted hover:bg-hover hover:text-ink touch:h-11"
     >
       <Checkbox.Control />
@@ -176,7 +176,7 @@ function CalendarTasksToggle() {
           class="size-2.5 shrink-0 rounded-sm"
           style={{ 'background-color': TASKS_CALENDAR_COLOR }}
         />
-        <span class="min-w-0 flex-1 truncate">Tasks</span>
+        <span class="min-w-0 flex-1 truncate">{t('nav.tasks')}</span>
       </Checkbox.Label>
     </Checkbox>
   );
@@ -194,13 +194,13 @@ function CalendarSourcesSection() {
   return (
     <CollapsibleSection.Root
       sectionId="calendars"
-      sectionLabel="Calendars"
+      sectionLabel={t('calendar.calendars')}
       open={open()}
       onOpenChange={setOpen}
     >
       <CollapsibleSection.Header>
         <CollapsibleSection.Trigger>
-          <span class="min-w-0 truncate">Calendars</span>
+          <span class="min-w-0 truncate">{t('calendar.calendars')}</span>
           <CollapsibleSection.Indicator />
         </CollapsibleSection.Trigger>
       </CollapsibleSection.Header>
@@ -225,11 +225,18 @@ function CalendarSourcesSection() {
 
 const UPCOMING_SHOWN_MAX = 10;
 
+/** "Dec 22", or "Tue, Dec 22" with the weekday. */
+const dayLabel = (date: Date, weekday?: 'short') =>
+  date.toLocaleDateString(
+    interfaceLanguage() === 'en' ? 'en-US' : formatLocale(),
+    { weekday, month: 'short', day: 'numeric' }
+  );
+
 function windowDateLabel(window: TeamOooWindow): string {
   const lastDay = new Date(window.end.getTime() - 1);
   return window.start.toDateString() === lastDay.toDateString()
-    ? format(window.start, 'EEE, MMM d')
-    : `${format(window.start, 'MMM d')} – ${format(lastDay, 'MMM d')}`;
+    ? dayLabel(window.start, 'short')
+    : `${dayLabel(window.start)} – ${dayLabel(lastDay)}`;
 }
 
 function TeamOooSkeleton() {
@@ -302,7 +309,7 @@ export function TeamOooUpcomingList() {
         </Match>
         <Match when={windows().length === 0 && !upcoming.isError()}>
           <span class="px-2 py-1 text-xs text-ink-muted">
-            No shared time off in the next 90 days
+            {t('calendar.noTeamTimeOff')}
           </span>
         </Match>
         <Match when={windows().length > 0}>
@@ -357,14 +364,16 @@ export function TeamOooUpcomingList() {
               aria-expanded={expanded()}
               onClick={(event) => toggleExpanded(event.currentTarget)}
             >
-              {expanded() ? 'Show less' : `+${hiddenCount()} more`}
+              {expanded()
+                ? t('common.showLess')
+                : t('calendar.moreEvents', { count: hiddenCount() })}
             </Button>
           </Show>
         </Match>
       </Switch>
       <Show when={upcoming.isError()}>
         <span role="alert" class="px-2 py-1 text-xs text-ink-muted">
-          Couldn't load time off
+          {t('calendar.teamTimeOffFailed')}
         </span>
       </Show>
     </div>
@@ -380,7 +389,7 @@ function CalendarTeamOooSection() {
     <Show when={hasTeammates()}>
       <CollapsibleSection.Root
         sectionId="team-ooo"
-        sectionLabel="Team out of office"
+        sectionLabel={t('calendar.teamOutOfOffice')}
         open={open()}
         onOpenChange={setOpen}
       >
@@ -391,18 +400,18 @@ function CalendarTeamOooSection() {
             onChange={(visible) =>
               calendarView.setSourceVisibility(TEAM_OOO_SOURCE_ID, visible)
             }
-            title="Show on calendar"
+            title={t('calendar.showOnCalendar')}
             class="h-full shrink-0 pr-1 pl-(--sidebar-item-inset)"
           >
             <Checkbox.Control />
             <Checkbox.Label class="absolute inset-0">
-              <span class="sr-only">
-                Show team out of office on the calendar
-              </span>
+              <span class="sr-only">{t('calendar.showTeamOutOfOffice')}</span>
             </Checkbox.Label>
           </Checkbox>
           <CollapsibleSection.Trigger class="min-w-0 flex-1 pl-1">
-            <span class="min-w-0 truncate">Team out of office</span>
+            <span class="min-w-0 truncate">
+              {t('calendar.teamOutOfOffice')}
+            </span>
             <CollapsibleSection.Indicator />
           </CollapsibleSection.Trigger>
         </CollapsibleSection.Header>
@@ -431,7 +440,7 @@ function DesktopCalendarSidebar() {
       <ViewSidebar.Header>
         <div class="flex min-w-0 items-center gap-1">
           <ViewSidebar.CloseButton />
-          <ViewSidebar.Title>Calendar</ViewSidebar.Title>
+          <ViewSidebar.Title>{t('nav.calendar')}</ViewSidebar.Title>
         </div>
       </ViewSidebar.Header>
       <ViewSidebar.Primary>

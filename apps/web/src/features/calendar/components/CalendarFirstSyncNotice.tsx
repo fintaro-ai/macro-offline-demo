@@ -1,7 +1,9 @@
+import { t } from '@app/lib/i18n';
+
 export function CalendarFirstSyncNotice() {
   return (
     <span role="status" class="text-xs text-ink-muted">
-      Syncing your calendar…
+      {t('calendar.syncing')}
     </span>
   );
 }

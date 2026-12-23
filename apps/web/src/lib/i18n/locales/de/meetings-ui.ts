@@ -11,6 +11,8 @@ export default {
   retry: 'Erneut versuchen',
   loadingEvents: 'Termine werden geladen',
   noEvents: 'Keine anstehenden Termine',
+  upcomingFailed: 'Anstehende Termine konnten nicht geladen werden.',
+  activeCallsFailed: 'Laufende Anrufe konnten nicht geladen werden.',
   now: 'Jetzt',
   inMinutes: { one: '{{count}} Min.', other: '{{count}} Min.' },
   copyUrl: 'Link zum Anruf kopieren',

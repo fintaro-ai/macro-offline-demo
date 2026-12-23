@@ -9,6 +9,8 @@ export default {
   retry: 'Retry',
   loadingEvents: 'Loading events',
   noEvents: 'No upcoming events',
+  upcomingFailed: 'Could not load upcoming events.',
+  activeCallsFailed: 'Could not load active calls.',
   now: 'Now',
   inMinutes: { other: '{{count}}m' },
   copyUrl: 'Copy Meeting Url',

@@ -1,4 +1,5 @@
 import type { SystemSortOption } from '@app/features/next-soup/soup-view/sort-options';
+import { t } from '@app/lib/i18n';
 import { useListLayout } from '@entity/composed/list-entity/shared';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import { cn } from '@ui/utils/classname';
@@ -77,7 +78,7 @@ function CompanyListHeader(props: { class?: string }) {
     >
       <div style={{ 'grid-area': 'indicator' }} />
       <div style={{ 'grid-area': 'content' }} class="truncate">
-        Customer
+        {t('crm.customer')}
       </div>
       <For each={visibleColumns()}>
         {(col) => (
@@ -102,7 +103,7 @@ function CompanyListHeader(props: { class?: string }) {
             activeSort()?.id === 'updated_at' && 'text-ink'
           )}
         >
-          <span class="truncate">Last Interaction</span>
+          <span class="truncate">{t('crm.lastInteraction')}</span>
           <ArrowDownIcon
             class={cn(
               'size-3 shrink-0 transition-transform',
