@@ -801,6 +801,12 @@ html[data-demo-show] [role='tooltip'] {
   );
 }
 
+/* The camera waits until the ring is gone (`MARK_LEAVES_MS`), so it does not
+   linger here as it does between the steps of a chapter. */
+[data-demo-show-layer] ~ [data-demo-fx] .demo-fx-spot:not([data-shown]) {
+  transition: opacity 140ms ease-out 40ms;
+}
+
 /* The figure says what it does: the frame needs no word on it. */
 [data-demo-show-layer] ~ [data-demo-fx] .demo-fx-verb {
   display: none;

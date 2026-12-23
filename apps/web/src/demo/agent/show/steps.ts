@@ -71,8 +71,8 @@ const VOICE_PATIENCE = 2.2;
 const LISTEN_MS = 60;
 const CAMERA_MS = 820;
 const CAMERA_REDUCED_MS = 1;
-/** The mark fades before the page scrolls away under it. */
-const MARK_LEAVES_MS = 160;
+/** As long as a mark takes to fade in a show (`ui/show.css`). */
+const MARK_LEAVES_MS = 180;
 /** An element closer to the window's edge than this is scrolled to its middle. */
 const SCROLL_EDGE_SHARE = 0.2;
 const CLOSER_ZOOM = 1.45;
@@ -147,6 +147,16 @@ export function gestureStep(how: Gesture): AgentStep {
 /** The page the visitor works on stays where it is. */
 const cameraMoves = () => showState.yours === undefined;
 
+/**
+ * The marks belong to the place shown last and would trail behind the page:
+ * they are gone before it moves.
+ */
+async function leavePlace(screen: CallContext): Promise<void> {
+  screen.unmark();
+  clearMarks();
+  if (!prefersReducedMotion()) await screen.animate(MARK_LEAVES_MS);
+}
+
 async function moveWorld(
   screen: CallContext,
   to: WorldPose,
@@ -155,9 +165,7 @@ async function moveWorld(
   const from = { ...showState.world };
   if (samePose(from, to) && !glide) return;
   const still = prefersReducedMotion();
-  // The mark belongs to the last place shown; it would trail behind the page.
-  screen.unmark();
-  if (glide && !still) await screen.animate(MARK_LEAVES_MS);
+  await leavePlace(screen);
   await screen.animate(still ? CAMERA_REDUCED_MS : CAMERA_MS, (p) => {
     const eased = p >= 1 ? 1 : easeInOut(p);
     glide?.(eased);
@@ -223,7 +231,7 @@ export function cut(prepare: readonly AgentStep[]): AgentStep {
   return call(
     async (screen) => {
       await untilHeard(screen);
-      screen.unmark();
+      await leavePlace(screen);
       const still = prefersReducedMotion();
       const from = { ...showState.world };
       mark('cut', showState.act?.id ?? '');
@@ -334,6 +342,7 @@ export function openAct(opening: ActOpening): AgentStep {
       const still = prefersReducedMotion();
       const times = transitionTimes(kind);
       await untilHeard(screen);
+      if (!opens) await leavePlace(screen);
       clearLine();
 
       const from = { ...showState.world };
