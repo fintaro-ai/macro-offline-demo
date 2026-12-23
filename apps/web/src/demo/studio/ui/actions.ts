@@ -3,6 +3,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { downloadFile } from '@filesystem/download';
 import { confirmDialog } from '@ui';
 import { ResultAsync } from 'neverthrow';
+import { leaveDemoWorkspaceThemeFor } from '../../workspace-theme/state';
 import type { KitParseError } from '../engine';
 import type { BrandKit } from '../engine/types';
 import type { StudioUi } from './context';
@@ -90,6 +91,8 @@ export async function deleteKit(ui: StudioUi, kit: BrandKit): Promise<void> {
 }
 
 export function applyKit(ui: StudioUi, kit: BrandKit): void {
+  // Before the early return: Original Macro may be the kit under the theme.
+  leaveDemoWorkspaceThemeFor(kit.id, false);
   if (ui.studio.activeKit().id === kit.id) return;
   ui.studio.activate(kit.id);
   toast.success(t('brandingStudio.kitApplied', { name: kit.name }));

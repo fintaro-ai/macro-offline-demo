@@ -3,7 +3,8 @@
  * the installer runs before the features read their parameters:
  *
  * 1. `expandStateCode`, first: the code's readable state is written into the
- *    address as readable parameters, over any of the same key (the code wins),
+ *    address as readable parameters, where the address does not name a key
+ *    itself (a readable key wins over the code),
  *    so every feature applies it the way it applies a hand-written link, and
  *    as idempotently: a value equal to the stored one changes nothing, so a
  *    reload never wipes or reloads again. The sync (`sync.ts`) packs them back
@@ -33,7 +34,7 @@ let booted: StatePayload | undefined;
 let unreadable = false;
 
 /**
- * `url` with the code's readable state in place of the same keys, and the
+ * `url` with the code's readable state added where it names none, and the
  * code itself kept (the sync rewrites it). Returns the payload, or undefined
  * when `url` has no readable code (an unreadable one is removed).
  */

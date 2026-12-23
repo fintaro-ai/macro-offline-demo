@@ -93,7 +93,7 @@ describe('gallery cards', () => {
 
   it('opens the Warmthunder window desktop under Kira in dark, in German', () => {
     expect(galleryLink(HREF, card('kits-warmthunder-kira-dark'), 'de')).toBe(
-      'https://example.test/demo/?demo-preset=original&demo-clean&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=dark&demo-focus=classic&demo-ui=warmthunder'
+      'https://example.test/demo/?demo-preset=original&demo-clean&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=dark&demo-focus=classic&demo-ui=warmthunder&workspace-shell=off'
     );
   });
 
@@ -106,6 +106,8 @@ describe('gallery cards', () => {
     expect(plain.get(DEMO_FOCUS_PARAM)).toBe('classic');
     expect(plain.get(DEMO_START_PARAM)).toBe('signed-in');
     expect(plain.get(DEMO_LOCALE_PARAM)).toBe('en');
+    // A card shows Macro's interface, whatever theme the viewer stored.
+    expect(plain.get('workspace-shell')).toBe('off');
     // Original Macro has no kit logo to place.
     expect(plain.has(DEMO_LOGO_PARAM)).toBe(false);
 

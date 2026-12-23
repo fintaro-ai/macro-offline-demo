@@ -30,6 +30,7 @@ function card(id: string): GalleryCard {
 }
 
 const STATE: LookState = {
+  shell: false,
   ui: 'macro',
   brand: 'macro',
   theme: 'light',
@@ -177,6 +178,13 @@ describe('which look is on screen and how another one applies', () => {
     expect(
       lookIsActive(card('start-onboarding-classic-macro-light'), STATE)
     ).toBe(false);
+  });
+
+  it('reloads every look while the workspace theme covers the app', () => {
+    const shell: LookState = { ...STATE, shell: true };
+    const plain = card('kits-macro-macro-light');
+    expect(lookIsActive(plain, shell)).toBe(false);
+    expect(lookApplyMode(plain, shell, () => 'alpenblick')).toBe('reload');
   });
 
   it('matches the logo header only where the card is about it', () => {

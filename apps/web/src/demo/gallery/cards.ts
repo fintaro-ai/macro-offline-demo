@@ -7,9 +7,9 @@
  *
  * A card's link names every choice explicitly, also the defaults
  * (`demo-ui=macro`, `demo-brand=macro`, `demo-focus=classic`,
- * `demo-logo=workspace`, `demo-start=signed-in`): the demo remembers those
- * choices for the viewer, so a link that left one out would open whatever an
- * earlier card stored.
+ * `demo-logo=workspace`, `demo-start=signed-in`, `workspace-shell=off`): the
+ * demo remembers those choices for the viewer, so a link that left one out
+ * would open whatever an earlier card or link stored.
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { DemoFocusMode } from '../focus/mode';
@@ -224,6 +224,7 @@ export function galleryLinkOptions(
     start: card.start,
     focus: card.focus,
     logo: card.logo,
+    workspaceShell: { on: false },
   };
 }
 

@@ -277,6 +277,8 @@ export type LookState = {
   focus: DemoFocusMode;
   /** The id of the world pack this page booted with. */
   world: string;
+  /** Whether the workspace theme covers Macro's interface. */
+  shell: boolean;
 };
 
 /** How a click on a look card reaches the preview. */
@@ -285,10 +287,11 @@ export type LookApply = 'active' | 'live' | 'reload';
 /**
  * Whether the card is what the preview shows: the same interface, brand and
  * colour mode, and, where the card is about them, the logo header and the
- * start. An onboarding card is never the page already on screen.
+ * start. An onboarding card is never the page already on screen, and no card
+ * is while the workspace theme is on: a card shows the look without it.
  */
 export function lookIsActive(card: GalleryCard, state: LookState): boolean {
-  if (card.start !== 'signed-in') return false;
+  if (state.shell || card.start !== 'signed-in') return false;
   if (card.ui !== state.ui) return false;
   if (card.brand !== state.brand) return false;
   if (card.theme !== state.theme) return false;
@@ -299,9 +302,10 @@ export function lookIsActive(card: GalleryCard, state: LookState): boolean {
 
 /**
  * How a look applies. Only the brand and the colour mode switch in place:
- * the interface (kit or Macro), the start, the focus mode and the logo
- * header are read at boot, and another world pack needs another cast of
- * people, so those reload the page. `worldOf` names the pack a brand opens.
+ * the interface (kit or Macro), the start, the focus mode, the logo header
+ * and the workspace theme are read at boot, and another world pack needs
+ * another cast of people, so those reload the page. `worldOf` names the pack
+ * a brand opens.
  */
 export function lookApplyMode(
   card: GalleryCard,
@@ -309,7 +313,7 @@ export function lookApplyMode(
   worldOf: (brand: GalleryBrand) => string
 ): LookApply {
   if (lookIsActive(card, state)) return 'active';
-  if (card.ui !== state.ui) return 'reload';
+  if (state.shell || card.ui !== state.ui) return 'reload';
   if (card.start !== 'signed-in' || card.focus !== state.focus) return 'reload';
   if (card.logo !== undefined && card.logo !== state.logo) return 'reload';
   // A kit lays out its own frame and reads its brand at boot too.

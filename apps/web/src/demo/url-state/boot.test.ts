@@ -52,7 +52,7 @@ const THEME = {
 };
 
 describe('expanding a state code on load', () => {
-  it('writes the code readable over the same keys: the code wins', () => {
+  it('writes the code readable beside the address’s own keys, which win', () => {
     const code = encodeStateCodeSync({
       v: 1,
       p: { theme: 'dark', focus: 'stage', 'desktop-tabs': null },
@@ -63,7 +63,7 @@ describe('expanding a state code on load', () => {
     const { payload, unreadable } = expandInto(url);
     expect(unreadable).toBe(false);
     expect(payload?.p?.theme).toBe('dark');
-    expect(url.searchParams.get('demo-theme')).toBe('dark');
+    expect(url.searchParams.getAll('demo-theme')).toEqual(['light']);
     expect(url.searchParams.get('demo-mono')).toBe('1');
     expect(url.searchParams.get('demo-focus')).toBe('stage');
     expect(url.searchParams.has('demo-desktop-tabs')).toBe(true);

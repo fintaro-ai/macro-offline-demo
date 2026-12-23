@@ -51,6 +51,7 @@ import {
   takeDemoSettingsReopen,
 } from '../settings/state';
 import { getDemoStore } from '../store/current';
+import { leaveDemoWorkspaceThemeFor } from '../workspace-theme/state';
 import {
   demoSignedIn,
   restartOnboarding,
@@ -226,7 +227,10 @@ function QuickBar(props: { onClose: () => void }) {
         <span class="text-[13px] font-medium text-ink">
           {t('demo.panelBrand')}
         </span>
-        <BrandSelect label={t('demo.panelBrand')} />
+        <BrandSelect
+          label={t('demo.panelBrand')}
+          onPicked={(kit) => leaveDemoWorkspaceThemeFor(kit.id, true)}
+        />
       </div>
       <Show when={financeEnabled}>
         <Button
