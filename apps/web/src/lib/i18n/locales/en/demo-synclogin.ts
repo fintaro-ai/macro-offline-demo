@@ -703,8 +703,6 @@ export default {
   securityKeyName: 'YubiKey 5C · security key',
   securityKeyDescription: 'Touch it to confirm. Works without a phone.',
 
-  // Approvals (Settings › Approvals)
-
   // One approval request, and the list of what waits
   reqEyebrow: 'Approval request',
   reqTitle: 'Your approval',

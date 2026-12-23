@@ -2517,7 +2517,7 @@ export default {
       'Alles, was die Dashboard-Demos brauchen: Agenten mit dem Dashboard-Builder, Drive mit den HTML-Dashboards und jeder Bereich, den ein Dashboard zählt. Ohne Konnektoren, Tutorials, Onboarding, Upgrade-Hinweise, Für Sie, Passwörter und Aktivität.',
     presetSynclogin: 'Nur SyncLogin',
     presetSyncloginHint:
-      'SyncLogin als eigenes Produkt: kein Macro-Modul, nur Konto, SyncLogin, Freigaben, Integrationen, Rechner, MCP und API-Schlüssel. Braucht die Demo-Werkzeuge.',
+      'SyncLogin als eigenes Produkt: kein Macro-Modul, nur Konto, SyncLogin, Integrationen, Rechner, MCP und API-Schlüssel. Braucht die Demo-Werkzeuge.',
 
     macroSettings: 'Einstellungen nur für Macro',
     macroSettingsHint:
