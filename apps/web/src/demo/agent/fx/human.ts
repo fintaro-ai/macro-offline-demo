@@ -171,9 +171,11 @@ export type KeyboardLayout = 'qwertz' | 'qwerty';
 /**
  * How fast the hand types. `calm` is for a walkthrough the visitor reads
  * along with: slower than the usual pace, more pauses to think, and no wrong
- * key. Both follow the run's speed.
+ * key. `quick` is for a word that opens a menu, whose whole list would flash
+ * by before the word narrows it: in one go, and no wrong key either. All
+ * follow the run's speed.
  */
-export type TypingPace = 'calm';
+export type TypingPace = 'calm' | 'quick';
 
 export type TypingOptions = {
   random: () => number;
@@ -216,6 +218,8 @@ const NOTICE_MS = { from: 230, span: 170 };
 export const USUAL_TYPING_FACTOR = 1.45;
 /** The calm pace stretches every pause by this much. */
 export const CALM_TYPING_FACTOR = 2.25;
+/** The quick pace is one press after the other. */
+const QUICK_TYPING_FACTOR = 0.1;
 /** The calm pace thinks before about every third word. */
 const CALM_THOUGHT_CHANCE = 0.3;
 const BACKSPACE_MS = { from: 60, span: 40 };
@@ -266,6 +270,7 @@ function brisk(
 }
 
 function typingFactor(pace: TypingPace | undefined): number {
+  if (pace === 'quick') return QUICK_TYPING_FACTOR;
   return pace === 'calm' ? CALM_TYPING_FACTOR : USUAL_TYPING_FACTOR;
 }
 
@@ -275,7 +280,7 @@ function thoughtChance(pace: TypingPace | undefined): number {
 
 /**
  * The pause after a key at speed 1. The runner divides it by the run's speed
- * like every other wait, so both paces follow the speed the visitor picked.
+ * like every other wait, so every pace follows the speed the visitor picked.
  */
 function pauseAfter(
   character: string,
@@ -321,7 +326,8 @@ export function expectedTypingMs(text: string, pace?: TypingPace): number {
  * Plans the keys for `text`: a rhythm of quick bursts inside words, short
  * pauses between them and longer ones after punctuation, and, when `slips`
  * are on and the text is long enough, an occasional wrong key in the middle
- * of a word. The calm pace is slower, thinks more often and never slips.
+ * of a word. The calm pace is slower and thinks more often; only the usual
+ * pace slips.
  * The `key` entries of the plan always spell `text` exactly.
  */
 export function planTyping(text: string, options: TypingOptions): Keystroke[] {
@@ -330,7 +336,7 @@ export function planTyping(text: string, options: TypingOptions): Keystroke[] {
   const characters = [...text];
   const canSlip =
     options.slips &&
-    pace !== 'calm' &&
+    pace === undefined &&
     characters.length >= SHORTEST_TEXT_WITH_SLIPS;
 
   const plan: Keystroke[] = [];

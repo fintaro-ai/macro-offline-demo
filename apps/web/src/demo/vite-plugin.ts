@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 
 /**
@@ -151,6 +152,28 @@ function demoLiveScripts(): Plugin {
           '</head>',
           `<script data-demo-live src="${prefix}demo-live/client.js"></script>\n  </head>`
         ),
+    },
+  };
+}
+
+const RESIZE_OBSERVER = '@solid-primitives/resize-observer';
+
+/**
+ * Demo builds read element sizes through `agent/show/layout-size.ts`, which
+ * passes everything on to the original and only differs while a show moves the
+ * page.
+ */
+export function demoLayoutSize(): Plugin {
+  const replacement = fileURLToPath(
+    new URL('./agent/show/layout-size.ts', import.meta.url)
+  );
+  return {
+    name: 'macro-demo-layout-size',
+    enforce: 'pre',
+    resolveId: {
+      filter: { id: new RegExp(`^${RESIZE_OBSERVER}$`) },
+      handler: (_, importer) =>
+        importer?.split('?')[0] === replacement ? null : replacement,
     },
   };
 }

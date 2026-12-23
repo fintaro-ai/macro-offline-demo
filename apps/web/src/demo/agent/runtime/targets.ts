@@ -36,7 +36,7 @@ const NATIVE_ROLE_SELECTORS: Record<string, string> = {
 
 /** Elements whose own text makes a `byText` match. */
 const TEXT_HOLDERS =
-  'a, button, label, p, span, div, li, td, th, h1, h2, h3, h4, h5, h6, summary, [role]';
+  'a, button, label, p, span, div, li, dt, dd, td, th, h1, h2, h3, h4, h5, h6, summary, [role]';
 
 export function resolveLazy(target: Target): TargetSpec {
   return typeof target === 'function' ? target() : target;
@@ -59,9 +59,33 @@ function isRendered(element: Element): boolean {
   return style.visibility !== 'hidden' && style.display !== 'none';
 }
 
+/** An editor's checklist item draws its box this far left of and below its corner. */
+const CHECKBOX_FROM_ITEM = { x: -13, y: 11 };
+
+/** The widest line of a text that wraps: the middle of its box may be another element. */
+function aimedBox(element: Element): DOMRect {
+  const lines = [...element.getClientRects()];
+  if (lines.length < 2) return element.getBoundingClientRect();
+  return lines.reduce((widest, line) =>
+    line.width > widest.width ? line : widest
+  );
+}
+
 /** The point the cursor aims at: the middle of the part inside the window. */
 export function aimPoint(element: Element): { x: number; y: number } {
-  const rect = element.getBoundingClientRect();
+  if (
+    element instanceof HTMLElement &&
+    element.matches('li[role="checkbox"]')
+  ) {
+    const item = element.getBoundingClientRect();
+    // A show enlarges the page: the box moves along with its item.
+    const zoom = item.height / element.offsetHeight || 1;
+    return {
+      x: item.left + CHECKBOX_FROM_ITEM.x * zoom,
+      y: item.top + CHECKBOX_FROM_ITEM.y * zoom,
+    };
+  }
+  const rect = aimedBox(element);
   const left = Math.max(rect.left, 0);
   const right = Math.min(rect.right, window.innerWidth);
   const top = Math.max(rect.top, 0);
@@ -88,9 +112,13 @@ export function hitElement(element: Element): Element | undefined {
   const { x, y } = aimPoint(element);
   // The agent's own controls and bubble are not in the way: its events go
   // to the element, wherever its cursor is drawn.
-  const hit = document
+  const top = document
     .elementsFromPoint(x, y)
     .find((entry) => !entry.closest(`[${AGENT_UI_ATTRIBUTE}]`));
+  // The page sees only the host of a mail's body; its own tree sees the text.
+  const root = element.getRootNode();
+  const inBody = root instanceof ShadowRoot && top === root.host;
+  const hit = inBody ? root.elementsFromPoint(x, y)[0] : top;
   if (!hit) return undefined;
   if (element.contains(hit)) return hit;
   // A visually hidden input is reached through what stands for it: the
@@ -168,6 +196,13 @@ function roleCandidates(root: ParentNode, role: string): Element[] {
   return [...explicit, ...implicit];
 }
 
+/** The bodies of the mails on screen, each in a tree of its own. */
+function mailBodies(root: ParentNode): ShadowRoot[] {
+  return [...root.querySelectorAll('div')].flatMap(
+    ({ shadowRoot }) => shadowRoot ?? []
+  );
+}
+
 /** Elements showing the text themselves, not through a matching descendant. */
 function textCandidates(
   root: ParentNode,
@@ -193,7 +228,13 @@ function candidates(spec: TargetSpec, root: ParentNode): Element[] {
     );
   }
 
-  if (spec.by === 'text') return textCandidates(root, spec.text, spec.contains);
+  if (spec.by === 'text') {
+    const onPage = textCandidates(root, spec.text, spec.contains);
+    if (onPage.length > 0) return onPage;
+    return mailBodies(root).flatMap((body) =>
+      textCandidates(body, spec.text, spec.contains)
+    );
+  }
 
   if (spec.by === 'href') {
     const { href } = spec;

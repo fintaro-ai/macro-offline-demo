@@ -11,6 +11,7 @@ import {
   Show,
 } from 'solid-js';
 import { watchTakeover } from '../runtime/takeover';
+import { showState } from '../show/state';
 import { useLiveAgent } from '../ui/context';
 import { Callout } from './callout';
 import { CaptionBar } from './caption-bar';
@@ -122,7 +123,8 @@ export function AgentFx() {
     return focusCutout(layout.focus, layout.viewport, anchor());
   });
   // A ring stands for a large target: dimming all but a dot says nothing.
-  const dim = () => cutout()?.ring === false;
+  // A show has the camera for that, and light around its window.
+  const dim = () => cutout()?.ring === false && !showState.on;
   const resultMark = createMemo(() => {
     if (!layout.result) return undefined;
     return focusMark(layout.result, layout.viewport, {
@@ -210,8 +212,11 @@ export function AgentFx() {
   // The narration leaves with the agent: a visitor who took over has the
   // page, and after the run only its summary speaks, until it folds.
   const narrating = () => running() || status() === 'paused';
+  // A show's figure says and sums up everything itself (`../show/`).
   const captioned = () =>
-    (narrating() || openedSummary() !== undefined) && !fxCues.card;
+    (narrating() || openedSummary() !== undefined) &&
+    !fxCues.card &&
+    !showState.on;
   const handedOver = () => status() === 'takeover' || status() === 'done';
   const bubbleHidden = () => narrated() && (captioned() || handedOver());
 

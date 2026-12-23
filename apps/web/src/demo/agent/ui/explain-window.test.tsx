@@ -111,6 +111,8 @@ function fakeVoice(inCall = false): ExplainVoice {
     } as unknown as ExplainVoice['narration'],
     audible: () => false,
     setAudible: () => undefined,
+    toggle: () => undefined,
+    muted: () => false,
     inCall: () => inCall,
     setInCall: () => undefined,
   };

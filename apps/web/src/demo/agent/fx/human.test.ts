@@ -340,6 +340,21 @@ describe('planTyping', () => {
   });
 });
 
+describe('planTyping at the quick pace', () => {
+  it('spells the text in one go, without a wrong key', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const plan = planTyping('@technik', {
+        random: createRandom(seed),
+        slips: true,
+        pace: 'quick',
+      });
+      expect(slipsOf(plan)).toHaveLength(0);
+      expect(typedText(plan)).toBe('@technik');
+      expect(typingMs(plan)).toBeLessThan(150);
+    }
+  });
+});
+
 describe('planTyping at the calm pace', () => {
   const calm = (seed: number, slips = true) =>
     planTyping(REPLY, { random: createRandom(seed), slips, pace: 'calm' });

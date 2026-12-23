@@ -1,4 +1,15 @@
 export const DEMO_TOUR_PARAM = 'demo-tour';
+/** `lernen`: the chapter as a tutorial. */
+export const DEMO_TOUR_MODE_PARAM = 'demo-tour-mode';
+/** The act of a show to begin with. */
+export const DEMO_TOUR_ACT_PARAM = 'demo-tour-act';
+const LEARN = 'lernen';
+
+export type RequestedTour = {
+  chapterId?: string;
+  learn?: boolean;
+  act?: string;
+};
 
 /**
  * Each chapter's id is its file name. Only the keys are read, keeping the
@@ -11,7 +22,7 @@ export function tourChapterIds(): string[] {
     import.meta.glob([
       '../scripts/*.ts',
       '!../scripts/*.test.ts',
-      '!../scripts/*-steps.ts',
+      '!../scripts/*-{steps,practice}.ts',
       '!../scripts/{index,areas,replay,soft-wait}.ts',
     ])
   ).map((path) => path.slice('../scripts/'.length, -3));
@@ -30,11 +41,16 @@ export function toolsChoice(params: URLSearchParams): boolean | undefined {
 /** Only an explicitly empty value or "tour" requests every chapter. */
 export function requestedTour(
   params: URLSearchParams
-): { chapterId?: string } | undefined {
+): RequestedTour | undefined {
   const values = params.getAll(DEMO_TOUR_PARAM);
   if (values.length !== 1 || toolsChoice(params) === false) return;
   const [value = ''] = values;
   if (value === '' || value.trim().toLowerCase() === 'tour') return {};
   const chapterId = tourChapterId(value);
-  if (chapterId) return { chapterId };
+  if (!chapterId) return;
+  return {
+    chapterId,
+    learn: params.get(DEMO_TOUR_MODE_PARAM) === LEARN || undefined,
+    act: params.get(DEMO_TOUR_ACT_PARAM) || undefined,
+  };
 }

@@ -16,7 +16,9 @@
  * and never a different hash (the hash is re-read at each write and kept), so
  * the split router's history state survives. Its own writes are relative
  * (`#…`) and keep the query, so the two writers commute. Back and Forward
- * restore an older entry's query: the sync writes the live state over it.
+ * restore an older entry's query: the sync writes the live state over it, and
+ * reports the hash change the browser leaves out between two addresses whose
+ * queries differ (`reportHashChange`), which the hash router waits for.
  *
  * A frame (studio device, booking simulator, UI kit live frame) and the
  * onboarding preview never write an address.
@@ -108,12 +110,15 @@ function knownCode(payload: StatePayload): string {
   return codes.get(payloadJson(payload)) ?? encodeStateCodeSync(payload);
 }
 
+/** The query the address had last; a step in history may land on an older one. */
+let shownQuery = '';
+
 /** Writes the address now, compressed where the code is known; nothing when it already says the same. */
 function writeNow(): void {
   try {
     const next = addressFor(location.href, readLiveUrlState(), knownCode);
-    if (next === location.href) return;
-    history.replaceState(history.state, '', next);
+    if (next !== location.href) history.replaceState(history.state, '', next);
+    shownQuery = location.search;
   } catch (error) {
     console.warn('[demo] could not keep the address in sync', error);
   }
@@ -139,6 +144,24 @@ async function write(): Promise<void> {
     console.warn('[demo] could not pack the address state', error);
   }
   writeNow();
+}
+
+/**
+ * A step in history to an entry with another query changes the hash without a
+ * `hashchange` event in Chromium. The hash router steps back itself to take a
+ * link over and ignores the event that follows; without one it ignores the
+ * next real change instead, and Back alone moves only the address. So the
+ * missing event is sent, unless the browser sends its own first.
+ */
+function reportHashChange(): void {
+  if (location.search === shownQuery) return;
+  shownQuery = location.search;
+  const report = setTimeout(() => {
+    window.removeEventListener('hashchange', reported);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  const reported = () => clearTimeout(report);
+  window.addEventListener('hashchange', reported, { once: true });
 }
 
 /**
@@ -174,6 +197,8 @@ export function startUrlStateSync(): () => void {
   });
 
   // Back, Forward and another tab's storage change: write the live state again.
+  shownQuery = location.search;
+  window.addEventListener('popstate', reportHashChange);
   window.addEventListener('popstate', schedule);
   window.addEventListener('hashchange', schedule);
   window.addEventListener('storage', bump);
@@ -184,6 +209,7 @@ export function startUrlStateSync(): () => void {
       running = undefined;
       disposeRoot();
       offChange();
+      window.removeEventListener('popstate', reportHashChange);
       window.removeEventListener('popstate', schedule);
       window.removeEventListener('hashchange', schedule);
       window.removeEventListener('storage', bump);

@@ -47,6 +47,17 @@ describe('findTarget', () => {
     document.body.innerHTML = '';
   });
 
+  it('finds a text in the body of a mail, which has a tree of its own', () => {
+    render('<main><p>Betreff</p><div data-body></div></main>');
+    const host = document.querySelector('[data-body]');
+    const body = host?.attachShadow({ mode: 'open' });
+    if (body) body.innerHTML = '<p>Passt eine Antwort bis Freitag?</p>';
+
+    const found = findTarget(byText('bis Freitag', { contains: true }));
+    expect(found?.textContent).toBe('Passt eine Antwort bis Freitag?');
+    expect(findTarget(byText('Betreff'))?.tagName).toBe('P');
+  });
+
   it('finds a button by its role and whole name, ignoring case and spacing', () => {
     render(`
       <button id="new">  Neu </button>
@@ -113,6 +124,11 @@ describe('findTarget', () => {
       'name'
     );
     expect(findTarget(byText(/alpenblick\.example$/))?.id).toBe('mail');
+  });
+
+  it('reads a list of names and values', () => {
+    render(`<dl><dt>Offers</dt><dd id="value">3 of 8</dd></dl>`);
+    expect(findTarget(byText('3 of 8'))?.id).toBe('value');
   });
 
   it('finds links by where they lead and elements by one data attribute', () => {

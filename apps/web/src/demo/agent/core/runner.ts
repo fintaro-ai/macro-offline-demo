@@ -57,6 +57,11 @@ export type StepEnv = {
   instant: () => boolean;
   /** Waits `ms` of script time: shorter at higher speed, held while paused. */
   sleep: (ms: number) => Promise<void>;
+  /**
+   * Waits `ms` as a step's limit counts them: real time, held while paused.
+   * Returns early once `cancel` aborts.
+   */
+  elapse: (ms: number, cancel: AbortSignal) => Promise<void>;
 };
 
 export type AgentDriver = {
@@ -343,6 +348,7 @@ export class ScriptRunner {
         await this.wait(ms, true, signal);
         if (signal.aborted) throw new DOMException('aborted', 'AbortError');
       },
+      elapse: (ms, cancel) => this.wait(ms, false, cancel),
     };
   }
 

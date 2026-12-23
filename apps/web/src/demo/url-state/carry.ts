@@ -193,8 +193,22 @@ export function readCarriedThemes(
   return themes.light || themes.dark ? themes : undefined;
 }
 
+/** The visitor's own choice, while a show keeps the sidebar folded. */
+let heldSidebar: boolean | undefined;
+
 export function readSidebarCollapsed(): boolean {
-  return readJson(SIDEBAR_COLLAPSED_KEY) === true;
+  return heldSidebar ?? readJson(SIDEBAR_COLLAPSED_KEY) === true;
+}
+
+/**
+ * The address goes on carrying the choice of this moment, whatever is stored
+ * meanwhile, until the returned function is called.
+ */
+export function holdSidebarChoice(): () => void {
+  heldSidebar = readSidebarCollapsed();
+  return () => {
+    heldSidebar = undefined;
+  };
 }
 
 function tabsKey(userId: string): string {

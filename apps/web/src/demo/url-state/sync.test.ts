@@ -178,6 +178,42 @@ describe('startUrlStateSync', () => {
     expect(location.hash).toBe('#/older');
   });
 
+  it('reports the hash change the browser leaves out between two queries', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ theme: 'dark' });
+    await settle();
+    const changed = vi.fn();
+    window.addEventListener('hashchange', changed);
+
+    history.replaceState({ split: 6 }, '', '/demo/?s=older#/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(changed).not.toHaveBeenCalled();
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    // The same query: the browser reports this one itself.
+    history.replaceState({ split: 7 }, '', `${location.search}#/mail`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+    window.removeEventListener('hashchange', changed);
+  });
+
+  it('leaves a hash change alone that the browser reports across queries', async () => {
+    stop = startUrlStateSync();
+    setLiveState({ theme: 'dark' });
+    await settle();
+    const changed = vi.fn();
+    window.addEventListener('hashchange', changed);
+
+    history.replaceState({ split: 6 }, '', '/demo/?s=older#/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(1);
+    window.removeEventListener('hashchange', changed);
+  });
+
   it('stops for good on stopUrlState, so a pending write does not land', async () => {
     expect(stopUrlState()).toBe(false);
     stop = startUrlStateSync();

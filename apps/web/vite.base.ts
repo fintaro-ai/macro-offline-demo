@@ -25,7 +25,11 @@ import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
 import { sandboxedFrameBundle } from './scripts/sandboxed-frame-bundle';
 import { demoBrandAssets } from './src/demo/studio/vite-plugin';
-import { demoHtml, stripDemoPublic } from './src/demo/vite-plugin';
+import {
+  demoHtml,
+  demoLayoutSize,
+  stripDemoPublic,
+} from './src/demo/vite-plugin';
 
 function readShortSha(): string {
   try {
@@ -770,7 +774,7 @@ export const createAppViteConfig = (): UserConfigFn => {
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
         // Ahead of tsconfigpaths, which would resolve the marks it swaps.
-        ...(DEMO_MODE ? [demoBrandAssets()] : []),
+        ...(DEMO_MODE ? [demoBrandAssets(), demoLayoutSize()] : []),
         tsconfigpaths({
           root: './',
         }),

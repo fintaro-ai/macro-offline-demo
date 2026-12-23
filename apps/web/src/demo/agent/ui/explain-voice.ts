@@ -18,6 +18,10 @@ export type ExplainVoice = {
   /** The lines are read aloud. */
   audible: Accessor<boolean>;
   setAudible: (audible: boolean) => void;
+  /** The visitor's own switch. */
+  toggle: () => void;
+  /** They turned the sound off with it: a show does not turn it on again. */
+  muted: Accessor<boolean>;
   /** A call to the agent is on: the call reads the lines, not the window. */
   inCall: Accessor<boolean>;
   setInCall: (inCall: boolean) => void;
@@ -27,6 +31,7 @@ export function createExplainVoice(
   narration: Narration = createNarration()
 ): ExplainVoice {
   const [audible, setAudibleSignal] = createSignal(false);
+  const [muted, setMuted] = createSignal(false);
   const [inCall, setInCallSignal] = createSignal(false);
   const setAudible = (next: boolean) => {
     if (!next) narration.cancel();
@@ -37,6 +42,11 @@ export function createExplainVoice(
     narration,
     audible,
     setAudible,
+    toggle: () => {
+      setMuted(audible());
+      setAudible(!audible());
+    },
+    muted,
     inCall,
     setInCall: (next) => {
       setInCallSignal(next);

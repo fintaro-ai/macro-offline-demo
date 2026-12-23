@@ -55,6 +55,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // Shortcut profiles (another app's keys in Mail or Tasks) are on only in
   // dev builds of production; the plain demo matches its Settings → Shortcuts.
   'enable-hotkey-profiles': DEMO_TOOLS,
+  // Mail's Draft reply and in-place Rewrite, a newer product feature; the
+  // demo writes the text itself (`handlers/email/draft-reply.ts`).
+  'enable-email-draft-reply': DEMO_TOOLS,
   // On in every demo, plain link included, because the demo shows every
   // product: each one in the sidebar, rail and dock, every favorite, one
   // scroll region for pins and sections (README App patches).

@@ -180,7 +180,7 @@ const POST_IN_CHANNEL: AgentCommand = {
       scene('post', context.t('demo.agentCommandPostChannel'), [
         ...openChannelSteps(context, channel),
         say(context.t('demo.agentChannelsPost')),
-        ...postMessageSteps(text, {
+        ...postMessageSteps(context, text, {
           send: say(context.t('demo.agentChannelsSend')),
         }),
         moveTo(channelRow(channel, channelNames(context)), {

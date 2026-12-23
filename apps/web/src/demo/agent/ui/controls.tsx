@@ -1,6 +1,7 @@
 // The agent's controls. While it works they live in its call window
 // (`explain-window.tsx`): pause or resume, skip, mute, stop and the full
-// panel, beside the transcript and the steps. Afterwards this bar offers the
+// panel, beside the transcript and the steps (a show brings its own controls,
+// `../show/ui/show-bar.tsx`). Afterwards this bar offers the
 // run again, with the finished run's numbers.
 import { t } from '@app/lib/i18n';
 import ArrowClockwiseIcon from '@icon/system/regular/arrow-clockwise.svg';
@@ -12,6 +13,7 @@ import { detach } from '../../runtime/timing';
 import { summaryCounts } from '../fx/caption-bar';
 import { fxDock } from '../fx/dock';
 import { finishedSummary } from '../fx/summary';
+import { showState } from '../show/state';
 import { useLiveAgent } from './context';
 import { ExplainWindow } from './explain-window';
 
@@ -24,9 +26,10 @@ export function AgentControls() {
 
   const again = async () => {
     const first = agent.state.scenes.find((scene) => scene.chapterId);
-    if (agent.state.mode === 'tour') return agent.runTour();
-    if (agent.state.mode === 'chapter' && first?.chapterId)
-      return agent.runChapter(first.chapterId);
+    const { mode } = agent.state;
+    if (mode === 'tour') return agent.runTour();
+    if ((mode === 'chapter' || mode === 'lesson') && first?.chapterId)
+      return agent.runChapter(first.chapterId, { learn: mode === 'lesson' });
     const request = agent.state.lastAnswer?.text;
     return request ? agent.ask(request) : undefined;
   };
@@ -46,7 +49,15 @@ export function AgentControls() {
 
   return (
     <Show when={run()}>
-      <Show when={!active()} fallback={<ExplainWindow />}>
+      <Show
+        when={!active()}
+        fallback={
+          // A show has its own figure, words and controls (`../show/`).
+          <Show when={!showState.on}>
+            <ExplainWindow />
+          </Show>
+        }
+      >
         <div
           data-demo-agent-controls={status()}
           data-demo-agent-dock={fxDock.side}

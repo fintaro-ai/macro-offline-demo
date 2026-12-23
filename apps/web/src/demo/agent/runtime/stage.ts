@@ -107,7 +107,7 @@ const LONGEST_LEAN_FRAME_MS = 80;
 const LEAN_FOLLOW = 0.35;
 
 /** The next animation frame, or a short timer on a page that gets none. */
-function nextFrame(): Promise<void> {
+export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(done, FRAME_FALLBACK_MS);
     const frame = requestAnimationFrame(done);
