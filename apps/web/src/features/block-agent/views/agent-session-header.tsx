@@ -8,7 +8,6 @@ import {
 } from '@components/app/split-layout/components/SplitHeader';
 import { StaticSplitLabel } from '@components/app/split-layout/components/SplitLabel';
 import { ToolButton } from '@components/app/tool-button';
-import { ProviderIcon } from '@core/component/AI/component/ProviderIcon';
 import { BlockLiveIndicators } from '@core/component/LiveIndicators';
 import { ShareTrigger } from '@core/component/TopBar/ShareButton';
 import type { AgentSessionResponse } from '@service-agent-harness/generated/schemas';
@@ -17,6 +16,7 @@ import { AgentPullRequestChip } from '../component/AgentPullRequestChip';
 import { AgentTaskChip } from '../component/AgentTaskChip';
 import type { AgentSessionHeaderState } from '../component/agent-session-header';
 import { useAgentSession } from '../context/AgentSessionContext';
+import { SessionMark } from '../ui/SessionMark';
 
 /**
  * The agent session block's header on desktop: the session's identity, its
@@ -35,10 +35,7 @@ export function AgentSessionHeader(props: {
         <StaticSplitLabel
           weight="normal"
           icon={
-            <ProviderIcon
-              model={metadata()?.model ?? props.session?.model}
-              class="size-4 shrink-0"
-            />
+            <SessionMark model={metadata()?.model ?? props.session?.model} />
           }
           label={props.header.title()}
         />

@@ -22,6 +22,7 @@ import { Transcript } from '@app/features/block-agent/component/Transcript';
 import { useAgentSession } from '@app/features/block-agent/context/AgentSessionContext';
 import { JobRevealProvider } from '@app/features/block-agent/context/job-reveal';
 import { createAgentRouteTarget } from '@app/features/block-agent/primitives/create-agent-route-target';
+import { SessionMark } from '@app/features/block-agent/ui/SessionMark';
 import { MobileAgentSessionHeader } from '@app/features/block-agent/views/mobile/redesigned-session-header/redesigned-session-header';
 import { AgentChangesProvider } from '@app/features/changes/agent-session-changes';
 import {
@@ -43,10 +44,7 @@ import {
   StaticSplitLabel,
 } from '@components/app/split-layout/components/SplitLabel';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import {
-  modelProvider,
-  ProviderIcon,
-} from '@core/component/AI/component/ProviderIcon';
+import { modelProvider } from '@core/component/AI/component/ProviderIcon';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { LoadErrorPanel } from '@core/component/EntityLoadGate';
 import { Permissions } from '@core/component/SharePermissions';
@@ -242,9 +240,8 @@ function SessionContent(props: {
                             />
                           }
                         >
-                          <ProviderIcon
+                          <SessionMark
                             model={metadata()?.model ?? session()?.model}
-                            class="size-4 shrink-0"
                           />
                         </Show>
                       }
